@@ -12,10 +12,12 @@ export function Frame({ children, className = 'max-w-md' }: { children: ReactNod
   return (
     <main className="relative min-h-full bg-page">
       <div className="look-band h-60 bg-brand bg-[url(/rings.svg)] bg-[length:auto_100%] bg-right-bottom bg-no-repeat px-4 pt-6 text-white sm:pt-8">
-        <p className={`mx-auto flex items-center gap-3 font-head text-xl font-extrabold ${className}`}>
-          <Mark className="size-10" />
-          {name}
-        </p>
+        <div className={`mx-auto ${className}`}>
+          <a href="/" className="inline-flex items-center gap-3 font-head text-xl font-extrabold">
+            <Mark className="size-10" />
+            {name}
+          </a>
+        </div>
       </div>
       <div className={`mx-auto -mt-32 px-4 pb-10 ${className}`}>
         <div className="rounded-card border border-line bg-card p-6 shadow-lg sm:p-8">{children}</div>
