@@ -1,6 +1,6 @@
 // Whether a certificate is real, for whoever holds one.
 import { button, day, h, inLang, whenWrong } from './dom.js';
-import { keepLanguage, readLanguage, words } from './words.js';
+import { brand, keepLanguage, readLanguage, words } from './words.js';
 
 const lang = readLanguage();
 const w = words(lang);
@@ -42,7 +42,7 @@ async function check() {
 }
 
 document.getElementById('top').replaceChildren(
-  h('a', { href: '/portal' }, w.title),
+  brand('/portal', w.title),
   h(
     'nav',
     { 'aria-label': w.menu },

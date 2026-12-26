@@ -395,6 +395,25 @@ func TestFromTheFormToTheCertificate(t *testing.T) {
 	}
 }
 
+func TestThePortalHasASign(t *testing.T) {
+	files, _ := fs.Sub(portal, "portal")
+	for _, page := range []string{"portal.html", "verify.html"} {
+		open := func(logo string) string {
+			t.Setenv(envLogo, logo)
+			rec := httptest.NewRecorder()
+			portalPage(files, page)(rec, httptest.NewRequest("GET", "/portal", nil))
+			return rec.Body.String()
+		}
+		if got := open(""); strings.Contains(got, "data-logo") || strings.Contains(got, `rel="icon"`) {
+			t.Fatal("it has no sign of its own")
+		}
+		got := open(`/logo".svg`)
+		if !strings.Contains(got, `<html data-logo="/logo&#34;.svg" lang="mn">`) || !strings.Contains(got, `<link rel="icon" href="/logo&#34;.svg" /></head>`) {
+			t.Fatal("the page is told the sign:", got)
+		}
+	}
+}
+
 func TestThePortalHasAName(t *testing.T) {
 	open := func(name string) string {
 		t.Setenv(envName, name)

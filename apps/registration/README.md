@@ -40,6 +40,7 @@ go run .
 | --- | --- |
 | `REGISTRATION_ADDRESS` | Блокийн https хаяг. Нэвтрэлт, гэрчилгээний QR код, төлбөрт хэрэгтэй |
 | `REGISTRATION_NAME` | Порталын нэр. Заагаагүй бол «Үйлчилгээний портал» |
+| `REGISTRATION_LOGO` | Порталын лого, favicon: порталын өөрийн хаяг дээрх зам, жишээ нь `/logo.svg` |
 | `REGISTRATION_TIME_ZONE` | Огноо, хугацааны цагийн бүс, жишээ нь `Asia/Ulaanbaatar`. Заагаагүй бол UTC |
 
 ## Үйлчилгээ хийх

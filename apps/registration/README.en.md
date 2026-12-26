@@ -41,6 +41,7 @@ go run .
 | --- | --- |
 | `REGISTRATION_ADDRESS` | The https address by which the block is reached. The sign-in, the QR codes of certificates and payments need it |
 | `REGISTRATION_NAME` | What the portal is called. *Services portal*, when it is left out |
+| `REGISTRATION_LOGO` | The sign and favicon of the portal: a path on the portal's own address, such as `/logo.svg` |
 | `REGISTRATION_TIME_ZONE` | The time zone of dates and deadlines, such as `Asia/Ulaanbaatar`. UTC, when it is left out |
 
 ## Make a service

@@ -33,6 +33,14 @@ header > a::before {
   background: var(--panel);
   border-radius: 1.25rem 1.25rem 1.25rem 0.25rem;
 }
+/* An installation's own sign stands in place of the letter. */
+header > a:has(img)::before {
+  content: none;
+}
+header > a > img {
+  flex: none;
+  height: 3.75rem;
+}
 header nav {
   display: flex;
   flex: 1;
@@ -314,6 +322,9 @@ main > button.danger {
   }
   header > a::before {
     display: none;
+  }
+  header > a > img {
+    height: 2.75rem;
   }
   header .row {
     gap: 0.25rem;

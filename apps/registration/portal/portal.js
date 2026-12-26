@@ -1,7 +1,7 @@
 // The portal where people apply: services, their applications and their papers.
 import { button, day, fill, h, inLang, money, pill, when, whenWrong } from './dom.js';
 import { answered, wizard } from './form.js';
-import { keepLanguage, readLanguage, words } from './words.js';
+import { brand, keepLanguage, readLanguage, words } from './words.js';
 
 const lang = readLanguage();
 const w = words(lang);
@@ -59,7 +59,7 @@ const link = (href, text, current) => h('a', { href, 'aria-current': current ? '
 function top() {
   const at = location.hash;
   $('top').replaceChildren(
-    link('#/', w.title),
+    brand('#/', w.title),
     h(
       'nav',
       { 'aria-label': w.menu },
