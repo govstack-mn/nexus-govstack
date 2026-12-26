@@ -102,10 +102,10 @@ export function SignIn({ onSignedIn, next = '/' }: { onSignedIn: () => void; nex
         </button>
       </div>
       <div className="look-band bg-brand bg-[url(/rings.svg)] bg-[length:auto_110%] bg-[position:right_-15rem_bottom] bg-no-repeat px-6 pt-3 pb-6 text-white lg:flex lg:flex-col lg:bg-[length:auto_52%] lg:bg-right-bottom lg:px-16 lg:py-14">
-        <p className="flex items-center gap-3 font-head text-xl font-extrabold">
+        <a href="/" className="flex items-center gap-3 self-start font-head text-xl font-extrabold">
           <Mark className="size-10" />
           {platform.name}
-        </p>
+        </a>
         <p
           className={`font-head lg:max-w-xl font-extrabold tracking-tight lg:block lg:pt-[14vh] lg:text-5xl/tight ${front ? 'max-w-60 pt-6 text-2xl' : 'hidden'}`}
         >

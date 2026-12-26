@@ -295,10 +295,11 @@ export const words = (lang) => {
 };
 
 // brand is what the head of every page begins with: the logo, when the
-// installation has one (REGISTRATION_LOGO), and the name.
+// installation has one (REGISTRATION_LOGO), and the name when it has none: a
+// logo says the name itself, and those who listen hear it from the picture.
 export const brand = (href, title) => {
   const logo = document.documentElement.dataset.logo;
-  return h('a', { href }, logo && h('img', { src: logo, alt: '' }), h('span', {}, title));
+  return h('a', { href }, logo ? h('img', { src: logo, alt: title }) : h('span', {}, title));
 };
 
 const stored = 'registration-language';
