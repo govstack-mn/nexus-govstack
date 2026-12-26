@@ -24,6 +24,7 @@ What changes for people who run the platform or call its API. Versions follow
 - The platform's design can be changed: bold, and soft, after docs.nexus.gerege.net. An administrator sets the platform's with
   `brand.look` (`BRAND_LOOK`), a person their own in Settings → General. The tabs of the blocks follow.
 - The portal of the Registration block takes a name of its own from `REGISTRATION_NAME`, and its logo and favicon from `REGISTRATION_LOGO` and `REGISTRATION_ICON`. A logo stands in place of the name, and the menu is on one row with it. The page that checks certificates has the same head as the rest.
+- The sign-in button can show the logo of the sign-in provider in place of its name: `SSO_CLIENT_PROVIDER_LOGO` on the platform, `REGISTRATION_SIGNIN_LOGO` in the portal of Registration.
 - The logo leads to the front page on the sign-in pages too, the platform's and the Identity block's.
 - The Identity block has a page for the person, `/me`: the browsers they are signed in in, what they agreed to and their history. They
   end any of it there, or close their access altogether. A sign-in from a new browser is written to their mailbox

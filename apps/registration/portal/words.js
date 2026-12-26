@@ -302,6 +302,13 @@ export const brand = (href, title) => {
   return h('a', { href }, logo ? h('img', { src: logo, alt: title }) : h('span', {}, title));
 };
 
+// signInWith is what a sign-in button says: the logo of where people sign in,
+// when the installation has one (REGISTRATION_SIGNIN_LOGO), before the words.
+export const signInWith = (text) => {
+  const logo = document.documentElement.dataset.signIn;
+  return logo ? [h('img', { src: logo, alt: '' }), text] : text;
+};
+
 const stored = 'registration-language';
 export const readLanguage = () => {
   const asked = new URLSearchParams(location.search).get('lang');

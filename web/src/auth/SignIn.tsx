@@ -124,8 +124,17 @@ export function SignIn({ onSignedIn, next = '/' }: { onSignedIn: () => void; nex
 
         {provider && (
           <>
-            <a href={startURL} className="mb-3 block w-full rounded-xl bg-primary px-4 py-3 text-center font-semibold text-white hover:bg-primary-strong">
-              {t('signin.provider', { name: methods.data?.provider_name ?? '' })}
+            <a
+              href={startURL}
+              className="mb-3 flex w-full items-center justify-center gap-2.5 rounded-xl bg-primary px-4 py-3 font-semibold text-white hover:bg-primary-strong"
+            >
+              {methods.data?.provider_logo ? (
+                <>
+                  <img src={methods.data.provider_logo} alt={methods.data.provider_name ?? ''} className="h-4 w-auto" /> {t('signin.submit')}
+                </>
+              ) : (
+                t('signin.provider', { name: methods.data?.provider_name ?? '' })
+              )}
             </a>
             {refused && (
               <p role="alert" className="mb-3 text-sm text-danger">

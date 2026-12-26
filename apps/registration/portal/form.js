@@ -1,7 +1,7 @@
 // Forms as their service draws them, and the steps of applying. The block
 // judges every change; the page shows what it says.
 import { base64, button, fill, h, inLang, money, newID, smaller } from './dom.js';
-import { words } from './words.js';
+import { signInWith, words } from './words.js';
 
 // The block takes no more rows in a table.
 const mostRows = 500;
@@ -427,7 +427,7 @@ export function wizard(app, { lang, call, scan, download, pays, done, say, signI
       unshared,
       lacks && [
         h('p', {}, lacks.message),
-        button(w.signInAgain, async () => {
+        button(signInWith(w.signInAgain), async () => {
           await flush();
           signIn();
         }),

@@ -1,7 +1,7 @@
 // The head of every page of the portal. The page that checks certificates is
 // one of its own, so both draw it from here and it never differs.
 import { button, h } from './dom.js';
-import { brand, keepLanguage } from './words.js';
+import { brand, keepLanguage, signInWith } from './words.js';
 
 const link = (href, text, current) => h('a', { href, 'aria-current': current ? 'page' : null }, text);
 
@@ -31,10 +31,10 @@ export function head({ w, lang, me, at, signOut }) {
       'div',
       { className: 'row' },
       me.signedIn && [h('span', { className: 'who' }, me.name || ''), button(w.signOut, signOut)],
-      !me.signedIn && me.signIn && button(w.signIn, () => signInAt(lang), 'main'),
+      !me.signedIn && me.signIn && button(signInWith(w.signIn), () => signInAt(lang), 'main'),
       // The language is chosen on the front page, before anything is begun.
       front &&
-        button(w.language, () => {
+        button(h('span', { className: 'tongue', 'data-short': lang === 'mn' ? 'EN' : 'МН' }, w.language), () => {
           keepLanguage(lang === 'mn' ? 'en' : 'mn');
           location.assign('/portal');
           location.reload();

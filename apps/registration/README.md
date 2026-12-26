@@ -42,6 +42,7 @@ go run .
 | `REGISTRATION_NAME` | Порталын нэр. Заагаагүй бол «Үйлчилгээний портал» |
 | `REGISTRATION_LOGO` | Порталын лого: порталын өөрийн хаяг дээрх зам, жишээ нь `/logo.svg` |
 | `REGISTRATION_ICON` | Хөтчийн tab дээрх дүрс (favicon), мөн тийм зам |
+| `REGISTRATION_SIGNIN_LOGO` | Нэвтрэх товчны эхэнд гарах нэвтрэлтийн системийн лого (цагаан), мөн тийм зам |
 | `REGISTRATION_TIME_ZONE` | Огноо, хугацааны цагийн бүс, жишээ нь `Asia/Ulaanbaatar`. Заагаагүй бол UTC |
 
 ## Үйлчилгээ хийх

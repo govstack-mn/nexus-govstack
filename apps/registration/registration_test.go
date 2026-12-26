@@ -415,6 +415,16 @@ func TestThePortalHasALogo(t *testing.T) {
 	}
 }
 
+func TestThePortalSaysWhereItSignsIn(t *testing.T) {
+	t.Setenv(envSignInLogo, "/dan.svg")
+	files, _ := fs.Sub(portal, "portal")
+	rec := httptest.NewRecorder()
+	portalPage(files, "portal.html")(rec, httptest.NewRequest("GET", "/portal", nil))
+	if !strings.Contains(rec.Body.String(), `<html data-sign-in="/dan.svg" lang="mn">`) {
+		t.Fatal("the page is told the logo:", rec.Body)
+	}
+}
+
 func TestThePortalHasAName(t *testing.T) {
 	open := func(name string) string {
 		t.Setenv(envName, name)

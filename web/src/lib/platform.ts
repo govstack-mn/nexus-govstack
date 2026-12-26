@@ -6,6 +6,8 @@ import { request } from './api';
 export type Methods = {
   enabled?: boolean;
   provider_name?: string;
+  /** The picture the button shows in place of the name. */
+  provider_logo?: string;
   start_url?: string;
   local_login?: boolean;
   eid_login?: boolean;
