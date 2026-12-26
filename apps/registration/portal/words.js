@@ -1,4 +1,6 @@
 // What the portal and the forms say, in the languages of the portal.
+import { h } from './dom.js';
+
 const all = {
   mn: {
     title: 'Үйлчилгээний портал',
@@ -290,6 +292,13 @@ export const words = (lang) => {
   const said = all[lang] || all.en;
   const name = document.documentElement.dataset.name;
   return name ? { ...said, title: name } : said;
+};
+
+// brand is what the head of every page begins with: the logo, when the
+// installation has one (REGISTRATION_LOGO), and the name.
+export const brand = (href, title) => {
+  const logo = document.documentElement.dataset.logo;
+  return h('a', { href }, logo && h('img', { src: logo, alt: '' }), h('span', {}, title));
 };
 
 const stored = 'registration-language';
