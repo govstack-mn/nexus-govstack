@@ -1,6 +1,7 @@
 // Whether a certificate is real, for whoever holds one.
-import { button, day, h, inLang, whenWrong } from './dom.js';
-import { brand, readLanguage, words } from './words.js';
+import { day, h, inLang, whenWrong } from './dom.js';
+import { head } from './head.js';
+import { readLanguage, words } from './words.js';
 
 const lang = readLanguage();
 const w = words(lang);
@@ -41,16 +42,26 @@ async function check() {
   );
 }
 
-document.getElementById('top').replaceChildren(
-  brand('/portal', w.title),
-  h(
-    'nav',
-    { 'aria-label': w.menu },
-    h('a', { href: '/portal' }, w.home),
-    h('a', { href: '/portal#/services' }, w.services),
-    h('a', { href: '/verify', 'aria-current': 'page' }, w.check),
-  ),
-);
+// The certificate does not wait for who is signed in, nor need it.
+const portal = (path, method) => fetch(`/portal/api${path}?lang=${lang}`, { method, headers: { 'X-Registration-Portal': '1' } });
+const top = (me) =>
+  head({
+    w,
+    lang,
+    me,
+    at: null,
+    signOut: async () => {
+      const res = await portal('/signout', 'POST');
+      if (!res.ok) throw new Error();
+      const out = res.status === 204 ? null : await res.json();
+      if (out?.goto) return location.assign(out.goto);
+      top({ ...me, signedIn: false });
+    },
+  });
+portal('/me', 'GET')
+  .then((res) => (res.ok ? res.json() : { signedIn: false }))
+  .catch(() => ({ signedIn: false }))
+  .then(top);
 document.getElementById('view').replaceChildren(
   h('div', { className: 'band' }, h('div', {}, h('h1', {}, w.verifyTitle), h('p', {}, w.verifyHint))),
   h(
