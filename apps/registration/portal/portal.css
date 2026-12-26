@@ -327,7 +327,7 @@ main > button.danger {
     flex: none;
   }
   header > a > img {
-    height: 2.75rem;
+    height: 2.375rem;
   }
   /* The logo says the name there; those who listen still hear it. */
   header > a > img + span {
