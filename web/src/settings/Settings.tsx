@@ -1,146 +1,125 @@
-import { useState } from 'react';
-import { Link, NavLink, Navigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { useAtom } from 'jotai';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ComponentType } from 'react';
 import type { Me } from '../lib/types';
 import type { IconName } from '../shell/icons';
-import { errorText, langAtom, useT } from '../lib/i18n';
+import { errorText, useT } from '../lib/i18n';
 import type { Key } from '../lib/i18n';
 import { Preferences } from '../preferences/Preferences';
 import { Connectors, useAttention } from '../connectors/Connectors';
 import { Security } from '../security/Security';
 import { Archive } from '../archive/Archive';
-import { initials } from '../shell/Account';
 import { renews, share, usePlan } from './plan';
 import { isLook, lookAtom, looks, themeAtom, type Look, type Theme } from '../lib/theme';
-import { Icon } from '../shell/icons';
 import { usePlatform, type Place } from '../lib/platform';
 import { request } from '../lib/api';
-import { wide } from '../lib/screen';
 import { settingsPath } from './path';
-import { Loading, Page, card } from '../ui';
+import { Badge, Face, Loading, Page, Switch, Up, Way, card, cards, tile } from '../ui';
 import { Members, roleKey } from './Members';
 
 /** of is the place a part belongs to: a platform without it does not have the part either. */
-type Section = { id: string; icon: IconName; label: Key; group: Key | ''; Page: ComponentType<{ me: Me }>; of?: Place };
+type Section = { id: string; icon: IconName; label: Key; text: Key; group: Key | ''; Page: ComponentType<{ me: Me }>; of?: Place };
 
 /** sections are the parts of the settings, in the order and groups the left side lists them. */
 const sections: Section[] = [
-  { id: 'general', icon: 'sliders', label: 'settings.general', group: '', Page: General },
-  { id: 'notifications', icon: 'bell', label: 'settings.notifications', group: '', Page: Notifications },
-  { id: 'members', icon: 'users', label: 'settings.members', group: '', Page: Members },
-  { id: 'usage', icon: 'gauge', label: 'settings.usage', group: '', Page: Usage, of: 'assistant' },
-  { id: 'instructions', icon: 'note', label: 'settings.instructions', group: 'settings.how', Page: Preferences, of: 'assistant' },
-  { id: 'connectors', icon: 'plug', label: 'shell.connectors', group: 'settings.uses', Page: () => <Connectors />, of: 'assistant' },
-  { id: 'security', icon: 'key', label: 'shell.security', group: 'settings.data', Page: () => <Security /> },
-  { id: 'archive', icon: 'archive', label: 'archive.title', group: 'settings.data', Page: () => <Archive />, of: 'assistant' },
+  { id: 'general', icon: 'sliders', label: 'settings.general', text: 'settings.generalText', group: '', Page: General },
+  { id: 'notifications', icon: 'bell', label: 'settings.notifications', text: 'settings.notificationsText', group: '', Page: Notifications },
+  { id: 'members', icon: 'users', label: 'settings.members', text: 'settings.membersText', group: '', Page: Members },
+  { id: 'usage', icon: 'gauge', label: 'settings.usage', text: 'settings.usageText', group: '', Page: Usage, of: 'assistant' },
+  { id: 'security', icon: 'key', label: 'shell.security', text: 'settings.securityText', group: '', Page: () => <Security /> },
+  {
+    id: 'instructions',
+    icon: 'note',
+    label: 'settings.instructions',
+    text: 'settings.instructionsText',
+    group: 'settings.assistant',
+    Page: Preferences,
+    of: 'assistant',
+  },
+  {
+    id: 'connectors',
+    icon: 'plug',
+    label: 'shell.connectors',
+    text: 'settings.connectorsText',
+    group: 'settings.assistant',
+    Page: Connectors,
+    of: 'assistant',
+  },
+  {
+    id: 'archive',
+    icon: 'archive',
+    label: 'archive.title',
+    text: 'settings.archiveText',
+    group: 'settings.assistant',
+    Page: () => <Archive />,
+    of: 'assistant',
+  },
 ];
 
 /**
- * Settings is one window for everything about the person and their
- * assistant, laid out like the administration: the parts on the left, one at
- * a time on the right, the part in the address (/settings/:part). On a phone
- * the list is the page until a part is chosen.
+ * Settings is everything about the person and their assistant: a card for
+ * each part, in groups, and the part chosen in the address (/settings/:part).
  */
 export function Settings({ me }: { me: Me }) {
   const t = useT();
   const { part } = useParams();
-  const [q, setQ] = useState('');
   const attention = useAttention();
   const platform = usePlatform();
   // Members is a team's: a personal workspace has nobody else in it.
   const mine = sections.filter((s) => (s.id !== 'members' || me.workspace_type === 'team') && (!s.of || platform.has(s.of)));
   const current = mine.find((s) => s.id === part);
-  if (part && !current) return <Navigate to={settingsPath('general')} replace />;
-  const shown = mine.filter((s) => !q.trim() || t(s.label).toLowerCase().includes(q.trim().toLowerCase()));
-  const groups = [...new Set(shown.map((s) => s.group))];
-  const Page = current?.Page;
+  if (part && !current) return <Navigate to="/settings" replace />;
+  if (current) {
+    return (
+      <main className="flex h-full flex-col bg-page">
+        <div className="mx-auto w-full max-w-5xl shrink-0 px-4 pt-3 md:px-8">
+          <Up to="/settings">{t('settings.title')}</Up>
+        </div>
+        <div className="min-h-0 flex-1">
+          <current.Page me={me} />
+        </div>
+      </main>
+    );
+  }
   return (
-    <div className="flex h-full flex-col bg-page md:flex-row">
-      <nav
-        aria-label={t('settings.title')}
-        className={`shrink-0 flex-col gap-1 overflow-y-auto p-4 md:flex md:w-80 md:py-6 md:pr-0 md:pl-6 ${current ? 'hidden' : 'flex'}`}
-      >
-        <Link to={platform.home} className="flex items-center gap-2 rounded-xl px-3 py-2 text-ink-muted hover:bg-muted hover:text-ink md:hidden">
-          <Icon name="back" className="size-[18px]" />
-          {t('admin.back')}
-        </Link>
-        <label className="mt-1 flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-3 focus-within:border-link">
-          <Icon name="search" className="size-[18px] text-ink-subtle" />
-          <input
-            type="search"
-            aria-label={t('shell.search')}
-            placeholder={t('shell.search')}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-subtle"
-          />
-        </label>
-        <div className="flex items-center gap-3 px-3 py-4">
-          <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-accent font-semibold text-link">
-            {initials(me)}
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate font-semibold">{me.name || me.email}</span>
-            <span className="block truncate text-sm text-ink-muted">
+    <main className="h-full overflow-y-auto bg-page">
+      <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+        <header className="flex items-center gap-4">
+          <Face name={me.name || me.email} />
+          <div className="min-w-0">
+            <h1 className="text-3xl font-extrabold tracking-tight">{t('settings.title')}</h1>
+            <p className="truncate text-ink-muted">
+              {me.name || me.email}
+              {' · '}
               {me.workspace_type === 'personal'
                 ? t('shell.personal')
                 : `${me.workspace_name} · ${t(roleKey[me.is_root ? 'owner' : me.is_admin ? 'admin' : 'member'])}`}
-            </span>
-          </span>
-        </div>
-        {groups.map((g) => (
-          <section key={g} className="mb-2">
-            {g !== '' && <h2 className="px-3 pt-2 pb-1 font-sans text-sm font-medium text-ink-subtle">{t(g)}</h2>}
-            <ul>
-              {shown
+            </p>
+          </div>
+        </header>
+        {[...new Set(mine.map((s) => s.group))].map((g) => (
+          <nav key={g} aria-label={t(g || 'settings.title')} className="space-y-3">
+            {g !== '' && <h2 className="text-lg font-bold">{t(g)}</h2>}
+            <div className={cards}>
+              {mine
                 .filter((s) => s.group === g)
                 .map((s) => (
-                  <li key={s.id}>
-                    <NavLink
-                      to={settingsPath(s.id)}
-                      className={({ isActive }) =>
-                        `flex w-full items-center gap-3 rounded-pin px-3 py-2.5 ${isActive ? 'bg-accent font-semibold text-link' : 'hover:bg-muted'}`
-                      }
-                    >
-                      <Icon name={s.icon} className="size-[18px]" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate">{t(s.label)}</span>
-                        {s.id === 'connectors' && attention > 0 && <span className="block truncate text-xs text-warn">{t('connectors.needsSignIn')}</span>}
-                      </span>
-                      {s.id === 'connectors' && attention > 0 && (
-                        <span aria-hidden className="grid size-5 place-items-center rounded-full bg-highlight text-xs font-bold text-[#17181c]">
-                          !
-                        </span>
-                      )}
-                    </NavLink>
-                  </li>
+                  <Way
+                    key={s.id}
+                    to={settingsPath(s.id)}
+                    icon={s.icon}
+                    title={t(s.label)}
+                    text={t(s.text)}
+                    badge={s.id === 'connectors' && attention > 0 && <Badge tone="warn">{t('connectors.needsSignIn')}</Badge>}
+                  />
                 ))}
-            </ul>
-          </section>
+              {g === '' && me.administers && <Way to="/admin" icon="shield" title={t('shell.admin')} text={t('settings.adminText')} />}
+            </div>
+          </nav>
         ))}
-        {me.administers && (
-          <Link to="/admin" className="mt-auto flex items-center gap-3 rounded-pin px-3 py-2.5 hover:bg-muted">
-            <Icon name="shield" className="size-[18px] text-ink-muted" />
-            {t('shell.admin')}
-          </Link>
-        )}
-      </nav>
-      {Page ? (
-        <main className="flex min-h-0 flex-1 flex-col bg-page">
-          <Link to="/settings" className="flex items-center gap-2 px-3 py-2 text-ink-muted md:hidden">
-            <Icon name="back" className="size-[18px]" />
-            {t('settings.title')}
-          </Link>
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <Page me={me} />
-          </div>
-        </main>
-      ) : wide() ? (
-        <Navigate to={settingsPath('general')} replace />
-      ) : null}
-    </div>
+      </div>
+    </main>
   );
 }
 
@@ -153,7 +132,6 @@ function General({ me }: { me: Me }) {
   const [own, setOwn] = useAtom(lookAtom);
   const platform = usePlatform();
   const worn = isLook(own) ? own : isLook(platform.look) ? platform.look : 'bold';
-  const [lang, setLang] = useAtom(langAtom);
   return (
     <Page title={t('settings.general')}>
       <section className={card} aria-label={t('shell.account')}>
@@ -162,7 +140,7 @@ function General({ me }: { me: Me }) {
           <dd>{me.name || '—'}</dd>
           <dt className="text-ink-muted">{t('settings.email')}</dt>
           <dd className="break-all">{me.email}</dd>
-          <dt className="text-ink-muted">{t('shell.workspace')}</dt>
+          <dt className="text-ink-muted">{t('settings.workspace')}</dt>
           <dd>{me.workspace_type === 'personal' ? t('shell.personal') : me.workspace_name}</dd>
         </dl>
       </section>
@@ -195,13 +173,6 @@ function General({ me }: { me: Me }) {
             <option value="system">{t('settings.themeSystem')}</option>
             <option value="light">{t('settings.themeLight')}</option>
             <option value="dark">{t('settings.themeDark')}</option>
-          </select>
-        </label>
-        <label className="flex flex-wrap items-center justify-between gap-3">
-          <span>{t('settings.language')}</span>
-          <select className={select} value={lang} onChange={(e) => setLang(e.target.value as typeof lang)}>
-            <option value="mn">Монгол</option>
-            <option value="en">English</option>
           </select>
         </label>
       </section>
@@ -257,20 +228,20 @@ function Notifications() {
   const kinds = (list.data?.kinds ?? []).filter((k) => k.send_email);
   return (
     <Page title={t('settings.notifications')} hint={t('settings.notificationsHint')}>
-      <section className={card} aria-label={t('settings.notifications')}>
-        {list.isLoading && <Loading />}
-        {(list.error ?? mute.error) && <p className="text-sm text-danger">{errorText(t, list.error ?? mute.error)}</p>}
-        {list.isSuccess && kinds.length === 0 && <p className="text-sm text-ink-subtle">{t('settings.notificationsEmpty')}</p>}
+      {list.isLoading && <Loading />}
+      {(list.error ?? mute.error) && <p className="text-sm text-danger">{errorText(t, list.error ?? mute.error)}</p>}
+      {list.isSuccess && kinds.length === 0 && <p className="text-ink-muted">{t('settings.notificationsEmpty')}</p>}
+      <ul className={cards}>
         {kinds.map((k) => (
-          <label key={k.kind} className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0">
-            <span className="min-w-0">
-              <span className="block truncate">{k.title || k.kind}</span>
-              <span className="block truncate text-xs text-ink-subtle">{k.app}</span>
-            </span>
-            <input type="checkbox" className="size-5 accent-primary" checked={!k.muted} disabled={mute.isPending} onChange={() => mute.mutate(k)} />
-          </label>
+          <li key={k.kind} className={tile}>
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="min-w-0 font-bold wrap-anywhere">{k.title || k.kind}</h2>
+              <Switch label={k.title || k.kind} checked={!k.muted} disabled={mute.isPending} onChange={() => mute.mutate(k)} />
+            </div>
+            <p className="text-sm text-ink-muted">{k.app}</p>
+          </li>
         ))}
-      </section>
+      </ul>
     </Page>
   );
 }
@@ -284,16 +255,16 @@ function Usage() {
   const plan = usePlan();
   return (
     <Page title={t('settings.usage')} hint={t('settings.usageHint', { date: renews() })}>
-      <section className={card} aria-label={t('settings.usage')}>
-        {plan.isLoading && <Loading />}
-        {plan.error && <p className="text-sm text-danger">{errorText(t, plan.error)}</p>}
+      {plan.isLoading && <Loading />}
+      {plan.error && <p className="text-sm text-danger">{errorText(t, plan.error)}</p>}
+      <section className={cards} aria-label={t('settings.usage')}>
         {plan.data?.limits.map((l) => {
           const part = share(l);
           return (
-            <div key={l.metric} className="space-y-1.5 border-b border-line py-2 last:border-0">
-              <div className="flex items-baseline justify-between gap-3">
-                <span>{metric(t, l.metric)}</span>
-                <span className="text-sm text-ink-muted tabular-nums">{l.max === null ? `${l.used}` : `${l.used} / ${l.max}`}</span>
+            <div key={l.metric} className={tile}>
+              <div>
+                <h2 className="text-ink-muted">{metric(t, l.metric)}</h2>
+                <p className="mt-1 text-2xl font-bold tabular-nums">{l.max === null ? `${l.used}` : `${l.used} / ${l.max}`}</p>
               </div>
               {part !== null && (
                 <div

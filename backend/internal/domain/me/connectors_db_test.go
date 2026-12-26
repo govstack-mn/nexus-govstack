@@ -156,8 +156,7 @@ func TestACatalogueConnectorIsSignedInToWithOAuth(t *testing.T) {
 	defer srv.Close()
 	defer me.UseMCPHTTP(srv.Client())()
 	t.Setenv("ALLOWED_ORIGINS", "https://nexus.example")
-	restore := me.UseCatalogURL("linear", srv.URL+"/mcp")
-	defer restore()
+	defer me.UseConnector(me.ConnectorDef{Key: "linear", Name: "Linear", Auth: "oauth", URL: srv.URL + "/mcp"})()
 
 	pool := openPool(t)
 	_, userID := seedUser(t, pool)
@@ -197,5 +196,97 @@ func TestACatalogueConnectorIsSignedInToWithOAuth(t *testing.T) {
 	tools := store.AssistantConnectors(ctx, userID)
 	if len(tools) != 1 || tools[0].Name != "echo" {
 		t.Fatalf("tools after signing in: %+v", tools)
+	}
+}
+
+// Google lets no app register itself: the deployment's own client is used, once
+// an administrator has set it, and a sign-in Google ended is asked for again.
+func TestAGoogleConnectorIsSignedInToWithTheDeploymentsClient(t *testing.T) {
+	t.Setenv("INTEGRATION_ENCRYPTION_KEY", "a test key that is long enough to hash")
+	t.Setenv("ALLOWED_ORIGINS", "https://nexus.example")
+	t.Setenv("GOOGLE_OAUTH_CLIENT_ID", "")
+	t.Setenv("GOOGLE_OAUTH_CLIENT_SECRET", "")
+	scopes, ended := "one two", false
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/token" {
+			mcpAnswer(w, r)
+			return
+		}
+		_ = r.ParseForm()
+		if r.Form.Get("client_id") != "gov-client" || r.Form.Get("client_secret") != "gov-secret" || ended {
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]any{"error": "invalid_grant"})
+			return
+		}
+		// Run out at once, so the next use refreshes it.
+		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "a", "refresh_token": "r", "expires_in": 1, "scope": scopes})
+	}))
+	defer srv.Close()
+	defer me.UseMCPHTTP(srv.Client())()
+	defer me.UseProvider("google", srv.URL)()
+	defer me.UseConnector(me.ConnectorDef{Key: "g", Name: "G", Auth: "oauth", Provider: "google", URL: srv.URL + "/mcp", Scopes: []string{"one", "two"}})()
+
+	pool := openPool(t)
+	_, userID := seedUser(t, pool)
+	store := me.New(pool)
+	ctx := nexus.WithUserScope(nexus.WithUser(context.Background(), nexus.UserClaims{UserID: userID}))
+	r := chi.NewRouter()
+	r.Get("/connectors", store.HandleConnectors)
+	r.Post("/connectors/callback", store.HandleConnectCallback)
+	r.Post("/connectors/{id}/connect", store.HandleConnect)
+	call := func(method, path, body string) (int, string) {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(method, path, strings.NewReader(body)).WithContext(ctx))
+		return rec.Code, rec.Body.String()
+	}
+	const connect, back = "/connectors/catalog%3Ag/connect", `{"redirect":"https://nexus.example/connectors/callback"}`
+
+	if code, body := call(http.MethodPost, connect, back); code != http.StatusConflict || !strings.Contains(body, "connector_not_set_up") {
+		t.Fatalf("before it is set up: %d %s", code, body)
+	}
+	t.Setenv("GOOGLE_OAUTH_CLIENT_ID", "gov-client")
+	t.Setenv("GOOGLE_OAUTH_CLIENT_SECRET", "gov-secret")
+	start := func() string {
+		code, body := call(http.MethodPost, connect, back)
+		if code != http.StatusOK {
+			t.Fatalf("connect: %d %s", code, body)
+		}
+		var started struct {
+			URL string `json:"authorization_url"`
+		}
+		_ = json.Unmarshal([]byte(body), &started)
+		address, _ := url.Parse(started.URL)
+		q := address.Query()
+		if q.Get("client_id") != "gov-client" || q.Get("scope") != "one two" || q.Get("access_type") != "offline" || q.Has("resource") {
+			t.Fatalf("the sign-in address: %s", started.URL)
+		}
+		return q.Get("state")
+	}
+
+	scopes = "one"
+	if code, body := call(http.MethodPost, "/connectors/callback", `{"state":"`+start()+`","code":"c"}`); code != http.StatusConflict || !strings.Contains(body, "connector_scopes_missing") {
+		t.Fatalf("a permission left out: %d %s", code, body)
+	}
+	scopes = "two one"
+	if code, body := call(http.MethodPost, "/connectors/callback", `{"state":"`+start()+`","code":"c"}`); code != http.StatusOK {
+		t.Fatalf("callback: %d %s", code, body)
+	}
+	if tools := store.AssistantConnectors(ctx, userID); len(tools) != 1 {
+		t.Fatalf("tools: %+v", tools)
+	}
+
+	ended = true
+	if _, err := store.AssistantConnectors(ctx, userID)[0].Call(ctx, nil); err == nil {
+		t.Fatal("a call after Google ended the sign-in")
+	}
+	_, body := call(http.MethodGet, "/connectors", "")
+	var list struct {
+		Items []me.WorkConnector `json:"items"`
+	}
+	_ = json.Unmarshal([]byte(body), &list)
+	for _, c := range list.Items {
+		if c.ID == "catalog:g" && (!c.Installed || c.Connected || !c.Ready) {
+			t.Fatalf("after Google ended the sign-in: %+v", c)
+		}
 	}
 }

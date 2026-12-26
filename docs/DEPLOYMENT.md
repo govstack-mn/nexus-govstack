@@ -71,6 +71,7 @@
 | `ALLOWED_ORIGINS` | **Заавал.** Хөтчөөс бичих эрхтэй origin-уудын жагсаалт | |
 | `SSO_DEFAULT_CLIENT_SECRET` | **Заавал, нууц.** Дагалдах client-ийн нууц утга, анхны тохиргоог мөн хамгаална | |
 | `INTEGRATION_ENCRYPTION_KEY` | **Нууц.** Hex эсвэл base64 хэлбэрийн 32 байт. Хадгалсан түлхүүр, гарын үсгийн түлхүүрийг шифрлэнэ | түлхүүр хадгалахаас татгалзана |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Хүн Google Drive, Meet, Gmail, Docs, Sheets-ээ туслахад холбох OAuth client; буцах хаяг нь платформын хаяг + `/connectors/callback`. Админ Удирдлага → Түлхүүрүүд-д оруулж болно | эдгээр холболт «Бэлэн болоогүй» гэж харагдана |
 | `INTEGRATION_ENCRYPTION_KEY_PREVIOUS` | **Нууц.** Өмнөх түлхүүр, зөвхөн солих үед | |
 | `PORT` | API-ийн порт | 8080 |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | PEM файлууд. Хоёуланг нь өгвөл API өөрөө TLS 1.3-аар үйлчилнэ | энгийн HTTP |

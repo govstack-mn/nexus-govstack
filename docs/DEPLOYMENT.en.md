@@ -75,6 +75,7 @@ The process refuses to start in production without the ones marked **required**.
 | `ALLOWED_ORIGINS` | **Required.** List of origins a browser may write from | |
 | `SSO_DEFAULT_CLIENT_SECRET` | **Required, secret.** Secret of the built-in client; also protects first setup | |
 | `INTEGRATION_ENCRYPTION_KEY` | **Secret.** 32 bytes in hex or base64. Seals stored credentials and signing keys | storing them is refused |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | The OAuth client people connect Google Drive, Meet, Gmail, Docs and Sheets to the assistant with; its redirect URI is the platform's address + `/connectors/callback`. An administrator can enter them under Administration → Keys | those connections show as "Not ready" |
 | `INTEGRATION_ENCRYPTION_KEY_PREVIOUS` | **Secret.** The former key, during a rotation only | |
 | `PORT` | Port the API listens on | 8080 |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | PEM files. Set both to have the API serve TLS 1.3 itself | plain HTTP |

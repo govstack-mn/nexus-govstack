@@ -6,19 +6,11 @@ import { useAttention } from '../connectors/Connectors';
 import { renews, share, usePlan } from '../settings/plan';
 import { settingsPath } from '../settings/path';
 import { usePlatform } from '../lib/platform';
+import { letters } from '../ui';
 import { Icon } from './icons';
 
 /** initials are up to two letters of a name, or of the address when there is none. */
-export function initials(me: Pick<Me, 'name' | 'email'>): string {
-  const words = (me.name || me.email)
-    .trim()
-    .split(/[\s@._-]+/)
-    .filter(Boolean);
-  return words
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('');
-}
+export const initials = (me: Pick<Me, 'name' | 'email'>) => letters(me.name || me.email);
 
 /**
  * Account is who is signed in, at the end of the header: a chip that opens

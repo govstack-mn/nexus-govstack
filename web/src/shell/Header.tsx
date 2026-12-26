@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { useSetAtom } from 'jotai';
 import { useQuery } from '@tanstack/react-query';
 import type { Me, StoreApp } from '../lib/types';
-import { langAtom, useT } from '../lib/i18n';
+import { useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { usePlatform } from '../lib/platform';
 import { Account } from './Account';
@@ -14,11 +13,10 @@ import { Mark } from './Mark';
  * Header is over every page of the platform: the way to the assistant, the
  * apps that open here, all the apps, and the person signed in. On a phone the
  * places are behind the menu button, when the page has one, and the account
- * and the language stay.
+ * stays. The language is chosen on the front page (auth/SignIn).
  */
 export function Header({ me, onSignOut, onMenu }: { me: Me; onSignOut: () => void; onMenu?: () => void }) {
   const t = useT();
-  const setLang = useSetAtom(langAtom);
   const { pathname } = useLocation();
   const platform = usePlatform();
   const chat = pathname === '/' || pathname.startsWith('/c/');
@@ -59,15 +57,6 @@ export function Header({ me, onSignOut, onMenu }: { me: Me; onSignOut: () => voi
         </a>
       )}
       <Account me={me} onSignOut={onSignOut} />
-      <button
-        type="button"
-        aria-label={t('common.lang')}
-        className="shrink-0 rounded-full px-2 py-2 font-medium hover:bg-muted md:px-3.5"
-        onClick={() => setLang((l) => (l === 'mn' ? 'en' : 'mn'))}
-      >
-        <span className="md:hidden">{t('common.langShort')}</span>
-        <span className="hidden md:inline">{t('common.lang')}</span>
-      </button>
     </header>
   );
 }

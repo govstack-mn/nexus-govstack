@@ -26,10 +26,10 @@ export function Library() {
       {error && <p className="text-sm text-danger">{errorText(t, error)}</p>}
       {data && data.length === 0 && editing !== 'new' && <p className="text-sm text-ink-subtle">{t('prompts.empty')}</p>}
       {data && data.length > 0 && (
-        <ul className="divide-y divide-line">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {data.map((p) =>
             editing === p.id ? (
-              <li key={p.id} className="py-3">
+              <li key={p.id} className="sm:col-span-2">
                 <Form prompt={p} onDone={() => setEditing(null)} />
               </li>
             ) : (
@@ -57,24 +57,26 @@ function Row({ prompt, onEdit }: { prompt: Prompt; onEdit: () => void }) {
     onSuccess: () => void client.invalidateQueries({ queryKey: promptsKey }),
   });
   return (
-    <li className="flex items-start gap-3 py-3">
+    <li className="flex flex-col gap-2 rounded-2xl border border-line p-4">
       <div className="min-w-0 flex-1">
         <p className="font-medium">/{prompt.name}</p>
         <p className="line-clamp-2 text-sm text-ink-muted">{prompt.body}</p>
         {remove.isError && <p className="text-sm text-danger">{errorText(t, remove.error)}</p>}
       </div>
-      <button type="button" className={quiet} onClick={onEdit}>
-        {t('prompts.edit')}
-      </button>
-      <button
-        type="button"
-        className={quiet}
-        disabled={remove.isPending}
-        aria-label={t('prompts.delete', { name: prompt.name })}
-        onClick={() => remove.mutate()}
-      >
-        {t('chat.delete')}
-      </button>
+      <div className="-mx-3 flex">
+        <button type="button" className={quiet} onClick={onEdit}>
+          {t('prompts.edit')}
+        </button>
+        <button
+          type="button"
+          className={quiet}
+          disabled={remove.isPending}
+          aria-label={t('prompts.delete', { name: prompt.name })}
+          onClick={() => remove.mutate()}
+        >
+          {t('chat.delete')}
+        </button>
+      </div>
     </li>
   );
 }

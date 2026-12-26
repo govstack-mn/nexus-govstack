@@ -36,15 +36,17 @@ import (
 // WorkConnector is one as the person sees it.
 type WorkConnector struct {
 	ID          string `json:"id"`
-	Kind        string `json:"kind"` // catalog | mine
-	Category    string `json:"category,omitempty"`
-	Auth        string `json:"auth,omitempty"` // oauth | none | desktop | token
+	Kind        string `json:"kind"`           // catalog | mine
+	Auth        string `json:"auth,omitempty"` // oauth | none | token
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	URL         string `json:"url,omitempty"`
 	Installed   bool   `json:"installed"`
 	Connected   bool   `json:"connected"`
 	Enabled     bool   `json:"enabled"`
+	// Ready is whether it can be connected here: false while an administrator
+	// has not registered the deployment with the service (connectorProviders).
+	Ready bool `json:"ready"`
 }
 
 // mcpHTTP reaches only the internet: an address a person typed is never
@@ -108,11 +110,11 @@ func (s *Store) connectors(ctx context.Context, userID, lang string) ([]WorkConn
 			auth = "token"
 		}
 		mine = append(mine, WorkConnector{ID: c.id, Kind: "mine", Auth: auth, Name: c.name, URL: c.address,
-			Installed: true, Connected: c.connected(), Enabled: c.enabled})
+			Installed: true, Connected: c.connected(), Enabled: c.enabled, Ready: true})
 	}
 	for _, d := range connectorCatalog {
-		k := WorkConnector{ID: catalogPrefix + d.Key, Kind: "catalog", Category: d.Category, Auth: d.Auth, Name: d.Name,
-			Description: d.Description, URL: d.URL}
+		k := WorkConnector{ID: catalogPrefix + d.Key, Kind: "catalog", Auth: d.Auth, Name: d.Name,
+			Description: d.Description, URL: d.URL, Ready: d.ready()}
 		if lang == "en" {
 			k.Description = d.DescriptionEn
 		}
@@ -252,7 +254,7 @@ func (s *Store) HandleConnect(w http.ResponseWriter, r *http.Request) {
 	id, _ := url.PathUnescape(chi.URLParam(r, "id"))
 	key, _ := strings.CutPrefix(id, catalogPrefix)
 	d, known := catalogConnector(key)
-	if !known || d.Auth == "desktop" {
+	if !known {
 		httpx.Error(w, http.StatusNotFound, "not a connector that can be connected here")
 		return
 	}
@@ -271,6 +273,10 @@ func (s *Store) HandleConnect(w http.ResponseWriter, r *http.Request) {
 	}
 	if httpx.DecodeLimited(r, &req, 4<<10) != nil || !callbackAllowed(req.Redirect) {
 		httpx.Error(w, http.StatusBadRequest, "the return address is not this deployment's")
+		return
+	}
+	if !d.ready() {
+		httpx.ErrorCode(w, http.StatusConflict, "connector_not_set_up", "an administrator has not set this service up yet")
 		return
 	}
 	address, err := s.startOAuth(r.Context(), userID, d, req.Redirect)
@@ -303,6 +309,10 @@ func (s *Store) HandleConnectCallback(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("could not finish a connector's sign-in", "error", err)
 		if errors.Is(err, pgx.ErrNoRows) {
 			httpx.Error(w, http.StatusNotFound, "no sign-in is waiting for this answer")
+			return
+		}
+		if errors.Is(err, errScopesMissing) {
+			httpx.ErrorCode(w, http.StatusConflict, "connector_scopes_missing", "the service was not given every permission the connector needs")
 			return
 		}
 		workFailure(w, r, invalid("the sign-in did not complete"), "connect")

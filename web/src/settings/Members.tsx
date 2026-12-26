@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Invitation, Me, Member, Role, Workspace } from '../lib/types';
 import type { Key } from '../lib/i18n';
-import { Failure, Loading, Page, card, pill, primary, risky, row, useAct } from '../ui';
+import { Badge, Face, Failure, Loading, Page, card, cards, pill, primary, risky, tile, useAct } from '../ui';
 import { request } from '../lib/api';
 import { stamp } from '../lib/date';
 import { useT } from '../lib/i18n';
@@ -58,27 +58,31 @@ export function Members({ me }: { me: Me }) {
     <Page title={t('settings.members')} hint={t('members.hint')}>
       {me.is_admin && <Rename current={me.workspace_name} />}
       {me.is_admin && <Invite />}
-      <section className={card} aria-label={t('settings.members')}>
+      <section className="space-y-3" aria-label={t('settings.members')}>
         {list.isLoading && <Loading />}
         <Failure error={list.error ?? act.error} />
-        <ul>
+        <ul className={cards}>
           {members.map((m) => {
             const fixed = !me.is_admin || m.role === 'owner' || m.user_id === me.id;
             return (
-              <li key={m.member_id} className={row}>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">
-                    {m.name || m.email}
-                    {m.user_id === me.id && <span className="text-ink-subtle"> ({t('members.you')})</span>}
-                  </span>
-                  <span className="block truncate text-sm text-ink-muted">
-                    {m.email} · {t('members.joined', { date: day(m.joined_at) })}
+              <li key={m.member_id} className={tile}>
+                <span className="flex min-w-0 items-center gap-3">
+                  <Face name={m.name || m.email} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">
+                      {m.name || m.email}
+                      {m.user_id === me.id && <span className="text-ink-subtle"> ({t('members.you')})</span>}
+                    </span>
+                    <span className="block truncate text-sm text-ink-muted">{m.email}</span>
+                    <span className="block truncate text-sm text-ink-muted">{t('members.joined', { date: day(m.joined_at) })}</span>
                   </span>
                 </span>
                 {fixed ? (
-                  <span className="text-sm text-ink-muted">{t(roleKey[m.role])}</span>
+                  <span className="mt-auto">
+                    <Badge>{t(roleKey[m.role])}</Badge>
+                  </span>
                 ) : (
-                  <>
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
                     <select
                       aria-label={t('members.roleOf', { name: m.name || m.email })}
                       className={field}
@@ -101,7 +105,7 @@ export function Members({ me }: { me: Me }) {
                     >
                       {t('members.remove')}
                     </button>
-                  </>
+                  </div>
                 )}
               </li>
             );
@@ -109,20 +113,25 @@ export function Members({ me }: { me: Me }) {
         </ul>
       </section>
       {invitations.length > 0 && (
-        <section className={card} aria-labelledby="pending-title">
+        <section className="space-y-3" aria-labelledby="pending-title">
           <h2 id="pending-title" className="text-lg font-extrabold tracking-tight">
             {t('members.pending')}
           </h2>
-          <ul>
+          <ul className={cards}>
             {invitations.map((i) => (
-              <li key={i.id} className={row}>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{i.email}</span>
+              <li key={i.id} className={tile}>
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{i.email}</span>
                   <span className="block truncate text-sm text-ink-muted">
                     {t(roleKey[i.role])} · {t('members.expires', { date: day(i.expires_at) })}
                   </span>
                 </span>
-                <button type="button" className={risky} disabled={act.isPending} onClick={() => act.mutate({ method: 'DELETE', path: `/invitations/${i.id}` })}>
+                <button
+                  type="button"
+                  className={`${risky} mt-auto self-start`}
+                  disabled={act.isPending}
+                  onClick={() => act.mutate({ method: 'DELETE', path: `/invitations/${i.id}` })}
+                >
                   {t('members.revoke')}
                 </button>
               </li>
