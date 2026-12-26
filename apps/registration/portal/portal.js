@@ -1,7 +1,8 @@
 // The portal where people apply: services, their applications and their papers.
 import { button, day, fill, h, inLang, money, pill, when, whenWrong } from './dom.js';
 import { answered, wizard } from './form.js';
-import { brand, keepLanguage, readLanguage, words } from './words.js';
+import { head, signInAt } from './head.js';
+import { readLanguage, words } from './words.js';
 
 const lang = readLanguage();
 const w = words(lang);
@@ -53,45 +54,24 @@ async function download(path, name) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-const signIn = (service) => location.assign(`/portal/signin?lang=${lang}${service ? `&service=${encodeURIComponent(service)}` : ''}`);
+const signIn = (service) => signInAt(lang, service);
 const link = (href, text, current) => h('a', { href, 'aria-current': current ? 'page' : null }, text);
 
 function top() {
-  const at = location.hash;
-  $('top').replaceChildren(
-    brand('#/', w.title),
-    h(
-      'nav',
-      { 'aria-label': w.menu },
-      link('#/', w.home, at === '' || at === '#/'),
-      link('#/services', w.services, at.startsWith('#/service')),
-      me.signedIn && [link('#/applications', w.mine, at.startsWith('#/application')), link('#/documents', w.papers, at === '#/documents')],
-      link('/verify', w.check),
-    ),
-    h(
-      'div',
-      { className: 'row' },
-      me.signedIn && [
-        h('span', { className: 'who' }, me.name || ''),
-        button(w.signOut, async () => {
-          const out = await api('POST', '/signout');
-          // Where people sign in remembers them too; it sends them back here.
-          if (out?.goto) return location.assign(out.goto);
-          me.signedIn = false;
-          location.hash = '#/';
-          await route();
-        }),
-      ],
-      !me.signedIn && me.signIn && button(w.signIn, () => signIn(), 'main'),
-      // The language is chosen on the front page, before anything is begun.
-      (at === '' || at === '#/') &&
-        button(w.language, () => {
-          keepLanguage(lang === 'mn' ? 'en' : 'mn');
-          location.assign('/portal');
-          location.reload();
-        }),
-    ),
-  );
+  head({
+    w,
+    lang,
+    me,
+    at: location.hash,
+    signOut: async () => {
+      const out = await api('POST', '/signout');
+      // Where people sign in remembers them too; it sends them back here.
+      if (out?.goto) return location.assign(out.goto);
+      me.signedIn = false;
+      location.hash = '#/';
+      await route();
+    },
+  });
 }
 const show = (...what) => fill($('view'), ...what);
 
