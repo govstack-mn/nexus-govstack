@@ -514,12 +514,15 @@ func (g *registration) signOut(r request) (any, error) {
 }
 
 // envName is what this installation calls its portal, envLogo the picture of its
-// logo and envIcon the one for the browser's tab. The pictures are paths on the
+// logo, envIcon the one for the browser's tab and envSignInLogo the one, in
+// white, that its sign-in buttons begin with. The pictures are paths on the
 // portal's own address, as the pages load no others.
 const (
 	envName = "REGISTRATION_NAME"
 	envLogo = "REGISTRATION_LOGO"
 	envIcon = "REGISTRATION_ICON"
+
+	envSignInLogo = "REGISTRATION_SIGNIN_LOGO"
 )
 
 // portalPage serves one page of the portal, which is told what the portal is
@@ -534,6 +537,9 @@ func portalPage(files fs.FS, name string) http.HandlerFunc {
 	}
 	if logo := strings.TrimSpace(os.Getenv(envLogo)); logo != "" {
 		page = bytes.Replace(page, []byte("<html "), []byte(`<html data-logo="`+html.EscapeString(logo)+`" `), 1)
+	}
+	if logo := strings.TrimSpace(os.Getenv(envSignInLogo)); logo != "" {
+		page = bytes.Replace(page, []byte("<html "), []byte(`<html data-sign-in="`+html.EscapeString(logo)+`" `), 1)
 	}
 	if icon := strings.TrimSpace(os.Getenv(envIcon)); icon != "" {
 		page = bytes.Replace(page, []byte("</head>"), []byte(`<link rel="icon" href="`+html.EscapeString(icon)+`" /></head>`), 1)

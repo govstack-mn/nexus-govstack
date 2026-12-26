@@ -107,6 +107,9 @@ func (h *Handlers) HandleSSOConfig(w http.ResponseWriter, r *http.Request) {
 		cfg := h.ssoClient.Config()
 		answer["enabled"] = true
 		answer["provider_name"] = cfg.DisplayName()
+		if cfg.ProviderLogo != "" {
+			answer["provider_logo"] = cfg.ProviderLogo
+		}
 		answer["start_url"] = h.SsoStartURL()
 		// Whether the screen should still offer the password and e-ID forms
 		// underneath the provider's button.

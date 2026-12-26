@@ -70,6 +70,12 @@ header .row button.quiet {
   border-color: transparent;
   padding-inline: 0.75rem;
 }
+/* The logo of where people sign in, on the button that takes them there. */
+button > img {
+  height: 0.875rem;
+  margin-inline-end: 0.625rem;
+  vertical-align: -0.0625rem;
+}
 .who {
   max-width: 12rem;
   overflow: hidden;
@@ -348,5 +354,31 @@ main > button.danger {
   }
   header .row button {
     padding-inline: 0.75rem;
+  }
+}
+/* On a phone the logo, the sign-in and the language stay on one row. */
+@media (max-width: 30rem) {
+  header {
+    column-gap: 0.5rem;
+  }
+  header > a > img {
+    height: 1.75rem;
+  }
+  header .row {
+    gap: 0.25rem;
+  }
+  header .row button {
+    padding-inline: 0.625rem;
+  }
+  button > img {
+    height: 0.75rem;
+    margin-inline-end: 0.5rem;
+  }
+  .tongue {
+    font-size: 0;
+  }
+  .tongue::after {
+    content: attr(data-short);
+    font-size: 1rem;
   }
 }

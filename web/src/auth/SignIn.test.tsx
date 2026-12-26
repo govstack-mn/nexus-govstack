@@ -46,6 +46,13 @@ describe('SignIn', () => {
     expect(screen.queryByRole('button', { name: /Нэвтрэх/ })).not.toBeInTheDocument();
   });
 
+  it('shows the logo of the provider in place of its name', async () => {
+    serve({ enabled: true, provider_name: 'ДАН', provider_logo: '/logo.svg', start_url: '/api/v1/auth/sso/start', local_login: false });
+    renderWith(<SignIn onSignedIn={() => undefined} />);
+    expect(await screen.findByRole('link', { name: 'ДАН Нэвтрэх' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'ДАН' })).toHaveAttribute('src', '/logo.svg');
+  });
+
   it('offers e-ID alone until an administrator turns the others on', async () => {
     serve({ eid_login: true, username_login: false, passkey_login: false });
     renderWith(<SignIn onSignedIn={() => undefined} />);

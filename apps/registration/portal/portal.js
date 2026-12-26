@@ -2,7 +2,7 @@
 import { button, day, fill, h, inLang, money, pill, when, whenWrong } from './dom.js';
 import { answered, wizard } from './form.js';
 import { head, signInAt } from './head.js';
-import { readLanguage, words } from './words.js';
+import { readLanguage, signInWith, words } from './words.js';
 
 const lang = readLanguage();
 const w = words(lang);
@@ -182,7 +182,7 @@ async function service(key) {
           'main',
         )
       : me.signIn
-        ? button(w.signInToApply, () => signIn(key), 'main')
+        ? button(signInWith(w.signInToApply), () => signIn(key), 'main')
         : h('p', { className: 'hint' }, w.noSignIn),
   );
 }
@@ -381,7 +381,7 @@ async function route() {
   say('');
   top();
   if (!me.signedIn && ['applications', 'application', 'documents'].includes(where)) {
-    show(band(w.mine), me.signIn ? button(w.signIn, () => signIn(), 'main') : h('p', {}, w.noSignIn));
+    show(band(w.mine), me.signIn ? button(signInWith(w.signIn), () => signIn(), 'main') : h('p', {}, w.noSignIn));
     return;
   }
   try {

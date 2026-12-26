@@ -66,6 +66,10 @@ type Config struct {
 	// cosmetic; an unset one falls back to the issuer's hostname, which is
 	// always true even if it is not pretty.
 	ProviderName string
+	// ProviderLogo is the picture the sign-in button shows in place of the
+	// provider's name: a path on this deployment's own origin, in white, as the
+	// button is coloured. Without one the button says the name.
+	ProviderLogo string
 
 	ClientID string
 	// AuthorizedParties are other clients that may ask the provider for a
@@ -174,6 +178,7 @@ func ConfigFromEnv() Config {
 		EnvClientID:           "SSO_CLIENT_ID",
 		Issuer:                issuer,
 		ProviderName:          strings.TrimSpace(os.Getenv("SSO_CLIENT_PROVIDER_NAME")),
+		ProviderLogo:          strings.TrimSpace(os.Getenv("SSO_CLIENT_PROVIDER_LOGO")),
 		ClientID:              strings.TrimSpace(os.Getenv("SSO_CLIENT_ID")),
 		ClientSecret:          strings.TrimSpace(os.Getenv("SSO_CLIENT_SECRET")),
 		RedirectURI:           trimSlash(os.Getenv("SSO_CLIENT_REDIRECT_URI")),

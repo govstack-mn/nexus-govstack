@@ -107,7 +107,9 @@ func TestLocalLoginIsUntouchedWithoutAProvider(t *testing.T) {
 }
 
 func TestSSOConfigDescribesTheProviderToTheLoginScreen(t *testing.T) {
-	server := federatedServer(t, func(c *federation.Config) { c.ProviderName = "Гэрэгэ Нексус" })
+	server := federatedServer(t, func(c *federation.Config) {
+		c.ProviderName, c.ProviderLogo = "Гэрэгэ Нексус", "/logo.svg"
+	})
 
 	rec := httptest.NewRecorder()
 	server.HandleSSOConfig(rec, httptest.NewRequest(http.MethodGet, "/api/v1/auth/sso/config", nil))
@@ -115,13 +117,14 @@ func TestSSOConfigDescribesTheProviderToTheLoginScreen(t *testing.T) {
 	var body struct {
 		Enabled      bool   `json:"enabled"`
 		ProviderName string `json:"provider_name"`
+		ProviderLogo string `json:"provider_logo"`
 		StartURL     string `json:"start_url"`
 		LocalLogin   bool   `json:"local_login"`
 	}
 	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if !body.Enabled || body.ProviderName != "Гэрэгэ Нексус" || body.StartURL == "" || body.LocalLogin {
+	if !body.Enabled || body.ProviderName != "Гэрэгэ Нексус" || body.ProviderLogo != "/logo.svg" || body.StartURL == "" || body.LocalLogin {
 		t.Errorf("config = %+v", body)
 	}
 }
