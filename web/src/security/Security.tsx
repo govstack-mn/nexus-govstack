@@ -4,7 +4,7 @@ import { startRegistration } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
 import { ApiError, request } from '../lib/api';
 import { useT } from '../lib/i18n';
-import { Failure, card, primary, risky } from '../ui';
+import { Failure, Page, card, primary, risky } from '../ui';
 
 type Passkey = {
   id: string;
@@ -25,16 +25,12 @@ const off = (err: unknown) => err instanceof ApiError && (err.status === 404 || 
 export function Security() {
   const t = useT();
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="max-w-4xl space-y-6 p-4 md:p-8">
-        <header>
-          <h1 className="text-3xl font-extrabold tracking-tight">{t('security.title')}</h1>
-          <p className="text-sm text-ink-muted">{t('security.hint')}</p>
-        </header>
+    <Page title={t('security.title')} hint={t('security.hint')}>
+      <div className="grid items-start gap-3 lg:grid-cols-2">
         <Passkeys />
         <Authenticator />
       </div>
-    </div>
+    </Page>
   );
 }
 

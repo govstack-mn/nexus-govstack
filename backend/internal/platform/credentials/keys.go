@@ -65,6 +65,11 @@ const (
 	GoogleClientID     = "auth.google_client_id"
 	GoogleClientSecret = "auth.google_client_secret" // #nosec G101 -- a name, not a credential
 
+	// The client the assistant's Google connectors (Drive, Meet, Gmail…) sign a
+	// person in with. Apart from the sign-in button's: it reaches files and mail.
+	GoogleConnectorClientID     = "google.oauth_client_id"
+	GoogleConnectorClientSecret = "google.oauth_client_secret" // #nosec G101 -- a name, not a credential
+
 	// The sign-in buttons beside Google's (ssoclient.Socials). Read on every
 	// request, so a button appears once its switch (settings.AppleLogin and
 	// the rest) is on and all of its values here are set.
@@ -172,6 +177,20 @@ func init() {
 		Name:        GoogleClientSecret,
 		Env:         "GOOGLE_LOGIN_CLIENT_SECRET",
 		Description: "Google-ээр нэвтрэх товчны OAuth Client Secret.",
+		Docs:        "https://console.cloud.google.com/apis/credentials",
+	})
+	Register(Spec{
+		Name: GoogleConnectorClientID,
+		Env:  "GOOGLE_OAUTH_CLIENT_ID",
+		Description: "Google Drive, Meet, Gmail, Docs, Sheets холбоход хэрэглэх OAuth Client ID. " +
+			"Буцах хаяг (Authorized redirect URI): платформын хаяг + /connectors/callback. " +
+			"Байхгүй бол эдгээр холболт ажиллахгүй.",
+		Docs: "https://console.cloud.google.com/apis/credentials",
+	})
+	Register(Spec{
+		Name:        GoogleConnectorClientSecret,
+		Env:         "GOOGLE_OAUTH_CLIENT_SECRET",
+		Description: "Google Drive, Meet, Gmail, Docs, Sheets холбоход хэрэглэх OAuth Client Secret.",
 		Docs:        "https://console.cloud.google.com/apis/credentials",
 	})
 	Register(Spec{

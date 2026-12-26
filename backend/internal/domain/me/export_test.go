@@ -8,6 +8,7 @@ package me
 
 import (
 	"net/http"
+	"slices"
 	"time"
 )
 
@@ -23,14 +24,18 @@ func UseMCPHTTP(c *http.Client) func() {
 // the given moment — so a test can keep one that is already too old.
 func NewConnectorState(issued time.Time) string { return newState(issued) }
 
-// UseCatalogURL points a catalogue connector at a test server; it answers the undo.
-func UseCatalogURL(key, address string) func() {
-	for i := range connectorCatalog {
-		if connectorCatalog[i].Key == key {
-			before := connectorCatalog[i].URL
-			connectorCatalog[i].URL = address
-			return func() { connectorCatalog[i].URL = before }
-		}
-	}
-	return func() {}
+// UseConnector offers one more service, at a test server; it answers the undo.
+func UseConnector(d ConnectorDef) func() {
+	before := connectorCatalog
+	connectorCatalog = append(slices.Clone(before), d)
+	return func() { connectorCatalog = before }
+}
+
+// UseProvider has a provider's sign-in at a test server; it answers the undo.
+func UseProvider(name, address string) func() {
+	before := connectorProviders[name]
+	changed := before
+	changed.authorize, changed.token = address+"/authorize", address+"/token"
+	connectorProviders[name] = changed
+	return func() { connectorProviders[name] = before }
 }

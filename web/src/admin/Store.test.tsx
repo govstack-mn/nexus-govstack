@@ -18,10 +18,10 @@ describe('Store', () => {
         (init?.method ?? 'GET') === 'GET' && String(input) === '/api/v1/admin/apps' ? json({ apps }) : new Response(null, { status: 204 }),
       );
     renderWith(<Store />);
-    expect(await screen.findByText('Санал болгоогүй · Туслахад tool өгнө')).toBeInTheDocument();
+    expect(await screen.findByText('Санал болгоогүй')).toBeInTheDocument();
     expect(screen.getByText('Үргэлж бий')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Core/ })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Санал болгох: Notes' }));
+    expect(screen.queryByRole('switch', { name: /Core/ })).toBeNull();
+    await userEvent.click(screen.getByRole('switch', { name: 'Санал болгох: Notes' }));
     expect(fetch.mock.calls.some(([u, i]) => u === '/api/v1/admin/apps/mn.notes' && i?.method === 'PUT')).toBe(true);
   });
 

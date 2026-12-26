@@ -38,16 +38,22 @@ describe('Settings', () => {
     expect(screen.getByRole('radio', { name: 'Зөөлөн' })).toBeChecked();
   });
 
-  it('lists the parts in their groups and shows the one in the address', async () => {
+  it('is a card for each part in its group', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ items: [] }));
+    at('/settings');
+    expect(screen.getByRole('heading', { name: 'Туслах' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Хамгаалалт/ })).toHaveAttribute('href', '/settings/security');
+    // Members is a team's part: a personal workspace does not list it.
+    expect(screen.queryByRole('link', { name: /Гишүүд/ })).toBeNull();
+  });
+
+  it('shows the part in the address, with the way back', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       json({ hard: false, limits: [{ metric: 'ai_calls', max: 200, used: 13 }], actions_this_month: 0 }),
     );
     at('/settings/usage');
-    expect(screen.getByRole('heading', { name: 'Туслахын ашиглах зүйлс' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Хамгаалалт' })).toHaveAttribute('href', '/settings/security');
-    // Members is a team's part: a personal workspace does not list it.
-    expect(screen.queryByRole('link', { name: 'Гишүүд' })).toBeNull();
     expect(await screen.findByRole('progressbar', { name: 'AI хүсэлт энэ сард' })).toHaveAttribute('aria-valuenow', '6');
+    expect(screen.getByRole('link', { name: 'Тохиргоо' })).toHaveAttribute('href', '/settings');
   });
 
   it('shows a team its members, with the person’s role beside the team', async () => {
@@ -56,25 +62,19 @@ describe('Settings', () => {
       <Routes>
         <Route path="/settings/:part?" element={<Settings me={{ ...me, workspace_type: 'team', workspace_name: 'Баг', is_admin: false }} />} />
       </Routes>,
-      '/settings/members',
+      '/settings',
     );
+    expect(screen.getByText(/Баг · Гишүүн/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: /Гишүүд/ }));
     expect(screen.getByRole('heading', { name: 'Гишүүд' })).toBeInTheDocument();
-    expect(screen.getByText('Баг · Гишүүн')).toBeInTheDocument();
   });
 
-  it('finds a part by name', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ items: [] }));
-    at('/settings/general');
-    await userEvent.type(screen.getByRole('searchbox'), 'архив');
-    expect(screen.getByRole('link', { name: 'Архив' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Хамгаалалт' })).toBeNull();
-  });
-
-  it('chooses the theme and the language in General', async () => {
+  it('chooses the theme in General; the language is the front page’s', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ items: [] }));
     at('/settings/general');
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Өнгө' }), 'dark');
     expect(screen.getByRole('combobox', { name: 'Өнгө' })).toHaveValue('dark');
+    expect(screen.queryByRole('combobox', { name: 'Хэл' })).toBeNull();
     expect(screen.getByText('bat@example.mn')).toBeInTheDocument();
   });
 });

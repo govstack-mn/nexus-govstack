@@ -83,11 +83,13 @@ function top() {
         }),
       ],
       !me.signedIn && me.signIn && button(w.signIn, () => signIn(), 'main'),
-      button(w.language, () => {
-        keepLanguage(lang === 'mn' ? 'en' : 'mn');
-        location.assign(`/portal${location.hash}`);
-        location.reload();
-      }),
+      // The language is chosen on the front page, before anything is begun.
+      (at === '' || at === '#/') &&
+        button(w.language, () => {
+          keepLanguage(lang === 'mn' ? 'en' : 'mn');
+          location.assign('/portal');
+          location.reload();
+        }),
     ),
   );
 }

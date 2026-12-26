@@ -7,7 +7,15 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
-- Many platforms run from one image: `BRAND_NAME` is what one is called and `PLATFORM_PLACES` the parts of the web it shows, and `DOCS_URL` adds a menu item for its documents. The language button is at the top right of every page.
+- **Changed:** the assistant's connections are cards, and only services people know are left: Google Drive, Google Meet and
+  Calendar, Gmail, Google Docs, Google Sheets. An administrator enters the deployment's Google OAuth client once, under
+  Administration → Keys → "Google connections" (or `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`), and each person then connects with
+  their own Google account. The earlier catalogue (Canva, Figma, Linear, Notion and so on) and the form for one's own MCP address are gone; a
+  migration deletes connections to that catalogue, and addresses people added themselves stay.
+- Settings and Administration are cards: one for each group, and each setting has a plain name, one line and a switch where it is on or off.
+  Keys are grouped by service. Technical names and full descriptions are under "Details".
+- The language is changed only on the front (sign-in) page; there is no button inside the platform or on the portal's other pages.
+- Many platforms run from one image: `BRAND_NAME` is what one is called and `PLATFORM_PLACES` the parts of the web it shows, and `DOCS_URL` adds a menu item for its documents.
 - **Changed:** registering apps and taking trial keys, and their API (`/api/v1/oauth-clients`,
   `/api/v1/sandbox-keys`), are only on a platform with `developer` in `PLATFORM_PLACES`. Apps that were
   registered before keep working.

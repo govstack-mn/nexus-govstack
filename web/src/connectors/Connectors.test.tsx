@@ -1,50 +1,95 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Route, Routes } from 'react-router';
+import type { Me } from '../lib/types';
 import type { Connector } from './Connectors';
-import { Connectors } from './Connectors';
+import { ConnectorCallback, Connectors } from './Connectors';
 import { json, renderWith } from '../test/render';
 
 afterEach(() => vi.restoreAllMocks());
 
-const items: Connector[] = [
-  { id: 'catalog:notion', kind: 'catalog', auth: 'oauth', name: 'Notion', description: '', installed: false, connected: false, enabled: false },
-  { id: 'catalog:linear', kind: 'catalog', auth: 'oauth', name: 'Linear', description: '', installed: true, connected: false, enabled: true },
-  { id: 'catalog:browser', kind: 'catalog', auth: 'desktop', name: 'Browser', description: '', installed: false, connected: false, enabled: false },
-];
+const me: Me = {
+  id: 'u1',
+  name: 'Бат',
+  email: 'bat@example.mn',
+  workspace_id: 'w1',
+  workspace_name: '',
+  workspace_type: 'personal',
+  is_admin: true,
+  administers: false,
+};
+const one: Connector = {
+  id: 'catalog:google-drive',
+  kind: 'catalog',
+  auth: 'oauth',
+  name: 'Google Drive',
+  description: 'Файл хайна',
+  installed: false,
+  connected: false,
+  enabled: false,
+  ready: true,
+};
+const show = (items: Connector[], who = me) => {
+  const fetch = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (_u, init) =>
+      (init?.method ?? 'GET') === 'GET'
+        ? json({ items })
+        : init?.method === 'POST'
+          ? json({ authorization_url: 'https://google.example/auth?x=1' })
+          : new Response(null, { status: 204 }),
+    );
+  renderWith(<Connectors me={who} />);
+  return fetch;
+};
 
 describe('Connectors', () => {
   it('sends the person to the service to sign in, with this page as the way back', async () => {
     const assign = vi.fn();
     vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, origin: 'https://nexus.example', assign } as Location);
-    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
-      if ((init?.method ?? 'GET') === 'GET') return json({ items });
-      return json({ authorization_url: 'https://notion.example/authorize?x=1' });
-    });
-    renderWith(<Connectors />);
-    expect(await screen.findByRole('heading', { name: 'Анхаарах' })).toBeInTheDocument();
-    expect(screen.getAllByText('Нэвтрэх шаардлагатай').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Browser')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Notion' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Холбох: Notion' }));
-    const call = fetch.mock.calls.find(([u]) => String(u) === '/api/v1/me/connectors/catalog%3Anotion/connect');
+    const fetch = show([one]);
+    expect(await screen.findByRole('heading', { name: 'Google Drive' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Холбох: Google Drive' }));
+    const call = fetch.mock.calls.find(([u]) => String(u) === '/api/v1/me/connectors/catalog%3Agoogle-drive/connect');
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ redirect: 'https://nexus.example/connectors/callback' });
-    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://notion.example/authorize?x=1'));
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://google.example/auth?x=1'));
+  });
+
+  it('says who sets up a service that cannot be connected yet, and sends an administrator there', async () => {
+    show([{ ...one, ready: false }]);
+    expect(await screen.findByText('Администратор тохируулсны дараа холбоно.')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('gives an administrator the way to its keys', async () => {
+    show([{ ...one, ready: false }], { ...me, administers: true });
+    expect(await screen.findByRole('link', { name: 'Тохируулах' })).toHaveAttribute('href', '/admin?part=keys');
+  });
+
+  it('switches a connected one off, and disconnects it', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const fetch = show([{ ...one, installed: true, connected: true, enabled: true }]);
+    await userEvent.click(await screen.findByRole('switch', { name: 'Асаалттай: Google Drive' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Салгах: Google Drive' }));
+    expect(fetch.mock.calls.map(([, i]) => i?.method).filter((m) => m && m !== 'GET')).toEqual(['PATCH', 'DELETE']);
   });
 
   it('asks to sign in again where a connector has lapsed', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ items }));
-    renderWith(<Connectors />, '/?c=catalog%3Alinear');
-    expect(await screen.findByRole('status')).toHaveTextContent('Linear-г үргэлжлүүлэн');
-    expect(screen.getByRole('button', { name: 'Дахин холбох' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Устгах: Linear' })).toBeInTheDocument();
+    show([{ ...one, installed: true, enabled: true }]);
+    expect(await screen.findByText('Нэвтрэх шаардлагатай')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Дахин холбох: Google Drive' })).toBeInTheDocument();
   });
 
-  it('adds only a server at an https address', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ items: [] }));
-    renderWith(<Connectors />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Өөрийн MCP сервер' }));
-    await userEvent.type(screen.getByLabelText('Нэр'), 'Mine');
-    await userEvent.type(screen.getByLabelText('Хаяг'), 'http://plain.example/mcp');
-    expect(screen.getByRole('button', { name: 'Нэмэх' })).toBeDisabled();
+  it('goes back to the cards when the person changed their mind at the service', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    renderWith(
+      <Routes>
+        <Route path="/connectors/callback" element={<ConnectorCallback />} />
+        <Route path="/settings/connectors" element={<p>картууд</p>} />
+      </Routes>,
+      '/connectors/callback',
+    );
+    expect(await screen.findByText('картууд')).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

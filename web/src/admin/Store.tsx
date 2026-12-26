@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useT } from '../lib/i18n';
 import { request } from '../lib/api';
-import { Failure, Loading, pill, row, useAct } from '../ui';
+import { Badge, Failure, Loading, Switch, cards, tile, useAct } from '../ui';
+import { Head } from './parts';
 
 type StoreApp = {
   id: string;
@@ -25,41 +26,35 @@ export function Store() {
   const act = useAct(['admin-apps', 'apps']);
   const apps = list.data?.apps ?? [];
   return (
-    <section className="rounded-card border border-line bg-card p-5" aria-labelledby="admin-store">
-      <h2 id="admin-store" className="text-lg font-extrabold tracking-tight">
-        {t('admin.store')}
-      </h2>
-      <p className="text-sm text-ink-muted">{t('admin.storeHint')}</p>
+    <>
+      <Head title={t('admin.store')} hint={t('admin.storeHint')} />
       <Failure error={list.error ?? act.error} />
-      {list.isLoading && <Loading className="py-3 text-sm" />}
-      {!list.isLoading && apps.length === 0 && <p className="py-3 text-sm text-ink-subtle">{t('admin.storeEmpty')}</p>}
-      <div className="mt-2">
+      {list.isLoading && <Loading />}
+      {list.isSuccess && apps.length === 0 && <p className="text-ink-muted">{t('admin.storeEmpty')}</p>}
+      <ul className={cards}>
         {apps.map((a) => (
-          <div key={a.id} className={row}>
-            <div className="min-w-0 flex-1 wrap-anywhere">
-              <p className="font-medium">{a.name}</p>
-              {a.description && <p className="text-sm text-ink-muted">{a.description}</p>}
-              <p className="text-xs text-ink-subtle">
-                {a.offered ? t('admin.storeOffered') : t('admin.storeNotOffered')}
-                {a.tools ? ` · ${t('admin.storeTools')}` : ''}
-              </p>
+          <li key={a.id} className={tile}>
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="min-w-0 text-lg font-bold wrap-anywhere">{a.name}</h2>
+              {!a.shipped && (
+                <Switch
+                  label={`${t('admin.storeOffer')}: ${a.name}`}
+                  checked={a.offered}
+                  disabled={act.isPending}
+                  onChange={(on) => act.mutate({ method: on ? 'PUT' : 'DELETE', path: `/admin/apps/${encodeURIComponent(a.id)}` })}
+                />
+              )}
             </div>
-            {a.shipped ? (
-              <span className="text-xs text-ink-subtle">{t('admin.storeShipped')}</span>
-            ) : (
-              <button
-                type="button"
-                className={pill}
-                disabled={act.isPending}
-                aria-label={`${a.offered ? t('admin.storeWithdraw') : t('admin.storeOffer')}: ${a.name}`}
-                onClick={() => act.mutate({ method: a.offered ? 'DELETE' : 'PUT', path: `/admin/apps/${encodeURIComponent(a.id)}` })}
-              >
-                {a.offered ? t('admin.storeWithdraw') : t('admin.storeOffer')}
-              </button>
-            )}
-          </div>
+            {a.description && <p className="flex-1 text-sm text-ink-muted">{a.description}</p>}
+            <p className="flex flex-wrap gap-2">
+              <Badge tone={a.offered ? 'good' : 'quiet'}>
+                {t(a.shipped ? 'admin.storeShipped' : a.offered ? 'admin.storeOffered' : 'admin.storeNotOffered')}
+              </Badge>
+              {a.tools && <Badge>{t('admin.storeTools')}</Badge>}
+            </p>
+          </li>
         ))}
-      </div>
-    </section>
+      </ul>
+    </>
   );
 }

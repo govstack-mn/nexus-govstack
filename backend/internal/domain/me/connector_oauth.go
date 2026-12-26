@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -26,6 +27,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/config"
+	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/credentials"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/security"
 )
 
@@ -41,8 +43,50 @@ import (
 //  4. the person signs in with PKCE (S256); the code comes back to that page,
 //     which hands it here, and the tokens are kept sealed.
 //
-// A provider that does not offer registration cannot be signed in to this way;
-// the person can still add its address with a token as their own connector.
+// A provider that does not offer registration (Google) has its endpoints here
+// and its client among the deployment's credentials (connectorProviders); the
+// rest of the sign-in is the same.
+
+// connectorProvider is a service the deployment itself is registered with.
+type connectorProvider struct {
+	authorize, token       string
+	clientID, clientSecret string // names in the credentials
+	params                 url.Values
+}
+
+var connectorProviders = map[string]connectorProvider{
+	"google": {
+		authorize: "https://accounts.google.com/o/oauth2/v2/auth",
+		token:     "https://oauth2.googleapis.com/token",
+		clientID:  credentials.GoogleConnectorClientID, clientSecret: credentials.GoogleConnectorClientSecret,
+		// A refresh token is given only for these two: the assistant works
+		// while the person is not at Google.
+		params: url.Values{"access_type": {"offline"}, "prompt": {"consent"}},
+	},
+}
+
+// client is the deployment's registration with the provider; empty when an
+// administrator has not set it.
+func (p connectorProvider) client() (id, secret string) {
+	return strings.TrimSpace(credentials.Get(p.clientID)), strings.TrimSpace(credentials.Get(p.clientSecret))
+}
+
+// ready: whether it can be connected here at all.
+func (d ConnectorDef) ready() bool {
+	p, registered := connectorProviders[d.Provider]
+	if !registered {
+		return true
+	}
+	id, secret := p.client()
+	return id != "" && secret != ""
+}
+
+// errScopesMissing is a sign-in where the person did not tick everything the
+// connector works with (Google lets them).
+var errScopesMissing = errors.New("not every permission was given")
+
+// errGrantEnded is a refresh the provider refused: the person has to sign in again.
+var errGrantEnded = errors.New("the provider ended the sign-in")
 
 func allowedOrigins() string {
 	return strings.Join([]string{os.Getenv("ALLOWED_ORIGINS"), config.WebOrigin()}, ",")
@@ -225,16 +269,29 @@ func (s *Store) startOAuth(ctx context.Context, userID string, d ConnectorDef, r
 	if !security.EncryptionConfigured() {
 		return "", errors.New("this deployment cannot keep tokens: INTEGRATION_ENCRYPTION_KEY is not set")
 	}
-	meta, scopes, err := discover(ctx, d.URL)
-	if err != nil {
-		return "", err
-	}
-	if meta.Registration == "" {
-		return "", errors.New("it does not let an app register itself; add its address with a token instead")
-	}
-	clientID, clientSecret, err := register(ctx, meta.Registration, redirect)
-	if err != nil {
-		return "", err
+	var meta serverMeta
+	var clientID, clientSecret string
+	scopes := d.Scopes
+	provider, registered := connectorProviders[d.Provider]
+	if registered {
+		// Its secret stays with the credentials, so a rotated one is used at once.
+		meta.Authorize, meta.Token = provider.authorize, provider.token
+		clientID, _ = provider.client()
+	} else {
+		var offered []string
+		var err error
+		if meta, offered, err = discover(ctx, d.URL); err != nil {
+			return "", err
+		}
+		if len(scopes) == 0 {
+			scopes = offered
+		}
+		if meta.Registration == "" {
+			return "", errors.New("it does not let an app register itself")
+		}
+		if clientID, clientSecret, err = register(ctx, meta.Registration, redirect); err != nil {
+			return "", err
+		}
 	}
 	state, verifier := newState(time.Now()), randomToken(48)
 	sealedVerifier, err := security.Seal([]byte(verifier))
@@ -263,7 +320,13 @@ func (s *Store) startOAuth(ctx context.Context, userID string, d ConnectorDef, r
 		"state":                 {state},
 		"code_challenge":        {challenge(verifier)},
 		"code_challenge_method": {"S256"},
-		"resource":              {d.URL},
+	}
+	if registered {
+		for k, v := range provider.params {
+			q[k] = v
+		}
+	} else {
+		q.Set("resource", d.URL)
 	}
 	if len(scopes) > 0 {
 		q.Set("scope", strings.Join(scopes, " "))
@@ -279,6 +342,7 @@ type tokenAnswer struct {
 	Access  string `json:"access_token"`
 	Refresh string `json:"refresh_token"`
 	Expires int    `json:"expires_in"`
+	Scope   string `json:"scope"`
 }
 
 func exchange(ctx context.Context, endpoint string, form url.Values) (tokenAnswer, error) {
@@ -299,6 +363,16 @@ func exchange(ctx context.Context, endpoint string, form url.Values) (tokenAnswe
 		return out, err
 	}
 	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode == http.StatusBadRequest || res.StatusCode == http.StatusUnauthorized {
+		var refused struct {
+			Error string `json:"error"`
+		}
+		_ = json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&refused)
+		if refused.Error == "invalid_grant" {
+			return out, errGrantEnded
+		}
+		return out, fmt.Errorf("the token endpoint answered %d", res.StatusCode)
+	}
 	if res.StatusCode >= 300 || json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&out) != nil || out.Access == "" {
 		return out, fmt.Errorf("the token endpoint answered %d", res.StatusCode)
 	}
@@ -344,12 +418,12 @@ func (s *Store) finishOAuth(ctx context.Context, userID, state, code string) (st
 		}
 		return "", pgx.ErrNoRows
 	}
-	var id, name, resource, clientID, endpoint, redirect string
+	var id, catalog, name, resource, clientID, endpoint, redirect string
 	var verifier, secret []byte
 	if err := s.db.QueryRow(ctx,
-		`SELECT id::text, name, url, client_id, token_endpoint, redirect_uri, oauth_verifier, client_secret
+		`SELECT id::text, coalesce(catalog, ''), name, url, client_id, token_endpoint, redirect_uri, oauth_verifier, client_secret
 		   FROM registry.user_connectors WHERE user_id = $1 AND oauth_state = $2`, userID, state).
-		Scan(&id, &name, &resource, &clientID, &endpoint, &redirect, &verifier, &secret); err != nil {
+		Scan(&id, &catalog, &name, &resource, &clientID, &endpoint, &redirect, &verifier, &secret); err != nil {
 		return "", err
 	}
 	plainVerifier, err := security.Open(verifier)
@@ -362,20 +436,44 @@ func (s *Store) finishOAuth(ctx context.Context, userID, state, code string) (st
 		"redirect_uri":  {redirect},
 		"client_id":     {clientID},
 		"code_verifier": {string(plainVerifier)},
-		"resource":      {resource},
 	}
-	if len(secret) > 0 {
-		plain, err := security.Open(secret)
-		if err != nil {
-			return "", err
-		}
-		form.Set("client_secret", string(plain))
+	d, _ := catalogConnector(catalog)
+	if err := authenticate(form, d, resource, secret); err != nil {
+		return "", err
 	}
 	answer, err := exchange(ctx, endpoint, form)
 	if err != nil {
 		return "", err
 	}
+	if answer.Scope != "" {
+		given := strings.Fields(answer.Scope)
+		for _, wanted := range d.Scopes {
+			if !slices.Contains(given, wanted) {
+				return "", errScopesMissing
+			}
+		}
+	}
 	return name, s.keepTokens(ctx, id, answer, nil)
+}
+
+// authenticate adds to a token request who is asking and for what: a
+// provider's client with its secret from the credentials, or the one this
+// connector registered with the secret kept beside it (sealed).
+func authenticate(form url.Values, d ConnectorDef, resource string, sealed []byte) error {
+	if provider, registered := connectorProviders[d.Provider]; registered {
+		_, secret := provider.client()
+		form.Set("client_secret", secret)
+		return nil
+	}
+	form.Set("resource", resource)
+	if len(sealed) == 0 {
+		return nil
+	}
+	plain, err := security.Open(sealed)
+	if err == nil {
+		form.Set("client_secret", string(plain))
+	}
+	return err
 }
 
 // accessToken is the token to call with, refreshed first when it has run out.
@@ -388,13 +486,21 @@ func (s *Store) accessToken(ctx context.Context, userID string, c connectorRow) 
 		if err != nil {
 			return "", err
 		}
-		form := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {string(refresh)}, "client_id": {c.clientID}, "resource": {c.address}}
-		if len(c.clientSecret) > 0 {
-			if plain, err := security.Open(c.clientSecret); err == nil {
-				form.Set("client_secret", string(plain))
-			}
+		form := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {string(refresh)}, "client_id": {c.clientID}}
+		d, _ := catalogConnector(c.catalog)
+		if err := authenticate(form, d, c.address, c.clientSecret); err != nil {
+			return "", err
 		}
 		answer, err := exchange(ctx, c.tokenEndpoint, form)
+		if errors.Is(err, errGrantEnded) {
+			// Without its token the connector asks to be signed in to again
+			// (connectorRow.connected), which is the only thing that helps.
+			if _, err := s.db.Exec(ctx,
+				`UPDATE registry.user_connectors SET token = NULL, refresh_token = NULL, token_expires_at = NULL
+				  WHERE id = $1 AND refresh_token = $2`, c.id, c.refresh); err != nil {
+				slog.Warn("could not drop a connector's ended sign-in", "error", err)
+			}
+		}
 		if err != nil {
 			return "", fmt.Errorf("refresh %s: %w", c.name, err)
 		}
