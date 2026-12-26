@@ -294,11 +294,11 @@ export const words = (lang) => {
   return name ? { ...said, title: name } : said;
 };
 
-// brand is what the head of every page begins with: the sign, when the
+// brand is what the head of every page begins with: the logo, when the
 // installation has one (REGISTRATION_LOGO), and the name.
 export const brand = (href, title) => {
   const logo = document.documentElement.dataset.logo;
-  return h('a', { href }, logo && h('img', { src: logo, alt: '' }), title);
+  return h('a', { href }, logo && h('img', { src: logo, alt: '' }), h('span', {}, title));
 };
 
 const stored = 'registration-language';

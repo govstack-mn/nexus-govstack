@@ -33,7 +33,7 @@ header > a::before {
   background: var(--panel);
   border-radius: 1.25rem 1.25rem 1.25rem 0.25rem;
 }
-/* An installation's own sign stands in place of the letter. */
+/* An installation's own logo stands in place of the letter. */
 header > a:has(img)::before {
   content: none;
 }
@@ -323,8 +323,16 @@ main > button.danger {
   header > a::before {
     display: none;
   }
+  header > a:has(img) {
+    flex: none;
+  }
   header > a > img {
     height: 2.75rem;
+  }
+  /* The logo says the name there; those who listen still hear it. */
+  header > a > img + span {
+    position: absolute;
+    clip-path: inset(50%);
   }
   header .row {
     gap: 0.25rem;

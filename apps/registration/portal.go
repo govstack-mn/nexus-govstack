@@ -513,15 +513,17 @@ func (g *registration) signOut(r request) (any, error) {
 	return map[string]any{"goto": at.String()}, nil
 }
 
-// envName is what this installation calls its portal, and envLogo the picture
-// of its sign: a path on the portal's own address, as the pages load no others.
+// envName is what this installation calls its portal, envLogo the picture of its
+// logo and envIcon the one for the browser's tab. The pictures are paths on the
+// portal's own address, as the pages load no others.
 const (
 	envName = "REGISTRATION_NAME"
 	envLogo = "REGISTRATION_LOGO"
+	envIcon = "REGISTRATION_ICON"
 )
 
 // portalPage serves one page of the portal, which is told what the portal is
-// called and what its sign is.
+// called and what its pictures are.
 func portalPage(files fs.FS, name string) http.HandlerFunc {
 	page, err := fs.ReadFile(files, name)
 	if err != nil {
@@ -531,9 +533,10 @@ func portalPage(files fs.FS, name string) http.HandlerFunc {
 		page = bytes.Replace(page, []byte("<html "), []byte(`<html data-name="`+html.EscapeString(called)+`" `), 1)
 	}
 	if logo := strings.TrimSpace(os.Getenv(envLogo)); logo != "" {
-		logo = html.EscapeString(logo)
-		page = bytes.Replace(page, []byte("<html "), []byte(`<html data-logo="`+logo+`" `), 1)
-		page = bytes.Replace(page, []byte("</head>"), []byte(`<link rel="icon" href="`+logo+`" /></head>`), 1)
+		page = bytes.Replace(page, []byte("<html "), []byte(`<html data-logo="`+html.EscapeString(logo)+`" `), 1)
+	}
+	if icon := strings.TrimSpace(os.Getenv(envIcon)); icon != "" {
+		page = bytes.Replace(page, []byte("</head>"), []byte(`<link rel="icon" href="`+html.EscapeString(icon)+`" /></head>`), 1)
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(page))

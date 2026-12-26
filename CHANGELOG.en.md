@@ -15,7 +15,7 @@ What changes for people who run the platform or call its API. Versions follow
 - The platform has the sign of Nexus and its favicon. Every design, block and sign-in page is in one typeface, Manrope.
 - The platform's design can be changed: bold, and soft, after docs.nexus.gerege.net. An administrator sets the platform's with
   `brand.look` (`BRAND_LOOK`), a person their own in Settings → General. The tabs of the blocks follow.
-- The portal of the Registration block takes a name of its own from `REGISTRATION_NAME`, and its sign from `REGISTRATION_LOGO`.
+- The portal of the Registration block takes a name of its own from `REGISTRATION_NAME`, and its logo and favicon from `REGISTRATION_LOGO` and `REGISTRATION_ICON`.
 - The Identity block has a page for the person, `/me`: the browsers they are signed in in, what they agreed to and their history. They
   end any of it there, or close their access altogether. A sign-in from a new browser is written to their mailbox
   (`IDENTITY_MESSAGING_URL`, `IDENTITY_MESSAGING_KEY`, `IDENTITY_MAIL_DOMAIN`). There they can also add a passkey (level `substantial`) or an authenticator application (`low`), for the
