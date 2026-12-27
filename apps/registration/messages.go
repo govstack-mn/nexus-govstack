@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -173,9 +174,9 @@ func (g *registration) sendNotices(ctx context.Context) error {
 	for range 50 {
 		var id string
 		var sealed []byte
-		var attempts int
-		err := g.DB().QueryRow(ctx, `UPDATE notices SET attempts = attempts + 1, next_at = now() + interval '2 minutes' * (attempts + 1)
-			WHERE id = (SELECT id FROM notices WHERE next_at <= now() ORDER BY next_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id, body, attempts`).Scan(&id, &sealed, &attempts)
+		var late bool
+		err := g.DB().QueryRow(ctx, `UPDATE notices SET attempts = attempts + 1, next_at = now() + interval '1 minute' * least(60, 2 ^ least(attempts, 6))
+			WHERE id = (SELECT id FROM notices WHERE next_at <= now() ORDER BY next_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id, body, attempts > 30`).Scan(&id, &sealed, &late)
 		if none(err) {
 			return nil
 		}
@@ -196,7 +197,10 @@ func (g *registration) sendNotices(ctx context.Context) error {
 		if err != nil && !errors.As(err, &failed) {
 			return err
 		}
-		if err == nil || attempts >= 10 {
+		if err != nil && late { // after a day
+			slog.ErrorContext(ctx, "a notice to an applicant was given up", "notice", id, "error", err)
+		}
+		if err == nil || late {
 			if _, err := g.DB().Exec(ctx, `DELETE FROM notices WHERE id = $1`, id); err != nil {
 				return err
 			}

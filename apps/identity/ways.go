@@ -124,7 +124,7 @@ func (o *passkeyOwner) WebAuthnDisplayName() string                { return o.na
 func (o *passkeyOwner) WebAuthnCredentials() []webauthn.Credential { return o.keys }
 
 func (i *identity) passkeyOwner(ctx context.Context, person, name string) (*passkeyOwner, error) {
-	rows, err := i.DB().Query(ctx, `SELECT credential FROM passkeys WHERE person_id::text = $1`, person)
+	rows, err := i.DB().Query(ctx, `SELECT credential FROM passkeys WHERE person_id = $1`, blocksdk.ID(person))
 	if err != nil {
 		return nil, err
 	}
@@ -311,7 +311,7 @@ func (i *identity) mePasskey(w http.ResponseWriter, r *http.Request) {
 
 func (i *identity) meRemovePasskey(_ http.ResponseWriter, r *http.Request, tx pgx.Tx, s *session) error {
 	var name string
-	if err := tx.QueryRow(r.Context(), `DELETE FROM passkeys WHERE person_id = $1 AND id::text = $2 RETURNING name`, s.person, r.PostFormValue("passkey")).Scan(&name); err != nil {
+	if err := tx.QueryRow(r.Context(), `DELETE FROM passkeys WHERE person_id = $1 AND id = $2 RETURNING name`, s.person, blocksdk.ID(r.PostFormValue("passkey"))).Scan(&name); err != nil {
 		return ignoreNone(err)
 	}
 	return i.removedWay(r.Context(), tx, s, wayPasskey, name)

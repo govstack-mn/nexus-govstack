@@ -150,7 +150,7 @@ func (i *identity) readVerification(w http.ResponseWriter, r *http.Request, c bl
 }
 
 func (i *identity) verificationOf(ctx context.Context, c blocksdk.Client, id string, follow bool) (*verification, error) {
-	a, err := i.attemptBy(ctx, `id::text = $1 AND system_id = $2`, id, c.ID)
+	a, err := i.attemptBy(ctx, `id = $1 AND system_id = $2`, blocksdk.ID(id), c.ID)
 	if err == nil && a != nil && follow {
 		a, err = i.follow(ctx, a)
 	}
@@ -187,8 +187,8 @@ const presentFor = 10 * time.Minute
 // people manage their identity, through a system they trust.
 func (i *identity) present(next func(http.ResponseWriter, *http.Request, here)) http.HandlerFunc {
 	return i.For(permLink, func(w http.ResponseWriter, r *http.Request, c blocksdk.Client) {
-		a, err := i.attemptBy(r.Context(), `id::text = $1 AND system_id = $2 AND status = 'approved' AND authenticated_at > $3
-			AND EXISTS (SELECT FROM people WHERE id = person_id AND disabled_at IS NULL)`, chi.URLParam(r, "id"), c.ID, time.Now().Add(-presentFor))
+		a, err := i.attemptBy(r.Context(), `id = $1 AND system_id = $2 AND status = 'approved' AND authenticated_at > $3
+			AND EXISTS (SELECT FROM people WHERE id = person_id AND disabled_at IS NULL)`, blocksdk.ID(chi.URLParam(r, "id")), c.ID, time.Now().Add(-presentFor))
 		if err != nil {
 			blocksdk.Broken(w, r, err)
 			return
@@ -255,7 +255,7 @@ func ended(w http.ResponseWriter, r *http.Request, err error) {
 func (i *identity) end(w http.ResponseWriter, r *http.Request, h here, action, query string) {
 	id := chi.URLParam(r, "item")
 	ended(w, r, i.change(r.Context(), h, action, map[string]any{"id": id}, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(r.Context(), query, id, h.person)
+		tag, err := tx.Exec(r.Context(), query, blocksdk.ID(id), h.person)
 		if err == nil && tag.RowsAffected() == 0 {
 			err = pgx.ErrNoRows
 		}
@@ -328,7 +328,7 @@ func (i *identity) text(sealed []byte, about string) (string, error) {
 }
 
 func (i *identity) revokeVirtualID(w http.ResponseWriter, r *http.Request, h here) {
-	i.end(w, r, h, "virtual-id.revoked", `UPDATE virtual_ids SET revoked_at = now() WHERE id::text = $1 AND person_id = $2 AND revoked_at IS NULL`)
+	i.end(w, r, h, "virtual-id.revoked", `UPDATE virtual_ids SET revoked_at = now() WHERE id = $1 AND person_id = $2 AND revoked_at IS NULL`)
 }
 
 // An alias is something the person is already known by: phone:99112233,
@@ -395,7 +395,7 @@ func (i *identity) listAliases(w http.ResponseWriter, r *http.Request, h here) {
 }
 
 func (i *identity) revokeAlias(w http.ResponseWriter, r *http.Request, h here) {
-	i.end(w, r, h, "alias.revoked", `UPDATE aliases SET revoked_at = now() WHERE id::text = $1 AND person_id = $2 AND revoked_at IS NULL`)
+	i.end(w, r, h, "alias.revoked", `UPDATE aliases SET revoked_at = now() WHERE id = $1 AND person_id = $2 AND revoked_at IS NULL`)
 }
 
 type external struct {
@@ -463,7 +463,7 @@ func (i *identity) listExternal(w http.ResponseWriter, r *http.Request, h here) 
 }
 
 func (i *identity) unlinkExternal(w http.ResponseWriter, r *http.Request, h here) {
-	i.end(w, r, h, "external-identity.unlinked", `UPDATE external_identities SET unlinked_at = now() WHERE id::text = $1 AND person_id = $2 AND unlinked_at IS NULL`)
+	i.end(w, r, h, "external-identity.unlinked", `UPDATE external_identities SET unlinked_at = now() WHERE id = $1 AND person_id = $2 AND unlinked_at IS NULL`)
 }
 
 // ownHistory shows people who used their identity, and for what.

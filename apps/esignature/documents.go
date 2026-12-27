@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"crypto/x509"
 	"encoding/pem"
 	"mime"
@@ -116,7 +117,7 @@ func unreadable(w http.ResponseWriter, err error) {
 	if why == "" {
 		why = "the document cannot be worked on"
 	}
-	blocksdk.Fail(w, http.StatusUnprocessableEntity, first(code, "PDF_INVALID"), why)
+	blocksdk.Fail(w, http.StatusUnprocessableEntity, cmp.Or(code, "PDF_INVALID"), why)
 }
 
 func view(q *request) documentView {

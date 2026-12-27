@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -330,18 +331,19 @@ func (g *registration) myApplications(r request) (any, error) {
 	all := []*applicationAnswer{}
 	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
 	for _, a := range found {
-		one, _, err := g.summary(r.Context(), a, true)
-		if err != nil {
-			return nil, err
-		}
 		// What is looked for is encrypted, so it is found here.
 		text := strings.ToLower(strings.Join([]string{a.Name, a.service.Name.in(lang(r.Request)), day(a.SentAt), day(a.DueAt)}, "\n"))
 		if a.Number != nil {
 			text += "\n" + *a.Number
 		}
-		if strings.Contains(text, q) {
-			all = append(all, one)
+		if !strings.Contains(text, q) {
+			continue
 		}
+		one, _, err := g.summary(r.Context(), a, true)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, one)
 	}
 	return map[string]any{"applications": all}, nil
 }
@@ -639,7 +641,7 @@ func (g *registration) addMine(r request) (any, error) {
 
 func (g *registration) removeMine(r request) (any, error) {
 	a, err := g.changing(r, func(tx pgx.Tx, a *application) error {
-		tag, err := tx.Exec(r.Context(), `DELETE FROM documents WHERE id::text = $1 AND application_id = $2 AND NOT given`, r.Param("document"), a.ID)
+		tag, err := tx.Exec(r.Context(), `DELETE FROM documents WHERE id = $1 AND application_id = $2 AND NOT given`, blocksdk.ID(r.Param("document")), a.ID)
 		if err == nil && tag.RowsAffected() == 0 {
 			err = missing("document")
 		}
@@ -656,7 +658,7 @@ func (g *registration) downloadMine(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	all, err := g.documents(r.Context(), g.DB(), `WHERE id::text = $1 AND application_id = $2 AND (NOT result OR handed_at IS NOT NULL)`, r.Param("document"), a.ID)
+	all, err := g.documents(r.Context(), g.DB(), `WHERE id = $1 AND application_id = $2 AND (NOT result OR handed_at IS NOT NULL)`, blocksdk.ID(r.Param("document")), a.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -683,12 +685,22 @@ func (g *registration) myDocuments(r request) (any, error) {
 		Title       Text    `json:"title"`
 	}
 	all := []one{}
-	for _, a := range found {
-		documents, err := g.documents(r.Context(), g.DB(), `WHERE application_id = $1 AND (NOT result OR handed_at IS NOT NULL) ORDER BY result DESC, created_at`, a.ID)
-		if err != nil {
-			return nil, err
+	ids := make([]string, len(found))
+	for i, a := range found {
+		ids[i] = a.ID
+	}
+	documents, err := g.documents(r.Context(), g.DB(), `WHERE application_id = ANY($1) AND (NOT result OR handed_at IS NOT NULL) ORDER BY result DESC, created_at`, ids)
+	if err != nil {
+		return nil, err
+	}
+	of := map[string][]*document{}
+	for _, d := range documents {
+		if d.application != nil {
+			of[*d.application] = append(of[*d.application], d)
 		}
-		for _, d := range documents {
+	}
+	for _, a := range found {
+		for _, d := range of[a.ID] {
 			title := Text{"": d.Name}
 			if kind := a.service.document(d.Document); kind != nil {
 				title = kind.Name

@@ -26,8 +26,8 @@ func (i *identity) readEvent(w http.ResponseWriter, r *http.Request, c blocksdk.
 	var detail struct {
 		Attributes []string `json:"attributes"`
 	}
-	err := i.DB().QueryRow(r.Context(), `SELECT id::text, action, at, detail, person_id::text FROM history h WHERE id::text = $1 AND action = ANY($2)
-		AND EXISTS (SELECT FROM relations WHERE person_id = h.person_id AND system_id = $3)`, chi.URLParam(r, "id"), options().Events, c.ID).
+	err := i.DB().QueryRow(r.Context(), `SELECT id::text, action, at, detail, person_id::text FROM history h WHERE id = $1 AND action = ANY($2)
+		AND EXISTS (SELECT FROM relations WHERE person_id = h.person_id AND system_id = $3)`, blocksdk.ID(chi.URLParam(r, "id")), options().Events, c.ID).
 		Scan(&e.ID, &e.Type, &e.At, &detail, &person)
 	if errors.Is(err, pgx.ErrNoRows) {
 		blocksdk.Fail(w, http.StatusNotFound, "NOT_FOUND", "no such event of yours")

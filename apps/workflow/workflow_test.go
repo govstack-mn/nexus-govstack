@@ -458,6 +458,14 @@ func TestMessagesFindTheirInstance(t *testing.T) {
 		t.Errorf("it was taken by %v", took)
 	}
 	w.isAt(id, "completed")
+	id = w.start("order", `{"number":"B"}`)
+	w.work()
+	w.do(200, "POST", "/v1/instances/"+id+"/suspend", "")
+	w.do(202, "POST", "/v1/messages", `{"name":"sent","key":"B","values":{"parcel":"kept"},"keepSeconds":60}`)
+	w.do(200, "POST", "/v1/instances/"+id+"/resume", "")
+	if got := w.isAt(id, "completed").get("instance", "values", "parcel"); got != "kept" {
+		t.Errorf("what came while it was suspended is %v", got)
+	}
 	if w.count(`SELECT count(*) FROM waits`) != 0 {
 		t.Error("something waits still")
 	}
@@ -1193,4 +1201,23 @@ func TestAWithdrawnApplicationIsPaidBack(t *testing.T) {
 	w.person("bat", 200, "POST", "/v1/tasks/"+w.onlyTask("permit")+"/complete", `{}`)
 	w.isAt(id, "completed")
 	w.do(404, "POST", "/v1/messages", `{"name":"withdrawn","key":"2"}`)
+}
+
+// One process that cannot take a signal keeps it from no other.
+func TestASignalReachesTheOthers(t *testing.T) {
+	w := newWorld(t)
+	for _, key := range []string{"broken", "sound"} {
+		w.publish(key, "startEvent:s task:t endEvent:e", "s>t\nt>e", func(m *Model) {
+			m.byID["s"].Event = &Event{Kind: kindSignal, Name: "flood"}
+			if key == "broken" {
+				m.byID["s"].Fields = []Field{{Name: "level", Type: "text", Required: true}}
+			}
+		})
+	}
+	if n := w.do(202, "POST", "/v1/signals", `{"name":"flood"}`).get("instances"); n != 1.0 {
+		t.Errorf("%v heard the signal", n)
+	}
+	if n := w.count(`SELECT count(*) FROM instances WHERE process_key = 'sound'`); n != 1 {
+		t.Errorf("%d of the sound process", n)
+	}
 }

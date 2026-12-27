@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/blockapi"
 	"github.com/jackc/pgx/v5"
 )
@@ -135,7 +137,7 @@ func (g *registration) govForms(r request) (any, error) {
 }
 
 func (g *registration) govForm(r request) (any, error) {
-	all, err := g.eforms(r.Context(), `WHERE e.id::text = $1`, r.Param("eFormId"))
+	all, err := g.eforms(r.Context(), `WHERE e.id = $1`, blocksdk.ID(r.Param("eFormId")))
 	if err == nil && len(all) == 0 {
 		err = missing("form")
 	}
@@ -434,7 +436,7 @@ func (g *registration) maySee(r request, id string) (office bool, err error) {
 		// Whoever it names may be an applicant, of a system that also applies.
 	}
 	var client string
-	err = g.DB().QueryRow(r.Context(), `SELECT client FROM applications WHERE id::text = $1`, strings.ToLower(id)).Scan(&client)
+	err = g.DB().QueryRow(r.Context(), `SELECT client FROM applications WHERE id = $1`, blocksdk.ID(id)).Scan(&client)
 	if none(err) || err == nil && client != r.By.Actor {
 		return false, missing("application")
 	}
@@ -444,7 +446,7 @@ func (g *registration) maySee(r request, id string) (office bool, err error) {
 // concerned is whether the groups of an operator have a task of an application,
 // or had one.
 func (g *registration) concerned(r request, id string, p person) (yes bool, err error) {
-	err = g.DB().QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM tasks WHERE application_id::text = $1 AND NOT bot AND groups && $2)`, strings.ToLower(id), nonNil(p.Groups)).Scan(&yes)
+	err = g.DB().QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM tasks WHERE application_id = $1 AND NOT bot AND groups && $2)`, blocksdk.ID(id), nonNil(p.Groups)).Scan(&yes)
 	return yes, err
 }
 
@@ -471,7 +473,7 @@ func (g *registration) corrects(r request, tx pgx.Tx, a *application, p person) 
 
 // govDocument is the file behind an address of documentUrls.
 func (g *registration) govDocument(r request) (any, error) {
-	all, err := g.documents(r.Context(), g.DB(), `WHERE id::text = $1`, r.Param("id"))
+	all, err := g.documents(r.Context(), g.DB(), `WHERE id = $1`, blocksdk.ID(r.Param("id")))
 	if err != nil {
 		return nil, err
 	}
@@ -561,7 +563,7 @@ func (g *registration) govUpdate(r request) (any, error) {
 					if !before {
 						c.From = a.Values[name]
 					}
-					c.By, c.At = firstOf(r.By.Person, "GovStack API"), time.Now()
+					c.By, c.At = cmp.Or(r.By.Person, "GovStack API"), time.Now()
 					a.Changed[name] = c
 				}
 				if v == nil {
@@ -766,7 +768,7 @@ func (g *registration) govOneTask(r request) (*task, error) {
 	if err != nil {
 		return nil, err
 	}
-	all, err := g.readTasks(r, g.DB(), `WHERE t.id::text = $1 AND NOT t.trial AND NOT t.bot AND ($2 OR t.groups && $3)`, r.Param("taskId"), everybody, nonNil(p.Groups))
+	all, err := g.readTasks(r, g.DB(), `WHERE t.id = $1 AND NOT t.trial AND NOT t.bot AND ($2 OR t.groups && $3)`, blocksdk.ID(r.Param("taskId")), everybody, nonNil(p.Groups))
 	if err == nil && len(all) == 0 {
 		err = missing("task")
 	}

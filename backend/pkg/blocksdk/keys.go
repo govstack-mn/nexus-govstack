@@ -24,6 +24,7 @@ import (
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/telemetry"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/time/rate"
 )
 
@@ -72,6 +73,16 @@ func (b *Block) Authenticate(ctx context.Context, key string) (Client, error) {
 		return Client{}, ErrNoKey
 	}
 	return c, err
+}
+
+// ID is an id that somebody sent, for a comparison with a uuid column: one that
+// is no id equals nothing. A comparison as text would read the whole table.
+func ID(s string) pgtype.UUID {
+	var u pgtype.UUID
+	if u.Scan(s) != nil || u.String() != strings.ToLower(s) {
+		return pgtype.UUID{}
+	}
+	return u
 }
 
 // Within reports whether the client is inside its rate limit, and counts the
@@ -207,13 +218,13 @@ func (b *Block) addClient(ctx context.Context, n newClient) (Client, error) {
 func (b *Block) revokeClient(ctx context.Context, actor, id, owner string) (bool, error) {
 	found := false
 	err := pgx.BeginFunc(ctx, b.db, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE block_clients SET revoked_at = now() WHERE id::text = $1 AND revoked_at IS NULL AND ($2 = '' OR owner = $2)`, id, owner)
+		tag, err := tx.Exec(ctx, `UPDATE block_clients SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL AND ($2 = '' OR owner = $2)`, ID(id), owner)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
 		found = true
 		// Nothing more is sent to a system that may no longer ask.
-		if _, err := tx.Exec(ctx, `DELETE FROM block_subscriptions WHERE client_id::text = $1`, id); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM block_subscriptions WHERE client_id = $1`, ID(id)); err != nil {
 			return err
 		}
 		return Audit(ctx, tx, Entry{Actor: actor, Action: "key.revoke", Target: "client:" + id})

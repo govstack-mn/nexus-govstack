@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -75,7 +76,7 @@ func (g *workflow) listTasks(r request) (any, error) {
 
 // task is one that the caller may see, locked when lock is " FOR UPDATE OF t".
 func (g *workflow) task(r request, db querier, lock string) (*wholeTask, error) {
-	rows, err := db.Query(r.Context(), taskColumns+`WHERE t.id::text = $1`+lock, r.Param("id"))
+	rows, err := db.Query(r.Context(), taskColumns+`WHERE t.id = $1`+lock, blocksdk.ID(r.Param("id")))
 	if err != nil {
 		return nil, err
 	}

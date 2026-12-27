@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"codeberg.org/go-pdf/fpdf"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/makiuchi-d/gozxing"
 	"github.com/makiuchi-d/gozxing/oned"
 	"github.com/makiuchi-d/gozxing/qrcode"
@@ -237,7 +238,7 @@ func (r *Result) until() *time.Time {
 // paper fills in a template for an application.
 func (g *registration) paper(ctx context.Context, db querier, s *Service, t *Template, sc scope, lang string) ([]byte, error) {
 	return t.print(paper{s: s, sc: sc, lang: lang, picture: func(id string) (kind string, body []byte, err error) {
-		err = db.QueryRow(ctx, `SELECT type, body FROM pictures WHERE id::text = $1`, id).Scan(&kind, &body)
+		err = db.QueryRow(ctx, `SELECT type, body FROM pictures WHERE id = $1`, blocksdk.ID(id)).Scan(&kind, &body)
 		if none(err) {
 			err = conflict("NO_PICTURE", "the template has a picture that is not there")
 		}

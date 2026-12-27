@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -85,7 +86,7 @@ func scanInstance(row pgx.CollectableRow) (instanceAnswer, error) {
 }
 
 func (g *workflow) oneInstance(r request, id string) (instanceAnswer, error) {
-	rows, err := g.DB().Query(r.Context(), instanceColumns+`WHERE i.id::text = $1`, id)
+	rows, err := g.DB().Query(r.Context(), instanceColumns+`WHERE i.id = $1`, blocksdk.ID(id))
 	if err != nil {
 		return instanceAnswer{}, err
 	}
@@ -447,6 +448,17 @@ func (g *workflow) suspend(on bool) handler {
 		err = g.InTx(r.Context(), func(tx pgx.Tx) error {
 			if _, err := tx.Exec(r.Context(), `UPDATE instances SET suspended = $2, changed_at = now() WHERE id = $1 AND ended_at IS NULL`, a.ID, on); err != nil {
 				return err
+			}
+			if !on { // a message that came meanwhile was kept for it
+				i, err := g.lock(r.Context(), tx, a.ID)
+				if err != nil {
+					return err
+				}
+				if !i.ended() {
+					if err := g.settle(r.Context(), tx, i, g.running(i), nil, r.By); err != nil {
+						return err
+					}
+				}
 			}
 			return g.note(r.Context(), tx, r.By, &a.ID, a.Process, "", action, nil)
 		})

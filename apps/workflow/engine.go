@@ -638,15 +638,24 @@ func (g *workflow) startBy(ctx context.Context, tx pgx.Tx, kind, name string, va
 		if depth > maxDepth {
 			return nil, thrown{"TOO_DEEP", "processes start each other without end, by " + kind + " " + name}
 		}
-		given := clone(values)
-		if err := fill(v.Model.byID[f.Element].Fields, given); err != nil {
-			return nil, err
+		err = pgx.BeginFunc(ctx, tx, func(tx pgx.Tx) error {
+			given := clone(values)
+			if err := fill(v.Model.byID[f.Element].Fields, given); err != nil {
+				return err
+			}
+			i, err := g.start(ctx, tx, starting{Version: v, Node: v.Model.byID[f.Element], Values: given, Depth: depth, By: by})
+			if err == nil {
+				out = append(out, i.ID)
+			}
+			return err
+		})
+		if kind == kindSignal && isRefusal(err) {
+			slog.WarnContext(ctx, "a signal did not start a process", "signal", name, "process", f.Process, "error", err)
+			continue
 		}
-		i, err := g.start(ctx, tx, starting{Version: v, Node: v.Model.byID[f.Element], Values: given, Depth: depth, By: by})
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, i.ID)
 	}
 	return out, nil
 }
@@ -674,11 +683,14 @@ func (g *workflow) signal(ctx context.Context, s signalJob, by who, do func(pgx.
 			})
 			return err
 		})
-		if err != nil && !errors.Is(err, errGone) {
-			return told, err
-		}
-		if err == nil {
+		switch {
+		case err == nil:
 			told++
+		case errors.Is(err, errGone):
+		case isRefusal(err): // its own trouble; the others hear the signal
+			slog.WarnContext(ctx, "a signal was not taken", "signal", s.Name, "instance", f.Instance, "error", err)
+		default:
+			return told, err
 		}
 	}
 	err = pgx.BeginFunc(ctx, g.DB(), func(tx pgx.Tx) error {
@@ -933,12 +945,17 @@ func (g *workflow) perform(ctx context.Context, j job) (err error) {
 	return fmt.Errorf("no job %s", j.kind)
 }
 
+// isRefusal is an error that trying again would not change.
+func isRefusal(err error) bool {
+	var p problem
+	var t thrown
+	return errors.As(err, &p) || errors.As(err, &t)
+}
+
 // refused drops a job whose values nobody can take, as a message that starts a
 // process without what it needs.
 func (g *workflow) refused(ctx context.Context, err error, done func(pgx.Tx) error) error {
-	var p problem
-	var t thrown
-	if !errors.As(err, &p) && !errors.As(err, &t) {
+	if !isRefusal(err) {
 		return err
 	}
 	slog.WarnContext(ctx, "what a process sent was refused", "error", err)

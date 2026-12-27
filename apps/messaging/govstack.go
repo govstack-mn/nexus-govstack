@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -21,7 +22,7 @@ import (
 func (m *messaging) govstack(permission string, next func(http.ResponseWriter, *http.Request, blocksdk.Client)) http.HandlerFunc {
 	inside := m.For(permission, next)
 	return func(w http.ResponseWriter, r *http.Request) {
-		key := first(r.Header.Get("api_key"), r.Header.Get("apiKey"))
+		key := cmp.Or(r.Header.Get("api_key"), r.Header.Get("apiKey"))
 		if key == "" {
 			invalidInput(w, "the header api_key is needed")
 			return
@@ -29,15 +30,6 @@ func (m *messaging) govstack(permission string, next func(http.ResponseWriter, *
 		r.Header.Set("Authorization", "Bearer "+key)
 		inside(w, r)
 	}
-}
-
-func first(values ...string) string {
-	for _, v := range values {
-		if v != "" {
-			return v
-		}
-	}
-	return ""
 }
 
 func invalidInput(w http.ResponseWriter, message string) {
@@ -96,7 +88,7 @@ func (m *messaging) sendEmail(w http.ResponseWriter, r *http.Request, c blocksdk
 		return
 	}
 	o := order{Channel: "email",
-		Sender:  sender{Name: first(body.Sender.Name, body.Sender.Organisation), ReplyTo: first(body.Sender.ReplyTo, body.Sender.Email)},
+		Sender:  sender{Name: cmp.Or(body.Sender.Name, body.Sender.Organisation), ReplyTo: cmp.Or(body.Sender.ReplyTo, body.Sender.Email)},
 		Content: content{Title: body.Content.Title, Body: body.Content.Content}}
 	if body.Recipient.Batch == "" {
 		o.Recipients = []recipient{body.Recipient.recipient()}
@@ -173,7 +165,7 @@ func (m *messaging) emailReply(w http.ResponseWriter, r *http.Request, c blocksd
 	errUnknown := errors.New("no such request")
 	err := pgx.BeginFunc(r.Context(), m.DB(), func(tx pgx.Tx) error {
 		var transaction string
-		err := tx.QueryRow(r.Context(), `SELECT transaction_id FROM requests WHERE id::text = $1 AND client_id = $2`, uid, c.ID).Scan(&transaction)
+		err := tx.QueryRow(r.Context(), `SELECT transaction_id FROM requests WHERE id = $1 AND client_id = $2`, blocksdk.ID(uid), c.ID).Scan(&transaction)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errUnknown
 		}

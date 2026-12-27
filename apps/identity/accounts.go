@@ -299,7 +299,7 @@ func (i *identity) meAccount(w http.ResponseWriter, r *http.Request) {
 
 func (i *identity) meRemoveAccount(_ http.ResponseWriter, r *http.Request, tx pgx.Tx, s *session) error {
 	var provider string
-	if err := tx.QueryRow(r.Context(), `DELETE FROM accounts WHERE person_id = $1 AND id::text = $2 RETURNING provider`, s.person, r.PostFormValue("account")).Scan(&provider); err != nil {
+	if err := tx.QueryRow(r.Context(), `DELETE FROM accounts WHERE person_id = $1 AND id = $2 RETURNING provider`, s.person, blocksdk.ID(r.PostFormValue("account"))).Scan(&provider); err != nil {
 		return ignoreNone(err)
 	}
 	return i.removedWay(r.Context(), tx, s, providerNames[provider], "")

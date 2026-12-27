@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"crypto"
 	"crypto/rand"
@@ -194,7 +195,7 @@ func (e *esignature) reserve(ctx context.Context, c blocksdk.Client, q *request)
 	if err != nil {
 		return err
 	}
-	person := e.print(first(q.order.Individual, "nobody "+q.order.Pseudonym))
+	person := e.print(cmp.Or(q.order.Individual, "nobody "+q.order.Pseudonym))
 	err = pgx.BeginFunc(ctx, e.DB(), func(tx pgx.Tx) error {
 		// One at a time for a person: each sees the asks before it.
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(encode($1, 'hex'), 0))`, person); err != nil {

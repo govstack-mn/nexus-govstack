@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -252,13 +253,13 @@ func (g *registries) runAutomation(ctx context.Context, a due) (more bool, err e
 	if a.spec.By != "" {
 		as := r
 		as.admin, as.subject = false, a.spec.By
-		// The grants of a key stay when it is revoked.
+		// The grants of a key stay when it is revoked or runs out.
 		var revoked bool
-		if err := g.DB().QueryRow(ctx, `SELECT EXISTS (SELECT FROM block_clients WHERE 'client:' || id::text = $1 AND revoked_at IS NOT NULL)`, a.spec.By).Scan(&revoked); err != nil {
+		if err := g.DB().QueryRow(ctx, `SELECT EXISTS (SELECT FROM block_clients WHERE id = $1 AND (revoked_at IS NOT NULL OR expires_at <= now()))`, blocksdk.ID(strings.TrimPrefix(a.spec.By, "client:"))).Scan(&revoked); err != nil {
 			return false, err
 		}
 		if revoked {
-			return false, forbidden("the key that saved the automation was revoked: somebody else has to save it again")
+			return false, forbidden("the key that saved the automation was revoked or ran out: somebody else has to save it again")
 		}
 		if err := g.manages(as, g.DB(), d); err != nil {
 			return false, forbidden("whoever saved the automation does not manage the database any more")
@@ -299,7 +300,7 @@ func (g *registries) runAutomation(ctx context.Context, a due) (more bool, err e
 			}
 		}
 	}
-	return false, last
+	return len(all) == perRound, last
 }
 
 func background(ctx context.Context, actor, name string) request {
