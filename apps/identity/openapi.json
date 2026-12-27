@@ -1562,7 +1562,7 @@
         "tags": [
           "me"
         ],
-        "description": "ways, browsers, services, history, profile, help or settings. For another browser it has a button to sign in. No key is needed.",
+        "description": "ways, browsers, services, history, readers (who read the person's data in the registries, where the operator has connected them), profile, help or settings. For another browser it has a button to sign in. No key is needed.",
         "security": [],
         "parameters": [
           {
@@ -1576,6 +1576,7 @@
                 "browsers",
                 "services",
                 "history",
+                "readers",
                 "profile",
                 "help",
                 "settings"

@@ -85,6 +85,8 @@ type settings struct {
 	accounts []*accountProvider
 	// letters go to people through the Messaging block.
 	letters letters
+	// registries tells people who has read what it has of them.
+	registries registries
 }
 
 func settingsFromEnv() (settings, error) {
@@ -102,6 +104,9 @@ func settingsFromEnv() (settings, error) {
 		return s, err
 	}
 	if s.letters, err = lettersFromEnv(s.plainHTTP); err != nil {
+		return s, err
+	}
+	if s.registries, err = registriesFromEnv(s.plainHTTP); err != nil {
 		return s, err
 	}
 	s.provider, err = providerFromEnv()

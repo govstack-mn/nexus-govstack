@@ -4,6 +4,7 @@
   {{- else if eq . "browsers"}}<rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" />
   {{- else if eq . "services"}}<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" /><path d="M9 12l2 2 4-4" />
   {{- else if eq . "history"}}<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+  {{- else if eq . "readers"}}<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
   {{- else if eq . "profile"}}<circle cx="12" cy="8" r="4" /><path d="M4 20c1-4 4-6 8-6s7 2 8 6" />
   {{- else if eq . "help"}}<circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17v.01" />
   {{- else if eq . "settings"}}<path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" />
@@ -36,6 +37,7 @@
         {{- else if eq .Mine.Page "browsers"}}{{template "my-browsers" .}}
         {{- else if eq .Mine.Page "services"}}{{template "my-services" .}}
         {{- else if eq .Mine.Page "history"}}{{template "my-history" .}}
+        {{- else if eq .Mine.Page "readers"}}{{template "my-readers" .}}
         {{- else if eq .Mine.Page "profile"}}{{template "my-profile" .}}
         {{- else if eq .Mine.Page "help"}}{{template "my-help" .}}
         {{- else if eq .Mine.Page "settings"}}{{template "my-settings" .}}
@@ -270,5 +272,29 @@
           {{- with .Mine.Older}}<a href="/me/history?of={{$.Mine.Of}}&amp;page={{.}}&amp;ui_locales={{$.Lang}}" rel="next">{{$.T.older}}</a>{{end -}}
         </p>
         {{- end}}
+        </section>
+{{end}}
+{{define "my-readers"}}
+        <section class="card">
+          <div class="part-head"><span class="box">{{template "icon" "readers"}}</span><h1>{{.T.readers}}</h1></div>
+          <p class="lead">{{.T.readersWhy}}</p>
+          {{- if .Mine.Unanswered}}
+          <p role="alert">{{.T.readersDown}}</p>
+          {{- else if .Mine.Readers}}
+          <ul class="rows">
+            {{- range .Mine.Readers}}
+            <li>
+              <div>
+                <p><strong>{{.Who}}</strong></p>
+                <p>{{.Database}}</p>
+                <p><small>{{.Did}}</small></p>
+              </div>
+              <time>{{.At}}</time>
+            </li>
+            {{- end}}
+          </ul>
+          {{- else}}
+          <p>{{.T.readersNone}}</p>
+          {{- end}}
         </section>
 {{end}}

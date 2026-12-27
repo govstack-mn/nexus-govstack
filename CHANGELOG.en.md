@@ -7,6 +7,9 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** Identity's page `/me/readers`: people see which systems have read what the state registries have about them, and when
+  (`IDENTITY_REGISTRIES_URL`, `IDENTITY_REGISTRIES_KEY`). Where a mail domain is set, services can get a person's mailbox as the claim `email`.
+
 ## [0.2.0] - 2026-12-27
 
 - **Added:** two Nexus platforms can talk directly over their APIs (`LINK_NAME`, `LINK_KEY`, `LINK_PEERS`): signed requests over TLS 1.3, and
