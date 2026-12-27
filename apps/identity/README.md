@@ -38,7 +38,8 @@ go run .
 | `IDENTITY_FACEBOOK_CLIENT_ID`, `IDENTITY_FACEBOOK_CLIENT_SECRET` | Facebook-ийн апп (Facebook Login), буцах хаяг нь `/auth/facebook/callback` |
 | `IDENTITY_X_CLIENT_ID`, `IDENTITY_X_CLIENT_SECRET` | X-ийн апп (OAuth 2.0, Web App), буцах хаяг нь `/auth/x/callback` |
 | `IDENTITY_APPLE_CLIENT_ID`, `IDENTITY_APPLE_TEAM_ID`, `IDENTITY_APPLE_KEY_ID`, `IDENTITY_APPLE_PRIVATE_KEY` | Apple-ийн Services ID, багийн дугаар, түлхүүрийн дугаар, `.p8` түлхүүр, буцах хаяг нь `/auth/apple/callback` |
-| `IDENTITY_MESSAGING_URL`, `IDENTITY_MESSAGING_KEY`, `IDENTITY_MAIL_DOMAIN` | [Messaging блок](../messaging/README.md), түүний `messages.send` эрхтэй түлхүүр, хүмүүс Gerege ID-аараа хайрцагтай домэйн. Гурвуулаа байхгүй бол хэнд ч захиа явуулахгүй |
+| `IDENTITY_MESSAGING_URL`, `IDENTITY_MESSAGING_KEY`, `IDENTITY_MAIL_DOMAIN` | [Messaging блок](../messaging/README.md), түүний `messages.send` эрхтэй түлхүүр, хүмүүс Gerege ID-аараа хайрцагтай домэйн. Гурвуулаа байхгүй бол хэнд ч захиа явуулахгүй. Домэйн байвал үйлчилгээ `email` мэдээлэлд тэр хаягийг авч болно |
+| `IDENTITY_REGISTRIES_URL`, `IDENTITY_REGISTRIES_KEY` | [Registries блок](../registries/README.md), түүний `registries.audit` эрхтэй түлхүүр. Байвал `/me/readers` хуудас хүний мэдээллийг бүртгэлүүдэд ямар систем үзсэнийг харуулна |
 
 | Эрх | Юунд |
 | --- | --- |
@@ -111,7 +112,7 @@ curl https://identity.example.mn/client-mgmt/oidc-client -H "Authorization: Bear
 
 ## Хүний өөрийн хуудас
 
-`/me` дээр хүн блокт өөрт нь нэвтэрнэ. Цэс нь `/me/ways`, `/me/browsers`, `/me/services`, `/me/history`, `/me/profile`, `/me/help`, `/me/settings`. Нэвтэрсэн хөтчүүдээ хараад гаргана, аль үйлчилгээнд юу өгөхийг зөвшөөрснөө хараад
+`/me` дээр хүн блокт өөрт нь нэвтэрнэ. Цэс нь `/me/ways`, `/me/browsers`, `/me/services`, `/me/history`, `/me/readers`, `/me/profile`, `/me/help`, `/me/settings`. Нэвтэрсэн хөтчүүдээ хараад гаргана, аль үйлчилгээнд юу өгөхийг зөвшөөрснөө хараад
 болиулна, хэн, хэзээ, ямар мэдээллийг нь авсан түүхээ уншина. Нэвтрэлтээ бүхэлд нь хааж болно: тэгвэл энэ хуудсанд e-ID-ээрээ нэвтэрч
 нээх хүртэл нь түүний нэрээр хэн ч хаана ч нэвтрэхгүй, ямар ч системд түүний тухай юу ч хэлэхгүй.
 Тухайн хүний хувьд шинэ хөтчөөс нэвтэрвэл `<Gerege ID>@IDENTITY_MAIL_DOMAIN` хайрцагт нь мэдэгдэнэ.

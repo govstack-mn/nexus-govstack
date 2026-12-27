@@ -240,6 +240,10 @@ const claimNumber = "individual_id"
 // takes the same right as claimNumber.
 const claimGerege = "gerege_id"
 
+// claimEmail is the person's address. When the provider has none, it is the
+// mailbox that the platform gives them.
+const claimEmail = "email"
+
 // ownNumbers reports whether claims has a number that is the same everywhere.
 func ownNumbers(claims []string) bool {
 	return slices.Contains(claims, claimNumber) || slices.Contains(claims, claimGerege)

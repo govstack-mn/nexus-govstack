@@ -33,6 +33,14 @@ func lettersFromEnv(plainHTTP bool) (letters, error) {
 	return l, nil
 }
 
+// to is a person's mailbox, "" when they have none.
+func (l letters) to(attributes map[string]string) string {
+	if l.domain == "" || attributes[claimGerege] == "" {
+		return ""
+	}
+	return attributes[claimGerege] + "@" + l.domain
+}
+
 // notice is one letter.
 type notice struct {
 	To    string `json:"to"`
@@ -83,15 +91,15 @@ func (i *identity) recognize(w http.ResponseWriter, r *http.Request, tx pgx.Tx, 
 
 // write leaves a letter to a person, if there is anywhere to send it.
 func (i *identity) write(ctx context.Context, tx pgx.Tx, attributes map[string]string, title, body string) error {
-	to := attributes[claimGerege]
-	if i.letters.url == "" || to == "" {
+	to := i.letters.to(attributes)
+	if to == "" {
 		return nil
 	}
 	var id string
 	if err := tx.QueryRow(ctx, `SELECT gen_random_uuid()::text`).Scan(&id); err != nil {
 		return err
 	}
-	sealed, err := i.sealJSON(notice{to + "@" + i.letters.domain, title, body}, "notice:"+id)
+	sealed, err := i.sealJSON(notice{to, title, body}, "notice:"+id)
 	if err != nil {
 		return err
 	}

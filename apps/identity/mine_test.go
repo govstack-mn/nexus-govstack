@@ -306,3 +306,58 @@ func TestWhatABrowserCallsItself(t *testing.T) {
 		t.Errorf("Mongolia's time is %s", got)
 	}
 }
+
+func TestAPersonSeesWhoReadTheirData(t *testing.T) {
+	t.Setenv("INTEGRATION_ALLOW_PRIVATE_TARGETS", "1")
+	w := newWorld(t)
+	w.provider.who = &evidence{id: person, attributes: map[string]string{"name": "Сорил Иргэн", claimGerege: "42"}}
+	j := w.newJar()
+	j.me()
+	if rec := j.send("GET", "/me/readers", nil, nil); rec.Code != 404 {
+		t.Errorf("without Registries the page answers %d", rec.Code)
+	}
+	var asked []string
+	down := false
+	registry := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if down {
+			rw.WriteHeader(503)
+			return
+		}
+		who := r.URL.Query().Get("userId")
+		asked = append(asked, r.Header.Get("Authorization")+" "+r.URL.Path+" "+who)
+		out := `[{"id":7,"readerApplicationName":"Нэг систем","searchDateTime":"2026-12-27T01:00:00Z","databaseName":"Хаягийн бүртгэл","action":"read"}`
+		if who == "42" {
+			out += `,{"id":9,"readerApplicationName":"Өөр <систем>","searchDateTime":"2026-12-27T02:00:00Z","databaseName":"Хаягийн бүртгэл","action":"update"}`
+		}
+		_, _ = io.WriteString(rw, out+"]")
+	}))
+	defer registry.Close()
+	w.i.registries = registries{registry.URL, "a-key"}
+	page := j.my("/readers")
+	first, second := strings.Index(page, "Өөр &lt;систем&gt;"), strings.Index(page, "Нэг систем")
+	if first < 0 || second < first || strings.Count(page, "Нэг систем") != 1 || !strings.Contains(page, "2026.12.27 10:00") || !strings.Contains(page, texts["mn"]["did.changed"]) {
+		t.Errorf("the page is %s", page)
+	}
+	if strings.Contains(page, person) {
+		t.Error("the page has the person's number")
+	}
+	if want := []string{"Bearer a-key /data/myPersonalDataUsage " + person, "Bearer a-key /data/myPersonalDataUsage 42"}; strings.Join(asked, "\n") != strings.Join(want, "\n") {
+		t.Errorf("asked %q", asked)
+	}
+	down = true
+	if page := j.my("/readers"); !strings.Contains(page, texts["mn"]["readersDown"]) || strings.Contains(page, texts["mn"]["readersNone"]) {
+		t.Error("the page does not say that Registries is down")
+	}
+}
+
+func TestTheMailboxIsTheAddressOfAPerson(t *testing.T) {
+	l := letters{domain: "example.mn"}
+	for _, c := range []struct{ id, want string }{{"42", "42@example.mn"}, {"", ""}} {
+		if got := l.to(map[string]string{claimGerege: c.id}); got != c.want {
+			t.Errorf("%q has %q", c.id, got)
+		}
+	}
+	if got := (letters{}).to(map[string]string{claimGerege: "42"}); got != "" {
+		t.Errorf("without a domain it is %q", got)
+	}
+}

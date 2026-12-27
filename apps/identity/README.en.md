@@ -39,7 +39,8 @@ or `development`.
 | `IDENTITY_FACEBOOK_CLIENT_ID`, `IDENTITY_FACEBOOK_CLIENT_SECRET` | An app at Facebook (Facebook Login), whose redirect URI ends in `/auth/facebook/callback` |
 | `IDENTITY_X_CLIENT_ID`, `IDENTITY_X_CLIENT_SECRET` | An app at X (OAuth 2.0, a web app), whose redirect URI ends in `/auth/x/callback` |
 | `IDENTITY_APPLE_CLIENT_ID`, `IDENTITY_APPLE_TEAM_ID`, `IDENTITY_APPLE_KEY_ID`, `IDENTITY_APPLE_PRIVATE_KEY` | A Services ID at Apple, the team, the key's id and the `.p8` key, whose redirect URI ends in `/auth/apple/callback` |
-| `IDENTITY_MESSAGING_URL`, `IDENTITY_MESSAGING_KEY`, `IDENTITY_MAIL_DOMAIN` | The [Messaging block](../messaging/README.en.md), a key of it with `messages.send`, and the domain where people have a mailbox by their Gerege ID. Without the three nobody is written to |
+| `IDENTITY_MESSAGING_URL`, `IDENTITY_MESSAGING_KEY`, `IDENTITY_MAIL_DOMAIN` | The [Messaging block](../messaging/README.en.md), a key of it with `messages.send`, and the domain where people have a mailbox by their Gerege ID. Without the three nobody is written to. With the domain, services can get that address as the claim `email` |
+| `IDENTITY_REGISTRIES_URL`, `IDENTITY_REGISTRIES_KEY` | The [Registries block](../registries/README.en.md) and a key of it with `registries.audit`. With them `/me/readers` shows a person which systems have read what the registries have about them |
 
 | Permission | What for |
 | --- | --- |
@@ -116,7 +117,7 @@ that a wallet sends is not taken.
 
 ## A person's own page
 
-At `/me` a person signs in to the block itself. Its parts are `/me/ways`, `/me/browsers`, `/me/services`, `/me/history`, `/me/profile`, `/me/help` and `/me/settings`. They see the browsers they are signed in in and sign out of them, see
+At `/me` a person signs in to the block itself. Its parts are `/me/ways`, `/me/browsers`, `/me/services`, `/me/history`, `/me/readers`, `/me/profile`, `/me/help` and `/me/settings`. They see the browsers they are signed in in and sign out of them, see
 what they agreed to give which service and take it back, and read who got which data about them and when. They can close their access:
 then nobody signs in anywhere as them, and no system is told anything about them, until they sign in to this page with their e-ID and open it.
 A sign-in from a browser that is new for the person is written to their mailbox, `<Gerege ID>@IDENTITY_MAIL_DOMAIN`.

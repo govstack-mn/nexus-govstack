@@ -341,26 +341,27 @@ func TestTheGeregeIDIsGivenToWhomItIsRegisteredFor(t *testing.T) {
 	w := newWorld(t)
 	w.provider.who = &evidence{id: person, attributes: map[string]string{"name": "Сорил Иргэн", claimGerege: "42"}}
 	w.i.provider = withGerege{w.provider}
+	w.i.letters.domain = "example.mn"
 	all := w.key
 	_, w.key = w.Key(permClients, blocksdk.PermWebhooks)
 	w.govstack("invalid_claim", "POST", "/client-mgmt/oidc-client", w.profile(fields{"clientId": "shop", "userClaims": []string{claimGerege}}))
 	w.key = all
-	w.software("mail", fields{"userClaims": []string{"name", claimGerege}})
+	w.software("mail", fields{"userClaims": []string{"name", claimGerege, claimEmail}})
 	j := w.newJar()
-	page := j.open("mail", url.Values{"claims": {`{"userinfo":{"gerege_id":{"essential":true}}}`}})
+	page := j.open("mail", url.Values{"claims": {`{"userinfo":{"gerege_id":{"essential":true},"email":null}}`}})
 	if !strings.Contains(page.Body.String(), texts["mn"][claimGerege]) {
 		t.Error("the page does not say that it is given")
 	}
 	j.page(page, "/authorize/start", fields{"individualId": person})
 	j.page(page, "/authorize/status", fields{})
-	to, _ := url.Parse(j.page(page, "/authorize/consent", fields{"accept": true, "claims": []string{claimGerege}}).text("goto"))
+	to, _ := url.Parse(j.page(page, "/authorize/consent", fields{"accept": true, "claims": []string{claimGerege, claimEmail}}).text("goto"))
 	tokens := w.redeem(200, "mail", to.Query().Get("code"), nil, clientSecret)
 	if id := w.claimsOf(tokens.text("id_token")); id[claimGerege] != nil {
 		t.Errorf("it is in the id token, which goes in addresses: %v", id)
 	}
 	var info fields
 	_ = json.Unmarshal(w.Do(200, "GET", "/oidc/userinfo", tokens.text("access_token"), "").Body.Bytes(), &info)
-	if info[claimGerege] != "42" {
+	if info[claimGerege] != "42" || info[claimEmail] != "42@example.mn" {
 		t.Errorf("userinfo says %v", info)
 	}
 }

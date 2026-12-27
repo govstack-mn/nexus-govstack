@@ -250,7 +250,13 @@ func (i *identity) openTransaction(w http.ResponseWriter, r *http.Request, t *tr
 }
 
 // claims are what clients can get: what the provider says, and its number.
-func (i *identity) claims() []string { return append(slices.Clone(i.provider.claims()), claimNumber) }
+func (i *identity) claims() []string {
+	all := append(slices.Clone(i.provider.claims()), claimNumber)
+	if i.letters.domain != "" && !slices.Contains(all, claimEmail) {
+		all = append(all, claimEmail)
+	}
+	return all
+}
 
 // finish ends a sign-in with what the person gives.
 func (i *identity) finish(ctx context.Context, t *transaction, a *attempt, claims []string) (to string, err error) {
@@ -815,6 +821,9 @@ func (i *identity) complete(ctx context.Context, t *transaction, a *attempt) (to
 		var all map[string]string
 		if err := i.openJSON(sealed, "attributes:"+a.id, &all); err != nil {
 			return err
+		}
+		if to := i.letters.to(all); to != "" && all[claimEmail] == "" {
+			all[claimEmail] = to
 		}
 		kept := chosen(all, claims, locales)
 		if slices.Contains(claims, claimNumber) {

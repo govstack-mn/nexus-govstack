@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
@@ -23,9 +25,9 @@ const (
 )
 
 // myMenu is the pages of the person's own page. The last part of an address is
-// its name; the first page has none.
+// its name; the first page has none. readers is there when Registries is asked.
 var myMenu = []myTab{{"", "/me", "home", "mineFront"}, {"ways", "/me/ways", "ways", "ways"}, {"browsers", "/me/browsers", "browsers", "browsers"},
-	{"services", "/me/services", "services", "services"}, {"history", "/me/history", "history", "history"},
+	{"services", "/me/services", "services", "services"}, {"history", "/me/history", "history", "history"}, {"readers", "/me/readers", "readers", "readers"},
 	{"profile", "/me/profile", "profile", "profile"}, {"help", "/me/help", "help", "help"}, {"settings", "/me/settings", "settings", "settings"}}
 
 // myFacts are what the page shows of what e-ID says. The person's number is not
@@ -63,6 +65,8 @@ type mine struct {
 	Of                      string // the part of the history: data, access or all of it
 	Newer, Older            int    // pages of it, 0 for none
 	Ways                    *myWays
+	Readers                 []myReader
+	Unanswered              bool // Registries did not say who
 }
 
 type myBrowser struct {
@@ -104,7 +108,7 @@ func when(t time.Time) string { return t.In(mongolia).Format("2006.01.02 15:04")
 
 func (i *identity) mePage(w http.ResponseWriter, r *http.Request) {
 	page := chi.URLParam(r, "page")
-	if !slices.ContainsFunc(myMenu, func(t myTab) bool { return t.Page == page }) {
+	if !slices.ContainsFunc(i.myMenu(), func(t myTab) bool { return t.Page == page }) {
 		http.NotFound(w, r)
 		return
 	}
@@ -126,6 +130,12 @@ func (i *identity) mePage(w http.ResponseWriter, r *http.Request) {
 	m, err := i.mineOf(r, page, s, texts[languageOf(r)])
 	if err == nil {
 		m.Ways, err = i.waysOf(r, s)
+	}
+	if err == nil && page == "readers" {
+		if m.Readers, err = i.readersOf(r.Context(), s, texts[languageOf(r)]); errors.Is(err, errUnanswered) {
+			slog.WarnContext(r.Context(), "who read a person's data is not known", "error", err)
+			m.Unanswered, err = true, nil
+		}
 	}
 	if err != nil {
 		blocksdk.Broken(w, r, err)
@@ -155,7 +165,7 @@ func provedBy(amr []string, words map[string]string) string {
 func (i *identity) mineOf(r *http.Request, page string, s *session, words map[string]string) (*mine, error) {
 	ctx := r.Context()
 	ends := s.at.Add(sessionLife)
-	m := &mine{Page: page, Menu: myMenu, Name: s.attributes["name"], By: provedBy(s.amr, words), Level: s.level, Since: when(s.at),
+	m := &mine{Page: page, Menu: i.myMenu(), Name: s.attributes["name"], By: provedBy(s.amr, words), Level: s.level, Since: when(s.at),
 		Until: when(ends), Ends: ends.UTC().Format(time.RFC3339), Help: []int{1, 2, 3, 4, 5}}
 	for _, name := range myFacts {
 		if v := s.attributes[name]; v != "" {
