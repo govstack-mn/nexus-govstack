@@ -7,9 +7,8 @@
  *
  * CoreApps is what the code says; registry.core_apps (migration 00196) is what
  * an administrator says, and a core app is either. The stored list is held in
- * memory so IsCore stays a lookup: every sweep reads it again first, the
- * replica that took the change sweeps the moment it changes, and every other replica
- * follows within DefaultSweepInterval.
+ * memory so IsCore stays a lookup: every sweep reads it again first, so every
+ * replica follows a change within DefaultSweepInterval.
  */
 
 package apps

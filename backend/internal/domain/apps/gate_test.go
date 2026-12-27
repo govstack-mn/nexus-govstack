@@ -58,23 +58,23 @@ func withModules(t *testing.T, mods ...nexus.Module) {
 func TestAppRequestPermission(t *testing.T) {
 	withModules(t, gatedModule{}, selfGatedModule{})
 
-	if got := appRequestPermission("io.gerege.test.gated", "GET", "/x"); got != "gated.read" {
+	if got := appRequestPermission("io.gerege.test.gated", "GET"); got != "gated.read" {
 		t.Fatalf("got %q", got)
 	}
-	if got := appRequestPermission("io.gerege.test.gated", "HEAD", "/x"); got != "gated.read" {
+	if got := appRequestPermission("io.gerege.test.gated", "HEAD"); got != "gated.read" {
 		t.Fatalf("HEAD reads: got %q", got)
 	}
-	if got := appRequestPermission("io.gerege.test.gated", "POST", "/x"); got != "gated.manage" {
+	if got := appRequestPermission("io.gerege.test.gated", "POST"); got != "gated.manage" {
 		t.Fatalf("got %q", got)
 	}
 	// An empty prefix is a decision, not a gap: the module gates its own
 	// routes because the verb cannot express its rule.
-	if got := appRequestPermission("io.gerege.test.selfgated", "POST", "/x"); got != "" {
+	if got := appRequestPermission("io.gerege.test.selfgated", "POST"); got != "" {
 		t.Fatalf("a module that declines route gating must not get one: %q", got)
 	}
 	// A module nobody registered is not a module with no permissions — it is
 	// not in this binary at all, and its routes are not mounted either.
-	if got := appRequestPermission("io.gerege.test.absent", "POST", "/x"); got != "" {
+	if got := appRequestPermission("io.gerege.test.absent", "POST"); got != "" {
 		t.Fatalf("got %q", got)
 	}
 }
@@ -89,7 +89,7 @@ func (policylessModule) ID() string { return "io.gerege.test.policyless" }
 
 func TestAModuleWithoutAnAccessPolicyIsNotGated(t *testing.T) {
 	withModules(t, policylessModule{})
-	if got := appRequestPermission("io.gerege.test.policyless", "POST", "/x"); got != "" {
+	if got := appRequestPermission("io.gerege.test.policyless", "POST"); got != "" {
 		t.Fatalf("got %q", got)
 	}
 }

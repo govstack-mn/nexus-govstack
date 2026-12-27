@@ -182,7 +182,7 @@ func (h *Handlers) HandleSetRole(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, err, "failed to change the role")
 		return
 	}
-	h.afterAccessChange(r, claims.UserID, "member.role", "member", id)
+	h.forgetGrants(workspaceID)
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": "updated"})
 }
 
@@ -230,6 +230,6 @@ func (h *Handlers) HandleRemoveMember(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, err, "failed to remove the member")
 		return
 	}
-	h.afterAccessChange(r, claims.UserID, "member.remove", "member", id)
+	h.forgetGrants(workspaceID)
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": "removed"})
 }

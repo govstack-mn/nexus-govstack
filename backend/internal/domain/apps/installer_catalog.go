@@ -32,7 +32,7 @@ import (
 //
 // Off the workspace's binding (nexus.WithoutWorkspace): the catalogue is the
 // deployment's, not the workspace's whose administrator pressed "check for
-// updates" (HandleSyncCatalog), and since 00209 the workspace role only reads
+// updates", and since 00209 the workspace role only reads
 // registry.apps and registry.app_versions. Boot and the timer were already on
 // the platform path; the admin API's call keeps its own binding.
 func (ai *AppInstaller) SyncCatalog(ctx context.Context) error {

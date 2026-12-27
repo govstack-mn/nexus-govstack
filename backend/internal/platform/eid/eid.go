@@ -73,20 +73,6 @@ type EIDIdentity struct {
 	UserChallenge string `json:"-"`
 }
 
-// latinLookalikes are the Latin capitals a register number is often typed
-// with, or reported by a phone with, in place of the Cyrillic letter they look
-// like.
-var latinLookalikes = strings.NewReplacer(
-	"A", "А", "B", "В", "C", "С", "E", "Е", "H", "Н", "K", "К", "M", "М",
-	"O", "О", "P", "Р", "T", "Т", "X", "Х", "Y", "У",
-)
-
-// FoldRegNumber is a register number as compared: trimmed, upper case, Latin
-// lookalikes read as the Cyrillic letters they stand for.
-func FoldRegNumber(s string) string {
-	return latinLookalikes.Replace(strings.ToUpper(strings.TrimSpace(s)))
-}
-
 // UserEtsi builds the ETSI EN 319 412-1 identifier e-ID keys citizens by.
 func UserEtsi(id string) string {
 	s := strings.TrimSpace(id)

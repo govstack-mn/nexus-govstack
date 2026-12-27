@@ -60,7 +60,7 @@ func (h *Handlers) GateMiddleware(appID string) func(http.Handler) http.Handler 
 			// Model-level access rights are additive across all assigned roles,
 			// matching Odoo's ir.model.access behaviour. Government workflow has
 			// its own action- and unit-aware permission checks.
-			if permission := appRequestPermission(appID, r.Method, r.URL.Path); permission != "" {
+			if permission := appRequestPermission(appID, r.Method); permission != "" {
 				access.RequirePermission(h.permissions, permission)(next).ServeHTTP(w, r)
 				return
 			}
@@ -123,7 +123,7 @@ func userGate(appID string, installed func(ctx context.Context, userID, appID st
 // quietly the moment one was not: an extracted module simply fell out of the
 // map, and falling out of the map means no permission is required. See
 // nexus.AccessPolicy for why the answer now travels with the module.
-func appRequestPermission(appID, method, path string) string {
+func appRequestPermission(appID, method string) string {
 	mod, found := lookupModule(appID)
 	if !found {
 		return ""

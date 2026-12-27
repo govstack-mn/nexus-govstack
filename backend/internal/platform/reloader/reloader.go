@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// Package reloader is the half that kernel/settings, kernel/flags and
-// kernel/credentials had each written out for themselves: a table read into
+// Package reloader is the half that settings, flags and
+// credentials had each written out for themselves: a table read into
 // memory, re-read on a timer, re-read and announced after an administrator's write, and
 // re-read when another replica announces one.
 //

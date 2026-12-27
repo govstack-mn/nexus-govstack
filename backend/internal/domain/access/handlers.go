@@ -197,6 +197,6 @@ func (h *Handlers) HandleSetMemberRoles(w http.ResponseWriter, r *http.Request) 
 		httpx.Error(w, 500, "failed to assign roles")
 		return
 	}
-	h.afterAccessChange(r, claims.UserID, "member.roles", "member", id)
+	h.forgetGrants(workspaceID)
 	httpx.JSON(w, 200, map[string]string{"status": "updated"})
 }

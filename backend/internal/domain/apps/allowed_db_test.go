@@ -275,17 +275,6 @@ func TestAllowedAppsAnWorkspaceCannotRewriteItsOwnList(t *testing.T) {
 	}
 }
 
-// The admin screen's list of what a workspace could have is the store's own,
-// with the distribution's default apps marked.
-func TestAllowedAppsTheConsoleIsOfferedTheStoresList(t *testing.T) {
-	withDefaultApp(t)
-	f := newAllowedFixture(t)
-	apps := f.handlers.WorkspaceApps("mn")
-	if len(apps) != 1 || apps[0].ID != defaultAppID || !apps[0].Default {
-		t.Fatalf("workspace apps = %+v, want the default app, marked default", apps)
-	}
-}
-
 // A core app is every workspace's: the deployment's list does not close it. It
 // did once — the sweep installed it past the list, and then the gate and the
 // menu read the list again and answered 403 to an app the workspace had.

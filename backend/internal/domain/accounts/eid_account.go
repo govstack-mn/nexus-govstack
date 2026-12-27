@@ -390,7 +390,7 @@ func (a *Accounts) resolveOrProvision(ctx context.Context, identity *kerneleid.E
 	// the need to ask it.
 	// The setup page's sign-in is the deployment's first person, not a
 	// stranger (auth.WithFirstAdministrator).
-	if ctx.Value(preRegistrationKey{}) == nil && !auth.FirstAdministrator(ctx) {
+	if !auth.FirstAdministrator(ctx) {
 		if err := auth.MayProvisionAccount("eid"); err != nil {
 			return "", err
 		}
@@ -504,4 +504,22 @@ func (a *Accounts) resolveOrProvision(ctx context.Context, identity *kerneleid.E
 	// by construction — registry.workspaces.owner_user_id, one row per person — so
 	// there is nothing there for it to grow.
 	return userID, nil
+}
+
+// preRegistered finds a person an operator filed by register number who has
+// not signed in yet, as earlier versions let them: a row with that register
+// number and no civil ID. Only
+// the register number the e-ID answer carries is asked about, and only rows
+// e-ID has never filled in are found, so a signed-in citizen is never matched
+// by register number alone.
+func (a *Accounts) preRegistered(ctx context.Context, identity *kerneleid.EIDIdentity) (string, error) {
+	reg := strings.ToUpper(strings.TrimSpace(identity.RegNumber))
+	if reg == "" {
+		return "", pgx.ErrNoRows
+	}
+	var userID string
+	err := a.db.QueryRow(ctx,
+		`SELECT user_id::text FROM registry.user_eid_identities WHERE reg_number = $1 AND civil_id IS NULL`,
+		reg).Scan(&userID)
+	return userID, err
 }

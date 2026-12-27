@@ -137,14 +137,11 @@ const sessionTokenKey contextKey = "session_token"
 // never a header. The zero Addr means the address could not be read; it is
 // never in an allowlist.
 func ClientIP(r *http.Request) netip.Addr {
-	raw := ""
+	raw := r.RemoteAddr
 	if resolve, err := Capability[ClientAddresses](); err == nil {
 		raw = resolve.ClientAddress(r)
-	} else {
-		raw = r.RemoteAddr
-		if host, _, splitErr := net.SplitHostPort(r.RemoteAddr); splitErr == nil {
-			raw = host
-		}
+	} else if host, _, err := net.SplitHostPort(raw); err == nil {
+		raw = host
 	}
 	addr, err := netip.ParseAddr(strings.TrimSpace(raw))
 	if err != nil {
