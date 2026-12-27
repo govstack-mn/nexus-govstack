@@ -90,8 +90,14 @@ docker build -f apps/Dockerfile --build-arg BLOCK=messaging -t nexus-messaging .
 - `MEDIATOR_PORT` нь хоёр дахь порт. Блок тэнд зөвхөн security server-т хариулна. Зөвхөн тэнд `X-Road-Client`-д итгэж, түлхүүрийг тоохгүй.
 - `MEDIATOR_URL` (`https://ss.example.mn:8443`) нь блок гэрчилгээтэйгээ security server-ийг дуудах хаяг.
 
-Хоёр чиглэл TLS 1.3. X-Road мэдээллийн системтэй анхнаасаа 1.2-оор ярьдаг тул `local.ini`-ийнх нь `[proxy]` хэсэгт
-`client-tls-protocols`, `client-tls-ciphers`-ийг тавина.
+Хоёр чиглэл TLS 1.3. X-Road 7.8 мэдээллийн системтэй анхнаасаа зөвхөн 1.2-оор ярьдаг тул
+`/etc/xroad/conf.d/local.ini`-д 1.3-ыг нэмж, `xroad-proxy`-г дахин асаана. 1.2-ыг үлдээнэ: серверийн өөрийн удирдлагад хэрэгтэй.
+
+```ini
+[proxy]
+client-tls-protocols = TLSv1.3,TLSv1.2
+client-tls-ciphers = TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+```
 
 **Хариулах тал.** Нөгөө системийг X-Road дахь нэрээр нь нэмнэ. Түлхүүр үүсэхгүй, id гарна. Тэр id-д юу уншиж болохыг олгоно:
 

@@ -89,8 +89,14 @@ Inside one organization a system calls a block with a key. Between organizations
 - `MEDIATOR_PORT` is a second port, where the block answers the security server and nobody else. Only there is `X-Road-Client` believed; keys are ignored.
 - `MEDIATOR_URL` (`https://ss.example.mn:8443`) is where the block calls the security server, with its certificate.
 
-Both directions are TLS 1.3. X-Road speaks 1.2 to information systems by default: set `client-tls-protocols` and
-`client-tls-ciphers` under `[proxy]` in its `local.ini`.
+Both directions are TLS 1.3. X-Road 7.8 speaks only 1.2 to information systems by default, so add 1.3 in its
+`/etc/xroad/conf.d/local.ini` and restart `xroad-proxy`. Keep 1.2: the server's own administration still needs it.
+
+```ini
+[proxy]
+client-tls-protocols = TLSv1.3,TLSv1.2
+client-tls-ciphers = TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+```
 
 **To answer.** Add the other system by its name in X-Road, which gives it an id and no key, then grant that id what it may read:
 
