@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Chat } from './Chat';
@@ -248,5 +249,50 @@ describe('Chat', () => {
     const { container } = renderWith(<Chat id="c1" onStarted={() => undefined} />);
     await screen.findByText(/hi/);
     expect(container.querySelector('img[src="x"]')).toBeNull();
+  });
+
+  it('writes an answer only into the conversation it is of', async () => {
+    let tell: (event: string, data: unknown) => void = () => {};
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST') {
+        const body = new ReadableStream<Uint8Array>({
+          start(c) {
+            tell = (event, data) => c.enqueue(new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+          },
+        });
+        return new Response(body, { status: 200 });
+      }
+      if (url.endsWith('/live')) return new Response(null, { status: 204 });
+      return json({ ...kept, id: url.slice(-2), messages: [question, answer] });
+    });
+    const Two = () => {
+      const [id, setId] = useState('c1');
+      return (
+        <>
+          <button onClick={() => setId('c2')}>other</button>
+          <Chat id={id} onStarted={() => {}} />
+        </>
+      );
+    };
+    renderWith(<Two />);
+    await userEvent.type(await screen.findByRole('textbox'), 'Нөгөө{Enter}');
+    tell('delta', { text: 'нэгдүгээрт' });
+    expect(await screen.findByText('нэгдүгээрт')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('other'));
+    await screen.findByText('байна');
+    tell('delta', { text: 'нэгдүгээрт' });
+    tell('error', { code: 'x', message: 'x' });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText(/нэгдүгээрт/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('gives back a question that was not taken', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => (init?.method === 'POST' ? json({}, 503) : json([])));
+    renderWith(<Chat id={null} onStarted={() => {}} />);
+    await userEvent.type(screen.getByRole('textbox'), 'Асуулт{Enter}');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveValue('Асуулт');
   });
 });

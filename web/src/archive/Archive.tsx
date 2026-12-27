@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Conversation } from '../lib/types';
 import { request } from '../lib/api';
 import { errorText, useT } from '../lib/i18n';
-import { conversationsKey } from '../chat/Chat';
+import { conversationsKey } from '../chat/keys';
 import { Loading, Page, cards, pill, tile } from '../ui';
 
 const archivedKey = ['conversations', 'archived'] as const;

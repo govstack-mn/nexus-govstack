@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { langAtom } from '../lib/i18n';
+import { langAtom, useT } from '../lib/i18n';
 import { writeEIDSession } from './eidSession';
 
 type Widget = { open: () => void; destroy: () => void };
@@ -20,11 +20,11 @@ function loadWidget(): Promise<EIDLoginGlobal> {
     const script = document.createElement('script');
     script.src = '/eid-login.js';
     script.async = true;
-    script.onload = () => (window.EIDLogin ? resolve(window.EIDLogin) : reject(new Error('eid-login.js did not load')));
     script.onerror = () => {
-      loading = null;
+      loading = null; // the next one tries again
       reject(new Error('eid-login.js did not load'));
     };
+    script.onload = (e) => (window.EIDLogin ? resolve(window.EIDLogin) : script.onerror?.(e));
     document.head.appendChild(script);
   });
   return loading;
@@ -39,6 +39,8 @@ function loadWidget(): Promise<EIDLoginGlobal> {
  * goes to this API's /auth/eid/* routes; the relying party's secret stays there.
  */
 export function EIDButton({ next = '/', onSignedIn }: { next?: string; onSignedIn: () => void }) {
+  const t = useT();
+  const [failed, setFailed] = useState(false);
   const lang = useAtomValue(langAtom);
   const host = useRef<HTMLDivElement>(null);
   // Read when the widget calls back: a remount closes a dialog somebody is scanning.
@@ -52,7 +54,7 @@ export function EIDButton({ next = '/', onSignedIn }: { next?: string; onSignedI
   useEffect(() => {
     let widget: Widget | null = null;
     let gone = false;
-    void loadWidget().then((w) => {
+    const mount = (w: EIDLoginGlobal) => {
       if (gone || !host.current) return;
       widget = w.mount(host.current, {
         api: '/api/v1',
@@ -63,7 +65,10 @@ export function EIDButton({ next = '/', onSignedIn }: { next?: string; onSignedI
         onStart: (session: { session_id: string }) => writeEIDSession(session.session_id, nextRef.current),
         onSuccess: () => done.current(),
       });
-    });
+    };
+    loadWidget()
+      .then(mount)
+      .catch(() => setFailed(true));
     return () => {
       gone = true;
       widget?.destroy();
@@ -71,5 +76,11 @@ export function EIDButton({ next = '/', onSignedIn }: { next?: string; onSignedI
   }, [lang]);
 
   // As tall as the other buttons of the sign-in card.
+  if (failed)
+    return (
+      <p role="alert" className="text-danger">
+        {t('common.error')}
+      </p>
+    );
   return <div ref={host} className="w-full [--eid-btn-h:48px] [&_.eidw-btn]:w-full" data-testid="eid-button" />;
 }

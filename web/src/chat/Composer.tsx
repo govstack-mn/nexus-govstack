@@ -12,7 +12,8 @@ export function Composer(props: {
   initial?: string;
   label: string;
   busy?: boolean;
-  onSend: (text: string, files: Upload[]) => void;
+  /** What is refused comes back into the box, with the reason. */
+  onSend: (text: string, files: Upload[]) => void | Promise<void>;
   onStop?: () => void;
   onCancel?: () => void;
   /** attach lets the question carry pictures and documents. */
@@ -36,11 +37,16 @@ export function Composer(props: {
   const submit = () => {
     const value = text.trim();
     if ((!value && files.length === 0) || props.busy) return;
-    props.onSend(value, files);
-    if (!props.initial) {
-      setText('');
-      setFiles([]);
-    }
+    setRefusal(null);
+    const sent = props.onSend(value, files);
+    if (props.initial) return;
+    setText('');
+    setFiles([]);
+    sent?.catch((err: unknown) => {
+      setText((now) => now || value);
+      setFiles((now) => (now.length ? now : files));
+      setRefusal(errorText(t, err));
+    });
   };
   const add = async (picked: FileList | null) => {
     setRefusal(null);
@@ -56,8 +62,12 @@ export function Composer(props: {
         return;
       }
     }
-    const uploads = await Promise.all(list.map(read));
-    setFiles((f) => [...f, ...uploads]);
+    try {
+      const uploads = await Promise.all(list.map(read));
+      setFiles((f) => [...f, ...uploads]);
+    } catch {
+      setRefusal(t('common.error'));
+    }
   };
   return (
     <form

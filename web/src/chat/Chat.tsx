@@ -9,6 +9,7 @@ import { path } from '../lib/tree';
 import { ROOT } from '../lib/types';
 import { Markdown, Preview } from './Markdown';
 import { Composer } from './Composer';
+import { conversationKey, conversationsKey } from './keys';
 import { isImage } from './attach';
 import { Actions } from './actions';
 import { usePrompts } from '../prompts/prompts';
@@ -27,9 +28,6 @@ type Pending = {
 };
 type Confirm = { id: string; tool: string; connector: string };
 
-export const conversationKey = (id: string) => ['conversation', id] as const;
-export const conversationsKey = ['conversations'] as const;
-
 /**
  * Chat is one conversation: its branch on screen, the answer as it is written,
  * and the controls LibreChat taught people to expect — edit a question, answer
@@ -44,6 +42,8 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
   const [editing, setEditing] = useState<string | null>(null);
   const [temporary, setTemporary] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  // How many times another conversation was opened here.
+  const [visit, setVisit] = useState(0);
   const bottom = useRef<HTMLDivElement>(null);
   // The conversation on screen. It runs ahead of `id` once: a conversation
   // started here is shown, its answer streaming, before the address names it.
@@ -57,8 +57,19 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
       setPending(null);
       setConfirm(null);
       setEditing(null);
+      setVisit((n) => n + 1);
     }
   }
+  // An answer to the conversation that was left is not written into this one;
+  // the server finishes and keeps it.
+  useEffect(
+    () => () => {
+      const left = abort.current;
+      abort.current = null;
+      left?.abort();
+    },
+    [visit],
+  );
 
   const { data, isLoading, error } = useQuery({
     queryKey: conversationKey(current ?? ''),
@@ -118,12 +129,14 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
     abort.current = controller;
     setPending({ draft: '', tools: [] });
     setConfirm(null);
+    const here = () => abort.current === controller;
     let question = retry;
     try {
       await stream(
         url,
         body,
         ({ event, data }) => {
+          if (!here()) return;
           const value = JSON.parse(data);
           switch (event) {
             case 'question':
@@ -156,7 +169,7 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
     } catch (err) {
       if ((err as Error).name === 'AbortError') {
         // The server keeps writing and keeps the answer; read it back shortly.
-        setPending(null);
+        if (here()) setPending(null);
         setTimeout(
           () =>
             void client.invalidateQueries({
@@ -164,11 +177,13 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
             }),
           1500,
         );
-      } else {
-        setPending({ draft: '', tools: [], error: err, retry: question });
+      } else if (here()) {
+        // What was not taken goes back to where it was written.
+        setPending(question ? { draft: '', tools: [], error: err, retry: question } : null);
+        if (!question) throw err;
       }
     } finally {
-      abort.current = null;
+      if (here()) abort.current = null;
       void client.invalidateQueries({ queryKey: conversationsKey });
     }
   };
@@ -193,6 +208,8 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
       ...extra,
     });
   };
+
+  const failed = (error: unknown) => setPending({ draft: '', tools: [], error });
 
   const regenerate = (question: string, other?: string) => {
     const pick = other ?? model;
@@ -254,7 +271,7 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
                   onCancel={() => setEditing(null)}
                   onSend={(text) => {
                     setEditing(null);
-                    void send(text, message.parent_id ?? ROOT);
+                    send(text, message.parent_id ?? ROOT).catch(failed);
                   }}
                 />
               ) : message.role === 'user' ? (
@@ -331,7 +348,7 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
               <button
                 type="button"
                 className="mt-3 rounded-xl bg-primary px-5 py-2 font-semibold text-white hover:bg-primary-strong"
-                onClick={() => void send('', last?.id, { confirm })}
+                onClick={() => void send('', last?.id, { confirm }).catch(failed)}
               >
                 {t('chat.confirm_yes')}
               </button>
@@ -348,9 +365,7 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
             label={t('chat.send')}
             busy={busy}
             onStop={() => abort.current?.abort()}
-            onSend={(text, files) =>
-              void send(text, last?.id, files.length ? { files: files.map(({ name, mime, data }) => ({ name, mime, data })) } : undefined)
-            }
+            onSend={(text, files) => send(text, last?.id, files.length ? { files: files.map(({ name, mime, data }) => ({ name, mime, data })) } : undefined)}
           />
           <div className="flex items-center justify-between gap-3 pt-2">
             <ModelPicker models={models} />
