@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** on Identity's sign-in page Passkey and Authenticator are two buttons in one row, after the e-ID and the accounts. The fields
+  of the code open with its button.
 - **Changed:** the platform, Registration's portal and Identity's `/me` have one standard head: the logo, the name and the places in words on
   the left, the person on the right. On a phone the places are in the ☰ menu. Signing out is in the person's menu. On the front page the language is a
   switcher, «МН | EN». Blocks take the same head from `/look/head.css` and `/look/head.js`.

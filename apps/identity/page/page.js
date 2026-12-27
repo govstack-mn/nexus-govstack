@@ -131,6 +131,11 @@ function signIn() {
       wrong(typeof error === 'number' ? error : 403); // or the person closed the browser's question
     }
   });
+  el('code-open')?.addEventListener('click', () => {
+    const closed = el('code').toggleAttribute('hidden');
+    el('code-open').setAttribute('aria-expanded', String(!closed));
+    if (!closed) el('code').elements.individualId.focus();
+  });
   // The provider's page comes back to comeBack, below, which needs to know of this sign-in.
   for (const button of document.querySelectorAll('[data-provider]')) {
     button.addEventListener('click', async () => {

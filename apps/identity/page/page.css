@@ -328,8 +328,43 @@ h1 {
 .do button.way:not([class^='eidw']) {
   margin-top: 0.75rem;
 }
-#ways details {
+/* A passkey and an application's code: beside each other, a little apart from the e-ID and the accounts. */
+.beside {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+.do .beside button:not([class^='eidw']) {
+  display: flex;
+  flex: 1 1 0;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 0.5rem;
+}
+@media (max-width: 22rem) {
+  .do .beside button:not([class^='eidw']) {
+    flex-basis: auto;
+  }
+}
+.do .beside button[hidden] {
+  display: none;
+}
+.beside svg {
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+#code {
   margin-top: 0.75rem;
+}
+#code[hidden] {
+  display: none;
 }
 .fields {
   display: grid;
