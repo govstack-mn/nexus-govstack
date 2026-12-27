@@ -70,7 +70,7 @@
           <a class="person" href="/me/profile?ui_locales={{.Lang}}">{{.Mine.Name}}</a>
           {{template "scheme" .}}
           <a class="leave" href="/oidc/logout?ui_locales={{.Lang}}">{{.T.leaveYes}}</a>
-          <button id="open-menu" type="button" aria-controls="menu" aria-expanded="false" aria-label="{{.T.menu}}">{{template "icon" "menu"}}</button>
+          <button id="open-menu" type="button" aria-controls="menu" aria-expanded="false">{{template "icon" "menu"}}{{template "icon" "close"}} {{.T.menu}}</button>
         </div>
         {{- else}}
         <p class="client service">{{.T.motto}}</p>

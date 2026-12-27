@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Fixed:** on a phone the menu of Identity's `/me` opened out of sight once the page was scrolled. It opens under the head now and
+  closes with a tap beside it; its button says «Menu».
 - **Changed:** the assistant's connections are cards, and only services people know are left: Google Drive, Google Meet and
   Calendar, Gmail, Google Docs, Google Sheets. An administrator enters the deployment's Google OAuth client once, under
   Administration → Keys → "Google connections" (or `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`), and each person then connects with

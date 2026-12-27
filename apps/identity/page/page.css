@@ -519,6 +519,20 @@ details p {
   border: 0;
   border-radius: 50%;
 }
+#open-menu:not([class^='eidw']) {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  width: auto;
+  padding: 0 0.875rem;
+  font-weight: 600;
+  background: rgb(127 127 127 / 25%);
+  border-radius: 1.25rem;
+}
+#open-menu[aria-expanded='false'] .icon + .icon,
+#open-menu[aria-expanded='true'] .icon:first-child {
+  display: none;
+}
 #scheme:not([class^='eidw']):hover {
   background: rgb(127 127 127 / 20%);
 }
@@ -530,7 +544,7 @@ details p {
 .in .who {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   gap: 0.5rem 1rem;
   align-items: center;
@@ -779,6 +793,30 @@ details p {
   }
   [data-js] #menu:not(.open) {
     display: none;
+  }
+  .in #menu.open {
+    position: fixed;
+    inset: var(--under, 4rem) 0 auto;
+    z-index: 1;
+    max-height: calc(100dvh - var(--under, 4rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--card);
+    box-shadow: 0 0 0 100vmax rgb(13 20 36 / 45%);
+  }
+}
+@media (max-width: 22rem) {
+  .in .here {
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+  }
+  .in .who,
+  .out {
+    gap: 0.25rem;
+  }
+  #open-menu:not([class^='eidw']) {
+    gap: 0.25rem;
+    padding: 0 0.625rem;
   }
 }
 @media (max-width: 30rem) {
