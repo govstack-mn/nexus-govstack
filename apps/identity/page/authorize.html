@@ -167,21 +167,25 @@
           {{- else}}
           <p class="lead">{{.T.lead}}</p>
           <div id="eid"></div>
-          {{- if .Passkey}}
-          <button id="passkey" type="button" class="quiet way">{{.T.passkeyIn}}</button>
-          {{- end}}
           {{- range .Accounts}}
           <button type="button" class="quiet way" data-provider="{{.Key}}">{{template "brand" .Key}} {{index $.T (print "in." .Key)}}</button>
           {{- end}}
+          {{- if or .Passkey .Code}}
+          <div class="beside">
+            {{- if .Passkey}}
+            <button id="passkey" type="button" class="quiet" aria-label="{{.T.passkeyIn}}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4.5" /><path d="m11.5 11.5 8-8M16 7l3 3" /></svg>Passkey</button>
+            {{- end}}
+            {{- if .Code}}
+            <button id="code-open" type="button" class="quiet" aria-label="{{.T.codeIn}}" aria-expanded="false" aria-controls="code"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M9.5 9h5M9.5 13h5M11 18h2" /></svg>Authenticator</button>
+            {{- end}}
+          </div>
+          {{- end}}
           {{- if .Code}}
-          <details>
-            <summary>{{.T.codeIn}}</summary>
-            <form id="code" class="fields">
-              <label>{{.T.number}} <input name="individualId" autocomplete="off" autocapitalize="characters" required /></label>
-              <label>{{.T.codeOf}} <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required /></label>
-              <button type="submit">{{.T.button}}</button>
-            </form>
-          </details>
+          <form id="code" class="fields card" hidden>
+            <label>{{.T.number}} <input name="individualId" autocomplete="off" autocapitalize="characters" required /></label>
+            <label>{{.T.codeOf}} <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required /></label>
+            <button type="submit">{{.T.button}}</button>
+          </form>
           {{- end}}
           {{- if .Wallet}}
           <button id="wallet" type="button" class="plain">{{.T.wallet}}</button>
