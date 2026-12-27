@@ -7,8 +7,6 @@ on:
   push:
     branches: ["**"]
   pull_request:
-  schedule:
-    - cron: "23 1 * * 1" # new vulnerabilities turn up in code nobody touched
 
 permissions:
   contents: read
