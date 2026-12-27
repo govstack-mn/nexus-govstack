@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" fill="none">
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6cc4ff" stop-opacity=".08" /><stop offset=".55" stop-color="#4fb0ff" stop-opacity=".5" /><stop offset="1" stop-color="#1a68ff" stop-opacity=".12" /></linearGradient>
+    <linearGradient id="b" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#8fd3ff" stop-opacity=".55" /><stop offset=".6" stop-color="#5cb8ff" stop-opacity=".18" /><stop offset="1" stop-color="#1a68ff" stop-opacity=".3" /></linearGradient>
+    <linearGradient id="c" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#38a5ff" stop-opacity=".1" /><stop offset=".5" stop-color="#a5dcff" stop-opacity=".6" /><stop offset="1" stop-color="#4fa8ff" stop-opacity=".1" /></linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7" /></filter>
+  </defs>
+  <g filter="url(#soft)">
+    <path fill="url(#a)" d="M-80-60H380C450 330 700 640 1130 700C840 830 330 700-80 180z" />
+    <path fill="url(#c)" d="M-80 120C200 560 560 860 1010 960H620C300 860 40 600-80 380z" />
+    <path fill="url(#b)" d="M1700-80C1560 330 1330 640 900 960H1240C1480 760 1640 520 1700 300z" />
+    <path fill="url(#c)" d="M1460-80C1400 260 1150 640 700 790C1040 790 1450 520 1700 60V-80z" />
+  </g>
+</svg>

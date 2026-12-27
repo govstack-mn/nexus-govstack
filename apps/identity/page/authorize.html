@@ -20,6 +20,9 @@
     <link rel="stylesheet" href="/authorize/fonts.css" />
     <link rel="stylesheet" href="/authorize/eid-login.css" id="eidw-css" />
     <link rel="stylesheet" href="/authorize/page.css" />
+    {{- with .Theme}}
+    <link rel="stylesheet" href="/authorize/theme-{{.}}.css" />
+    {{- end}}
   </head>
   <body>
     <main
@@ -49,7 +52,7 @@
       {{- end}}
     >
       <div class="who">
-        <p><a class="here" href="/">{{template "mark"}} {{.Here}}</a></p>
+        <p><a class="here" href="/">{{if .Logo}}<img class="logo" src="{{.Logo}}" alt="" />{{else}}{{template "mark"}}{{end}} {{.Here}}</a></p>
         {{- if .Client}}
         <div class="service">
           <p>{{.T.asks}}</p>

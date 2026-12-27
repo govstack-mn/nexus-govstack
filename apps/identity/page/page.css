@@ -107,6 +107,12 @@ main {
   background: var(--on-panel);
   border-radius: 1.25rem 1.25rem 1.25rem 0.25rem;
 }
+.logo {
+  flex: none;
+  width: auto;
+  height: 1.75rem;
+  max-width: 10rem;
+}
 .mark-back {
   fill: var(--panel);
 }
@@ -168,7 +174,7 @@ h1 {
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-small {
+.do small {
   font-size: 0.875rem;
   color: var(--muted);
 }

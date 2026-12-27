@@ -77,15 +77,24 @@ type settings struct {
 	walletLink string
 	// plainHTTP takes addresses of clients without TLS, for tests.
 	plainHTTP bool
+	// theme is the look of the pages: page/theme-<theme>.css, or their own.
+	theme string
+	// logo is the address of a picture in place of the pages' mark.
+	logo string
 	// letters go to people through the Messaging block.
 	letters letters
 }
 
 func settingsFromEnv() (settings, error) {
-	s := settings{issuer: strings.TrimRight(os.Getenv("IDENTITY_ISSUER"), "/"), walletLink: os.Getenv("IDENTITY_WALLET_LINK"), plainHTTP: forTests()}
+	s := settings{issuer: strings.TrimRight(os.Getenv("IDENTITY_ISSUER"), "/"), walletLink: os.Getenv("IDENTITY_WALLET_LINK"), plainHTTP: forTests(), theme: os.Getenv("IDENTITY_THEME"), logo: os.Getenv("IDENTITY_LOGO")}
 	u, err := url.Parse(s.issuer)
 	if err != nil || u.Host == "" || u.RawQuery != "" || u.Fragment != "" || u.Path != "" || (u.Scheme != "https" && (u.Scheme != "http" || !s.plainHTTP)) {
 		return s, errors.New("IDENTITY_ISSUER is the block's own address, https://identity.example.mn for example, without a path")
+	}
+	if s.theme != "" {
+		if _, err := fs.Stat(page, "page/theme-"+s.theme+".css"); err != nil {
+			return s, errors.New("IDENTITY_THEME is empty or glass")
+		}
 	}
 	if s.letters, err = lettersFromEnv(s.plainHTTP); err != nil {
 		return s, err
