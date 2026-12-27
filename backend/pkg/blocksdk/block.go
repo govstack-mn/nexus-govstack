@@ -111,7 +111,8 @@ type Block struct {
 	workspace string
 	http      *http.Client
 	openapi   []byte
-	issuer    *issuer // nil but in a sandbox
+	issuer    *issuer   // nil but in a sandbox
+	mediator  *mediator // nil without an X-Road security server
 
 	jobs      []job
 	perMinute int
@@ -158,6 +159,12 @@ func New(ctx context.Context, opts Options) (*Block, error) {
 		return nil, err
 	}
 	var err error
+	if b.mediator, err = mediatorFromEnv(); err != nil {
+		return nil, err
+	}
+	if b.mediator != nil && b.mediator.host != "" {
+		b.http.Transport = b.mediator.transport(b.http.Transport)
+	}
 	if b.openapi, err = mergeOpenAPI(opts.OpenAPI); err != nil {
 		return nil, err
 	}
@@ -316,8 +323,27 @@ func (b *Block) serve(ctx context.Context) error {
 		port = "8080"
 	}
 	b.startJobs(ctx)
-	server := &http.Server{Addr: ":" + port, Handler: b.Router,
-		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: time.Minute, IdleTimeout: 2 * time.Minute}
+	server := newServer(port, b.Router)
+	// The security server has a door of its own. Without it the block is no use
+	// to the others, so when it closes the block stops, and is started again.
+	if m := b.mediator; m != nil && m.port != "" {
+		door := newServer(m.port, b.FromMediator())
+		door.TLSConfig = m.tlsForPeer()
+		var fell context.CancelCauseFunc
+		ctx, fell = context.WithCancelCause(ctx)
+		defer fell(nil)
+		async.Go("block-mediator", func() {
+			slog.Info("the block answers the security server", "block", b.opts.ID, "port", m.port)
+			if err := door.ListenAndServeTLS("", ""); !errors.Is(err, http.ErrServerClosed) {
+				fell(fmt.Errorf("blocksdk: the port for the security server: %w", err))
+			}
+		})
+		server.RegisterOnShutdown(func() {
+			grace, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+			defer cancel()
+			_ = door.Shutdown(grace)
+		})
+	}
 	stopped := make(chan error, 1)
 	async.Go("block-shutdown", func() {
 		<-ctx.Done()
@@ -336,5 +362,16 @@ func (b *Block) serve(ctx context.Context) error {
 	if !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
-	return <-stopped
+	if err := <-stopped; err != nil {
+		return err
+	}
+	if why := context.Cause(ctx); !errors.Is(why, context.Canceled) {
+		return why
+	}
+	return nil
+}
+
+func newServer(port string, h http.Handler) *http.Server {
+	return &http.Server{Addr: ":" + port, Handler: h,
+		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: time.Minute, IdleTimeout: 2 * time.Minute}
 }

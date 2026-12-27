@@ -63,6 +63,7 @@ docker build -f apps/Dockerfile --build-arg BLOCK=messaging -t nexus-messaging .
 | `BLOCK_ISSUER_KEY`, `BLOCK_ISSUED_PERMISSIONS` | Only in a sandbox: below |
 | `PORT` | 8080 by default |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | The block serves TLS 1.3 itself. Without them, put a TLS proxy in front |
+| `MEDIATOR_PEER_FILE`, `MEDIATOR_CERT_FILE`, `MEDIATOR_KEY_FILE`, `MEDIATOR_PORT`, `MEDIATOR_URL` | Exchange with other organizations: below |
 | `NEXUS_ISSUER` | The platform's address. Without it there is no administrators' tab, and keys are managed by the command above |
 | `BLOCK_CLIENT_ID` | The block's `client_id` at the platform; the manifest's `sso_client_id` |
 | `BLOCK_WORKSPACE_ID` | The workspace whose administrators run the block |
@@ -79,6 +80,42 @@ A second copy of a block, with a database of its own and nobody's real data. Dev
 - On the platform: `SANDBOX_URL`, `SANDBOX_BLOCKS` (`messaging=http://host:8080,…`) and `SANDBOX_ISSUER_KEY` (the same key).
 
 Never set these on a block with real data, and keep `/issued-keys` closed at the reverse proxy.
+
+## Other organizations, through X-Road
+
+Inside one organization a system calls a block with a key. Between organizations nobody hands out keys: each has an
+[X-Road](https://x-road.global) security server, and the two servers prove to each other who asks.
+
+- `MEDIATOR_PEER_FILE` is the security server's own TLS certificate; `MEDIATOR_CERT_FILE` and `MEDIATOR_KEY_FILE` are the block's. Set all three.
+- `MEDIATOR_PORT` is a second port, where the block answers the security server and nobody else. Only there is `X-Road-Client` believed; keys are ignored.
+- `MEDIATOR_URL` (`https://ss.example.mn:8443`) is where the block calls the security server, with its certificate.
+
+Both directions are TLS 1.3. X-Road 7.8 speaks only 1.2 to information systems by default, so add 1.3 in its
+`/etc/xroad/conf.d/local.ini` and restart `xroad-proxy`. Keep 1.2: the server's own administration still needs it.
+
+```ini
+[proxy]
+client-tls-protocols = TLSv1.3,TLSv1.2
+client-tls-ciphers = TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+```
+
+**To answer.** Add the other system by its name in X-Road, which gives it an id and no key, then grant that id what it may read:
+
+```sh
+registries key add -name "City hospital" -can registries.data -member MN/GOV/1234567/clinic
+curl -X PUT https://registries.example.mn/v1/databases/people/grants/client:ID -H "Authorization: Bearer $KEY" \
+  -H 'Content-Type: application/json' -d '{"services": ["data-read"], "fields": ["Number", "Name"]}'
+```
+
+**To ask.** A connection of Workflow or Registration points at the security server:
+
+```json
+{"description": "The people registry", "url": "https://ss.example.mn:8443/r1/MN/GOV/7654321/registries/people",
+ "headers": {"X-Road-Client": "MN/GOV/1234567/clinic"}}
+```
+
+When X-Road itself fails, and not the other organization, the error's code is `MEDIATOR`. On the ordinary port
+`Information-Mediator-Client` is only what the holder of a key says about itself.
 
 ## Webhooks
 
