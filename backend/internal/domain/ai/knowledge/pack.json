@@ -26,7 +26,7 @@
  },
  {
   "title": "Gerege Nexus › Documentation",
-  "content": "Every document is in Mongolian (`NAME.md`) and English (`NAME.en.md`).\n\n| Document | About |\n| --- | --- |\n| [ARCHITECTURE](docs/ARCHITECTURE.en.md) | The parts, the way of a request, how data is kept apart |\n| [DEPLOYMENT](docs/DEPLOYMENT.en.md) | Installing, configuring, upgrading, rolling back |\n| [OPERATIONS](docs/OPERATIONS.en.md) | Backups, restoring, keys, logs, monitoring, troubleshooting |\n| [APPS](docs/APPS.en.md) | Writing and connecting an app |\n| [BLOCKS](docs/BLOCKS.en.md) | Making and running a GovStack building block |\n| [openapi.json](docs/openapi.json) | The HTTP API, generated from the router |\n| [NAMING](docs/NAMING.en.md) | Names of routes, fields and tables |\n| [SECURITY](docs/SECURITY.en.md) | Threat model, protections, results of the reviews |\n| [GOVSTACK](docs/GOVSTACK.en.md) | GovStack requirements and evidence |\n| [CONTRIBUTING](CONTRIBUTING.en.md) | Branches, style, tests |\n| [Security policy](.github/SECURITY.en.md) | Reporting a vulnerability |\n| [CHANGELOG](CHANGELOG.en.md) | What changed in each version |",
+  "content": "Every document is in Mongolian (`NAME.md`) and English (`NAME.en.md`).\n\n| Document | About |\n| --- | --- |\n| [ARCHITECTURE](docs/ARCHITECTURE.en.md) | The parts, the way of a request, how data is kept apart |\n| [DEPLOYMENT](docs/DEPLOYMENT.en.md) | Installing, configuring, upgrading, rolling back |\n| [OPERATIONS](docs/OPERATIONS.en.md) | Backups, restoring, keys, logs, monitoring, troubleshooting |\n| [APPS](docs/APPS.en.md) | Writing and connecting an app |\n| [BLOCKS](docs/BLOCKS.en.md) | Making and running a GovStack building block |\n| [LINK](docs/LINK.en.md) | Two platforms talking directly, and messages that outlast one being off |\n| [openapi.json](docs/openapi.json) | The HTTP API, generated from the router |\n| [NAMING](docs/NAMING.en.md) | Names of routes, fields and tables |\n| [SECURITY](docs/SECURITY.en.md) | Threat model, protections, results of the reviews |\n| [GOVSTACK](docs/GOVSTACK.en.md) | GovStack requirements and evidence |\n| [CONTRIBUTING](CONTRIBUTING.en.md) | Branches, style, tests |\n| [Security policy](.github/SECURITY.en.md) | Reporting a vulnerability |\n| [CHANGELOG](CHANGELOG.en.md) | What changed in each version |",
   "source": "README.en.md"
  },
  {
@@ -61,7 +61,7 @@
  },
  {
   "title": "Gerege Nexus › Баримт",
-  "content": "Бүх баримт монгол, англи хоёр хэлтэй. Монгол хувилбар нь `НЭР.md`, англи нь `НЭР.en.md`.\n\n| Баримт | Хэнд, юунд |\n| --- | --- |\n| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Бүтэц, хүсэлтийн зам, өгөгдөл хэрхэн тусгаарлагддаг |\n| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Суулгах, тохируулах, шинэчлэх, буцаах |\n| [OPERATIONS.md](docs/OPERATIONS.md) | Нөөцлөх, сэргээх, түлхүүр, лог, хяналт, гэмтэл засах |\n| [APPS.md](docs/APPS.md) | App бичиж холбох |\n| [BLOCKS.md](docs/BLOCKS.md) | GovStack-ийн building block үүсгэж ажиллуулах |\n| [openapi.json](docs/openapi.json) | HTTP API, router-ээс үүсгэсэн |\n| [NAMING.md](docs/NAMING.md) | Route, талбар, хүснэгтийн нэрлэлт |\n| [SECURITY.md](docs/SECURITY.md) | Аюулын загвар, хамгаалалт, шалгалтын үр дүн |\n| [GOVSTACK.md](docs/GOVSTACK.md) | GovStack-ийн шаардлага ба нотолгоо |\n| [CONTRIBUTING.md](CONTRIBUTING.md) | Салбар, код бичих хэв маяг, тест |\n| [Аюулгүй байдлын бодлого](.github/SECURITY.md) | Эмзэг байдал мэдээлэх |\n| [CHANGELOG.md](CHANGELOG.md) | Хувилбар бүрийн өөрчлөлт |",
+  "content": "Бүх баримт монгол, англи хоёр хэлтэй. Монгол хувилбар нь `НЭР.md`, англи нь `НЭР.en.md`.\n\n| Баримт | Хэнд, юунд |\n| --- | --- |\n| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Бүтэц, хүсэлтийн зам, өгөгдөл хэрхэн тусгаарлагддаг |\n| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Суулгах, тохируулах, шинэчлэх, буцаах |\n| [OPERATIONS.md](docs/OPERATIONS.md) | Нөөцлөх, сэргээх, түлхүүр, лог, хяналт, гэмтэл засах |\n| [APPS.md](docs/APPS.md) | App бичиж холбох |\n| [BLOCKS.md](docs/BLOCKS.md) | GovStack-ийн building block үүсгэж ажиллуулах |\n| [LINK](docs/LINK.md) | Хоёр платформ шууд харилцах, нэг нь унтарсан ч алдагдахгүй мэдээ |\n| [openapi.json](docs/openapi.json) | HTTP API, router-ээс үүсгэсэн |\n| [NAMING.md](docs/NAMING.md) | Route, талбар, хүснэгтийн нэрлэлт |\n| [SECURITY.md](docs/SECURITY.md) | Аюулын загвар, хамгаалалт, шалгалтын үр дүн |\n| [GOVSTACK.md](docs/GOVSTACK.md) | GovStack-ийн шаардлага ба нотолгоо |\n| [CONTRIBUTING.md](CONTRIBUTING.md) | Салбар, код бичих хэв маяг, тест |\n| [Аюулгүй байдлын бодлого](.github/SECURITY.md) | Эмзэг байдал мэдээлэх |\n| [CHANGELOG.md](CHANGELOG.md) | Хувилбар бүрийн өөрчлөлт |",
   "source": "README.md"
  },
  {
@@ -361,7 +361,7 @@
  },
  {
   "title": "Deployment › Settings",
-  "content": "|\n| `METRICS_TOKEN` | **Secret.** Bearer token for `/metrics` | not served in production |\n| `OTEL_EXPORTER_OTLP_ENDPOINT` | Where traces go | off |\n| `SENTRY_DSN`, `RELEASE_VERSION` | Where errors go, and the release they are filed under | off |\n| `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Size of the connection pools | built in |\n| `FILES_MAX_MB` | Largest uploaded file in megabytes, 100 at most | 25 |\n| `APP_CATALOG_PATH`, `APP_CATALOG_URL` | The app catalogue: a JSON file, or a registry | the file in the image |\n\nIn Compose, `POSTGRES_PASSWORD` and `API_DB_PASSWORD` are the passwords of the\nowner and of the API's role, `IMAGE` and `IMAGE_TAG` choose the image,\n`HTTP_PORT` and `HTTPS_PORT` the ports, and `PROXY_SUBNET` and `PROXY_ADDRESS` the\nproxy's network.\n\nGive secrets to the container from your secret manager where there is one. They\nare never in the image or the repository.",
+  "content": "|\n| `METRICS_TOKEN` | **Secret.** Bearer token for `/metrics` | not served in production |\n| `OTEL_EXPORTER_OTLP_ENDPOINT` | Where traces go | off |\n| `SENTRY_DSN`, `RELEASE_VERSION` | Where errors go, and the release they are filed under | off |\n| `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Size of the connection pools | built in |\n| `LINK_NAME`, `LINK_KEY`, `LINK_PEERS` | Other Nexus platforms to talk to directly; `LINK_KEY` is **secret** ([LINK.en.md](LINK.en.md)) | not linked |\n| `FILES_MAX_MB` | Largest uploaded file in megabytes, 100 at most | 25 |\n| `APP_CATALOG_PATH`, `APP_CATALOG_URL` | The app catalogue: a JSON file, or a registry | the file in the image |\n\nIn Compose, `POSTGRES_PASSWORD` and `API_DB_PASSWORD` are the passwords of the\nowner and of the API's role, `IMAGE` and `IMAGE_TAG` choose the image,\n`HTTP_PORT` and `HTTPS_PORT` the ports, and `PROXY_SUBNET` and `PROXY_ADDRESS` the\nproxy's network.\n\nGive secrets to the container from your secret manager where there is one. They\nare never in the image or the repository.",
   "source": "docs/DEPLOYMENT.en.md"
  },
  {
@@ -441,7 +441,7 @@
  },
  {
   "title": "Суулгах › Тохиргоо",
-  "content": "лгээх хаяг | унтраалттай |\n| `SENTRY_DSN`, `RELEASE_VERSION` | Алдаа илгээх хаяг, хамаарах хувилбар | унтраалттай |\n| `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Өгөгдлийн сангийн холболтын тоо | дотроо тогтоосон |\n| `FILES_MAX_MB` | Хавсаргах файлын дээд хэмжээ, мегабайтаар, 100 хүртэл | 25 |\n| `APP_CATALOG_PATH`, `APP_CATALOG_URL` | App-ын каталог: JSON файл эсвэл registry | image доторх файл |\n\nCompose-д: `POSTGRES_PASSWORD`, `API_DB_PASSWORD` нь эзэмшигч болон API эрхийн нууц үг,\n`IMAGE`, `IMAGE_TAG` нь image, `HTTP_PORT`, `HTTPS_PORT` нь порт, `PROXY_SUBNET`,\n`PROXY_ADDRESS` нь proxy-ийн сүлжээ.\n\nНууц утга хадгалах систем (secret manager) байгаа бол тэндээс дамжуулна. Нууц утга image\nболон repo-д хэзээ ч ордоггүй.",
+  "content": "лгээх хаяг | унтраалттай |\n| `SENTRY_DSN`, `RELEASE_VERSION` | Алдаа илгээх хаяг, хамаарах хувилбар | унтраалттай |\n| `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Өгөгдлийн сангийн холболтын тоо | дотроо тогтоосон |\n| `LINK_NAME`, `LINK_KEY`, `LINK_PEERS` | Шууд харилцах өөр Nexus платформууд, `LINK_KEY` нь **нууц** ([LINK.md](LINK.md)) | холбоогүй |\n| `FILES_MAX_MB` | Хавсаргах файлын дээд хэмжээ, мегабайтаар, 100 хүртэл | 25 |\n| `APP_CATALOG_PATH`, `APP_CATALOG_URL` | App-ын каталог: JSON файл эсвэл registry | image доторх файл |\n\nCompose-д: `POSTGRES_PASSWORD`, `API_DB_PASSWORD` нь эзэмшигч болон API эрхийн нууц үг,\n`IMAGE`, `IMAGE_TAG` нь image, `HTTP_PORT`, `HTTPS_PORT` нь порт, `PROXY_SUBNET`,\n`PROXY_ADDRESS` нь proxy-ийн сүлжээ.\n\nНууц утга хадгалах систем (secret manager) байгаа бол тэндээс дамжуулна. Нууц утга image\nболон repo-д хэзээ ч ордоггүй.",
   "source": "docs/DEPLOYMENT.md"
  },
  {
@@ -778,6 +778,66 @@
   "title": "GovStack: шаардлага ба нотолгоо › Registration",
   "content": "р туршаагүй |\n\nХангаагүй: дуут хөтөч, энэ нь заавал биш. Ажлын дарааллыг алхмын зургаар харуулдаг ба зөвлөмж болгосон\nBPMN-ээр биш: түүнд Workflow блок бий.\n\nGovStack-ийн 49 тестээс 6 нь давдаггүй:\n\n- `data_statistics`-ийн 4 нь параметрээ хаягт хоёр удаа залгадаг тул `timeframe=day?startDate=…` болдог. Хаяг\n  зөв бол ижил асуултад хариулдаг.\n- `applicant_complete_task:15`-ийн даалгаврын дугаарт `#` байгаа тул хаягийн үлдсэн хэсэг тасардаг. Үлдсэн\n  хаяг нь GovStack-ийн API-д байхгүй үйлдэл.\n- `services_serviceid:5` нь `/services/{serviceId}`-ээс жагсаалт хүлээдэг. GovStack-ийн API баримтад тэнд нэг\n  үйлчилгээ гэж бий.",
   "source": "docs/GOVSTACK.md"
+ },
+ {
+  "title": "Two platforms, directly",
+  "content": "[Монгол](LINK.md) · **English**\n\nTwo Nexus platforms of one organisation can ask each other questions and send each other messages over their APIs, with nothing in between.\nA message is not lost when the other platform is off: it waits, and arrives when that platform is back.\n\nBetween organisations use X-Road ([BLOCKS.en.md](BLOCKS.en.md#other-organizations-through-x-road)), which also gives both sides evidence.",
+  "source": "docs/LINK.en.md"
+ },
+ {
+  "title": "Two platforms, directly › Setting up",
+  "content": "On each platform, a name and a key of its own:\n\n```sh\nLINK_NAME=work\nLINK_KEY=$(openssl rand -base64 32)   # secret, never leaves this platform\nLINK_PEERS='{}'\n```\n\nAt start the platform writes its `public_key` to the log. Give that to the other side, then name each other:\n\n```sh\nLINK_PEERS='{\"ring\": {\"url\": \"https://ring.example.mn\", \"keys\": [\"PUBLIC KEY OF RING\"], \"services\": [\"work.task\"]}}'\n```\n\n`services` is what that peer may ask of **this** platform and send to it. Leave it out and it may do nothing here.\n`INTEGRATION_ENCRYPTION_KEY` is needed: what waits is kept sealed.\n\nTo change a key, put the new public key beside the old one in the peers' `keys`, change `LINK_KEY`, then remove the old one.",
+  "source": "docs/LINK.en.md"
+ },
+ {
+  "title": "Two platforms, directly › In a module",
+  "content": "```go\n// Send, in the transaction of the change it is about.\nline, err := nexus.Links()\nerr = line.Send(ctx, tx, \"ring\", \"ring.flow-approved\", flow)\n\n// Ask, and wait for the answer. Fails when the peer is off.\nerr = line.Ask(ctx, \"ring\", \"ring.flow\", id, \u0026flow)\n\n// Serve the peers.\nfunc (m *Module) LinkServices() map[string]nexus.LinkService {\n\treturn map[string]nexus.LinkService{\n\t\t\"work.task\": {Receive: func(ctx context.Context, tx pgx.Tx, msg nexus.LinkMessage) error { … }},\n\t\t\"work.load\": {Answer: func(ctx context.Context, msg nexus.LinkMessage) (any, error) { … }},\n\t}\n}\n```\n\nWhat must arrive is sent. Asking is for reading.",
+  "source": "docs/LINK.en.md"
+ },
+ {
+  "title": "Two platforms, directly › What it promises",
+  "content": "- **Nothing is lost.** The message is written with the change it is about, or not at all. It is removed only when the peer has *signed* that\n  it handled it: an error page, or a 200 from a proxy, does not count. There is no last attempt.\n- **Nothing is handled twice.** The peer remembers a message in the transaction that handles it, for 90 days.\n- **In order**, except that a message the peer failed on is offered again later (after 5 seconds, at most every 10 minutes) and does not\n  hold up the rest.\n- **Soon.** Within about a second when both are on, and within about a minute of the peer coming back. Up to 100 messages go in one request.\n- A message is at most about 480 KB. Send a file's address and not the file.",
+  "source": "docs/LINK.en.md"
+ },
+ {
+  "title": "Two platforms, directly › Security",
+  "content": "- TLS 1.3, and the peer's certificate is checked as any site's.\n- Every request is signed with Ed25519 for one peer, one path, one body and one moment (two minutes). The answer is signed for that request.\n  No secret is shared, so a copy of one platform's settings does not let anybody be the other.\n- A peer gets the services it was given, and no more. What it may see inside a service is the service's to check.\n- A question that was recorded could be asked again for two minutes, by somebody who had already broken TLS. A message could not.",
+  "source": "docs/LINK.en.md"
+ },
+ {
+  "title": "Two platforms, directly › Watching",
+  "content": "`link_oldest_waiting_seconds{peer=\"…\"}` on `/metrics` is the age of the oldest message that waits. Alert when it is over an hour. The log says once when a\npeer cannot be reached, once when it is back, and names every message that a peer refused:\n\n| Code | Do |\n| --- | --- |\n| `NOT_ALLOWED` | Add the service to this platform's `services` on the peer |\n| `NO_SERVICE` | The peer has no module with that service, or an older version |\n| `SWITCHED_OFF` | An administrator switched the module off there |\n| `FAILED` | The peer's log has the reason |\n\n`401` without a signature means that the keys, the names or the clocks do not agree. A platform with more than four peers needs a larger `DB_JOB_MAX_CONNS`.",
+  "source": "docs/LINK.en.md"
+ },
+ {
+  "title": "Хоёр платформ шууд",
+  "content": "**Монгол** · [English](LINK.en.md)\n\nНэг байгууллагын хоёр Nexus платформ API-аараа бие биеэсээ шууд асууж, мэдээ илгээнэ. Дунд нь юу ч байхгүй.\nНөгөө платформ унтарсан байсан ч мэдээ алдагдахгүй: хүлээж байгаад, асмагц нь очно.\n\nБайгууллага хооронд X-Road ашиглана ([BLOCKS.md](BLOCKS.md#өөр-байгууллагатай-x-road-оор)). Тэр хоёр талд нотолгоо ч үлдээдэг.",
+  "source": "docs/LINK.md"
+ },
+ {
+  "title": "Хоёр платформ шууд › Тохируулах",
+  "content": "Платформ бүрд өөрийн нэр, түлхүүр:\n\n```sh\nLINK_NAME=work\nLINK_KEY=$(openssl rand -base64 32)   # нууц, энэ платформоос гарахгүй\nLINK_PEERS='{}'\n```\n\nАсахдаа платформ `public_key`-ээ логт бичнэ. Түүнийг нөгөө талд өгч, бие биеэ бүртгэнэ:\n\n```sh\nLINK_PEERS='{\"ring\": {\"url\": \"https://ring.example.mn\", \"keys\": [\"RING-ИЙН НИЙТИЙН ТҮЛХҮҮР\"], \"services\": [\"work.task\"]}}'\n```\n\n`services` нь тэр платформ **энэ** платформоос юу асууж, юу илгээж болохыг заана. Бичихгүй бол юу ч хийж чадахгүй.\nХүлээж буй мэдээ шифртэй хадгалагддаг тул `INTEGRATION_ENCRYPTION_KEY` хэрэгтэй.\n\nТүлхүүр солихдоо шинэ нийтийн түлхүүрийг нөгөө талуудын `keys`-д хуучныхын хажууд нэмж, `LINK_KEY`-г сольж, дараа нь хуучныг хасна.",
+  "source": "docs/LINK.md"
+ },
+ {
+  "title": "Хоёр платформ шууд › Модульд",
+  "content": "```go\n// Илгээх: холбогдох өөрчлөлтийнхөө transaction-д.\nline, err := nexus.Links()\nerr = line.Send(ctx, tx, \"ring\", \"ring.flow-approved\", flow)\n\n// Асууж, хариуг нь хүлээх. Нөгөө тал унтарсан бол алдаа буцна.\nerr = line.Ask(ctx, \"ring\", \"ring.flow\", id, \u0026flow)\n\n// Нөгөө платформуудад үйлчлэх.\nfunc (m *Module) LinkServices() map[string]nexus.LinkService {\n\treturn map[string]nexus.LinkService{\n\t\t\"work.task\": {Receive: func(ctx context.Context, tx pgx.Tx, msg nexus.LinkMessage) error { … }},\n\t\t\"work.load\": {Answer: func(ctx context.Context, msg nexus.LinkMessage) (any, error) { … }},\n\t}\n}\n```\n\nЗаавал хүрэх ёстойг илгээнэ. Асуулт нь зөвхөн уншихад.",
+  "source": "docs/LINK.md"
+ },
+ {
+  "title": "Хоёр платформ шууд › Юу амлах вэ",
+  "content": "- **Юу ч алдагдахгүй.** Мэдээ холбогдох өөрчлөлттэйгээ хамт бичигдэнэ, эсвэл огт бичигдэхгүй. Нөгөө тал боловсруулснаа *гарын үсгээр* баталсан\n  үед л устгана: алдааны хуудас, proxy-гийн 200 тооцогдохгүй. Сүүлчийн оролдлого гэж байхгүй.\n- **Хоёр удаа боловсруулахгүй.** Нөгөө тал мэдээг боловсруулсан transaction дотроо 90 хоног санана.\n- **Дарааллаараа** очно. Боловсруулж чадаагүй мэдээг дараа дахин өгнө (5 секундээс эхлээд, дээд тал нь 10 минут тутам), бусдыг саатуулахгүй.\n- **Удахгүй.** Хоёулаа асаалттай бол секунд орчимд, нөгөө тал дахин асвал минут орчимд очно. Нэг хүсэлтэд 100 хүртэл мэдээ явна.\n- Нэг мэдээ 480 KB орчим хүртэл. Файлыг өөрийг нь биш, хаягийг нь илгээнэ.",
+  "source": "docs/LINK.md"
+ },
+ {
+  "title": "Хоёр платформ шууд › Хамгаалалт",
+  "content": "- TLS 1.3, нөгөө талын гэрчилгээг ердийн сайтынх шиг шалгана.\n- Хүсэлт бүр Ed25519 гарын үсэгтэй: нэг хүлээн авагч, нэг зам, нэг агуулга, нэг агшинд (хоёр минут) л хүчинтэй. Хариу ч тэр хүсэлтэд зориулж\n  гарын үсэг зурагдана. Нууц үг хуваалцахгүй тул нэг платформын тохиргоог олж авсан хүн нөгөө платформын өмнөөс ярьж чадахгүй.\n- Нөгөө тал зөвхөн өгсөн үйлчилгээг авна. Үйлчилгээ дотор юу харж болохыг үйлчилгээ өөрөө шалгана.\n- TLS-ийг аль хэдийн эвдсэн хүн бичиж авсан асуултаа хоёр минутын дотор давтаж чадна. Мэдээг давтаж чадахгүй.",
+  "source": "docs/LINK.md"
+ },
+ {
+  "title": "Хоёр платформ шууд › Хянах",
+  "content": "`/metrics` дэх `link_oldest_waiting_seconds{peer=\"…\"}` нь хүлээж буй хамгийн хуучин мэдээний нас. Нэг цагаас хэтэрвэл дохио өгнө. Нөгөө тал холбогдохгүй\nболоход нэг удаа, эргэж ирэхэд нэг удаа логт бичнэ. Татгалзсан мэдээ бүрийг нэрлэнэ:\n\n| Код | Яах вэ |\n| --- | --- |\n| `NOT_ALLOWED` | Нөгөө талын `services`-д энэ үйлчилгээг нэмнэ |\n| `NO_SERVICE` | Нөгөө талд ийм үйлчилгээтэй модуль алга, эсвэл хуучин хувилбар |\n| `SWITCHED_OFF` | Тэнд админ модулийг унтраасан |\n| `FAILED` | Шалтгаан нь нөгөө талын логт |\n\nГарын үсэггүй `401` нь түлхүүр, нэр эсвэл цаг таарахгүй байна гэсэн үг. Дөрвөөс олон платформтой холбогдвол `DB_JOB_MAX_CONNS`-ийг нэмнэ.",
+  "source": "docs/LINK.md"
  },
  {
   "title": "Naming",
@@ -1417,6 +1477,11 @@
  {
   "title": "API маршрут › /ready",
   "content": "GET /ready",
+  "source": "backend/internal/server/testdata/routes.txt"
+ },
+ {
+  "title": "API маршрут › /api/v1/link",
+  "content": "POST /api/v1/link/ask/{service}\nPOST /api/v1/link/messages",
   "source": "backend/internal/server/testdata/routes.txt"
  },
  {

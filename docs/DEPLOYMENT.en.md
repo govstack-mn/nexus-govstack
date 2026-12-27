@@ -101,6 +101,7 @@ The process refuses to start in production without the ones marked **required**.
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Where traces go | off |
 | `SENTRY_DSN`, `RELEASE_VERSION` | Where errors go, and the release they are filed under | off |
 | `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Size of the connection pools | built in |
+| `LINK_NAME`, `LINK_KEY`, `LINK_PEERS` | Other Nexus platforms to talk to directly; `LINK_KEY` is **secret** ([LINK.en.md](LINK.en.md)) | not linked |
 | `FILES_MAX_MB` | Largest uploaded file in megabytes, 100 at most | 25 |
 | `APP_CATALOG_PATH`, `APP_CATALOG_URL` | The app catalogue: a JSON file, or a registry | the file in the image |
 

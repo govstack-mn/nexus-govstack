@@ -3282,6 +3282,84 @@
         ]
       }
     },
+    "/api/v1/link/ask/{service}": {
+      "post": {
+        "operationId": "postLinkAskService",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Done."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Refused or failed."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Refused or failed."
+          }
+        },
+        "security": [],
+        "tags": [
+          "link"
+        ]
+      }
+    },
+    "/api/v1/link/messages": {
+      "post": {
+        "operationId": "postLinkMessages",
+        "responses": {
+          "2XX": {
+            "description": "Done."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Refused or failed."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Refused or failed."
+          }
+        },
+        "security": [],
+        "tags": [
+          "link"
+        ]
+      }
+    },
     "/api/v1/mcp": {
       "post": {
         "operationId": "postMcp",

@@ -119,6 +119,7 @@ Every document is in Mongolian (`NAME.md`) and English (`NAME.en.md`).
 | [OPERATIONS](docs/OPERATIONS.en.md) | Backups, restoring, keys, logs, monitoring, troubleshooting |
 | [APPS](docs/APPS.en.md) | Writing and connecting an app |
 | [BLOCKS](docs/BLOCKS.en.md) | Making and running a GovStack building block |
+| [LINK](docs/LINK.en.md) | Two platforms talking directly, and messages that outlast one being off |
 | [openapi.json](docs/openapi.json) | The HTTP API, generated from the router |
 | [NAMING](docs/NAMING.en.md) | Names of routes, fields and tables |
 | [SECURITY](docs/SECURITY.en.md) | Threat model, protections, results of the reviews |

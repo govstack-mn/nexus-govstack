@@ -45,6 +45,11 @@ var publicRoutes = []string{
 	// (RFC 9728): read before it holds a token (person/received.go).
 	"/api/v1/mcp/metadata",
 
+	// Other Nexus platforms (domain/link). They have no session: every request
+	// carries the peer's signature, and without one gets 401.
+	"/api/v1/link/ask/{service}",
+	"/api/v1/link/messages",
+
 	// OIDC discovery and the keys that verify what this issuer signs. Public by
 	// specification: a relying party reads them before anybody has signed in.
 	"/.well-known/openid-configuration",

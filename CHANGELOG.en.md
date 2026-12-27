@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** two Nexus platforms can talk directly over their APIs (`LINK_NAME`, `LINK_KEY`, `LINK_PEERS`): signed requests over TLS 1.3, and
+  messages that wait while the other platform is off and arrive once when it is back ([docs/LINK.en.md](docs/LINK.en.md)).
 - **Changed:** on Identity's sign-in page Passkey and Authenticator are two buttons in one row, after the e-ID and the accounts. The fields
   of the code open with its button.
 - **Changed:** the platform, Registration's portal and Identity's `/me` have one standard head: the logo, the name and the places in words on

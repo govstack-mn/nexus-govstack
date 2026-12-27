@@ -85,6 +85,18 @@
   Job.Run func(ctx context.Context) error
   Job.Timeout time.Duration
   JobRunner.Jobs() []Job
+  Link.Ask(ctx context.Context, peer, service string, question, answer any) error
+  Link.Send(ctx context.Context, tx pgx.Tx, peer, service string, message any) error
+  LinkError.Code string
+  LinkError.Message string
+  LinkMessage.Body json.RawMessage
+  LinkMessage.ID string
+  LinkMessage.Peer string
+  LinkMessage.SentAt time.Time
+  LinkMessage.Service string
+  LinkServer.LinkServices() map[string]LinkService
+  LinkService.Answer func(ctx context.Context, m LinkMessage) (any, error)
+  LinkService.Receive func(ctx context.Context, tx pgx.Tx, m LinkMessage) error
   ListPage.Items []T
   ListPage.NextCursor string
   MemberCheck.IsActiveMember(ctx context.Context, workspaceID, userID string) (bool, error)
@@ -290,6 +302,7 @@ const RequestInProgress
 const RequestPending
 const RoleRoot
 func (*EmailRateLimitedError) Error() string
+func (*LinkError) Error() string
 func (MenuDefinition) LocalizedLabel(locale string) string
 func (MenuDefinition) ValidateBadge() error
 func (MenuDefinition) ValidateFrame(appID string) error
@@ -318,6 +331,7 @@ func Get(id string) (Module, bool)
 func IsRootOnly(code string) bool
 func IsUserScoped(ctx context.Context) bool
 func JSON(w http.ResponseWriter, status int, value any)
+func Links() (Link, error)
 func List() []Module
 func LocaleFromRequest(r *http.Request) string
 func Location() *time.Location
@@ -391,6 +405,11 @@ type FreshSignInChecker interface
 type InstalledApps func(ctx context.Context, workspaceID string) (map[string]bool, error)
 type Job struct
 type JobRunner interface
+type Link interface
+type LinkError struct
+type LinkMessage struct
+type LinkServer interface
+type LinkService struct
 type ListPage struct
 type MemberCheck interface
 type MenuDefinition struct

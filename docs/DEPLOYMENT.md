@@ -97,6 +97,7 @@
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Trace илгээх хаяг | унтраалттай |
 | `SENTRY_DSN`, `RELEASE_VERSION` | Алдаа илгээх хаяг, хамаарах хувилбар | унтраалттай |
 | `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Өгөгдлийн сангийн холболтын тоо | дотроо тогтоосон |
+| `LINK_NAME`, `LINK_KEY`, `LINK_PEERS` | Шууд харилцах өөр Nexus платформууд, `LINK_KEY` нь **нууц** ([LINK.md](LINK.md)) | холбоогүй |
 | `FILES_MAX_MB` | Хавсаргах файлын дээд хэмжээ, мегабайтаар, 100 хүртэл | 25 |
 | `APP_CATALOG_PATH`, `APP_CATALOG_URL` | App-ын каталог: JSON файл эсвэл registry | image доторх файл |
 

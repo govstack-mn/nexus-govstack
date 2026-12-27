@@ -119,6 +119,7 @@ dev/local.sh stop     # зогсоох
 | [OPERATIONS.md](docs/OPERATIONS.md) | Нөөцлөх, сэргээх, түлхүүр, лог, хяналт, гэмтэл засах |
 | [APPS.md](docs/APPS.md) | App бичиж холбох |
 | [BLOCKS.md](docs/BLOCKS.md) | GovStack-ийн building block үүсгэж ажиллуулах |
+| [LINK](docs/LINK.md) | Хоёр платформ шууд харилцах, нэг нь унтарсан ч алдагдахгүй мэдээ |
 | [openapi.json](docs/openapi.json) | HTTP API, router-ээс үүсгэсэн |
 | [NAMING.md](docs/NAMING.md) | Route, талбар, хүснэгтийн нэрлэлт |
 | [SECURITY.md](docs/SECURITY.md) | Аюулын загвар, хамгаалалт, шалгалтын үр дүн |
