@@ -62,6 +62,7 @@ docker build -f apps/Dockerfile --build-arg BLOCK=messaging -t nexus-messaging .
 | `BLOCK_ISSUER_KEY`, `BLOCK_ISSUED_PERMISSIONS` | Зөвхөн sandbox-д: доор |
 | `PORT` | Анхдагч нь 8080 |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | Блок өөрөө TLS 1.3-аар үйлчилнэ. Байхгүй бол өмнө нь TLS proxy тавина |
+| `MEDIATOR_PEER_FILE`, `MEDIATOR_CERT_FILE`, `MEDIATOR_KEY_FILE`, `MEDIATOR_PORT`, `MEDIATOR_URL` | Өөр байгууллагатай солилцох: доор |
 | `NEXUS_ISSUER` | Платформын хаяг. Байхгүй бол админы tab байхгүй, түлхүүрийг дээрх командаар удирдана |
 | `BLOCK_CLIENT_ID` | Платформ дахь блокийн `client_id`, manifest-ийн `sso_client_id` |
 | `BLOCK_WORKSPACE_ID` | Админууд нь блокийг удирдах workspace |
@@ -79,6 +80,36 @@ docker build -f apps/Dockerfile --build-arg BLOCK=messaging -t nexus-messaging .
 - Платформд: `SANDBOX_URL`, `SANDBOX_BLOCKS` (`messaging=http://host:8080,…`), `SANDBOX_ISSUER_KEY` (дээрхтэй ижил).
 
 Жинхэнэ өгөгдөлтэй блокт эдгээрийг тавихгүй. Reverse proxy `/issued-keys`-ийг гадагш нээхгүй.
+
+## Өөр байгууллагатай, X-Road-оор
+
+Нэг байгууллага дотор систем блокийг түлхүүрээр дуудна. Байгууллага хооронд түлхүүр солилцохгүй: тус бүр
+[X-Road](https://x-road.global) security server-тэй, хоёр сервер хэн асууж байгааг бие биедээ нотолно.
+
+- `MEDIATOR_PEER_FILE` нь security server-ийн өөрийн TLS гэрчилгээ, `MEDIATOR_CERT_FILE`, `MEDIATOR_KEY_FILE` нь блокийнх. Гурвууланг нь тавина.
+- `MEDIATOR_PORT` нь хоёр дахь порт. Блок тэнд зөвхөн security server-т хариулна. Зөвхөн тэнд `X-Road-Client`-д итгэж, түлхүүрийг тоохгүй.
+- `MEDIATOR_URL` (`https://ss.example.mn:8443`) нь блок гэрчилгээтэйгээ security server-ийг дуудах хаяг.
+
+Хоёр чиглэл TLS 1.3. X-Road мэдээллийн системтэй анхнаасаа 1.2-оор ярьдаг тул `local.ini`-ийнх нь `[proxy]` хэсэгт
+`client-tls-protocols`, `client-tls-ciphers`-ийг тавина.
+
+**Хариулах тал.** Нөгөө системийг X-Road дахь нэрээр нь нэмнэ. Түлхүүр үүсэхгүй, id гарна. Тэр id-д юу уншиж болохыг олгоно:
+
+```sh
+registries key add -name "City hospital" -can registries.data -member MN/GOV/1234567/clinic
+curl -X PUT https://registries.example.mn/v1/databases/people/grants/client:ID -H "Authorization: Bearer $KEY" \
+  -H 'Content-Type: application/json' -d '{"services": ["data-read"], "fields": ["Number", "Name"]}'
+```
+
+**Асуух тал.** Workflow, Registration-ий холболт security server рүү заана:
+
+```json
+{"description": "The people registry", "url": "https://ss.example.mn:8443/r1/MN/GOV/7654321/registries/people",
+ "headers": {"X-Road-Client": "MN/GOV/1234567/clinic"}}
+```
+
+Нөгөө байгууллага биш X-Road өөрөө алдаа гаргавал код нь `MEDIATOR`. Ердийн порт дээр
+`Information-Mediator-Client` нь түлхүүр эзэмшигчийн өөрийнхөө тухай хэлсэн үг төдий.
 
 ## Webhook
 

@@ -155,7 +155,7 @@ type Call struct {
 }
 
 // CallError is a call that did not succeed. Code is NO_CONNECTION, CALL,
-// CALL_FAILED or HTTP_ and the status.
+// CALL_FAILED, MEDIATOR or HTTP_ and the status.
 type CallError struct{ Code, Message string }
 
 func (e CallError) Error() string { return e.Code + ": " + e.Message }
@@ -223,6 +223,11 @@ func (a API) Do(ctx context.Context, c Call) (int, any, error) {
 	var answer any
 	if len(raw) > 0 && json.Unmarshal(raw, &answer) != nil {
 		answer = strings.ToValidUTF8(string(raw), "")
+	}
+	// The mediator says so when it was not the other organization that answered.
+	if why := res.Header.Get("X-Road-Error"); why != "" {
+		slog.WarnContext(ctx, "the mediator refused a call", "connection", c.Connection, "error", why)
+		return res.StatusCode, answer, CallError{"MEDIATOR", c.Connection + " was not reached through X-Road: " + strings.ToValidUTF8(why[:min(len(why), 200)], "")}
 	}
 	if res.StatusCode < 200 || res.StatusCode > 299 {
 		return res.StatusCode, answer, CallError{fmt.Sprintf("HTTP_%d", res.StatusCode), fmt.Sprintf("%s answered %d", c.Connection, res.StatusCode)}

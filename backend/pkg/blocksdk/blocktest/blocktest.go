@@ -58,6 +58,24 @@ func (b Block) Key(permissions ...string) (blocksdk.Client, string) {
 	return c, key
 }
 
+// Through sends a request as the security server passes it on from a member,
+// and fails the test unless it is answered with status.
+func (b Block) Through(status int, member, method, path, body string, headers map[string]string) *httptest.ResponseRecorder {
+	b.t.Helper()
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	for name, v := range headers {
+		req.Header.Set(name, v)
+	}
+	req.Header.Set("X-Road-Client", member)
+	rec := httptest.NewRecorder()
+	b.FromMediator().ServeHTTP(rec, req)
+	if rec.Code != status {
+		b.t.Fatalf("%s %s from %s answered %d %s, want %d", method, path, member, rec.Code, rec.Body, status)
+	}
+	return rec
+}
+
 // Do sends a request with a key and a JSON body, and fails the test unless it
 // is answered with status.
 func (b Block) Do(status int, method, path, key, body string) *httptest.ResponseRecorder {
