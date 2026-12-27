@@ -27,6 +27,7 @@ What changes for people who run the platform or call its API. Versions follow
 - The sign-in button can show the logo of the sign-in provider in place of its name: `SSO_CLIENT_PROVIDER_LOGO` on the platform, `REGISTRATION_SIGNIN_LOGO` in the portal of Registration.
 - The logo leads to the front page on the sign-in pages too, the platform's and the Identity block's.
 - `IDENTITY_THEME` chooses the look of the Identity block's sign-in pages: empty is the platform's, `glass` a clear card over light blue. `IDENTITY_LOGO` is their logo.
+- The Identity block's `/me` has a menu: overview, ways to sign in, browsers, services, history, profile, help and settings. It shows the level of the sign-in and the time left, and a button changes light and dark. The history can be read by data given or signing in, and goes back page by page.
 - At the Identity block a person can link their Google account as a way to sign in, at the level `low` (`IDENTITY_GOOGLE_CLIENT_ID`, `IDENTITY_GOOGLE_CLIENT_SECRET`). A platform says with `SSO_CLIENT_ACR_VALUES` which level will do for it.
 - The Identity block has a page for the person, `/me`: the browsers they are signed in in, what they agreed to and their history. They
   end any of it there, or close their access altogether. A sign-in from a new browser is written to their mailbox

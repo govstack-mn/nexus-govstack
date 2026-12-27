@@ -205,7 +205,7 @@ async function fromGoogle(query) {
     failed = error === 409 ? '#google-taken' : '#google';
   }
   const ui_locales = note.lang;
-  location.replace((link ? `/me?${new URLSearchParams({ ui_locales })}` : `/authorize/continue?${new URLSearchParams({ transaction: note.transaction, ui_locales })}`) + failed);
+  location.replace((link ? `/me/ways?${new URLSearchParams({ ui_locales })}` : `/authorize/continue?${new URLSearchParams({ transaction: note.transaction, ui_locales })}`) + failed);
 }
 
 // comeBack goes on with the sign-in that this browser began, and with no other:

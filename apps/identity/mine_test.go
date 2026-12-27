@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -25,7 +26,17 @@ func (j *jar) me() string {
 	if s := j.page(page, "/authorize/status", fields{}); s.text("status") != "done" || s.text("goto") != issuer+"/me" {
 		j.t.Fatalf("the page says %v", s.v)
 	}
-	return j.send("GET", "/me", nil, nil).Body.String()
+	return j.my("") + j.my("/ways") + j.my("/browsers") + j.my("/services") + j.my("/history") + j.my("/profile") + j.my("/help") + j.my("/settings")
+}
+
+// my is one part of the page.
+func (j *jar) my(part string) string {
+	j.t.Helper()
+	rec := j.send("GET", "/me"+part, nil, nil)
+	if rec.Code != 200 {
+		j.t.Fatalf("/me%s answered %d", part, rec.Code)
+	}
+	return rec.Body.String()
 }
 
 func (j *jar) press(path string, form url.Values) {
@@ -33,7 +44,12 @@ func (j *jar) press(path string, form url.Values) {
 	if form == nil {
 		form = url.Values{}
 	}
-	if rec := j.send("POST", path, form, nil); rec.Code != 303 || rec.Header().Get("Location") != "/me" {
+	part := map[string]string{"/me/end": "/browsers", "/me/withdraw": "/services", "/me/close": "/settings", "/me/open": "/settings"}
+	back, is := part[path]
+	if !is {
+		back = "/ways"
+	}
+	if rec := j.send("POST", path, form, nil); rec.Code != 303 || rec.Header().Get("Location") != "/me"+back {
 		j.t.Fatalf("%s answered %d %s", path, rec.Code, rec.Header().Get("Location"))
 	}
 }
@@ -103,6 +119,56 @@ func TestAPersonSeesAndEndsWhereTheyAreSignedIn(t *testing.T) {
 	}
 }
 
+func TestTheProfileShowsNoCivilNumber(t *testing.T) {
+	w := newWorld(t)
+	w.listen("git")
+	j := w.newJar()
+	j.signIn("git")
+	page := j.my("/profile")
+	if !strings.Contains(page, texts["mn"]["birthdate"]) {
+		t.Error("the profile does not say what e-ID says")
+	}
+	if strings.Contains(page, person) {
+		t.Error("the profile shows the person's civil number")
+	}
+	for n := 1; n <= 5; n++ {
+		if q := texts["mn"]["ask."+strconv.Itoa(n)]; q == "" || !strings.Contains(j.my("/help"), q) {
+			t.Errorf("question %d is not on the page", n)
+		}
+	}
+}
+
+func TestTheHistoryHasPartsAndPages(t *testing.T) {
+	w := newWorld(t)
+	w.listen("git")
+	j := w.newJar()
+	j.signIn("git")
+	began, given := "<strong>"+texts["mn"][didBegin]+"</strong>", "<strong>git</strong>"
+	for query, want := range map[string][2]bool{"": {true, true}, "?of=data": {false, true}, "?of=access": {true, false}, "?of=x&page=x": {true, true}} {
+		page := j.my("/history" + query)
+		if got := [2]bool{strings.Contains(page, began), strings.Contains(page, given)}; got != want {
+			t.Errorf("%q has %v, want %v", query, got, want)
+		}
+		if strings.Contains(page, `rel="next"`) || strings.Contains(page, `rel="prev"`) {
+			t.Errorf("%q has another page", query)
+		}
+	}
+	w.exec(`INSERT INTO history (person_id, actor, action, detail) SELECT person_id, actor, action, detail FROM history, generate_series(1, 20) WHERE action = 'session.began'`)
+	first, second := j.my("/history?of=access"), j.my("/history?of=access&page=2")
+	if n := strings.Count(first, began); n != linesOnPage || !strings.Contains(first, `rel="next"`) || strings.Contains(first, `rel="prev"`) {
+		t.Errorf("the first page has %d lines", n)
+	}
+	if n := strings.Count(second, began); n != 1 || strings.Contains(second, `rel="next"`) || !strings.Contains(second, `rel="prev"`) {
+		t.Errorf("the second page has %d lines", n)
+	}
+	if n := strings.Count(j.my(""), "<time>"); n != linesOnFront {
+		t.Errorf("the front has %d lines", n)
+	}
+	if rec := j.send("GET", "/me/nothing", nil, nil); rec.Code != 404 {
+		t.Errorf("a part that is not there answers %d", rec.Code)
+	}
+}
+
 func TestAnotherSiteDoesNothingOnThePersonsPage(t *testing.T) {
 	w := newWorld(t)
 	j := w.newJar()
@@ -128,7 +194,7 @@ func TestAConsentIsTakenBack(t *testing.T) {
 	git := w.listen("git")
 	j := w.newJar()
 	j.signIn("git")
-	if page := j.send("GET", "/me", nil, nil).Body.String(); !strings.Contains(page, `value="git"`) {
+	if page := j.my("/services"); !strings.Contains(page, `value="git"`) {
 		t.Fatalf("the page does not have the service: %s", page)
 	}
 	access := w.redeem(200, "git", answerOf(t, j.open("git", nil)).Get("code"), nil, clientSecret).text("access_token")

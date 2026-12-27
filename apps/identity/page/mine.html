@@ -1,13 +1,34 @@
+{{define "icon"}}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  {{- if eq . "home"}}<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />
+  {{- else if eq . "ways"}}<circle cx="8" cy="15" r="4" /><path d="M11 12l8-8M16 7l3 3" />
+  {{- else if eq . "browsers"}}<rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" />
+  {{- else if eq . "services"}}<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" /><path d="M9 12l2 2 4-4" />
+  {{- else if eq . "history"}}<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+  {{- else if eq . "profile"}}<circle cx="12" cy="8" r="4" /><path d="M4 20c1-4 4-6 8-6s7 2 8 6" />
+  {{- else if eq . "help"}}<circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17v.01" />
+  {{- else if eq . "settings"}}<path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" />
+  {{- else if eq . "eid"}}<rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="11" r="2" /><path d="M5.5 16c.5-1.5 1.5-2 3-2s2.5.5 3 2M14 10h4M14 14h4" />
+  {{- else if eq . "code"}}<rect x="7" y="3" width="10" height="18" rx="2" /><path d="M10 9h4M10 13h4" />
+  {{- else if eq . "moon"}}<path d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z" />
+  {{- else if eq . "leave"}}<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />
+  {{- else if eq . "menu"}}<path d="M4 7h16M4 12h16M4 17h16" />
+  {{- end}}</svg>{{end}}
+{{define "line"}}
+            <li>
+              <div>
+                <p><strong>{{.What}}</strong></p>
+                {{- with .About}}
+                <p><small>{{.}}</small></p>
+                {{- end}}
+              </div>
+              <time>{{.At}}</time>
+            </li>{{end}}
 {{define "mine"}}
         {{- if not .Mine.In}}
         <h1>{{.T.mine}}</h1>
         <p class="lead">{{.T.mineWhy}}</p>
         <a class="button" href="/me/sign-in?ui_locales={{.Lang}}">{{.T.button}}</a>
         {{- else}}
-        <h1>{{.T.mine}}</h1>
-        {{- with .Mine.Name}}
-        <p class="lead">{{.}}</p>
-        {{- end}}
         {{- if .Mine.Closed}}
         <section class="also">
           <h2>{{.T.closedNow}}</h2>
@@ -15,32 +36,134 @@
           <form method="post" action="/me/open?ui_locales={{.Lang}}"><button type="submit">{{.T.openYes}}</button></form>
         </section>
         {{- end}}
-        <section>
-          <h2>{{.T.browsers}}</h2>
+        {{- if eq .Mine.Page "ways"}}{{template "my-ways" .}}
+        {{- else if eq .Mine.Page "browsers"}}{{template "my-browsers" .}}
+        {{- else if eq .Mine.Page "services"}}{{template "my-services" .}}
+        {{- else if eq .Mine.Page "history"}}{{template "my-history" .}}
+        {{- else if eq .Mine.Page "profile"}}{{template "my-profile" .}}
+        {{- else if eq .Mine.Page "help"}}{{template "my-help" .}}
+        {{- else if eq .Mine.Page "settings"}}{{template "my-settings" .}}
+        {{- else}}{{template "my-front" .}}
+        {{- end}}
+        {{- end}}
+{{end}}
+{{define "my-front"}}
+        <div class="pair">
+          <section class="card">
+            <h1>{{.T.nowIn}}</h1>
+            <dl>
+              <div><dt>{{.T.nowBy}}</dt><dd>{{.Mine.By}}</dd></div>
+              <div><dt>{{.T.nowSince}}</dt><dd>{{.Mine.Since}}</dd></div>
+              {{- range .Mine.Browsers}}{{if .This}}
+              <div><dt>{{$.T.browser}}</dt><dd>{{or .Name $.T.unknown}}</dd></div>
+              {{- end}}{{end}}
+            </dl>
+            <p class="more"><a href="/me/browsers?ui_locales={{.Lang}}">{{.T.browsersAll}}</a></p>
+          </section>
+          <section class="card">
+            <div class="level-head">
+              <h2>{{.T.level}}</h2>
+              <p class="badge">{{index .T (print "level." .Mine.Level)}}</p>
+            </div>
+            <p class="lead">{{if eq .Mine.Level "high"}}{{.T.levelTop}}{{else}}{{.T.levelWhy}}{{end}}</p>
+            <p class="steps" aria-hidden="true"><span class="full"></span><span{{if ne .Mine.Level "low"}} class="full"{{end}}></span><span{{if eq .Mine.Level "high"}} class="full"{{end}}></span></p>
+            {{- if ne .Mine.Level "high"}}
+            <p class="more"><a href="/me/sign-in?again=1&amp;ui_locales={{.Lang}}">{{.T.levelUp}}</a></p>
+            {{- end}}
+          </section>
+        </div>
+        {{- with .Mine.Ways}}
+        <section class="card">
+          <h2>{{$.T.ways}}</h2>
+          <p class="lead">{{$.T.waysShort}}</p>
+          <ul class="tiles">
+            <li><span class="box">{{template "icon" "eid"}}</span><div><p><strong>e-ID Mongolia</strong></p><p class="state on">{{$.T.wayMainShort}}</p></div></li>
+            <li><span class="box">{{template "icon" "ways"}}</span><div><p><strong>Passkey</strong></p>{{if .Passkeys}}<p class="state on">{{$.T.isAdded}}</p>{{else}}<p class="state">{{$.T.notAdded}}</p>{{end}}</div> <a href="/me/ways?ui_locales={{$.Lang}}" aria-label="Passkey: {{if .Passkeys}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}">{{if .Passkeys}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}</a></li>
+            <li><span class="box">{{template "icon" "code"}}</span><div><p><strong>Authenticator</strong></p>{{if .Stopped}}<p class="state">{{$.T.isStopped}}</p>{{else if .Authenticator}}<p class="state on">{{$.T.isAdded}}</p>{{else}}<p class="state">{{$.T.notAdded}}</p>{{end}}</div> <a href="/me/ways?ui_locales={{$.Lang}}" aria-label="Authenticator: {{if .Authenticator}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}">{{if .Authenticator}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}</a></li>
+            {{- if or .Google .GoogleOn}}
+            <li><span class="box">{{template "google"}}</span><div><p><strong>Google</strong></p>{{if .Google}}<p class="state on">{{$.T.isAdded}}</p>{{else}}<p class="state">{{$.T.notAdded}}</p>{{end}}</div> <a href="/me/ways?ui_locales={{$.Lang}}" aria-label="Google: {{if .Google}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}">{{if .Google}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}</a></li>
+            {{- end}}
+          </ul>
+        </section>
+        {{- end}}
+        <section class="card">
+          <h2>{{.T.latest}}</h2>
+          <ul class="rows">
+            {{- range .Mine.History}}{{template "line" .}}{{end}}
+          </ul>
+          <p class="more"><a href="/me/history?ui_locales={{.Lang}}">{{.T.historyAll}}</a></p>
+        </section>
+{{end}}
+{{define "my-profile"}}
+        <section class="card">
+          <div class="part-head"><span class="box">{{template "icon" "profile"}}</span><h1>{{.T.profile}}</h1></div>
+          <p class="lead">{{.T.profileWhy}}</p>
+          <dl class="facts">
+            {{- range .Mine.Facts}}
+            <div><dt>{{index $.T .Name}}</dt><dd>{{.Value}}</dd></div>
+            {{- end}}
+          </dl>
+        </section>
+{{end}}
+{{define "my-help"}}
+        <section class="card">
+          <div class="part-head"><span class="box">{{template "icon" "help"}}</span><h1>{{.T.help}}</h1></div>
+          {{- range $n := .Mine.Help}}
+          <details>
+            <summary>{{index $.T (print "ask." $n)}}</summary>
+            <p>{{index $.T (print "answer." $n)}}</p>
+          </details>
+          {{- end}}
+        </section>
+{{end}}
+{{define "my-settings"}}
+        <section class="card">
+          <div class="part-head"><span class="box">{{template "icon" "settings"}}</span><h1>{{.T.settings}}</h1></div>
+          {{- if .Mine.Closed}}
+          <p>{{.T.closedNow}}</p>
+          {{- else}}
+          <h2>{{.T.close}}</h2>
+          <p class="lead">{{.T.closeWhy}}</p>
+          <details>
+            <summary>{{.T.closeAsk}}</summary>
+            <form method="post" action="/me/close?ui_locales={{.Lang}}"><button type="submit" class="danger">{{.T.closeYes}}</button></form>
+          </details>
+          {{- end}}
+        </section>
+{{end}}
+{{define "my-browsers"}}
+        <section class="card">
+          <div class="part-head"><span class="box">{{template "icon" "browsers"}}</span><h1>{{.T.browsers}}</h1></div>
+        <p class="lead">{{.T.browsersWhy}}</p>
+          <div>
           <ul class="rows">
             {{- range .Mine.Browsers}}
             <li>
               <div>
-                <p><strong>{{or .Name $.T.unknown}}</strong>{{if .This}} <small>{{$.T.thisOne}}</small>{{end}}</p>
+                <p><strong>{{or .Name $.T.unknown}}</strong>{{if .This}} <span class="state on">{{$.T.thisOne}}</span>{{end}}</p>
                 <p><small>{{.At}}{{with .Services}} · {{.}}{{end}}</small></p>
               </div>
               <form method="post" action="/me/end?ui_locales={{$.Lang}}"><button type="submit" name="session" value="{{.ID}}" class="quiet">{{if .This}}{{$.T.leaveYes}}{{else}}{{$.T.end}}{{end}}</button></form>
             </li>
             {{- end}}
           </ul>
-          {{- with .Stay}}
-          <p class="also">{{$.T.stay}} <strong>{{.}}</strong></p>
-          {{- end}}
-          {{- if gt (len .Mine.Browsers) 1}}
-          <form method="post" action="/me/end?ui_locales={{.Lang}}"><button type="submit" name="session" value="all" class="quiet">{{.T.endAll}}</button></form>
-          {{- end}}
+          </div>
+        {{- with .Stay}}
+        <p class="also">{{$.T.stay}} <strong>{{.}}</strong></p>
+        {{- end}}
+        {{- if gt (len .Mine.Browsers) 1}}
+        <form method="post" action="/me/end?ui_locales={{.Lang}}"><button type="submit" name="session" value="all" class="quiet">{{.T.endAll}}</button></form>
+        {{- end}}
         </section>
+{{end}}
+{{define "my-ways"}}
+        <section class="card" id="ways">
+          <div class="part-head"><span class="box">{{template "icon" "ways"}}</span><h1>{{.T.ways}}</h1></div>
+        <p class="lead">{{.T.waysWhy}}</p>
         {{- with .Mine.Ways}}
-        <section id="ways">
-          <h2>{{$.T.ways}}</h2>
-          <p class="lead">{{$.T.waysWhy}}</p>
+          <div>
           <ul class="rows">
-            <li><p><strong>e-ID Mongolia</strong> <small>{{$.T.wayMain}}</small></p></li>
+            <li><p><strong>e-ID Mongolia</strong></p><p class="state on">{{$.T.wayMain}}</p></li>
             {{- range .Passkeys}}
             <li>
               <div>
@@ -72,75 +195,85 @@
             </li>
             {{- end}}
           </ul>
-          {{- if .Secret}}
-          <div id="authenticator" class="also">
-            <h2>{{$.T.scan}}</h2>
-            <img src="{{.Picture}}" alt="{{$.T.scanAlt}}" width="220" height="220" />
-            <p><small>{{$.T.typed}}</small> <code>{{.Secret}}</code></p>
-            {{- if .Wrong}}
-            <p role="alert"><strong>{{$.T.codeWrong}}</strong></p>
-            {{- end}}
-            <form method="post" action="/me/authenticator?ui_locales={{$.Lang}}" class="fields">
-              <label>{{$.T.codeOf}} <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required /></label>
-              <button type="submit">{{$.T.link}}</button>
-            </form>
           </div>
+        {{- if .Secret}}
+        <section id="authenticator" class="also">
+          <h2>{{$.T.scan}}</h2>
+          <img src="{{.Picture}}" alt="{{$.T.scanAlt}}" width="220" height="220" />
+          <p><small>{{$.T.typed}}</small> <code>{{.Secret}}</code></p>
+          {{- if .Wrong}}
+          <p role="alert"><strong>{{$.T.codeWrong}}</strong></p>
           {{- end}}
-          {{- if .Fresh}}
-          <button id="add-passkey" type="button" class="quiet way" data-failed="{{$.T.passkeyFailed}}" hidden>{{$.T.passkeyAdd}}</button>
-          <p id="passkey-status" role="status"></p>
-          {{- if and .GoogleOn (not .Google)}}
-          <button id="add-google" type="button" class="quiet way" data-failed="{{$.T.googleFailed}}" data-taken="{{$.T.googleTaken}}">{{template "google"}} {{$.T.googleAdd}}</button>
-          <p id="google-status" role="status"></p>
-          {{- end}}
-          {{- if not (or .Authenticator .Secret)}}
-          <form method="post" action="/me/authenticator?ui_locales={{$.Lang}}#authenticator"><button type="submit" class="quiet">{{$.T.codeAdd}}</button></form>
-          {{- end}}
-          {{- else}}
-          <a class="button quiet" href="/me/sign-in?again=1&amp;ui_locales={{$.Lang}}">{{$.T.wayAdd}}</a>
-          <p class="lead">{{$.T.wayAddWhy}}</p>
-          {{- end}}
+          <form method="post" action="/me/authenticator?ui_locales={{$.Lang}}" class="fields">
+            <label>{{$.T.codeOf}} <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required /></label>
+            <button type="submit">{{$.T.link}}</button>
+          </form>
         </section>
         {{- end}}
-        <section>
-          <h2>{{.T.services}}</h2>
+        {{- if .Fresh}}
+        <button id="add-passkey" type="button" class="quiet way" data-failed="{{$.T.passkeyFailed}}" hidden>{{$.T.passkeyAdd}}</button>
+        <p id="passkey-status" role="status"></p>
+        {{- if and .GoogleOn (not .Google)}}
+        <button id="add-google" type="button" class="quiet way" data-failed="{{$.T.googleFailed}}" data-taken="{{$.T.googleTaken}}">{{template "google"}} {{$.T.googleAdd}}</button>
+        <p id="google-status" role="status"></p>
+        {{- end}}
+        {{- if not (or .Authenticator .Secret)}}
+        <form method="post" action="/me/authenticator?ui_locales={{$.Lang}}#authenticator"><button type="submit" class="quiet">{{$.T.codeAdd}}</button></form>
+        {{- end}}
+        {{- else}}
+        <a class="button" href="/me/sign-in?again=ways&amp;ui_locales={{$.Lang}}">{{$.T.wayAdd}}</a>
+        <p class="lead">{{$.T.wayAddWhy}}</p>
+        {{- end}}
+        {{- end}}
+        </section>
+{{end}}
+{{define "my-services"}}
+        <section class="card">
+          <div class="part-head"><span class="box">{{template "icon" "services"}}</span><h1>{{.T.services}}</h1></div>
+        <p class="lead">{{.T.servicesWhy}}</p>
+          <div>
           {{- if .Mine.Services}}
-          <p class="lead">{{.T.servicesWhy}}</p>
           <ul class="rows">
             {{- range .Mine.Services}}
             <li>
               <div>
                 <p><strong>{{.Name}}</strong></p>
-                <p><small>{{.At}} · {{range $n, $c := .Claims}}{{if $n}}, {{end}}{{index $.T $c}}{{else}}{{$.T.onlyNumber}}{{end}}</small></p>
+                <p>{{range $n, $c := .Claims}}{{if $n}}, {{end}}{{index $.T $c}}{{else}}{{$.T.onlyNumber}}{{end}}</p>
+                <p><small>{{$.T.agreedAt}} {{.At}}</small></p>
               </div>
               <form method="post" action="/me/withdraw?ui_locales={{$.Lang}}"><button type="submit" name="client" value="{{.ID}}" class="quiet">{{$.T.withdraw}}</button></form>
             </li>
             {{- end}}
           </ul>
           {{- else}}
-          <p class="lead">{{.T.noServices}}</p>
+          <p>{{.T.noServices}}</p>
           {{- end}}
+          </div>
         </section>
-        <section>
-          <h2>{{.T.history}}</h2>
-          <p class="lead">{{.T.historyWhy}}</p>
+{{end}}
+{{define "my-history"}}
+        <section class="card">
+          <div class="part-head"><span class="box">{{template "icon" "history"}}</span><h1>{{.T.history}}</h1></div>
+        <p class="lead">{{.T.historyWhy}}</p>
+        <nav class="tabs" aria-label="{{.T.history}}">
+          <a href="/me/history?ui_locales={{.Lang}}"{{if not .Mine.Of}} aria-current="true"{{end}}>{{.T.historyEvery}}</a>
+          <a href="/me/history?of=data&amp;ui_locales={{.Lang}}"{{if eq .Mine.Of "data"}} aria-current="true"{{end}}>{{.T.historyData}}</a>
+          <a href="/me/history?of=access&amp;ui_locales={{.Lang}}"{{if eq .Mine.Of "access"}} aria-current="true"{{end}}>{{.T.historyAccess}}</a>
+        </nav>
+          <div>
+          {{- if .Mine.History}}
           <ul class="rows">
-            {{- range .Mine.History}}
-            <li>
-              <div>
-                <p>{{.What}}</p>
-                <p><small>{{.At}}{{with .About}} · {{.}}{{end}}</small></p>
-              </div>
-            </li>
-            {{- end}}
+            {{- range .Mine.History}}{{template "line" .}}{{end}}
           </ul>
+          {{- else}}
+          <p>{{.T.noServices}}</p>
+          {{- end}}
+          </div>
+        {{- if or .Mine.Newer .Mine.Older}}
+        <p class="pages">
+          {{- with .Mine.Newer}}<a href="/me/history?of={{$.Mine.Of}}&amp;page={{.}}&amp;ui_locales={{$.Lang}}" rel="prev">{{$.T.newer}}</a>{{end}}
+          {{- with .Mine.Older}}<a href="/me/history?of={{$.Mine.Of}}&amp;page={{.}}&amp;ui_locales={{$.Lang}}" rel="next">{{$.T.older}}</a>{{end -}}
+        </p>
+        {{- end}}
         </section>
-        {{- if not .Mine.Closed}}
-        <details>
-          <summary>{{.T.close}}</summary>
-          <p>{{.T.closeWhy}}</p>
-          <form method="post" action="/me/close?ui_locales={{.Lang}}"><button type="submit" class="danger">{{.T.closeYes}}</button></form>
-        </details>
-        {{- end}}
-        {{- end}}
 {{end}}
