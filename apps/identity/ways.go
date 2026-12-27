@@ -69,7 +69,7 @@ func (i *identity) proven(ctx context.Context, person string) (attributes map[st
 }
 
 const hasWay = `(EXISTS (SELECT FROM passkeys WHERE person_id = people.id) OR EXISTS (SELECT FROM authenticators WHERE person_id = people.id AND confirmed_at IS NOT NULL)
-	OR EXISTS (SELECT FROM google_accounts WHERE person_id = people.id))`
+	OR EXISTS (SELECT FROM accounts WHERE person_id = people.id))`
 
 // prove keeps what the provider has just said, for a person who has another way
 // to sign in, and forgets it for one who has none.
@@ -140,7 +140,7 @@ func (i *identity) relyingParty() (*webauthn.WebAuthn, error) {
 	return webauthn.New(&webauthn.Config{RPID: u.Hostname(), RPDisplayName: u.Host, RPOrigins: []string{i.issuer}})
 }
 
-// spend gives what a device was asked to sign, or Google was asked, once.
+// spend gives what a device was asked to sign, or a provider of accounts was asked, once.
 func spend[T any](ctx context.Context, i *identity, table, column string, hash []byte) (*T, error) {
 	var asked *T
 	err := pgx.BeginFunc(ctx, i.DB(), func(tx pgx.Tx) error {
@@ -500,8 +500,7 @@ type myWays struct {
 	Fresh         bool // may add one now
 	Passkeys      []myWay
 	Authenticator *myWay
-	Google        *myWay
-	GoogleOn      bool         // may be linked here
+	Accounts      []*myProvider
 	Stopped       bool         // after too many wrong codes
 	Picture       template.URL // of the authenticator that is being added
 	Secret        string       // the same, to be typed
@@ -518,9 +517,9 @@ func lastly(t *time.Time) string {
 }
 
 func (i *identity) waysOf(r *http.Request, s *session) (*myWays, error) {
-	ctx, m := r.Context(), &myWays{Fresh: s.fresh(), Wrong: r.URL.Query().Get("wrong") == "code", GoogleOn: i.google.on()}
+	ctx, m := r.Context(), &myWays{Fresh: s.fresh(), Wrong: r.URL.Query().Get("wrong") == "code"}
 	var err error
-	if m.Google, err = i.googleOf(ctx, s.person); err != nil {
+	if m.Accounts, err = i.accountsOf(ctx, s.person); err != nil {
 		return nil, err
 	}
 	rows, err := i.DB().Query(ctx, `SELECT id::text, name, created_at, used_at FROM passkeys WHERE person_id = $1 ORDER BY created_at`, s.person)

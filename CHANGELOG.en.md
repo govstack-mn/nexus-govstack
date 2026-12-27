@@ -28,7 +28,7 @@ What changes for people who run the platform or call its API. Versions follow
 - The logo leads to the front page on the sign-in pages too, the platform's and the Identity block's.
 - `IDENTITY_THEME` chooses the look of the Identity block's sign-in pages: empty is the platform's, `glass` a clear card over light blue. `IDENTITY_LOGO` is their logo.
 - The Identity block's `/me` has a menu: overview, ways to sign in, browsers, services, history, profile, help and settings. It shows the level of the sign-in and the time left, and a button changes light and dark. The history can be read by data given or signing in, and goes back page by page.
-- At the Identity block a person can link their Google account as a way to sign in, at the level `low` (`IDENTITY_GOOGLE_CLIENT_ID`, `IDENTITY_GOOGLE_CLIENT_SECRET`). A platform says with `SSO_CLIENT_ACR_VALUES` which level will do for it.
+- At the Identity block people sign in with a Google, Apple, Facebook or X account (`IDENTITY_GOOGLE_*`, `IDENTITY_APPLE_*`, `IDENTITY_FACEBOOK_*`, `IDENTITY_X_*`), at the level `low`. The first time they show their e-ID once, which links it; after that the account does. One migration: the version before does not work with it. A platform says with `SSO_CLIENT_ACR_VALUES` which level will do for it.
 - The Identity block has a page for the person, `/me`: the browsers they are signed in in, what they agreed to and their history. They
   end any of it there, or close their access altogether. A sign-in from a new browser is written to their mailbox
   (`IDENTITY_MESSAGING_URL`, `IDENTITY_MESSAGING_KEY`, `IDENTITY_MAIL_DOMAIN`). There they can also add a passkey (level `substantial`) or an authenticator application (`low`), for the

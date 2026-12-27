@@ -81,8 +81,8 @@ type settings struct {
 	theme string
 	// logo is the address of a picture in place of the pages' mark.
 	logo string
-	// google is a way to sign in that people can add.
-	google google
+	// accounts are where people may have one that they sign in with.
+	accounts []*accountProvider
 	// letters go to people through the Messaging block.
 	letters letters
 }
@@ -98,7 +98,7 @@ func settingsFromEnv() (settings, error) {
 			return s, errors.New("IDENTITY_THEME is empty or glass")
 		}
 	}
-	if s.google, err = googleFromEnv(); err != nil {
+	if s.accounts, err = providersFromEnv(); err != nil {
 		return s, err
 	}
 	if s.letters, err = lettersFromEnv(s.plainHTTP); err != nil {
@@ -124,7 +124,8 @@ func setup(b *blocksdk.Block, s settings) *identity {
 	r.Get("/authorize/{file}", i.pageFile)
 	r.Get("/authorize/continue", i.continuePage)
 	r.Get(returnPath, i.returnPage)
-	r.Get(googlePath, i.returnPage)
+	r.Get("/auth/{provider}/callback", i.accountReturn)
+	r.Post("/auth/{provider}/callback", i.accountReturn)
 	r.Post("/authorize/start", i.startOnPage)
 	r.Post("/authorize/qr", i.qrOnPage)
 	r.Post("/authorize/return", i.returnOnPage)
@@ -132,7 +133,8 @@ func setup(b *blocksdk.Block, s settings) *identity {
 	r.Post("/authorize/consent", i.consentOnPage)
 	r.Post("/authorize/passkey", i.passkeyOnPage)
 	r.Post("/authorize/code", i.codeOnPage)
-	r.Post("/authorize/google", i.googleOnPage)
+	r.Post("/authorize/accounts/{provider}", i.accountOnPage)
+	r.Post("/authorize/link", i.linkOnPage)
 	r.Get("/me", i.mePage)
 	r.Get("/me/{page}", i.mePage)
 	r.Get("/me/sign-in", i.meSignIn)
@@ -144,8 +146,8 @@ func setup(b *blocksdk.Block, s settings) *identity {
 	r.Post("/me/passkey/remove", i.forMe("/ways", i.meRemovePasskey))
 	r.Post("/me/authenticator", i.forMe("/ways", i.meAuthenticator))
 	r.Post("/me/authenticator/remove", i.forMe("/ways", i.meRemoveAuthenticator))
-	r.Post("/me/google", i.meGoogle)
-	r.Post("/me/google/remove", i.forMe("/ways", i.meRemoveGoogle))
+	r.Post("/me/accounts/remove", i.forMe("/ways", i.meRemoveAccount))
+	r.Post("/me/accounts/{provider}", i.meAccount)
 	r.Post("/oauth/token", i.token)
 	r.Get("/oidc/userinfo", i.userinfo)
 	r.Get("/oidc/logout", i.logout)
@@ -195,8 +197,8 @@ func (i *identity) clean(ctx context.Context) error {
 		`DELETE FROM grants WHERE expires_at < now()`,
 		// Its grants go with it, and the last of them may still be exchanged.
 		`DELETE FROM sessions WHERE expires_at < now() - interval '15 minutes'`,
-		`UPDATE attempts a SET attributes = NULL, provider_state = NULL FROM transactions t WHERE t.hash = a.transaction_hash
-			AND (t.expires_at < now() OR t.completed_at IS NOT NULL) AND (a.attributes IS NOT NULL OR a.provider_state IS NOT NULL)`,
+		`UPDATE attempts a SET attributes = NULL, provider_state = NULL, linking = NULL FROM transactions t WHERE t.hash = a.transaction_hash
+			AND (t.expires_at < now() OR t.completed_at IS NOT NULL) AND (a.attributes IS NOT NULL OR a.provider_state IS NOT NULL OR a.linking IS NOT NULL)`,
 		`DELETE FROM transactions WHERE expires_at < now() - interval '10 minutes'`,
 		`DELETE FROM attempts WHERE expires_at < now() - interval '1 day'`,
 		`DELETE FROM signing_keys WHERE expires_at < now()`,

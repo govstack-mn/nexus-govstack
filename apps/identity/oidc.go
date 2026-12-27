@@ -275,7 +275,9 @@ type view struct {
 	Transaction, Client, Host       string
 	Essential, Voluntary            []string
 	Wallet, Signs, Registers        bool
-	Passkey, Code, Google           bool // ways that will do for this service
+	Passkey, Code                   bool               // ways that will do for this service
+	Accounts                        []*accountProvider // and these
+	Linking                         *linking           // waits for its person's e-ID
 	Lang, Switch, Here, Theme, Logo string
 	T                               map[string]string
 }
@@ -431,6 +433,18 @@ func (i *identity) startOnPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := request{transaction: t.hash, individual: cmp.Or(body.IndividualID, body.NationalID), text: t.client.name}
+	l, err := i.waiting(r.Context(), t)
+	if err != nil {
+		blocksdk.Broken(w, r, err)
+		return
+	}
+	if l != nil {
+		if !l.Agreed {
+			blocksdk.Fail(w, http.StatusForbidden, "NOT_AGREED", "the person has not agreed to link the account")
+			return
+		}
+		q.linking, q.text = l, l.text()
+	}
 	if body.CallbackURL != "" {
 		q.callback = i.issuer + returnPath // whatever the page said
 	}
@@ -503,7 +517,7 @@ func (i *identity) qrOnPage(w http.ResponseWriter, r *http.Request) {
 }
 
 // returnPage is what the e-ID application opens on the phone when the person has
-// approved there, and where Google sends the browser. The cookies of a sign-in do
+// approved there, and where the providers of accounts send the browser. The cookies of a sign-in do
 // not come from another site; a script here sends them. For the application its script finds the sign-in that this browser began, gives
 // the proof to it, and goes on to continuePage.
 func (i *identity) returnPage(w http.ResponseWriter, r *http.Request) {
@@ -557,8 +571,17 @@ func (i *identity) continuePage(w http.ResponseWriter, r *http.Request) {
 
 func (i *identity) signInPage(w http.ResponseWriter, r *http.Request, t *transaction, id string, known bool) {
 	host, _ := url.Parse(t.redirect) // checked when the client was registered
+	l, err := i.waiting(r.Context(), t)
+	if err != nil {
+		blocksdk.Broken(w, r, err)
+		return
+	}
+	var accounts []*accountProvider
+	if enough(levelLow, t.level) {
+		accounts = i.accounts
+	}
 	i.render(w, r, http.StatusOK, view{Known: known, Transaction: id, Client: t.client.name, Host: host.Host, Site: host.Scheme + "://" + host.Host + "/", Essential: t.essential, Voluntary: t.voluntary,
-		Passkey: enough(levelSubstantial, t.level), Code: enough(levelLow, t.level), Google: i.google.on() && enough(levelLow, t.level), Wallet: i.walletLink != "", Signs: slices.Contains(t.scopes, scopeSign), Registers: slices.Contains(t.scopes, scopeRegisters)})
+		Passkey: enough(levelSubstantial, t.level), Code: enough(levelLow, t.level), Accounts: accounts, Linking: l, Wallet: i.walletLink != "", Signs: slices.Contains(t.scopes, scopeSign), Registers: slices.Contains(t.scopes, scopeRegisters)})
 }
 
 // continuedElsewhere reports whether the application has come back to a tab of its own.

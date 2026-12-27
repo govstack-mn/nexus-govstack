@@ -1,5 +1,5 @@
 // The person's own page: the menu, the clock, adding a passkey, which only a script can
-// ask for, and a Google account.
+// ask for, and accounts at other providers.
 // The menu folds away on a phone.
 const menu = document.getElementById('menu');
 const opener = document.getElementById('open-menu');
@@ -55,34 +55,28 @@ if (button && window.PublicKeyCredential?.parseCreationOptionsFromJSON) {
   });
 }
 
-const google = document.getElementById('add-google');
-if (google) {
-  const say = (text) => (document.getElementById('google-status').textContent = text);
-  if (location.hash === '#google') say(google.dataset.failed);
-  if (location.hash === '#google-taken') say(google.dataset.taken);
-  google.addEventListener('click', async () => {
-    google.disabled = true;
+const status = document.getElementById('account-status');
+if (status) {
+  if (location.hash === '#account') status.textContent = status.dataset.failed;
+  if (location.hash === '#account-taken') status.textContent = status.dataset.taken;
+}
+for (const button of document.querySelectorAll('[data-provider]')) {
+  button.addEventListener('click', async () => {
+    button.disabled = true;
     try {
-      const response = await fetch('/me/google', {
+      const response = await fetch(`/me/accounts/${button.dataset.provider}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: '{}',
       });
       if (!response.ok) throw response.status;
       const { goto } = await response.json();
-      // The page that Google comes back to reads this (page.js).
-      localStorage.setItem(
-        'identity.sign-in',
-        JSON.stringify({
-          google: 'link',
-          lang: document.documentElement.lang,
-          site: location.origin + '/me/ways',
-        }),
-      );
+      // The page that the provider comes back to reads this (page.js).
+      localStorage.setItem('identity.sign-in', JSON.stringify({ link: true, lang: document.documentElement.lang, site: `${location.origin}/me/ways` }));
       location.assign(goto);
     } catch {
-      say(google.dataset.failed);
-      google.disabled = false;
+      status.textContent = status.dataset.failed;
+      button.disabled = false;
     }
   });
 }

@@ -131,12 +131,34 @@ function signIn() {
       wrong(typeof error === 'number' ? error : 403); // or the person closed the browser's question
     }
   });
-  // Google's page comes back to comeBack, below, which needs to know of this sign-in.
-  el('google')?.addEventListener('click', async () => {
+  // The provider's page comes back to comeBack, below, which needs to know of this sign-in.
+  for (const button of document.querySelectorAll('[data-provider]')) {
+    button.addEventListener('click', async () => {
+      try {
+        const { goto } = await call(`accounts/${button.dataset.provider}`);
+        keep({ transaction: main.dataset.transaction, lang: document.documentElement.lang, site: el('back').firstElementChild.href });
+        location.assign(goto);
+      } catch (error) {
+        wrong(error);
+      }
+    });
+  }
+  // An account that is used for the first time is linked to its person's e-ID.
+  el('link')?.addEventListener('click', async () => {
     try {
-      const { goto } = await call('google');
-      keep({ transaction: main.dataset.transaction, lang: document.documentElement.lang, site: el('back').firstElementChild.href });
-      location.assign(goto);
+      await call('link', { accept: true });
+      el('link-ask').hidden = true;
+      el('link-prove').hidden = false;
+      el('heading').focus();
+    } catch (error) {
+      wrong(error);
+    }
+  });
+  el('link-no')?.addEventListener('click', async () => {
+    try {
+      await call('link', { accept: false });
+      const at = { transaction: main.dataset.transaction, ui_locales: document.documentElement.lang };
+      location.replace(`/authorize/continue?${new URLSearchParams(at)}`);
     } catch (error) {
       wrong(error);
     }
@@ -184,28 +206,36 @@ function signIn() {
   }
   // somebody may be signed in already
   look().then(() => {
-    if (location.hash === '#google' && !el('ways').hidden) el('status').textContent = main.dataset.google;
+    if (location.hash === '#account' && !el('ways').hidden) el('status').textContent = main.dataset.account;
   });
 }
 
-// fromGoogle goes on with what the person asked Google for: a sign-in, or on
-// their own page an account to link.
-async function fromGoogle(query) {
+// fromProvider goes on with what the person asked a provider for: a sign-in, or
+// on their own page an account to link.
+async function fromProvider(provider, query) {
   const answer = { state: query.get('state') ?? '', code: query.get('code') ?? '' };
   const note = kept();
-  const link = note.google === 'link';
+  const link = note.link === true;
   let failed = '';
   try {
     if (answer.code && link) {
-      const response = await fetch('/me/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(answer) });
+      const response = await fetch(`/me/accounts/${provider}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(answer),
+      });
       if (!response.ok) throw response.status;
-    } else if (answer.code) await call('google', answer, note.transaction);
+    } else if (answer.code) await call(`accounts/${provider}`, answer, note.transaction);
+    else failed = '#account';
   } catch (error) {
     if (error === 404) throw error;
-    failed = error === 409 ? '#google-taken' : '#google';
+    failed = error === 409 ? '#account-taken' : '#account';
   }
   const ui_locales = note.lang;
-  location.replace((link ? `/me/ways?${new URLSearchParams({ ui_locales })}` : `/authorize/continue?${new URLSearchParams({ transaction: note.transaction, ui_locales })}`) + failed);
+  location.replace(
+    (link ? `/me/ways?${new URLSearchParams({ ui_locales })}` : `/authorize/continue?${new URLSearchParams({ transaction: note.transaction, ui_locales })}`) +
+      failed,
+  );
 }
 
 // comeBack goes on with the sign-in that this browser began, and with no other:
@@ -216,8 +246,9 @@ async function comeBack() {
   const proof = query.get('userChallengeVerifier') ?? '';
   history.replaceState(null, '', location.pathname);
   try {
-    if (location.pathname.startsWith('/auth/google/')) {
-      await fromGoogle(query);
+    const provider = location.pathname.split('/')[2];
+    if (provider !== 'eid') {
+      await fromProvider(provider, query);
       return;
     }
     const note = kept();

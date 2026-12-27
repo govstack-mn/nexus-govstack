@@ -475,6 +475,36 @@ details p {
   vertical-align: -0.2em;
 }
 
+/* An account that is linked for the first time: what comes from where. */
+.linking {
+  margin: 1.25rem 0;
+  background: var(--card);
+  border: 1px solid var(--hair);
+  border-radius: 0.75rem;
+}
+.linking div {
+  padding: 0.875rem 1rem;
+}
+.linking div + div {
+  border-top: 1px solid var(--hair);
+}
+.linking dt {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.linking dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.linking svg {
+  margin-right: 0.25rem;
+  vertical-align: -0.1875rem;
+}
+.do #link-no {
+  margin-top: 0.75rem;
+}
+
 #scheme:not([class^='eidw']),
 #open-menu:not([class^='eidw']) {
   display: grid;

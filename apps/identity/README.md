@@ -35,6 +35,9 @@ go run .
 | `IDENTITY_THEME` | Нэвтрэх хуудаснуудын загвар. Хоосон бол платформынх, `glass` бол цайвар цэнхэр дэвсгэр дээрх тунгалаг карт. Шинэ загвар нь `page/theme-<нэр>.css` файл |
 | `IDENTITY_LOGO` | Нэвтрэх хуудаснуудад тэмдгийн оронд гарах логоны хаяг, энэ сайтынх (`/logo.svg` гэх мэт) |
 | `IDENTITY_GOOGLE_CLIENT_ID`, `IDENTITY_GOOGLE_CLIENT_SECRET` | Google дахь OAuth client (Web application), буцах хаяг нь блокийн хаяг + `/auth/google/callback`. Хоёулаа байхгүй бол Google санал болгохгүй |
+| `IDENTITY_FACEBOOK_CLIENT_ID`, `IDENTITY_FACEBOOK_CLIENT_SECRET` | Facebook-ийн апп (Facebook Login), буцах хаяг нь `/auth/facebook/callback` |
+| `IDENTITY_X_CLIENT_ID`, `IDENTITY_X_CLIENT_SECRET` | X-ийн апп (OAuth 2.0, Web App), буцах хаяг нь `/auth/x/callback` |
+| `IDENTITY_APPLE_CLIENT_ID`, `IDENTITY_APPLE_TEAM_ID`, `IDENTITY_APPLE_KEY_ID`, `IDENTITY_APPLE_PRIVATE_KEY` | Apple-ийн Services ID, багийн дугаар, түлхүүрийн дугаар, `.p8` түлхүүр, буцах хаяг нь `/auth/apple/callback` |
 | `IDENTITY_MESSAGING_URL`, `IDENTITY_MESSAGING_KEY`, `IDENTITY_MAIL_DOMAIN` | [Messaging блок](../messaging/README.md), түүний `messages.send` эрхтэй түлхүүр, хүмүүс Gerege ID-аараа хайрцагтай домэйн. Гурвуулаа байхгүй бол хэнд ч захиа явуулахгүй |
 
 | Эрх | Юунд |
@@ -121,7 +124,7 @@ e-ID-ээрээ нэвтэрснээс хойш арван минутын дот
 | e-ID | `high` | Бүгдэд |
 | Passkey | `substantial` | `authContextRefs`-д `substantial` эсвэл `low`-той бүртгүүлж, `acr_values`-аар асуусан |
 | Регистрийн дугаар ба Authenticator аппын код | `low` | `low`-той бүртгүүлж, түүнийг асуусан |
-| Холбосон Google данс | `low` | Мөн адил. Холбоогүй дансаар хэн ч нэвтрэхгүй: Google хүнийг хэн болохыг хэлдэггүй |
+| Холбосон Google, Apple, Facebook, X данс | `low` | Мөн адил. Анх удаа ашиглахад нэг удаа e-ID-ээр баталгаажуулж холбоно: тэд хүнийг хэн болохыг хэлдэггүй. Утсан дээр ямар данс холбож байгаа нь харагдана |
 
 Сүүлийн аргаа хасах хүртэл provider-ийн тэр хүний тухай хэлснийг блок шифрлэж хадгална: ийм нэвтрэлт provider-аас юу ч асуухгүй.
 Сүүлд e-ID-ээр нэвтэрснээс хойш 90 хоног ажиллах тул хүчингүй болсон e-ID үүнээс оройгүй мэдэгдэнэ. Дараалан хорин буруу код

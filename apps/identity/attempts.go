@@ -72,6 +72,8 @@ type request struct {
 	text       string // on the phone
 	// callback is where the application comes back to on the phone that has the page.
 	callback string
+	// linking is an account that is linked to whoever approves.
+	linking *linking
 }
 
 // ask starts an attempt. For somebody who is not known it looks the same as for
@@ -111,8 +113,15 @@ func (i *identity) ask(ctx context.Context, r request) (string, error) {
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO attempts (id, transaction_hash, system_id, asked_print, target_print, purpose, checks, expires_at)
-			VALUES ($1, $2, nullif($3, '')::uuid, $4, $5, $6, $7, $8)`, id, r.transaction, r.system, to.asked, to.target, r.purpose, checks, time.Now().Add(attemptLife))
+		var linking []byte
+		if r.linking != nil {
+			var err error
+			if linking, err = i.sealJSON(r.linking, "linking:"+id); err != nil {
+				return err
+			}
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO attempts (id, transaction_hash, system_id, asked_print, target_print, purpose, checks, expires_at, linking)
+			VALUES ($1, $2, nullif($3, '')::uuid, $4, $5, $6, $7, $8, $9)`, id, r.transaction, r.system, to.asked, to.target, r.purpose, checks, time.Now().Add(attemptLife), linking)
 		return err
 	}); err != nil {
 		return "", err
@@ -258,8 +267,8 @@ func (i *identity) follow(ctx context.Context, a *attempt) (*attempt, error) {
 func (i *identity) approve(ctx context.Context, a *attempt, who *evidence) error {
 	return pgx.BeginFunc(ctx, i.DB(), func(tx pgx.Tx) error {
 		// The one who approved has to be the one who was asked.
-		var target []byte
-		if err := tx.QueryRow(ctx, `SELECT target_print FROM attempts WHERE id = $1 FOR UPDATE`, a.id).Scan(&target); err != nil {
+		var target, linking []byte
+		if err := tx.QueryRow(ctx, `SELECT target_print, linking FROM attempts WHERE id = $1 FOR UPDATE`, a.id).Scan(&target, &linking); err != nil {
 			return err
 		}
 		if target != nil && !bytes.Equal(target, i.print("national", who.id)) && (who.register == "" || !bytes.Equal(target, i.print("national", who.register))) {
@@ -300,6 +309,11 @@ func (i *identity) approve(ctx context.Context, a *attempt, who *evidence) error
 			if attributes, err = i.sealJSON(who.attributes, "attributes:"+a.id); err != nil {
 				return err
 			}
+			if linking != nil {
+				if err := i.linkApproved(ctx, tx, a, linking, person, who.attributes); err != nil {
+					return err
+				}
+			}
 		} else {
 			var sealed []byte
 			var purpose string
@@ -324,7 +338,7 @@ func (i *identity) approve(ctx context.Context, a *attempt, who *evidence) error
 				return err
 			}
 		}
-		_, err = tx.Exec(ctx, `UPDATE attempts SET status = 'approved', provider_state = NULL, checks = NULL, person_id = $2, attributes = $3, answers = $4, authenticated_at = now(), level = $5, amr = $6
+		_, err = tx.Exec(ctx, `UPDATE attempts SET status = 'approved', provider_state = NULL, checks = NULL, linking = NULL, person_id = $2, attributes = $3, answers = $4, authenticated_at = now(), level = $5, amr = $6
 			WHERE id = $1 AND status IN ('waiting', 'linked')`, a.id, person, attributes, answers, levelHigh, i.provider.amr())
 		return err
 	})
