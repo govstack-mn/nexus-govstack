@@ -335,7 +335,7 @@ func (i *identity) forMe(page string, do func(w http.ResponseWriter, r *http.Req
 func (i *identity) meEnd(w http.ResponseWriter, r *http.Request, tx pgx.Tx, s *session) error {
 	where, args := `s.person_id = $1`, []any{s.person}
 	if id := r.PostFormValue("session"); id != "all" {
-		where, args = where+` AND s.id::text = $2`, append(args, id)
+		where, args = where+` AND s.id = $2`, append(args, blocksdk.ID(id))
 	}
 	rows, err := tx.Query(r.Context(), `SELECT s.id::text, s.browser FROM sessions s WHERE s.expires_at > now() AND `+where, args...)
 	if err != nil {

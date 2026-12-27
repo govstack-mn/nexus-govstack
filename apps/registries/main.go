@@ -69,10 +69,11 @@ func main() {
 type registries struct {
 	*blocksdk.Block
 	settings
+	searches chan struct{}
 }
 
 func setup(b *blocksdk.Block, s settings) *registries {
-	g := &registries{Block: b, settings: s}
+	g := &registries{Block: b, settings: s, searches: make(chan struct{}, max(1, b.DB().Config().MaxConns/2))}
 	r := b.Router
 	manage := func(method, path string, h handler) { r.Method(method, path, g.route(permManage, h)) }
 	data := func(method, path string, h handler) { r.Method(method, path, g.route(permData, h)) }

@@ -25,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/dbguard"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 )
@@ -40,18 +41,18 @@ type store struct{ db *pgxpool.Pool }
 
 func (s store) People(ctx context.Context, workspaceIDs []string) ([]nexus.DirectoryUser, error) {
 	rows, err := s.db.Query(ctx,
-		`SELECT ms.id::text, u.id::text, u.name, u.email, u.phone,
-		        ms.active, u.is_admin, to_char(ms.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+		`SELECT m.id::text, u.id::text, u.name, u.email, u.phone,
+		        m.active, `+auth.HoldsAdminSQL+`, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
 		        COALESCE(ARRAY_AGG(r.code) FILTER (WHERE r.code IS NOT NULL), '{}'),
-		        ms.workspace_id::text, tn.name
-		   FROM workspace.members ms
-		   JOIN registry.users u ON u.id = ms.user_id
-		   JOIN registry.workspaces tn ON tn.id = ms.workspace_id
-		   LEFT JOIN workspace.member_roles mr ON mr.member_id = ms.id
+		        m.workspace_id::text, tn.name
+		   FROM workspace.members m
+		   JOIN registry.users u ON u.id = m.user_id
+		   JOIN registry.workspaces tn ON tn.id = m.workspace_id
+		   LEFT JOIN workspace.member_roles mr ON mr.member_id = m.id
 		   LEFT JOIN workspace.roles r ON r.id = mr.role_id
-		  WHERE ms.workspace_id = ANY($1::uuid[])
-		  GROUP BY ms.id, u.id, tn.name
-		  ORDER BY tn.name, ms.active DESC, u.name
+		  WHERE m.workspace_id = ANY($1::uuid[])
+		  GROUP BY m.id, u.id, tn.name
+		  ORDER BY tn.name, m.active DESC, u.name
 		  LIMIT $2`, workspaceIDs, nexus.DirectoryPeopleLimit)
 	if err != nil {
 		return nil, fmt.Errorf("read the directory: %w", err)
@@ -72,9 +73,8 @@ func (s store) People(ctx context.Context, workspaceIDs []string) ([]nexus.Direc
 func (s store) Member(ctx context.Context, workspaceID, memberID string) (nexus.DirectoryMember, error) {
 	var found nexus.DirectoryMember
 	err := s.db.QueryRow(ctx,
-		`SELECT ms.user_id::text, u.is_admin, ms.active
-		   FROM workspace.members ms JOIN registry.users u ON u.id = ms.user_id
-		  WHERE ms.id = $1 AND ms.workspace_id = $2`,
+		`SELECT m.user_id::text, `+auth.HoldsAdminSQL+`, m.active
+		   FROM workspace.members m WHERE m.id = $1 AND m.workspace_id = $2`,
 		memberID, workspaceID).Scan(&found.UserID, &found.IsAdmin, &found.Active)
 	if err != nil {
 		return nexus.DirectoryMember{}, fmt.Errorf("read the membership: %w", err)
@@ -110,9 +110,8 @@ func (s store) IsActiveMember(ctx context.Context, workspaceID, userID string) (
 func (s store) CountAdmins(ctx context.Context, workspaceID, exceptMemberID string) (int, error) {
 	var count int
 	err := s.db.QueryRow(ctx,
-		`SELECT count(*) FROM workspace.members ms
-		   JOIN registry.users u ON u.id = ms.user_id
-		  WHERE ms.workspace_id = $1 AND ms.active AND u.is_admin AND ms.id <> $2`,
+		`SELECT count(*) FROM workspace.members m
+		  WHERE m.workspace_id = $1 AND m.active AND m.id <> $2 AND `+auth.HoldsAdminSQL,
 		workspaceID, exceptMemberID).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("count the administrators: %w", err)
@@ -133,12 +132,29 @@ func (s store) CountAdmins(ctx context.Context, workspaceID, exceptMemberID stri
 // match is by the person's e-mail address, through
 // workspace.revoke_member_invitations_of — bound to the session's own
 // workspace and to a membership that is switched off.
+//
+// The last administrator is not switched off: nobody would be left to undo it.
 func (s store) SetActive(ctx context.Context, workspaceID, memberID string, active bool) (bool, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return false, fmt.Errorf("begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if !active {
+		var last bool
+		if _, err := tx.Exec(ctx, auth.AdminSetLockSQL, workspaceID); err != nil {
+			return false, fmt.Errorf("change the membership: %w", err)
+		}
+		if err := tx.QueryRow(ctx,
+			`SELECT EXISTS (SELECT 1 FROM workspace.members m WHERE m.id = $1 AND m.workspace_id = $2 AND m.active AND `+auth.HoldsAdminSQL+`)
+			    AND NOT EXISTS (SELECT 1 FROM workspace.members m WHERE m.id <> $1 AND m.workspace_id = $2 AND m.active AND `+auth.HoldsAdminSQL+`)`,
+			memberID, workspaceID).Scan(&last); err != nil {
+			return false, fmt.Errorf("change the membership: %w", err)
+		}
+		if last {
+			return false, nexus.ErrLastAdmin
+		}
+	}
 	var userID string
 	err = tx.QueryRow(ctx,
 		`WITH changed AS (

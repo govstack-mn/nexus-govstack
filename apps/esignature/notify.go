@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -70,7 +71,7 @@ func (e *esignature) notify(ctx context.Context, tx pgx.Tx, q *request, status s
 }
 
 func (n notice) message() (title, body string) {
-	t := texts[first(n.To.Language, "mn")]
+	t := texts[cmp.Or(n.To.Language, "mn")]
 	about := n.Client
 	if n.Title != "" {
 		about += ": " + n.Title

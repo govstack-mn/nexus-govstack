@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Conversation, Me, Workspace } from '../lib/types';
 import { errorText, useT } from '../lib/i18n';
 import { request } from '../lib/api';
-import { conversationKey, conversationsKey } from '../chat/Chat';
+import { conversationKey, conversationsKey } from '../chat/keys';
 import { usePlatform } from '../lib/platform';
 import { Places } from './Header';
 import { Invites } from './Invites';

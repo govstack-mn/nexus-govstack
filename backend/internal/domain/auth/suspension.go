@@ -12,39 +12,27 @@ package auth
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/quota"
-	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache/memo"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// SuspendedTTL bounds how long a replica keeps believing a workspace is
-// running after another replica has suspended it.
-//
-// Thirty seconds, matching the app gate, and it is not the primary control:
-// suspending revokes every live session in the same transaction, so the people
-// already signed in are stopped immediately. This is what stops the *next*
-// request from a client that had not noticed yet.
-const SuspendedTTL = 30 * time.Second
-
-// SuspendedCacheName is what the invalidation bus knows the cache as, so that
-// resuming a workspace takes effect on every replica at once rather than
-// after the slowest of them has waited out its own copy.
-const SuspendedCacheName = "suspended"
-
-// forgetSuspension drops one workspace's cached state, here and everywhere.
-func (h *Handlers) ForgetSuspension(workspaceID string) {
-	h.bus.Invalidate(SuspendedCacheName, memo.Key(workspaceID, ""))
-}
-
 // ErrWorkspaceSuspended is what every path refuses with.
 var ErrWorkspaceSuspended = errors.New("this workspace has been suspended")
+
+// suspendedError is ErrWorkspaceSuspended with the reason an administrator gave.
+func suspendedError(reason string) error {
+	if reason == "" {
+		return ErrWorkspaceSuspended
+	}
+	return fmt.Errorf("%w: %s", ErrWorkspaceSuspended, reason)
+}
 
 // ErrNotLaunched refuses every sign-in while the site is still being set up
 // (settings.Launched).
@@ -57,8 +45,8 @@ var ErrAccountInactive = errors.New("this account cannot sign in")
 
 // WorkspaceSuspended reports whether a workspace is closed.
 //
-// A cached read on the request path, like the app gate beside it. The query
-// runs on the platform path deliberately: the caller may not have a workspace
+// Asked when a session is issued; a request under one reads it with the session
+// (standing). The query runs on the platform path deliberately: the caller may not have a workspace
 // context yet — this is asked during sign-in, before any session exists — and
 // `workspaces` carries no workspace_id, so no policy applies to it either way.
 func (h *Handlers) WorkspaceSuspended(ctx context.Context, workspaceID string) (bool, string) {
@@ -70,11 +58,6 @@ func (h *Handlers) WorkspaceSuspended(ctx context.Context, workspaceID string) (
 	// own record, which no workspace owns and none can close.
 	if workspaceID == "" {
 		return false, ""
-	}
-
-	key := memo.Key(workspaceID, "")
-	if suspended, cached := h.suspended.Get(key); cached {
-		return suspended, h.suspensionReason(ctx, workspaceID, suspended)
 	}
 
 	var suspended bool
@@ -97,40 +80,7 @@ func (h *Handlers) WorkspaceSuspended(ctx context.Context, workspaceID string) (
 		return false, ""
 	}
 
-	h.suspended.Put(key, suspended)
 	return suspended, reason
-}
-
-// suspensionReason fetches the sentence to show, only when there is one to
-// show. The cache holds the boolean rather than the text so that a reason
-// edited in /admin is never served from memory.
-func (h *Handlers) suspensionReason(ctx context.Context, workspaceID string, suspended bool) string {
-	if !suspended {
-		return ""
-	}
-	var reason string
-	_ = h.db.QueryRow(ctx, `SELECT suspension_reason FROM registry.workspaces WHERE id = $1::uuid`,
-		workspaceID).Scan(&reason)
-	return reason
-}
-
-// RefuseIfSuspended answers 403 and reports true when the workspace is
-// closed. Layered into Middleware, so every authenticated route on the
-// platform is covered by one check rather than by each handler remembering.
-func (h *Handlers) RefuseIfSuspended(w http.ResponseWriter, r *http.Request, workspaceID string) bool {
-	suspended, reason := h.WorkspaceSuspended(r.Context(), workspaceID)
-	if !suspended {
-		return false
-	}
-	message := ErrWorkspaceSuspended.Error()
-	if reason != "" {
-		message += ": " + reason
-	}
-	// 403 rather than 401: the session is valid and signing in again will not
-	// help, and a client that treats 401 as "log in again" would otherwise put
-	// somebody in a loop through a login screen that also refuses them.
-	httpx.Error(w, http.StatusForbidden, message)
-	return true
 }
 
 // Quotas.

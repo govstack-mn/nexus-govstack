@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -113,8 +114,8 @@ func (g *registries) attach(u *use, record string, after doc) error {
 		var size int64
 		// A system can also write what a person sent by it.
 		err := u.tx.QueryRow(u.Context(), `SELECT name, type, size FROM files WHERE id = $1 AND database_id = $2
-			AND (record_id::text = $3 OR record_id IS NULL AND (created_by = $4 OR starts_with(created_by, $4 || '/')))`,
-			id, u.d.ID, record, g.sender(u)).Scan(&name, &kind, &size)
+			AND (record_id = $3 OR record_id IS NULL AND (created_by = $4 OR starts_with(created_by, $4 || '/')))`,
+			id, u.d.ID, blocksdk.ID(record), g.sender(u)).Scan(&name, &kind, &size)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, invalid("there is no file " + strconv.FormatInt(id, 10) + " that you sent for this record")
 		}

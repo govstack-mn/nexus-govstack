@@ -84,10 +84,21 @@ func RevokeAllForUserIn(ctx context.Context, tx pgx.Tx, userID string) error {
 	return err
 }
 
-// revokeIn is revokeForUser's statements: sessions, then the OAuth2 codes not
-// yet exchanged and the tokens. A code goes first, as one exchanged a moment
-// later would open the refresh chain this is ending.
+// LockPerson makes ending somebody's sessions and making them another (a switch
+// of workspace, a token from a code or a refresh) take turns, so that none made
+// at that moment is missed.
+func LockPerson(ctx context.Context, tx pgx.Tx, userID string) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('auth.person:' || $1, 0))`, userID)
+	return err
+}
+
+// revokeIn is revokeForUser's statements: sessions, then the OAuth2 codes
+// and the tokens. A spent code goes too: an exchange still under way looks for
+// it before it stores its tokens (oauthserver.Store.SaveTokens).
 func revokeIn(ctx context.Context, tx pgx.Tx, userID, keepTokenHash string) (int64, error) {
+	if err := LockPerson(ctx, tx, userID); err != nil {
+		return 0, fmt.Errorf("revoke sessions: %w", err)
+	}
 	tag, err := tx.Exec(ctx,
 		`UPDATE workspace.sessions SET revoked_at = NOW()
 		  WHERE user_id = $1 AND ($2::text = '' OR token_hash <> $2::text)
@@ -98,7 +109,7 @@ func revokeIn(ctx context.Context, tx pgx.Tx, userID, keepTokenHash string) (int
 	}
 	if _, err := tx.Exec(ctx,
 		`DELETE FROM workspace.oauth2_authorization_codes
-		  WHERE user_id = $1 AND consumed_at IS NULL`, userID); err != nil {
+		  WHERE user_id = $1`, userID); err != nil {
 		return 0, fmt.Errorf("end oauth2 authorization codes: %w", err)
 	}
 	if _, err := tx.Exec(ctx,

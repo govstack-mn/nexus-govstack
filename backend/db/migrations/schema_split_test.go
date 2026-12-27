@@ -104,8 +104,8 @@ func TestEveryPlatformMigrationTableLandsOnItsDeclaredSchema(t *testing.T) {
 	// plane's impersonations and credential grants. The 2026-12-20 cleanup took
 	// out join requests, the service directory, RP applications and e-ID
 	// representations, and the team-members change the e-ID admin invitations.
-	if counts["workspace"] != 27 || counts["registry"] != 35 || counts["platform"] != 4 {
-		t.Errorf("schema counts: workspace=%d registry=%d platform=%d; want 27, 35 and 4",
+	if counts["workspace"] != 27 || counts["registry"] != 35 || counts["platform"] != 6 {
+		t.Errorf("schema counts: workspace=%d registry=%d platform=%d; want 27, 35 and 6",
 			counts["workspace"], counts["registry"], counts["platform"])
 	}
 }

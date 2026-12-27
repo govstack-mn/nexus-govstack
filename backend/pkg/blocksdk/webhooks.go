@@ -22,7 +22,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -49,10 +48,22 @@ const (
 	keepEvents = 30 * 24 * time.Hour
 )
 
-// waits are between attempts; after the last the delivery has failed, until
-// the subscriber asks for it again.
+// waits are between attempts, and the last of them repeats: a receiver that was
+// off for three weeks still gets what it missed. After maxAttempts the delivery
+// has failed, until the subscriber asks for it again.
 var waits = []time.Duration{10 * time.Second, time.Minute, 5 * time.Minute, 30 * time.Minute,
 	2 * time.Hour, 6 * time.Hour, 12 * time.Hour, 24 * time.Hour}
+
+const (
+	maxAttempts = 30
+	// atOnce is how many deliveries are under way, and perReceiver how many of
+	// them are one subscription's: a slow receiver keeps no other waiting.
+	atOnce, perReceiver = 20, 4
+	maxWebhooks         = 20 // of one client
+)
+
+// liveClient is the condition of a key, c, that still opens the door.
+const liveClient = `c.revoked_at IS NULL AND (c.expires_at IS NULL OR c.expires_at > now())`
 
 // Event is what a webhook carries.
 type Event struct {
@@ -73,7 +84,7 @@ func (b *Block) Publish(ctx context.Context, tx pgx.Tx, clientID, eventType stri
 // client whose key has the permission.
 func (b *Block) Broadcast(ctx context.Context, tx pgx.Tx, permission, eventType string, data any) error {
 	return b.publish(ctx, tx, eventType, data,
-		`client_id IN (SELECT id FROM block_clients WHERE revoked_at IS NULL AND $1 = ANY (permissions))`, permission)
+		`client_id IN (SELECT c.id FROM block_clients c WHERE `+liveClient+` AND $1 = ANY (c.permissions))`, permission)
 }
 
 // publish writes the event for the subscriptions that to, a condition on $1,
@@ -130,18 +141,28 @@ type delivery struct {
 // run it at once: a claimed delivery belongs to its claimer for two minutes,
 // and is tried again if the claimer died.
 func (b *Block) deliverDue(ctx context.Context) error {
+	done := make(chan string, atOnce)
+	var busy []string // the subscription of each delivery that is under way
+	defer func() {
+		for range busy {
+			<-done
+		}
+	}()
 	for ctx.Err() == nil {
 		rows, err := b.db.Query(ctx, `WITH due AS (
-				SELECT event_id, subscription_id FROM block_deliveries
-				WHERE delivered_at IS NULL AND failed_at IS NULL AND next_at <= now()
-				ORDER BY next_at LIMIT 20 FOR UPDATE SKIP LOCKED
+				SELECT d.event_id, d.subscription_id FROM block_subscriptions s JOIN block_clients c ON c.id = s.client_id AND `+liveClient+`
+				CROSS JOIN LATERAL (SELECT event_id, subscription_id, next_at FROM block_deliveries
+					WHERE subscription_id = s.id AND delivered_at IS NULL AND failed_at IS NULL AND next_at <= now()
+					ORDER BY next_at LIMIT $2 - (SELECT count(*) FROM unnest($1::uuid[]) u WHERE u = s.id) FOR UPDATE SKIP LOCKED) d
+				WHERE NOT s.disabled ORDER BY d.next_at LIMIT $3
 			), claimed AS (
 				UPDATE block_deliveries d SET attempts = attempts + 1, next_at = now() + interval '2 minutes'
 				FROM due WHERE d.event_id = due.event_id AND d.subscription_id = due.subscription_id
 				RETURNING d.event_id, d.subscription_id, d.attempts
 			)
 			SELECT c.event_id::text, c.subscription_id::text, s.url, e.body, c.attempts
-			FROM claimed c JOIN block_events e ON e.id = c.event_id JOIN block_subscriptions s ON s.id = c.subscription_id`)
+			FROM claimed c JOIN block_events e ON e.id = c.event_id JOIN block_subscriptions s ON s.id = c.subscription_id`,
+			busy, perReceiver, atOnce-len(busy))
 		if err != nil {
 			return err
 		}
@@ -150,18 +171,23 @@ func (b *Block) deliverDue(ctx context.Context) error {
 			slog.Error("webhooks could not be read", "error", err)
 			return err
 		}
-		if len(due) == 0 {
-			return nil
-		}
-		var wg sync.WaitGroup
 		for _, d := range due {
-			wg.Add(1)
+			busy = append(busy, d.SubscriptionID)
 			async.Go("block-webhook", func() {
-				defer wg.Done()
+				defer func() { done <- d.SubscriptionID }()
 				b.deliver(ctx, d)
 			})
 		}
-		wg.Wait()
+		if len(busy) == 0 {
+			return nil
+		}
+		// Somebody else's may become due while a slow one is under way.
+		select {
+		case s := <-done:
+			i := slices.Index(busy, s)
+			busy = slices.Delete(busy, i, i+1)
+		case <-time.After(time.Second):
+		}
 	}
 	return nil
 }
@@ -176,13 +202,13 @@ func (b *Block) deliver(ctx context.Context, d delivery) {
 	case ok:
 		_, err = b.db.Exec(ctx, `UPDATE block_deliveries SET delivered_at = now(), last_result = $3
 			WHERE event_id = $1 AND subscription_id = $2`, d.EventID, d.SubscriptionID, result)
-	case d.Attempts > len(waits):
+	case d.Attempts >= maxAttempts:
 		slog.Warn("a webhook was given up", "event_id", d.EventID, "subscription_id", d.SubscriptionID, "result", result)
 		_, err = b.db.Exec(ctx, `UPDATE block_deliveries SET failed_at = now(), last_result = $3
 			WHERE event_id = $1 AND subscription_id = $2`, d.EventID, d.SubscriptionID, result)
 	default:
 		_, err = b.db.Exec(ctx, `UPDATE block_deliveries SET next_at = now() + make_interval(secs => $4), last_result = $3
-			WHERE event_id = $1 AND subscription_id = $2`, d.EventID, d.SubscriptionID, result, waits[d.Attempts-1].Seconds())
+			WHERE event_id = $1 AND subscription_id = $2`, d.EventID, d.SubscriptionID, result, waits[min(d.Attempts, len(waits))-1].Seconds())
 	}
 	if err != nil {
 		slog.Error("a webhook's result was not kept", "event_id", d.EventID, "error", err)
@@ -334,9 +360,20 @@ func (b *Block) Subscribe(ctx context.Context, c Client, s Subscription) (kept S
 		}
 	}
 	err = pgx.BeginFunc(ctx, b.db, func(tx pgx.Tx) error {
+		if s.ID == "" {
+			var has int
+			// The key's row is held, so that two at once are counted one by one.
+			if err := tx.QueryRow(ctx, `WITH c AS (SELECT id FROM block_clients WHERE id = $1 FOR UPDATE)
+				SELECT count(s.id) FROM c LEFT JOIN block_subscriptions s ON s.client_id = c.id`, c.ID).Scan(&has); err != nil {
+				return err
+			}
+			if has >= maxWebhooks {
+				return fmt.Errorf("%w: a key has at most %d", ErrInvalidWebhook, maxWebhooks)
+			}
+		}
 		action, sql, args := "webhook.add", `INSERT INTO block_subscriptions (client_id, url, events, disabled) VALUES ($1, $2, $3, $4)`, []any{c.ID, s.URL, s.Events, s.Disabled}
 		if s.ID != "" {
-			action, sql, args = "webhook.change", `UPDATE block_subscriptions SET url = $2, events = $3, disabled = $4 WHERE client_id = $1 AND id::text = $5`, append(args, s.ID)
+			action, sql, args = "webhook.change", `UPDATE block_subscriptions SET url = $2, events = $3, disabled = $4 WHERE client_id = $1 AND id = $5`, append(args, ID(s.ID))
 		}
 		rows, err := tx.Query(ctx, sql+` RETURNING `+subscriptionColumns, args...)
 		if err != nil {
@@ -357,7 +394,7 @@ func (b *Block) Subscribe(ctx context.Context, c Client, s Subscription) (kept S
 // Unsubscribe removes a subscription and what was still to be sent to it.
 func (b *Block) Unsubscribe(ctx context.Context, c Client, id string) error {
 	return pgx.BeginFunc(ctx, b.db, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `DELETE FROM block_subscriptions WHERE id::text = $1 AND client_id = $2`, id, c.ID)
+		tag, err := tx.Exec(ctx, `DELETE FROM block_subscriptions WHERE id = $1 AND client_id = $2`, ID(id), c.ID)
 		if err != nil {
 			return err
 		}
@@ -404,8 +441,8 @@ func (b *Block) webhookRoutes(r chi.Router) {
 	r.Post("/webhooks/{id}/retry", b.For(PermWebhooks, func(w http.ResponseWriter, r *http.Request, c Client) {
 		tag, err := b.db.Exec(r.Context(), `UPDATE block_deliveries d SET failed_at = NULL, attempts = 0, next_at = now()
 			FROM block_subscriptions s
-			WHERE s.id = d.subscription_id AND s.id::text = $1 AND s.client_id = $2 AND d.failed_at IS NOT NULL`,
-			chi.URLParam(r, "id"), c.ID)
+			WHERE s.id = d.subscription_id AND s.id = $1 AND s.client_id = $2 AND d.failed_at IS NOT NULL`,
+			ID(chi.URLParam(r, "id")), c.ID)
 		if err != nil {
 			Broken(w, r, err)
 			return
@@ -449,7 +486,7 @@ func (b *Block) deliveries(w http.ResponseWriter, r *http.Request, c Client) {
 	}
 	rows, err := b.db.Query(r.Context(), `SELECT e.id::text, e.type, e.created_at, d.attempts, d.last_result, d.delivered_at, d.failed_at
 		FROM block_deliveries d JOIN block_events e ON e.id = d.event_id JOIN block_subscriptions s ON s.id = d.subscription_id
-		WHERE s.id::text = $1 AND s.client_id = $2 ORDER BY e.created_at DESC LIMIT 100`, chi.URLParam(r, "id"), c.ID)
+		WHERE s.id = $1 AND s.client_id = $2 ORDER BY e.created_at DESC LIMIT 100`, ID(chi.URLParam(r, "id")), c.ID)
 	if err != nil {
 		Broken(w, r, err)
 		return

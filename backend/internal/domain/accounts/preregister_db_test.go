@@ -2,7 +2,6 @@ package accounts
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -22,20 +21,15 @@ func TestAPreRegisteredUserSignsInByRegisterNumber(t *testing.T) {
 	ctx := context.Background()
 	reg := testRegNumber()
 
-	if _, _, err := server.PreRegisterEIDUser(ctx, "12345", "Бат", ""); !errors.Is(err, ErrInvalidRegNumber) {
-		t.Fatalf("a bad register number answered %v", err)
-	}
-	userID, existed, err := server.PreRegisterEIDUser(ctx, " "+reg+" ", "Дорж Бат", "")
-	if err != nil || existed {
-		t.Fatalf("pre-register: %v (existed %v)", err, existed)
+	var userID string
+	if err := pool.QueryRow(ctx, `WITH u AS (INSERT INTO registry.users (email, password_hash, name) VALUES ($1, 'x', 'Дорж Бат') RETURNING id)
+		INSERT INTO registry.user_eid_identities (user_id, reg_number, user_etsi) SELECT id, $2, $3 FROM u RETURNING user_id::text`,
+		reg+"@example.mn", reg, kerneleid.UserEtsi(reg)).Scan(&userID); err != nil {
+		t.Fatal(err)
 	}
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM registry.users WHERE id = $1::uuid`, userID)
 	})
-	again, existed, err := server.PreRegisterEIDUser(ctx, reg, "Дорж Бат", "")
-	if err != nil || !existed || again != userID {
-		t.Fatalf("filing the same register number again gave %s, %v, %v", again, existed, err)
-	}
 
 	identity := &kerneleid.EIDIdentity{CivilID: fmt.Sprintf("ЖИТ%d", time.Now().UnixNano()), RegNumber: reg, FirstName: "Бат", LastName: "Дорж"}
 	signedIn, _, err := server.ResolveOrProvisionEIDUser(ctx, identity)
@@ -62,29 +56,5 @@ func TestAPreRegisteredUserSignsInByRegisterNumber(t *testing.T) {
 	other := &kerneleid.EIDIdentity{CivilID: fmt.Sprintf("ЖИТ%d", time.Now().UnixNano()+1), RegNumber: reg}
 	if id, err := server.preRegistered(ctx, other); err == nil {
 		t.Fatalf("a signed-in citizen was matched by register number alone: %s", id)
-	}
-}
-
-// On a private platform an operator's own e-ID still becomes a platform
-// person: it is pre-registration, not a stranger signing up.
-func TestAnOperatorsOwnEIDIsProvisionedOnAPrivatePlatform(t *testing.T) {
-	server, pool := accessModeServer(t, settings.AccessPrivate)
-	t.Setenv("EID_RP_SECRET", "test-linking-key")
-	ctx := context.Background()
-	identity := &kerneleid.EIDIdentity{CivilID: fmt.Sprintf("ЖИТ%d", time.Now().UnixNano()), RegNumber: testRegNumber(), FirstName: "Оператор", LastName: "Супер"}
-
-	if _, err := server.ProvisionForOperator(ctx, identity); err != nil {
-		t.Fatalf("provision: %v", err)
-	}
-	var userID string
-	if err := pool.QueryRow(ctx, `SELECT user_id::text FROM registry.user_eid_identities WHERE user_etsi = $1`,
-		kerneleid.UserEtsi(identity.CivilID)).Scan(&userID); err != nil {
-		t.Fatalf("the operator is not a verified person: %v", err)
-	}
-	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `DELETE FROM registry.users WHERE id = $1::uuid`, userID)
-	})
-	if _, err := server.ProvisionForOperator(ctx, identity); err != nil {
-		t.Fatalf("provisioning twice: %v", err)
 	}
 }

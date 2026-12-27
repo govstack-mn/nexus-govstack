@@ -215,7 +215,7 @@ func (g *registries) createShare(r request) (any, error) {
 func (g *registries) revokeShare(r request) (any, error) {
 	id := r.param("id")
 	err := g.change(r, "share.revoke", map[string]any{"share": id}, func(tx pgx.Tx, d *database) error {
-		tag, err := tx.Exec(r.Context(), `UPDATE shares SET revoked_at = now() WHERE id::text = $1 AND database_id = $2 AND revoked_at IS NULL`, id, d.ID)
+		tag, err := tx.Exec(r.Context(), `UPDATE shares SET revoked_at = now() WHERE id = $1 AND database_id = $2 AND revoked_at IS NULL`, blocksdk.ID(id), d.ID)
 		if err == nil && tag.RowsAffected() == 0 {
 			err = missing("link")
 		}

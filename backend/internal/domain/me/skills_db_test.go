@@ -69,7 +69,7 @@ func TestASkillIsTheAssistantsOnceInstalled(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, k := range list.Items {
-		if k.Name == "ux-designer" && (!k.Installed || !k.Enabled || k.Installs < 1 || k.Kind != "market") {
+		if k.Name == "ux-designer" && (!k.Installed || !k.Enabled || k.Kind != "market") {
 			t.Fatalf("the market lists it as %+v", k)
 		}
 	}

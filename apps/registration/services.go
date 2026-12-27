@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/blockapi"
 	"github.com/jackc/pgx/v5"
 )
@@ -673,7 +674,7 @@ func (g *registration) addPicture(r request) (any, error) {
 func (g *registration) picture(r request) (any, error) {
 	var kind string
 	var body []byte
-	err := g.DB().QueryRow(r.Context(), `SELECT type, body FROM pictures WHERE id::text = $1`, r.Param("id")).Scan(&kind, &body)
+	err := g.DB().QueryRow(r.Context(), `SELECT type, body FROM pictures WHERE id = $1`, blocksdk.ID(r.Param("id"))).Scan(&kind, &body)
 	if none(err) {
 		return nil, missing("picture")
 	}

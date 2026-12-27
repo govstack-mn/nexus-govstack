@@ -79,7 +79,7 @@ func (s *SSOProvider) authenticateClient(r *http.Request) (*Client, error) {
 		}
 		return client, nil
 	}
-	return s.store.VerifyClientSecret(r.Context(), clientID, clientSecret)
+	return client, s.store.VerifyClientSecret(r.Context(), clientID, clientSecret)
 }
 
 func unescapeCredential(value string) string {
@@ -367,16 +367,20 @@ func (s *SSOProvider) issueTokenSet(w http.ResponseWriter, r *http.Request, clie
 	now := time.Now()
 	minted := s.newTokenSet(client, workspaceID, userID, scopes, authCodeHash, parentID, authTime, now)
 
-	if _, err := s.store.SaveToken(ctx, minted.accessRow); err != nil {
-		slog.Error("failed to store an access token", "error", err)
+	var err error
+	if authCodeHash != nil {
+		err = s.store.SaveTokens(ctx, *authCodeHash, minted.accessRow, minted.refreshRow)
+	} else {
+		_, err = s.store.SaveToken(ctx, minted.accessRow)
+	}
+	switch {
+	case errors.Is(err, ErrNotFound):
+		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "the person signed out everywhere")
+		return
+	case err != nil:
+		slog.Error("failed to store a token", "error", err)
 		writeOAuthError(w, http.StatusInternalServerError, "server_error", "could not issue a token")
 		return
-	}
-	if minted.refreshRow != nil {
-		if _, err := s.store.SaveToken(ctx, minted.refreshRow); err != nil {
-			slog.Error("failed to store a refresh token", "error", err)
-			minted.refresh, minted.refreshRow = "", nil
-		}
 	}
 	s.respondTokenSet(w, r, client, workspaceID, userID, scopes, nonce, authTime, now, minted)
 }
@@ -399,7 +403,14 @@ func (s *SSOProvider) respondTokenSet(w http.ResponseWriter, r *http.Request, cl
 	if userID != nil && slices.Contains(scopes, "openid") {
 		idToken, err := s.mintIDToken(r.Context(), client, workspaceID, *userID, scopes, nonce, now, authTime)
 		if err != nil {
-			slog.Error("failed to mint an id_token", "error", err)
+			// A refresh may do without one (OIDC Core §12.2); a sign-in is nothing without it.
+			if minted.accessRow.AuthCodeHash == nil {
+				slog.Warn("failed to mint an id_token for a refresh", "error", err)
+			} else {
+				slog.Error("failed to mint an id_token", "error", err)
+				writeOAuthError(w, http.StatusInternalServerError, "server_error", "could not issue an id_token")
+				return
+			}
 		} else {
 			response["id_token"] = idToken
 		}

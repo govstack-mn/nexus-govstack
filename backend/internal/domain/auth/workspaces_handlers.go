@@ -53,48 +53,6 @@ func activeOrCurrent(claims UserClaims) []string {
 	return []string{claims.WorkspaceID}
 }
 
-// HandleSetActiveWorkspaces chooses which workspaces this session reads across.
-//
-// Not mounted: POST /auth/workspaces/active was folded into POST /auth/workspace
-// (docs/NAMING.md), which is HandleSwitchWorkspace.
-//
-// The list is a request, not an instruction: every id is held against an active
-// membership and the ones that do not survive are dropped rather than refused,
-// so a tab left open since before somebody changed jobs narrows quietly instead
-// of failing. The workspace being acted in is always kept.
-func (h *Handlers) HandleSetActiveWorkspaces(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		WorkspaceIDs []string `json:"workspace_ids"`
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<14)).Decode(&body); err != nil {
-		httpx.Error(w, http.StatusBadRequest, "malformed request body")
-		return
-	}
-	// A group with this many workspaces in it is not what this feature is
-	// for, and an unbounded array becomes an unbounded query parameter.
-	if len(body.WorkspaceIDs) > 64 {
-		httpx.Error(w, http.StatusBadRequest, "too many workspaces")
-		return
-	}
-
-	token := TokenFromRequest(r)
-	if token == "" {
-		httpx.Error(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-	active, err := h.sessions.SetActiveWorkspaces(r.Context(), token, body.WorkspaceIDs)
-	if err != nil {
-		if errors.Is(err, ErrSessionInvalid) {
-			httpx.Error(w, http.StatusUnauthorized, "unauthorized")
-			return
-		}
-		slog.Error("could not set the active workspaces", "error", err)
-		httpx.Error(w, http.StatusInternalServerError, "could not save the selection")
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"active": active})
-}
-
 // HandleSwitchWorkspace moves the caller's session to another of their workspaces.
 //
 // Until this existed, which workspace a person acted in was decided once, at

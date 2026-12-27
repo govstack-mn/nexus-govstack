@@ -175,25 +175,13 @@ func (h *Handlers) linkGoogleToCurrentAccount(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	// Refuse rather than move. The insert this would otherwise reach reassigns
-	// user_id on conflict, which is right when somebody signs in and wrong
-	// here: it would take a Google account off whoever it belongs to, without
-	// telling them, at the request of somebody else who happens to be able to
-	// authenticate at Google as them.
-	var owner string
-	owner, err = h.ssoIdentityOwner(r.Context(), issuer, identity.Subject)
-	switch {
-	case err == nil && owner != claims.UserID:
-		slog.Info("refused to move a Google identity between accounts",
-			"issuer", issuer, "requested_by", claims.UserID)
-		h.failGoogleLink(w, r, next, "already_linked_elsewhere")
+	// Refused rather than moved when it is somebody else's: it would take a
+	// Google account off whoever it belongs to, without telling them, at the
+	// request of somebody who can authenticate at Google as them.
+	if reason := h.addSSOIdentity(r.Context(), claims.UserID, issuer, identity); reason != "" {
+		h.failGoogleLink(w, r, next, reason)
 		return
-	case err == nil:
-		// Already theirs. Re-running the flow refreshes what Google says about
-		// them, which is a reasonable thing to want and not an error.
 	}
-
-	h.linkSSOIdentity(r.Context(), claims.UserID, issuer, identity)
 	audit.Record(r.Context(), claims.WorkspaceID, claims.UserID, "identity.google_linked", "user",
 		map[string]any{"issuer": issuer})
 	slog.Info("a person linked Google to their account", "user_id", claims.UserID)

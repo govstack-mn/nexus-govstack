@@ -8,7 +8,6 @@ package auth
 
 import (
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -92,10 +91,7 @@ func (h *Handlers) IssueSession(r *http.Request, userID, workspaceID, method str
 		return "", time.Time{}, ErrNotLaunched
 	}
 	if suspended, reason := h.WorkspaceSuspended(r.Context(), workspaceID); suspended {
-		if reason != "" {
-			return "", time.Time{}, fmt.Errorf("%w: %s", ErrWorkspaceSuspended, reason)
-		}
-		return "", time.Time{}, ErrWorkspaceSuspended
+		return "", time.Time{}, suspendedError(reason)
 	}
 	return h.sessions.Create(r.Context(), userID, workspaceID, method,
 		r.UserAgent(), security.ClientIP(r))

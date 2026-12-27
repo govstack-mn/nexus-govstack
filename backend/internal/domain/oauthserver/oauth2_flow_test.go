@@ -619,7 +619,7 @@ func TestSecretRotationInvalidatesTheOldSecret(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 
-	if _, err := f.provider.store.VerifyClientSecret(ctx, f.client.ClientID, f.secret); err != nil {
+	if err := f.provider.store.VerifyClientSecret(ctx, f.client.ClientID, f.secret); err != nil {
 		t.Fatalf("the original secret does not verify: %v", err)
 	}
 
@@ -628,10 +628,10 @@ func TestSecretRotationInvalidatesTheOldSecret(t *testing.T) {
 		t.Fatalf("rotate: %v", err)
 	}
 
-	if _, err := f.provider.store.VerifyClientSecret(ctx, f.client.ClientID, f.secret); err == nil {
+	if err := f.provider.store.VerifyClientSecret(ctx, f.client.ClientID, f.secret); err == nil {
 		t.Error("the old secret still works after rotation")
 	}
-	if _, err := f.provider.store.VerifyClientSecret(ctx, f.client.ClientID, replacement); err != nil {
+	if err := f.provider.store.VerifyClientSecret(ctx, f.client.ClientID, replacement); err != nil {
 		t.Errorf("the new secret does not work: %v", err)
 	}
 }

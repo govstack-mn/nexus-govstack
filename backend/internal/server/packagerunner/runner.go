@@ -187,7 +187,7 @@ type row struct {
 func (r *Runner) Reconcile(ctx context.Context) error {
 	rows, err := r.DB.Query(ctx, `
 		SELECT app_id, slug, wanted, desired_version, desired_manifest, approved_version,
-		       running_version, failed_version
+		       running_version, CASE WHEN updated_at > NOW() - INTERVAL '15 minutes' THEN failed_version ELSE '' END
 		  FROM platform.packages ORDER BY app_id`)
 	if err != nil {
 		return err
@@ -209,7 +209,9 @@ func (r *Runner) Reconcile(ctx context.Context) error {
 		return err
 	}
 	for _, p := range pkgs {
-		r.reconcileOne(ctx, p)
+		one, cancel := context.WithTimeout(ctx, 10*time.Minute)
+		r.reconcileOne(one, p)
+		cancel()
 	}
 	return nil
 }
@@ -231,7 +233,8 @@ func (r *Runner) reconcileOne(ctx context.Context, p row) {
 	case p.desiredVersion == p.runningVersion:
 		return
 	case p.desiredVersion == p.failedVersion:
-		// Tried and failed; a new version or an operator clearing it retries.
+		// Tried and failed a moment ago; tried again in a quarter of an hour,
+		// as what stopped it may have been the image registry being away.
 		return
 	case majorBump(p.runningVersion, p.desiredVersion) && p.approved != p.desiredVersion:
 		r.record(ctx, p.appID, `status = 'HELD', last_error = $2`,

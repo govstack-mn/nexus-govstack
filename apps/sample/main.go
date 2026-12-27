@@ -81,7 +81,7 @@ func (a api) list(w http.ResponseWriter, r *http.Request, c blocksdk.Client) {
 }
 
 func (a api) get(w http.ResponseWriter, r *http.Request, c blocksdk.Client) {
-	rows, err := a.DB().Query(r.Context(), `SELECT `+columns+` FROM records WHERE id::text = $1 AND client_id = $2`, chi.URLParam(r, "id"), c.ID)
+	rows, err := a.DB().Query(r.Context(), `SELECT `+columns+` FROM records WHERE id = $1 AND client_id = $2`, blocksdk.ID(chi.URLParam(r, "id")), c.ID)
 	if err != nil {
 		blocksdk.Broken(w, r, err)
 		return

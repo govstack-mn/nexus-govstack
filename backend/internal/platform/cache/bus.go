@@ -77,6 +77,9 @@ func Dial(url string) *redis.Client {
 		slog.Error("cache: REDIS_URL could not be parsed; continuing without Redis", "error", err)
 		return nil
 	}
+	// Without it a caller's deadline is not kept: a Redis that accepts and says
+	// nothing held each call for the client's own seconds.
+	opts.ContextTimeoutEnabled = true
 	return redis.NewClient(opts)
 }
 

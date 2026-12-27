@@ -17,7 +17,7 @@ import (
 // implement it. Jobs is called once, after the module's migrations have been
 // applied, and the platform owns everything around each Run — one replica at a
 // time, once per period across the deployment, the timeout, the kill switch,
-// panic recovery, the log line, the metrics and the row in /cp/ops/jobs.
+// panic recovery, the log line, the metrics and the row in platform.module_jobs.
 //
 // StartHousekeeping keeps working for a module that already has one; a job
 // declared here is the one that does not run on every replica at once.

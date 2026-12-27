@@ -6,7 +6,10 @@
 
 package nexus
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
 // Who belongs to a workspace, as a module sees it.
 //
@@ -65,6 +68,9 @@ type DirectoryMember struct {
 // than this is a search box's job, not a list's.
 const DirectoryPeopleLimit = 2000
 
+// ErrLastAdmin refuses to switch off a workspace's only administrator.
+var ErrLastAdmin = errors.New("the workspace must keep at least one administrator")
+
 // Directory reads and — in one narrow respect — writes the platform's record of
 // who belongs where.
 type Directory interface {
@@ -82,8 +88,7 @@ type Directory interface {
 	// somebody this workspace may act on at all.
 	Member(ctx context.Context, workspaceID, memberID string) (DirectoryMember, error)
 
-	// CountAdmins is how many active platform administrators this workspace
-	// has, not counting one membership.
+	// CountAdmins is how many active administrators this workspace has, not counting one membership.
 	//
 	// The exception is the point: it answers "if I deactivate this person, is
 	// anybody left who can undo it", which is the check that stops an
@@ -92,6 +97,7 @@ type Directory interface {
 	CountAdmins(ctx context.Context, workspaceID, exceptMemberID string) (int, error)
 
 	// SetActive turns a membership on or off, reporting whether a row moved.
+	// Switching off the only administrator answers ErrLastAdmin.
 	//
 	// The one write here, and the narrowest one that is still useful: a staff
 	// screen has to be able to say somebody has left. It cannot add a member,

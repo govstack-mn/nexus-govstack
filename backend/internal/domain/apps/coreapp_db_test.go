@@ -47,7 +47,7 @@ func TestACoreAppIsEveryWorkspacesAndCannotBeSwitchedOff(t *testing.T) {
 		workspaceID, defaultAppID); err != nil {
 		t.Fatal(err)
 	}
-	if err := installer.EnsureDefaultApps(ctx); err != nil {
+	if _, err := installer.EnsureDefaultApps(ctx); err != nil {
 		t.Fatalf("sweep: %v", err)
 	}
 	if !enabled() {
@@ -89,7 +89,7 @@ func TestAnAppTheConsoleMadeCoreIsEveryWorkspaces(t *testing.T) {
 	if _, err := pool.Exec(ctx, `DELETE FROM registry.core_apps WHERE app_id = $1`, defaultAppID); err != nil {
 		t.Fatal(err)
 	}
-	if err := installer.EnsureDefaultApps(ctx); err != nil {
+	if _, err := installer.EnsureDefaultApps(ctx); err != nil {
 		t.Fatalf("sweep: %v", err)
 	}
 	if apps.IsCore(defaultAppID) {

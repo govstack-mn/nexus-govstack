@@ -322,8 +322,8 @@ func (b *Block) serve(ctx context.Context) error {
 	if port == "" {
 		port = "8080"
 	}
-	b.startJobs(ctx)
 	server := newServer(port, b.Router)
+	servers := []*http.Server{server}
 	// The security server has a door of its own. Without it the block is no use
 	// to the others, so when it closes the block stops, and is started again.
 	if m := b.mediator; m != nil && m.port != "" {
@@ -338,18 +338,21 @@ func (b *Block) serve(ctx context.Context) error {
 				fell(fmt.Errorf("blocksdk: the port for the security server: %w", err))
 			}
 		})
-		server.RegisterOnShutdown(func() {
-			grace, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
-			defer cancel()
-			_ = door.Shutdown(grace)
-		})
+		servers = append(servers, door)
 	}
+	b.startJobs(ctx)
 	stopped := make(chan error, 1)
-	async.Go("block-shutdown", func() {
+	async.Daemon("block-shutdown", func() {
 		<-ctx.Done()
 		grace, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
 		defer cancel()
-		stopped <- server.Shutdown(grace)
+		var err error
+		for _, s := range servers {
+			err = errors.Join(err, s.Shutdown(grace))
+		}
+		// What a job has begun, as a message that a provider has just taken, is
+		// finished and written down: otherwise it would be done twice.
+		stopped <- errors.Join(err, async.Wait(grace))
 	})
 	slog.Info("the block is listening", "block", b.opts.ID, "port", port)
 	var err error

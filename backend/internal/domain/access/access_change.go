@@ -7,7 +7,6 @@ import (
 	"net/http"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/audit"
-	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -64,18 +63,4 @@ func (h *Handlers) inAccessChange(r *http.Request, write func(pgx.Tx) error) err
 		return err
 	}
 	return tx.Commit(r.Context())
-}
-
-// afterAccessChange drops the workspace's cached grants once the change has
-// committed. The audit row is no longer written here: it is in the change's own
-// transaction (writeAccessChange). The parameters stay so that every caller
-// keeps naming the change it made.
-//
-// The invalidation lives here rather than in each of the five handlers because
-// every one of them already has to call this — a new mutation that forgets to
-// invalidate would be a role edit that takes half a minute to bite, and the
-// administrator would be looking at a screen that says it already has.
-func (h *Handlers) afterAccessChange(r *http.Request, _, _, _, _ string) {
-	workspaceID, _ := nexus.WorkspaceID(r.Context())
-	h.forgetGrants(workspaceID)
 }

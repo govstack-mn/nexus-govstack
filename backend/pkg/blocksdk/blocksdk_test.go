@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -288,7 +289,7 @@ func TestAFailedWebhookIsGivenUpAndCanBeAskedForAgain(t *testing.T) {
 	client, key := keyFor(t, b, PermWebhooks)
 	hook := decode[struct{ ID string }](t, want(t, call(b, "POST", "/webhooks", key, `{"url":"`+receiver.URL+`","events":["thing.made"]}`), 201))
 	publish(t, b, client.ID)
-	for range len(waits) + 3 {
+	for range maxAttempts + 3 {
 		if _, err := b.db.Exec(ctx, `UPDATE block_deliveries SET next_at = now()`); err != nil {
 			t.Fatal(err)
 		}
@@ -296,8 +297,8 @@ func TestAFailedWebhookIsGivenUpAndCanBeAskedForAgain(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if calls != len(waits)+1 {
-		t.Fatalf("%d attempts, want %d", calls, len(waits)+1)
+	if calls != maxAttempts {
+		t.Fatalf("%d attempts, want %d", calls, maxAttempts)
 	}
 	_, stranger := keyFor(t, b, PermWebhooks)
 	if rec := call(b, "POST", "/webhooks/"+hook.ID+"/retry", stranger, ""); !strings.Contains(rec.Body.String(), `"retried":0`) {
@@ -307,7 +308,7 @@ func TestAFailedWebhookIsGivenUpAndCanBeAskedForAgain(t *testing.T) {
 	if rec := want(t, call(b, "POST", "/webhooks/"+hook.ID+"/retry", key, ""), 202); !strings.Contains(rec.Body.String(), `"retried":1`) {
 		t.Errorf("retry: %s", rec.Body)
 	}
-	if err := b.deliverDue(ctx); err != nil || calls != len(waits)+2 {
+	if err := b.deliverDue(ctx); err != nil || calls != maxAttempts+1 {
 		t.Errorf("%d attempts after asking again, %v", calls, err)
 	}
 	want(t, call(b, "DELETE", "/webhooks/"+hook.ID, key, ""), 204)
@@ -454,5 +455,78 @@ func TestASandboxNeedsAStrongIssuerAndKnownPermissions(t *testing.T) {
 		if b.issuerFromEnv() == nil {
 			t.Errorf("%v was taken", env)
 		}
+	}
+}
+
+// A receiver that does not answer keeps nobody else waiting, and one whose key
+// ran out, or that is disabled, is sent nothing.
+func TestASlowWebhookHoldsUpNoOther(t *testing.T) {
+	t.Setenv(netguard.AllowPrivateEnv, "1")
+	b := testBlock(t)
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	release, fast := make(chan struct{}), make(chan struct{}, 100)
+	var stuck, wrong atomic.Int32
+	receiver := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/slow":
+			stuck.Add(1)
+			<-release
+		case "/fast":
+			fast <- struct{}{}
+		default:
+			wrong.Add(1)
+		}
+	}))
+	defer receiver.Close()
+	clients := map[string]Client{}
+	for _, name := range []string{"slow", "fast", "expired", "disabled"} {
+		c, _ := keyFor(t, b, PermWebhooks)
+		clients[name] = c
+		if _, _, err := b.Subscribe(ctx, c, Subscription{URL: receiver.URL + "/" + name, Events: []string{"thing.made"}}); err != nil {
+			t.Fatal(err)
+		}
+		for range 30 {
+			publish(t, b, c.ID)
+		}
+	}
+	for sql, c := range map[string]string{`UPDATE block_clients SET expires_at = now() WHERE id = $1`: "expired", `UPDATE block_subscriptions SET disabled = true WHERE client_id = $1`: "disabled"} {
+		if _, err := b.db.Exec(ctx, sql, clients[c].ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ended := make(chan error, 1)
+	go func() { ended <- b.deliverDue(ctx) }()
+	for n := range 30 {
+		select {
+		case <-fast:
+		case <-time.After(10 * time.Second):
+			t.Fatalf("%d of 30 arrived beside a slow receiver", n)
+		}
+	}
+	if n := stuck.Load(); n > perReceiver {
+		t.Errorf("%d at once to one receiver", n)
+	}
+	close(release)
+	if err := <-ended; err != nil {
+		t.Fatal(err)
+	}
+	if wrong.Load() != 0 || stuck.Load() != 30 {
+		t.Errorf("%d to whom nothing is sent, %d to the slow one", wrong.Load(), stuck.Load())
+	}
+}
+
+func TestAKeyHasOnlySoManyWebhooks(t *testing.T) {
+	b := testBlock(t)
+	c, _ := keyFor(t, b, PermWebhooks)
+	var err error
+	for n := 0; err == nil; n++ {
+		if n > maxWebhooks {
+			t.Fatal("there is no end to them")
+		}
+		_, _, err = b.Subscribe(context.Background(), c, Subscription{URL: "https://example.mn/hook", Events: []string{"thing.made"}})
+	}
+	if !errors.Is(err, ErrInvalidWebhook) {
+		t.Fatal(err)
 	}
 }

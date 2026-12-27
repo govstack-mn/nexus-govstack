@@ -9,7 +9,13 @@ export class ApiError extends Error {
   }
 }
 
-async function failure(res: Response): Promise<ApiError> {
+/** SIGNED_OUT is told to the window when the session has ended: App asks for a sign-in. */
+export const SIGNED_OUT = 'nexus:signed-out';
+
+async function failure(res: Response, path: string): Promise<ApiError> {
+  // At the sign-in itself a 401 is a wrong password; /me is what App asks when it is told.
+  const ended = res.status === 401 && path !== '/me' && !path.startsWith('/auth/');
+  if (ended) window.dispatchEvent(new Event(SIGNED_OUT));
   let code = '';
   let message = res.statusText;
   try {
@@ -19,7 +25,7 @@ async function failure(res: Response): Promise<ApiError> {
   } catch {
     // Not JSON: the status says enough.
   }
-  return new ApiError(res.status, code || `http_${res.status}`, message);
+  return new ApiError(res.status, code || (ended ? 'signed_out' : `http_${res.status}`), message);
 }
 
 /** request calls the API on this origin, with the session cookie. */
@@ -33,7 +39,7 @@ export async function request<T>(method: string, path: string, body?: unknown, s
     signal,
   });
   if (!res.ok) {
-    throw await failure(res);
+    throw await failure(res, path);
   }
   if (res.status === 204) {
     return undefined as T;
@@ -83,7 +89,7 @@ export async function stream(path: string, body: unknown, each: (e: StreamEvent)
     signal,
   });
   if (!res.ok || !res.body) {
-    throw await failure(res);
+    throw await failure(res, path);
   }
   await readEvents(res.body, each);
 }
@@ -93,7 +99,7 @@ export async function follow(path: string, each: (e: StreamEvent) => void, signa
   const res = await fetch(`/api/v1${path}`, { credentials: 'same-origin', headers: { Accept: 'text/event-stream' }, signal });
   if (res.status === 204) return;
   if (!res.ok || !res.body) {
-    throw await failure(res);
+    throw await failure(res, path);
   }
   await readEvents(res.body, each);
 }

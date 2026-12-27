@@ -62,6 +62,10 @@ type Received struct {
 	Kind string `json:"kind,omitempty"`
 }
 
+// receivedMax is how many items one person keeps: an assistant caught in a
+// loop does not fill the disk.
+const receivedMax = 1000
+
 var errReceivedInvalid = errors.New("invalid")
 
 // Receive keeps what an assistant sent and rings the person's bell.
@@ -75,8 +79,11 @@ func (s *Store) Receive(ctx context.Context, userID, source, title, body string)
 	}
 	var id string
 	if err := s.db.QueryRow(ctx,
-		`INSERT INTO registry.user_received (user_id, source, title, body) VALUES ($1, $2, $3, $4) RETURNING id::text`,
-		userID, source, title, body).Scan(&id); err != nil {
+		`INSERT INTO registry.user_received (user_id, source, title, body)
+		 SELECT $1, $2, $3, $4 WHERE (SELECT count(*) FROM registry.user_received WHERE user_id = $1) < $5 RETURNING id::text`,
+		userID, source, title, body, receivedMax).Scan(&id); errors.Is(err, pgx.ErrNoRows) {
+		return "", fmt.Errorf("%w: %d items are kept at most; the person has to delete some first", errReceivedInvalid, receivedMax)
+	} else if err != nil {
 		return "", err
 	}
 	// The bell is a courtesy: the row is kept whether or not it rings.

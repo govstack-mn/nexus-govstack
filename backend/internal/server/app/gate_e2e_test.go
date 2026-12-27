@@ -235,7 +235,8 @@ func TestAnAppsRoutesAreBehindItsInstallationAndAnothersAreNot(t *testing.T) {
 // A data-path request must keep serving the last known control decisions when
 // their source tables cannot be read. Each cache is warmed first; the locks
 // below then turn an accidental query into a deadline rather than allowing a
-// fast database to hide it.
+// fast database to hide it. The workspace itself is not among them: whether it
+// is suspended is read with the session.
 func TestARequestUsesCachedControlDecisionsWhenTheirTablesAreUnavailable(t *testing.T) {
 	f := newGateFixture(t)
 	ctx := context.Background()
@@ -314,9 +315,6 @@ func TestARequestUsesCachedControlDecisionsWhenTheirTablesAreUnavailable(t *test
 	if err := f.server.featureFlags.Load(ctx); err != nil {
 		t.Fatalf("warm flags: %v", err)
 	}
-	if suspended, _ := f.server.authn.WorkspaceSuspended(ctx, f.workspaceID); suspended {
-		t.Fatal("fixture workspace is suspended")
-	}
 	if installed, err := f.server.appinstall.AppInstalled(ctx, f.workspaceID, appID); err != nil || !installed {
 		t.Fatalf("warm app gate: installed=%v error=%v", installed, err)
 	}
@@ -325,7 +323,7 @@ func TestARequestUsesCachedControlDecisionsWhenTheirTablesAreUnavailable(t *test
 		t.Fatalf("warm permission cache: permissions=%v error=%v", permissions, err)
 	}
 
-	// Taking ACCESS EXCLUSIVE on seven shared tables is the point of the test,
+	// Taking ACCESS EXCLUSIVE on six shared tables is the point of the test,
 	// and it is also the one thing here that cannot be done politely: `go test
 	// ./...` runs packages in parallel against one database, so another
 	// package holding a row in registry.workspaces while it waits on something
@@ -380,7 +378,6 @@ func lockControlTables(ctx context.Context, t *testing.T, f *gateFixture) {
 		registry.platform_settings,
 		registry.feature_flags,
 		registry.feature_flag_overrides,
-		registry.workspaces,
 		workspace.app_installations,
 		workspace.role_permissions,
 		registry.permissions

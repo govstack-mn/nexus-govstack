@@ -346,10 +346,11 @@ func (m *messaging) attempt(ctx context.Context, channel string, c claimed) {
 		err = fmt.Errorf("%w: it cannot be read", errMessage)
 	} else {
 		l.ID = c.ID
-		err = m.channels[channel].send(ctx, l)
-	}
-	if err != nil && ctx.Err() != nil {
-		return
+		// Also while the block stops: a provider that has the message and is not
+		// heard would get it again.
+		sending, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+		defer cancel()
+		err = m.channels[channel].send(sending, l)
 	}
 	state, event, reason := "delivered", eventDelivered, ""
 	var next time.Time
@@ -424,7 +425,7 @@ func (m *messaging) status(ctx context.Context, c blocksdk.Client, id string) (s
 			count(*) FILTER (WHERE m.state = 'bounced'), count(*) FILTER (WHERE m.state = 'not_sent'),
 			count(*) FILTER (WHERE m.state = 'delivered')
 		FROM requests r LEFT JOIN messages m ON m.request_id = r.id
-		WHERE r.id::text = $1 AND r.client_id = $2 GROUP BY r.id`, id, c.ID)
+		WHERE r.id = $1 AND r.client_id = $2 GROUP BY r.id`, blocksdk.ID(id), c.ID)
 	if err != nil {
 		return status{}, false, err
 	}
@@ -439,17 +440,17 @@ func (m *messaging) status(ctx context.Context, c blocksdk.Client, id string) (s
 // back in the queue. Each says how many messages it touched.
 func (m *messaging) stop(ctx context.Context, c blocksdk.Client, id string) (n int64, err error) {
 	return m.change(ctx, c, id, "message.cancel", `UPDATE requests SET next_at = NULL, sealed = NULL, cancelled_at = now()
-		WHERE id::text = $1 AND client_id = $2 AND next_at IS NOT NULL`)
+		WHERE id = $1 AND client_id = $2 AND next_at IS NOT NULL`)
 }
 
 func (m *messaging) again(ctx context.Context, c blocksdk.Client, id string) (n int64, err error) {
 	return m.change(ctx, c, id, "message.resend", `UPDATE messages SET state = 'processing', attempts = 0, next_at = now(), finished_at = NULL, reason = ''
-		FROM requests r WHERE r.id = request_id AND r.id::text = $1 AND r.client_id = $2 AND state = 'not_sent' AND messages.sealed IS NOT NULL`)
+		FROM requests r WHERE r.id = request_id AND r.id = $1 AND r.client_id = $2 AND state = 'not_sent' AND messages.sealed IS NOT NULL`)
 }
 
 func (m *messaging) change(ctx context.Context, c blocksdk.Client, id, action, sql string) (n int64, err error) {
 	err = pgx.BeginFunc(ctx, m.DB(), func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, sql, id, c.ID)
+		tag, err := tx.Exec(ctx, sql, blocksdk.ID(id), c.ID)
 		if n = tag.RowsAffected(); err != nil || n == 0 {
 			return err
 		}
@@ -463,8 +464,12 @@ func (m *messaging) sweep(ctx context.Context) error {
 		time.Now().Add(-keepUnsent)); err != nil {
 		return err
 	}
+	// A request that repeats stays, and its old rounds do not.
+	if _, err := m.DB().Exec(ctx, `DELETE FROM messages WHERE finished_at < $1`, time.Now().Add(-keepStatus)); err != nil {
+		return err
+	}
 	_, err := m.DB().Exec(ctx, `DELETE FROM requests r WHERE created_at < $1 AND next_at IS NULL
-		AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.request_id = r.id AND (m.finished_at IS NULL OR m.finished_at >= $1))`,
+		AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.request_id = r.id)`,
 		time.Now().Add(-keepStatus))
 	return err
 }

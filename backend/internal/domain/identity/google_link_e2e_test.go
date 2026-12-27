@@ -45,7 +45,6 @@ import (
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/federation"
-	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache/memo"
 )
 
 // ---------------------------------------------------------------- the provider
@@ -534,7 +533,7 @@ func TestUnlinkingGoogleLeavesTheEIDPinned(t *testing.T) {
 func newLinkService(pool *pgxpool.Pool, google *federation.Client) *Handlers {
 	sessions := auth.NewSessionStore(pool, auth.DefaultSessionTTL)
 	authn := auth.New(auth.Deps{
-		DB: pool, Sessions: sessions, Suspended: memo.New[bool](auth.SuspendedTTL),
+		DB: pool, Sessions: sessions,
 	})
 	return New(Deps{
 		DB: pool, Sessions: sessions, Google: google,

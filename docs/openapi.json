@@ -2426,120 +2426,6 @@
         ]
       }
     },
-    "/api/v1/catalog/overview": {
-      "get": {
-        "operationId": "getCatalogOverview",
-        "responses": {
-          "2XX": {
-            "description": "Done."
-          },
-          "4XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Refused or failed."
-          },
-          "5XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Refused or failed."
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "tags": [
-          "catalog"
-        ]
-      }
-    },
-    "/api/v1/catalog/status": {
-      "get": {
-        "operationId": "getCatalogStatus",
-        "responses": {
-          "2XX": {
-            "description": "Done."
-          },
-          "4XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Refused or failed."
-          },
-          "5XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Refused or failed."
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "tags": [
-          "catalog"
-        ]
-      }
-    },
-    "/api/v1/catalog/sync": {
-      "post": {
-        "operationId": "postCatalogSync",
-        "responses": {
-          "2XX": {
-            "description": "Done."
-          },
-          "4XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Refused or failed."
-          },
-          "5XX": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Refused or failed."
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "tags": [
-          "catalog"
-        ]
-      }
-    },
     "/api/v1/conversations": {
       "get": {
         "operationId": "getConversations",
@@ -3279,6 +3165,84 @@
         ],
         "tags": [
           "invitations"
+        ]
+      }
+    },
+    "/api/v1/link/ask/{service}": {
+      "post": {
+        "operationId": "postLinkAskService",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Done."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Refused or failed."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Refused or failed."
+          }
+        },
+        "security": [],
+        "tags": [
+          "link"
+        ]
+      }
+    },
+    "/api/v1/link/messages": {
+      "post": {
+        "operationId": "postLinkMessages",
+        "responses": {
+          "2XX": {
+            "description": "Done."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Refused or failed."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Refused or failed."
+          }
+        },
+        "security": [],
+        "tags": [
+          "link"
         ]
       }
     },

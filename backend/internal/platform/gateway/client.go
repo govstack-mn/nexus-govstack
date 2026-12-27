@@ -31,7 +31,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -93,23 +92,7 @@ var ErrNotConfigured = fmt.Errorf("GEREGE_API_KEY is not set, so the Gerege API 
 // ErrNotFound is a registration number the directory does not know.
 var ErrNotFound = fmt.Errorf("the Gerege Core directory has no record with that number")
 
-// Workspace is what the directory holds about a registered workspace.
-// The field names are the directory's own, so that what arrives and what is
-// read are the same words.
-type Workspace struct {
-	ID            int64  `json:"id"`
-	RegNo         string `json:"reg_no"`
-	Name          string `json:"name"`
-	ShortName     string `json:"short_name"`
-	PhoneNo       string `json:"phone_no"`
-	Email         string `json:"email"`
-	LogoImageURL  string `json:"logo_image_url"`
-	AddressDetail string `json:"address_detail"`
-	CountryCode   string `json:"country_code"`
-	CountryName   string `json:"country_name"`
-}
-
-// User is what it holds about a registered person. Only the parts a
+// User is what the directory holds about a registered person. Only the parts a
 // deployment's first administrator is made of are kept: the directory returns
 // an address and a civil identifier as well, and neither belongs in a row this
 // platform did not need to create.
@@ -144,25 +127,6 @@ func capitalise(s string) string {
 		}
 	}
 	return string(runes)
-}
-
-// FindWorkspace looks a workspace up by its registration number.
-func (c *Client) FindWorkspace(ctx context.Context, regNo string) (Workspace, error) {
-	var org Workspace
-	if !c.Configured() {
-		return org, ErrNotConfigured
-	}
-	if regNo = strings.TrimSpace(regNo); regNo == "" {
-		return org, fmt.Errorf("a registration number is required")
-	}
-	endpoint := c.baseURL + "/core/partner/organization/find?search_text=" + url.QueryEscape(regNo)
-	if err := c.call(ctx, http.MethodGet, endpoint, nil, &org); err != nil {
-		return Workspace{}, err
-	}
-	if org.RegNo == "" && org.Name == "" {
-		return Workspace{}, ErrNotFound
-	}
-	return org, nil
 }
 
 // FindUser looks a person up by their registration number or their Core id.

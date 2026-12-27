@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../App';
+import { request } from './api';
 import { json, renderWith } from '../test/render';
 
 const screenIs = (size: 'wide' | 'phone') =>
@@ -116,5 +117,38 @@ describe('a platform for one thing', () => {
     renderWith(<App />, '/apps');
     await screen.findByRole('heading', { name: 'Аппууд' });
     expect(screen.queryByRole('button', { name: 'English' })).not.toBeInTheDocument();
+  });
+
+  it('asks somebody who is signed in to sign in again when that is wanted', async () => {
+    window.history.replaceState(null, '', '/login?again=1&next=%2Foauth2%2Fauth');
+    serve({});
+    renderWith(<App />, '/login');
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('says that it does not work, and does not ask for a sign-in, when the server fails', async () => {
+    serve({});
+    const fetches = vi.mocked(globalThis.fetch).getMockImplementation()!;
+    let broken = true;
+    vi.mocked(globalThis.fetch).mockImplementation((input, init) =>
+      broken && String(input).endsWith('/me') ? Promise.resolve(json({}, 503)) : fetches(input, init),
+    );
+    renderWith(<App />, '/apps');
+    const retry = await screen.findByRole('button', { name: 'Дахин оролдох' }, { timeout: 8000 });
+    broken = false;
+    await userEvent.click(retry);
+    expect(await screen.findByRole('heading', { name: 'Аппууд' })).toBeInTheDocument();
+  }, 10_000);
+
+  it('goes to the sign-in when the session ends', async () => {
+    serve({});
+    renderWith(<App />, '/apps');
+    await screen.findByRole('heading', { name: 'Аппууд' });
+    vi.mocked(globalThis.fetch).mockImplementation((input) =>
+      Promise.resolve(String(input).endsWith('/auth/sso/config') ? json({ enabled: true, start_url: '/start', local_login: false }) : json({}, 401)),
+    );
+    await expect(request('GET', '/things')).rejects.toMatchObject({ code: 'signed_out' });
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Аппууд' })).not.toBeInTheDocument());
   });
 });

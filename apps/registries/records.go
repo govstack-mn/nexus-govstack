@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"net/http"
 	"net/url"
@@ -233,6 +234,15 @@ func (g *registries) custom(r request) (any, error) {
 }
 
 func (g *registries) serve(r request, name string) (any, error) {
+	if r.URL.Query().Has("search") {
+		// A search may read a whole database, and must leave connections for the rest.
+		select {
+		case g.searches <- struct{}{}:
+			defer func() { <-g.searches }()
+		default:
+			return nil, problem{status: http.StatusTooManyRequests, code: "BUSY", message: "there are too many searches just now: try again in a moment"}
+		}
+	}
 	out, id, err := g.serveOnce(r, name)
 	var needed needsConsent
 	if errors.As(err, &needed) {
@@ -250,7 +260,7 @@ func (g *registries) serve(r request, name string) (any, error) {
 	if id != 0 {
 		if _, err := g.DB().Exec(context.WithoutCancel(r.Context()), `INSERT INTO usage (database_id, service, day, calls, refused) VALUES ($1, $2, current_date, 1, $3)
 			ON CONFLICT (database_id, service, day) DO UPDATE SET calls = usage.calls + 1, refused = usage.refused + $3`, id, name, map[bool]int{true: 1}[err != nil]); err != nil {
-			return nil, err
+			slog.ErrorContext(r.Context(), "the use of a service was not counted", "database", id, "service", name, "error", err) // what was done stays done
 		}
 	}
 	return out, err
@@ -262,7 +272,11 @@ func (g *registries) serveOnce(r request, name string) (any, int64, error) {
 	var out any
 	var id int64
 	err := pgx.BeginFunc(r.Context(), g.DB(), func(tx pgx.Tx) error {
-		if _, err := tx.Exec(r.Context(), `SET LOCAL statement_timeout = '20s'`); err != nil {
+		limit := "20s"
+		if r.subject == subjectAnyone {
+			limit = "2s"
+		}
+		if _, err := tx.Exec(r.Context(), `SELECT set_config('statement_timeout', $1, true)`, limit); err != nil {
 			return err
 		}
 		u, err := g.using(r, tx, name)
@@ -783,6 +797,9 @@ func (g *registries) searching(u *use) (args, []string, string, error) {
 	if search := q.Get("search"); search != "" {
 		if _, err := regexp.Compile(search); err != nil || len(search) > 200 {
 			return nil, nil, "", invalid("search is a text or a regular expression of at most 200 bytes")
+		}
+		if u.subject == subjectAnyone { // an expression can be made to take for ever
+			search = regexp.QuoteMeta(search)
 		}
 		switch {
 		case of != nil:

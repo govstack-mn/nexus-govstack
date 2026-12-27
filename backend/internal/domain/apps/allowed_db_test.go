@@ -224,7 +224,7 @@ func TestAllowedAppsTheDefaultSweepPassesOverAnWorkspaceNotAllowedIt(t *testing.
 	f := newAllowedFixture(t)
 	f.allow(t)
 
-	if err := f.installer.EnsureDefaultApps(context.Background()); err != nil {
+	if _, err := f.installer.EnsureDefaultApps(context.Background()); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	installs, err := f.installer.GetInstallationsForWorkspace(context.Background(), f.workspaceID)
@@ -236,7 +236,7 @@ func TestAllowedAppsTheDefaultSweepPassesOverAnWorkspaceNotAllowedIt(t *testing.
 	}
 
 	f.allow(t, defaultAppID)
-	if err := f.installer.EnsureDefaultApps(context.Background()); err != nil {
+	if _, err := f.installer.EnsureDefaultApps(context.Background()); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	if installs, _ = f.installer.GetInstallationsForWorkspace(context.Background(), f.workspaceID); len(installs) == 0 {
@@ -272,17 +272,6 @@ func TestAllowedAppsAnWorkspaceCannotRewriteItsOwnList(t *testing.T) {
 	_, err = tx.Exec(ctx, `UPDATE registry.workspace_app_access SET app_ids = '{}' WHERE workspace_id = $1`, f.workspaceID)
 	if err == nil || !strings.Contains(err.Error(), "permission denied") {
 		t.Fatalf("the workspace rewrote its own list: %v", err)
-	}
-}
-
-// The admin screen's list of what a workspace could have is the store's own,
-// with the distribution's default apps marked.
-func TestAllowedAppsTheConsoleIsOfferedTheStoresList(t *testing.T) {
-	withDefaultApp(t)
-	f := newAllowedFixture(t)
-	apps := f.handlers.WorkspaceApps("mn")
-	if len(apps) != 1 || apps[0].ID != defaultAppID || !apps[0].Default {
-		t.Fatalf("workspace apps = %+v, want the default app, marked default", apps)
 	}
 }
 

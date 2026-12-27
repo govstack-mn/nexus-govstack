@@ -57,12 +57,6 @@ func Search(query string, n int) []Chunk {
 	return rank(chunks, index, length, df, avg, query, n)
 }
 
-// Rank orders any passages by the query the way Search does (a workspace's memory).
-func Rank(passages []Chunk, query string, n int) []Chunk {
-	idx, lens, freq, mean := build(passages)
-	return rank(passages, idx, lens, freq, mean, query, n)
-}
-
 func build(passages []Chunk) (idx []map[string]int, lens []int, freq map[string]int, mean float64) {
 	freq = map[string]int{}
 	total := 0

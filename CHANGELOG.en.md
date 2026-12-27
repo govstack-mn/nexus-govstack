@@ -7,6 +7,21 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** two Nexus platforms can talk directly over their APIs (`LINK_NAME`, `LINK_KEY`, `LINK_PEERS`): signed requests over TLS 1.3, and
+  messages that wait while the other platform is off and arrive once when it is back ([docs/LINK.en.md](docs/LINK.en.md)).
+- **Removed:** `/api/v1/catalog/sync`, `/api/v1/catalog/status` and `/api/v1/catalog/overview`. The platform refreshes the catalogue itself.
+- **Changed:** `migrate` stops without `DATABASE_URL`. It used to go to a database called `platform_db` without a word.
+- **Security:** each of several password guesses sent at once counts towards the lockout; signing out everywhere leaves no token that was being given
+  at that moment; OAuth's `prompt=login` and `max_age` are honoured; closing a workspace holds at once; the last administrator cannot be removed.
+- **Security:** a public search in Registries takes no regular expression and at most 2 seconds. Too many searches at once are answered 429.
+- **Fixed:** an application in long use was signed out (its chain of refresh tokens broke). One migration; the version before works with it.
+- **Fixed:** one slow receiver held up all of a block's webhooks; they are tried for more than three weeks and not 45 hours; a key has at most 20.
+  One migration in each block; the version before works with it.
+- **Fixed:** Workflow gives a process the message that came while it was suspended, and one receiver that fails keeps a signal from no other;
+  an automation of Registries sends more than 100 records in one go; Messaging does not send an SMS twice when it restarts; Registration tries a notice for a day.
+- **Fixed:** an answer of the assistant was written into another conversation that was opened meanwhile. A question that was not taken comes back into the box. When
+  the session ends the sign-in page opens, and when the server fails the page says so.
+- The first page loads half as much; each write asks the database one or two questions fewer.
 - **Changed:** on Identity's sign-in page Passkey and Authenticator are two buttons in one row, after the e-ID and the accounts. The fields
   of the code open with its button.
 - **Changed:** the platform, Registration's portal and Identity's `/me` have one standard head: the logo, the name and the places in words on

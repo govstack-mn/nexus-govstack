@@ -172,7 +172,7 @@ func (g *registration) checkPayment(ctx context.Context, id string) error {
 	var application, reference string
 	var amount float64
 	var at time.Time
-	err := g.DB().QueryRow(ctx, `SELECT application_id, reference, amount::float8, created_at FROM payments WHERE id::text = $1 AND state = 'waiting' AND reference <> ''`, id).Scan(&application, &reference, &amount, &at)
+	err := g.DB().QueryRow(ctx, `SELECT application_id, reference, amount::float8, created_at FROM payments WHERE id = $1 AND state = 'waiting' AND reference <> ''`, blocksdk.ID(id)).Scan(&application, &reference, &amount, &at)
 	if none(err) {
 		return nil
 	}
@@ -241,7 +241,7 @@ func (g *registration) checkPayments(ctx context.Context) error {
 // paymentChanged is for the payment system, which has no key here. It only
 // makes the block ask sooner.
 func (g *registration) paymentChanged(ctx context.Context, id string) error {
-	_, err := g.DB().Exec(ctx, `UPDATE payments SET next_at = now() WHERE id::text = $1 AND state = 'waiting' AND reference <> ''`, id)
+	_, err := g.DB().Exec(ctx, `UPDATE payments SET next_at = now() WHERE id = $1 AND state = 'waiting' AND reference <> ''`, blocksdk.ID(id))
 	return err
 }
 

@@ -65,19 +65,6 @@ func (h *Handlers) Routes(r chi.Router) {
 		// is part of the workspace apps list; deciding it is
 		// administrative, like every other store mutation.
 		ar.Post("/workspace/apps/{slug}/auto-update", h.HandleSetAutoUpdate)
-		// Asking the registry for a new catalogue on demand. Admin-only
-		// like the rest: it reaches out of this deployment and changes
-		// what every workspace on it is offered.
-		ar.Post("/catalog/sync", h.HandleSyncCatalog)
-		// Where the catalogue comes from and how the last refresh
-		// went. A read, but an administrative one: it names the
-		// registry and reports its failures.
-		ar.Get("/catalog/status", h.HandleCatalogStatus)
-		// The whole store in one view: which versions the binary, the
-		// catalogue and this workspace each hold, and where they disagree.
-		// It is what makes a stale catalogue visible — from every other
-		// screen a week-old one looks exactly like a current one.
-		ar.Get("/catalog/overview", h.HandleStoreOverview)
 		ar.Post("/workspace/apps/{slug}/enable", h.HandleEnableApp)
 		ar.Post("/workspace/apps/{slug}/disable", h.HandleDisableApp)
 	})

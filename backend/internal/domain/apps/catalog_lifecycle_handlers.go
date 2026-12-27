@@ -98,40 +98,6 @@ func (h *Handlers) HandleUpgradeApp(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// HandleSyncCatalog is the "check for updates" button.
-//
-// The background sync runs on its own clock, which is the right cadence for a
-// catalogue and the wrong one for an administrator who has just been told a new
-// version exists. It answers what happened rather than always "ok": an
-// administrator who presses it needs to know whether anything moved.
-func (h *Handlers) HandleSyncCatalog(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Deprecation", "true")
-	w.Header().Set("Link", `</api/platform/v1/catalog/sync>; rel="successor-version"`)
-	w.Header().Set("Sunset", "Sat, 01 Mar 2026 00:00:00 GMT")
-
-	if !h.catalogue.Remote() {
-		httpx.Error(w, http.StatusNotImplemented,
-			"this deployment reads its app catalog from a file; there is no registry to sync with")
-		return
-	}
-
-	changed, err := h.SyncCatalog(r.Context())
-	if err != nil {
-		slog.Error("catalog: manual registry sync failed", "error", err)
-		httpx.Error(w, http.StatusBadGateway, "could not reach the app registry; the current catalog is unchanged")
-		return
-	}
-
-	status := "unchanged"
-	if changed {
-		status = "updated"
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{
-		"status": status,
-		"apps":   len(h.installer.GetCatalog()),
-	})
-}
-
 // parseHeldFor reads back what holdForApproval recorded.
 //
 // It was written with fmt.Sprint over a slice — "[a b c]" — because the details
@@ -178,44 +144,6 @@ func (h *Handlers) HandleSetAutoUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.JSON(w, http.StatusOK, map[string]any{"app": slug, "auto_update": body.Enabled})
-}
-
-// HandleCatalogStatus reports where the catalogue comes from and how the last
-// attempt to refresh it went.
-//
-// The manual sync button answers for itself; the hourly one leaves a log line
-// on a server nobody is watching, so a registry that has been unreachable for a
-// week looks exactly like one that has published nothing. This is the screen
-// that tells them apart — and it is also where an app that is held back stops
-// being a mystery, because the reason is on the installed-apps list beside it.
-func (h *Handlers) HandleCatalogStatus(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Deprecation", "true")
-	w.Header().Set("Link", `</api/platform/v1/catalog/status>; rel="successor-version"`)
-	w.Header().Set("Sunset", "Sat, 01 Feb 2027 00:00:00 GMT")
-
-	h.syncMu.RLock()
-	at, ok, failure := h.lastSyncAt, h.lastSyncOK, h.lastSyncErr
-	h.syncMu.RUnlock()
-
-	status := map[string]any{
-		"source":        "file",
-		"apps":          len(h.installer.GetCatalog()),
-		"sync_interval": h.catalogue.SyncInterval().String(),
-	}
-	if h.catalogue.Remote() {
-		status["source"] = "registry"
-	}
-	if !at.IsZero() {
-		status["last_sync_at"] = at
-		status["last_sync_ok"] = ok
-		// A category and the registry's status code, not "an error occurred":
-		// this is a workspace administrator being told why their store is not
-		// moving. The error's own text stays in the log — see syncFailure.
-		if failure != "" {
-			status["last_sync_error"] = failure
-		}
-	}
-	httpx.JSON(w, http.StatusOK, status)
 }
 
 // HandleEnableApp and HandleDisableApp switch an installed app on or off for

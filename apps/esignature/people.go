@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -231,7 +232,7 @@ func (e *esignature) keepCertificate(ctx context.Context, q *request, h holder) 
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO people (id, national_print, national_sealed, pseudonym) VALUES ($1, $2, $3, $4) ON CONFLICT (national_print) DO NOTHING`,
-			person, e.print(q.order.Individual), e.Seal([]byte(q.order.Individual), "person:"+person), first(pseudonym, made)); err != nil {
+			person, e.print(q.order.Individual), e.Seal([]byte(q.order.Individual), "person:"+person), cmp.Or(pseudonym, made)); err != nil {
 			return err
 		}
 		var before string
@@ -287,13 +288,6 @@ func (e *esignature) keepCertificate(ctx context.Context, q *request, h holder) 
 		return e.end(ctx, q, "failed", errTaken.Error(), nil, nil)
 	}
 	return err
-}
-
-func first(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 // endedHere says why a certificate may not sign, when the person suspended or

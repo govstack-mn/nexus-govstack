@@ -1,12 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/blockapi"
 	"github.com/jackc/pgx/v5"
 )
@@ -149,7 +151,7 @@ func (g *registration) desk(r request, db querier, change bool) (*desk, error) {
 
 // anyDesk is desk, also after the decision when it still takes the money.
 func (g *registration) anyDesk(r request, db querier, change, money bool) (*desk, error) {
-	all, err := g.readTasks(r, db, `WHERE t.id::text = $1`, r.Param("id"))
+	all, err := g.readTasks(r, db, `WHERE t.id = $1`, blocksdk.ID(r.Param("id")))
 	if err != nil {
 		return nil, err
 	}
@@ -583,7 +585,7 @@ func (g *registration) addToTask(r request) (any, error) {
 
 func (g *registration) removeFromTask(r request) (any, error) {
 	return g.atDesk(r, func(tx pgx.Tx, d *desk) error {
-		all, err := g.documents(r.Context(), tx, `WHERE id::text = $1 AND application_id = $2 AND NOT result`, r.Param("document"), d.a.ID)
+		all, err := g.documents(r.Context(), tx, `WHERE id = $1 AND application_id = $2 AND NOT result`, blocksdk.ID(r.Param("document")), d.a.ID)
 		if err != nil {
 			return err
 		}
@@ -660,22 +662,13 @@ func (g *registration) seen(r request) (any, error) {
 		}
 		delete(d.a.Seen, id)
 		if in.Seen {
-			d.a.Seen[id] = firstOf(d.name(), r.By.Person, r.By.Actor)
+			d.a.Seen[id] = cmp.Or(d.name(), r.By.Person, r.By.Actor)
 		}
 		if err := g.note(r.Context(), tx, r.By, &d.a.ID, d.a.service.Key, "original seen", map[string]any{"document": id, "seen": in.Seen}); err != nil {
 			return err
 		}
 		return g.save(r.Context(), tx, d.a)
 	})
-}
-
-func firstOf(all ...string) string {
-	for _, s := range all {
-		if s != "" {
-			return s
-		}
-	}
-	return ""
 }
 
 // takeCash notes what was paid at the desk.
@@ -734,7 +727,7 @@ func (g *registration) writeFromTask(r request) (any, error) {
 		return nil, conflict("NO_MESSAGES", "this service has no messages from the office")
 	}
 	if err := g.InTx(r.Context(), func(tx pgx.Tx) error {
-		return g.write(r.Context(), tx, d.a, false, firstOf(d.name(), d.a.service.title(d.role.Name)), in.Text, r.By)
+		return g.write(r.Context(), tx, d.a, false, cmp.Or(d.name(), d.a.service.title(d.role.Name)), in.Text, r.By)
 	}); err != nil {
 		return nil, err
 	}
@@ -805,9 +798,9 @@ func (g *registration) decideTask(r request, tx pgx.Tx, d *desk, in decision) er
 	if in.Decision == sentBack && len(o.To) == 0 {
 		d.a.Marks = in.Marks
 	}
-	operator := firstOf(d.name(), r.By.Person, r.By.Actor)
+	operator := cmp.Or(d.name(), r.By.Person, r.By.Actor)
 	if _, err := tx.Exec(ctx, `UPDATE tasks SET state = $2, closed_at = now(), assignee = $3, operator = $4, note = $5 WHERE id = $1`,
-		d.ID, in.Decision, firstOf(d.Assignee, d.me.UserName), operator, g.Seal(encode(in.Note), "task:"+d.ID)); err != nil {
+		d.ID, in.Decision, cmp.Or(d.Assignee, d.me.UserName), operator, g.Seal(encode(in.Note), "task:"+d.ID)); err != nil {
 		return err
 	}
 	if err := g.note(ctx, tx, r.By, &d.a.ID, s.Key, "role "+in.Decision, map[string]any{"task": d.ID, "role": d.Role, "marks": len(in.Marks)}); err != nil {
@@ -872,7 +865,7 @@ func (g *registration) complete(r request, tx pgx.Tx, d *desk) error {
 
 // retryTask has a bot that is stuck try again.
 func (g *registration) retryTask(r request) (any, error) {
-	tag, err := g.DB().Exec(r.Context(), `UPDATE tasks SET next_at = now(), attempts = 0, problem = '' WHERE id::text = $1 AND bot AND state = 'open'`, r.Param("id"))
+	tag, err := g.DB().Exec(r.Context(), `UPDATE tasks SET next_at = now(), attempts = 0, problem = '' WHERE id = $1 AND bot AND state = 'open'`, blocksdk.ID(r.Param("id")))
 	if err != nil {
 		return nil, err
 	}

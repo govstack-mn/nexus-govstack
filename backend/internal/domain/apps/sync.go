@@ -6,9 +6,7 @@
  * Keeping the catalogue, the apps table and the installations in step.
  *
  * The provider decides where a catalogue comes from; this decides when to ask
- * again, what to do with the answer, and what to tell an administrator who
- * presses "check for updates" (/admin). The status is held rather than
- * recomputed, so it can be asked for at any time.
+ * again and what to do with the answer.
  */
 
 package apps
@@ -18,17 +16,15 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/url"
 	"time"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/async"
-	appcatalog "github.com/govstack-mn/nexus-govstack/backend/internal/platform/catalog"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/settings"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/catalog"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 )
 
-// startCatalogSync keeps this instance's catalogue in step with the registry.
+// StartCatalogSync keeps this instance's catalogue in step with the registry.
 //
 // It is a poll rather than a push because an instance may be behind anything —
 // a firewall, a home connection, an air gap that was opened for an hour — and
@@ -36,7 +32,6 @@ import (
 // architecture spent its effort avoiding. A failed round is a warning: the
 // catalogue in hand keeps serving, and installed apps do not depend on this at
 // all.
-// StartCatalogSync keeps the catalogue in step with the registry.
 func (h *Handlers) StartCatalogSync(ctx context.Context) {
 	if !h.catalogue.Remote() {
 		return
@@ -47,9 +42,7 @@ func (h *Handlers) StartCatalogSync(ctx context.Context) {
 	// for it to take effect. A change is felt after the current wait, which
 	// is the most anybody could reasonably expect of a poll.
 	async.EveryFunc(ctx, "catalog-sync", h.catalogInterval, func(ctx context.Context) error {
-		syncCtx, cancel := context.WithTimeout(ctx, CatalogLoadTimeout)
-		changed, err := h.SyncCatalog(syncCtx)
-		cancel()
+		changed, err := h.syncCatalog(ctx)
 		switch {
 		case err != nil:
 			slog.Warn("catalog: registry sync failed; keeping the catalogue in hand", "error", err)
@@ -77,74 +70,40 @@ func (h *Handlers) catalogInterval() time.Duration {
 	return interval
 }
 
-// catalogSyncStatus is what the admin screen shows about the catalogue: when it was
-// last fetched, whether that worked, and why not.
-func (h *Handlers) CatalogStatus() (time.Time, bool, string) {
-	h.syncMu.RLock()
-	defer h.syncMu.RUnlock()
-	// A deployment in file mode has never synced and never will, which is not
-	// a failure — it is what "no registry configured" looks like.
-	if h.lastSyncAt.IsZero() && !h.catalogue.Remote() {
-		return time.Time{}, true, "the catalogue comes from the bundled file"
-	}
-	return h.lastSyncAt, h.lastSyncOK, h.lastSyncErr
-}
-
-// recordSync remembers how the last attempt went.
-func (h *Handlers) recordSync(err error) {
-	h.syncMu.Lock()
-	h.lastSyncAt, h.lastSyncOK = time.Now(), err == nil
-	h.lastSyncErr = ""
-	if err != nil {
-		h.lastSyncErr = syncFailure(err)
-	}
-	h.syncMu.Unlock()
-}
-
-// syncFailure is what the admin screen may say about a failed sync: a category and,
-// where there is one, the registry's status code. The error itself — a
-// transport error quoting the registry URL, a database error describing the
-// schema — stays in the log the callers of SyncCatalog write.
-func syncFailure(err error) string {
-	var status *appcatalog.StatusError
-	var transport *url.Error
-	switch {
-	case errors.As(err, &status):
-		return fmt.Sprintf("the catalogue could not be fetched (HTTP %d)", status.Code)
-	case errors.Is(err, appcatalog.ErrStaleCatalog):
-		return appcatalog.ErrStaleCatalog.Error()
-	case errors.Is(err, errCatalogNotSaved):
-		return errCatalogNotSaved.Error()
-	case errors.As(err, &transport), errors.Is(err, context.DeadlineExceeded):
-		return "the app registry could not be reached"
-	default:
-		return "the catalogue could not be verified or accepted"
-	}
-}
-
 // errCatalogNotSaved is a catalogue fetched and accepted that could not be
 // written to the database.
 var errCatalogNotSaved = errors.New("the new catalogue could not be saved")
 
-// syncCatalogFromRegistry fetches, accepts and publishes a new catalogue.
+// syncCatalog fetches, accepts and publishes a new catalogue.
 //
 // The order matters: the apps table has to carry a row before an installation
 // can reference it, and every replica's app gate has to stop answering from a
 // catalogue that no longer exists. The gate is dropped for every workspace rather
 // than one, because a catalogue change is not a workspace's act.
-func (h *Handlers) SyncCatalog(ctx context.Context) (changed bool, err error) {
-	defer func() { h.recordSync(err) }()
-
-	catalog, changed, err := h.catalogue.Refresh(ctx)
+//
+// Only the fetch is held to CatalogLoadTimeout: a module's migration may take
+// longer than an answer from the registry.
+func (h *Handlers) syncCatalog(ctx context.Context) (changed bool, err error) {
+	fetchCtx, cancel := context.WithTimeout(ctx, CatalogLoadTimeout)
+	catalog, changed, err := h.catalogue.Refresh(fetchCtx)
+	cancel()
 	if err != nil {
 		return false, err
 	}
 
+	ctx, cancel = context.WithTimeout(ctx, applyTimeout)
+	defer cancel()
 	if changed {
 		h.installer.SetCatalog(catalog)
+		h.unsaved = true
+	}
+	// Until it is saved: the registry says "not modified" about a catalogue it
+	// has already sent, whether or not the database took it.
+	if h.unsaved {
 		if err := h.installer.SyncCatalog(ctx); err != nil {
 			return true, fmt.Errorf("%w: %w", errCatalogNotSaved, err)
 		}
+		h.unsaved = false
 		h.bus.Invalidate(GateCacheName, "")
 	}
 
@@ -158,6 +117,9 @@ func (h *Handlers) SyncCatalog(ctx context.Context) (changed bool, err error) {
 	h.ApplyCatalogToInstallations(ctx)
 	return changed, nil
 }
+
+// applyTimeout bounds saving a catalogue and carrying every workspace to it.
+const applyTimeout = 5 * time.Minute
 
 // ApplyCatalogToInstallations carries workspaces forward to the catalogue in hand.
 //
@@ -193,7 +155,7 @@ func (h *Handlers) ApplyCatalogToInstallations(ctx context.Context) {
 	// sits behind an app the missing app is what would have carried it.
 	// A no-op where the list is empty, which is every deployment that has not
 	// set platform.Options.DefaultApps — this repository's own included.
-	if err := h.installer.EnsureDefaultApps(ctx); err != nil {
+	if _, err := h.installer.EnsureDefaultApps(ctx); err != nil {
 		slog.Error("catalog: could not install the default apps", "error", err)
 	}
 
@@ -220,7 +182,7 @@ func (h *Handlers) ApplyCatalogToInstallations(ctx context.Context) {
 // precisely so this can give up.
 const CatalogLoadTimeout = 20 * time.Second
 
-// appinstall.VerifyCatalogVersions holds a catalogue against the modules compiled into this
+// VerifyCatalogVersions holds a catalogue against the modules compiled into this
 // binary.
 //
 // The two drifted apart unnoticed — esign shipped 2.0.0 as a module and 1.0.0 in
@@ -238,7 +200,6 @@ const CatalogLoadTimeout = 20 * time.Second
 //
 // An app with no compiled module is not an error. External apps have none by
 // definition.
-
 func VerifyCatalogVersions(catalog []catalog.CatalogApp) error {
 	present := make(map[string]bool, len(catalog))
 	for _, app := range catalog {

@@ -9,6 +9,7 @@ package oauthserver
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -73,6 +74,7 @@ func (s *SSOProvider) ToolToken(ctx context.Context, workspaceID, userID, client
 		return "", fmt.Errorf("store a tool token: %w", err)
 	}
 	toolTokens.Lock()
+	maps.DeleteFunc(toolTokens.held, func(_ string, t heldToken) bool { return now.After(t.expires) })
 	toolTokens.held[key] = heldToken{value: minted.access, expires: minted.accessRow.ExpiresAt}
 	toolTokens.Unlock()
 	return minted.access, nil

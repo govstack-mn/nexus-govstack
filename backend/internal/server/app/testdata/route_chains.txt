@@ -41,8 +41,6 @@ GET /api/v1/auth/x/start | internal/platform/security.RequireJSONBody | (*Handle
 GET /api/v1/catalog/apps | internal/server/app.(*Service).signedIn-fm | internal/domain/apps.(*Handlers).HandleListStoreApps-fm
 GET /api/v1/catalog/apps/{slug} | internal/server/app.(*Service).signedIn-fm | internal/domain/apps.(*Handlers).HandleGetStoreApp-fm
 GET /api/v1/catalog/apps/{slug}/history | internal/server/app.(*Service).signedIn-fm | internal/domain/apps.(*Handlers).HandleAppHistory-fm
-GET /api/v1/catalog/overview | internal/server/app.(*Service).signedIn-fm > internal/domain/auth.(*Handlers).RequireAdmin-fm | internal/domain/apps.(*Handlers).HandleStoreOverview-fm
-GET /api/v1/catalog/status | internal/server/app.(*Service).signedIn-fm > internal/domain/auth.(*Handlers).RequireAdmin-fm | internal/domain/apps.(*Handlers).HandleCatalogStatus-fm
 GET /api/v1/conversations/ | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleList-fm
 GET /api/v1/conversations/{id} | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleRead-fm
 GET /api/v1/conversations/{id}/files/{file} | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleFile-fm
@@ -106,7 +104,6 @@ POST /api/v1/auth/passkey/begin | internal/platform/security.RequireJSONBody > S
 POST /api/v1/auth/passkey/finish | internal/platform/security.RequireJSONBody > SharedRateLimitMiddleware[login] | (*Handlers).RequireLocalLogin
 POST /api/v1/auth/sso/backchannel-logout |  | internal/domain/identity.(*Handlers).HandleSSOBackchannelLogout-fm
 POST /api/v1/auth/workspace | internal/server/app.(*Service).signedIn-fm | internal/domain/auth.(*Handlers).HandleSwitchWorkspace-fm
-POST /api/v1/catalog/sync | internal/server/app.(*Service).signedIn-fm > internal/domain/auth.(*Handlers).RequireAdmin-fm | internal/domain/apps.(*Handlers).HandleSyncCatalog-fm
 POST /api/v1/conversations/ | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleCreate-fm
 POST /api/v1/conversations/search | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleSearch-fm
 POST /api/v1/conversations/{id}/messages | internal/server/app.(*Service).signedIn-fm > RequirePermission > RateLimit > QuotaGate | internal/domain/chat.(*Handlers).HandleSend-fm

@@ -133,32 +133,3 @@ func (ai *AppInstaller) requireAllowed(ctx context.Context, workspaceID string, 
 // platform's administrators because they are who can change it (/admin): the workspace's administrator
 // asking their own settings would find nothing to switch.
 const errNotAllowedMessage = "this app is not allowed for your workspace; the platform operator decides which apps it may have"
-
-// WorkspaceApp is one app a workspace could have on this deployment,
-// as the deployment's allowed-apps list draws it.
-type WorkspaceApp struct {
-	ID   string
-	Slug string
-	Name string
-	// Default is one of the distribution's DefaultApps, which every
-	// workspace receives without asking — unless it is not allowed.
-	Default bool
-}
-
-// WorkspaceApps is the workspace store's own list — the catalogue
-// narrowed to the workspace surface and to what this binary can run — so the
-// admin screen offers to allow exactly what a workspace could install.
-func (h *Handlers) WorkspaceApps(locale string) []WorkspaceApp {
-	apps := orgStoreApps(h.installer.GetCatalog())
-	out := make([]WorkspaceApp, 0, len(apps))
-	for _, app := range apps {
-		if !runnableHere(app) {
-			continue
-		}
-		out = append(out, WorkspaceApp{
-			ID: app.ID, Slug: app.Slug, Name: app.Localized(locale).Name,
-			Default: slices.Contains(DefaultApps, app.ID),
-		})
-	}
-	return out
-}

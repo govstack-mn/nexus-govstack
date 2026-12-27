@@ -8,6 +8,7 @@ package directory_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -257,5 +258,45 @@ func TestIsActiveMemberAnswersPastTheCapAndSeesDeactivation(t *testing.T) {
 	}
 	if member.Active || member.UserID != beyond {
 		t.Fatalf("Membership of a deactivated member = %+v, want Active false", member)
+	}
+}
+
+// Switching off the only administrator is refused: nobody could undo it. The
+// role in the workspace is what counts, not the deployment's administrator flag.
+func TestTheLastAdministratorIsNotSwitchedOff(t *testing.T) {
+	ctx := context.Background()
+	pool := testutil.DB(t)
+	name := "last-" + strings.ReplaceAll(uuid.NewString(), "-", "")[:12]
+	var people [2]string
+	for i := range people {
+		if err := pool.QueryRow(ctx, `INSERT INTO registry.users (email, password_hash, name) VALUES ($1 || $2, 'x', 't') RETURNING id::text`,
+			name, string(rune('a'+i))+"@example.mn").Scan(&people[i]); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _, _ = pool.Exec(ctx, `DELETE FROM registry.users WHERE id = $1`, people[i]) })
+	}
+	var team, owner, member string
+	if err := pool.QueryRow(ctx, `SELECT registry.create_team($1::uuid, $2)::text`, people[0], name).Scan(&team); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = pool.Exec(ctx, `DELETE FROM registry.workspaces WHERE id = $1`, team) })
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM workspace.members WHERE workspace_id = $1`, team).Scan(&owner); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO workspace.members (workspace_id, user_id) VALUES ($1, $2) RETURNING id::text`, team, people[1]).Scan(&member); err != nil {
+		t.Fatal(err)
+	}
+	d := directory.New(workspacePool(t, testutil.DSN(t), team, people[0]))
+	if found, err := d.Member(ctx, team, owner); err != nil || !found.IsAdmin {
+		t.Errorf("the team's owner: %+v %v", found, err)
+	}
+	if n, err := d.CountAdmins(ctx, team, member); err != nil || n != 1 {
+		t.Errorf("%d administrators, %v", n, err)
+	}
+	if changed, err := d.SetActive(ctx, team, owner, false); !errors.Is(err, nexus.ErrLastAdmin) || changed {
+		t.Errorf("the only administrator: changed=%v err=%v", changed, err)
+	}
+	if changed, err := d.SetActive(ctx, team, member, false); err != nil || !changed {
+		t.Errorf("a member: changed=%v err=%v", changed, err)
 	}
 }

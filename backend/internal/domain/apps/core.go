@@ -7,9 +7,8 @@
  *
  * CoreApps is what the code says; registry.core_apps (migration 00196) is what
  * an administrator says, and a core app is either. The stored list is held in
- * memory so IsCore stays a lookup: every sweep reads it again first, the
- * replica that took the change sweeps the moment it changes, and every other replica
- * follows within DefaultSweepInterval.
+ * memory so IsCore stays a lookup: every sweep reads it again first, so every
+ * replica follows a change within DefaultSweepInterval.
  */
 
 package apps
@@ -72,19 +71,16 @@ func (h *Handlers) StartDefaultSweep(ctx context.Context) {
 	})
 }
 
-// CoreAppsChanged is called after an administrator changed the core list: this
-// replica sweeps now rather than within the minute.
-func (h *Handlers) CoreAppsChanged() {
-	async.Go("core-apps-changed", func() { h.sweepDefaults(context.Background()) })
-}
-
 func (h *Handlers) sweepDefaults(parent context.Context) {
 	ctx, cancel := context.WithTimeout(parent, 2*time.Minute)
 	defer cancel()
-	if err := h.installer.EnsureDefaultApps(ctx); err != nil {
+	changed, err := h.installer.EnsureDefaultApps(ctx)
+	if err != nil {
 		slog.Error("could not install the default and core apps", "error", err)
 		return
 	}
 	// A core app gained or lost changes what every workspace may open.
-	h.bus.Invalidate(GateCacheName, "")
+	if changed {
+		h.bus.Invalidate(GateCacheName, "")
+	}
 }

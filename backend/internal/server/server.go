@@ -32,6 +32,7 @@ import (
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/ai"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/chat"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/files"
+	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/link"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/me"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/config"
@@ -73,6 +74,8 @@ type server struct {
 	ready *readiness
 	// warnings is the deployment's configuration-warnings list: see warnings.go.
 	warnings *deploymentWarnings
+	// link is the line to other platforms; nil on one that has none.
+	link *link.Link
 }
 
 // warnAboutLoginRole adds the guard's verdict on the database login role to
@@ -113,6 +116,15 @@ func newServer(db *pgxpool.Pool, catalogPath string, bus *cache.Bus, extra ...wo
 	})
 	if err != nil {
 		return nil, err
+	}
+
+	// After the workspace plane, which registers the modules it serves.
+	line, err := link.FromEnv(os.Getenv, db, nexus.List())
+	if err != nil {
+		return nil, err
+	}
+	if line != nil {
+		nexus.Provide[nexus.Link](line)
 	}
 
 	// The configuration warnings: the workspace plane's, and the login role's
@@ -199,7 +211,7 @@ func newServer(db *pgxpool.Pool, catalogPath string, bus *cache.Bus, extra ...wo
 	ready := &readiness{}
 
 	return &server{
-		router:      newRouter(db, workspacePlane, userPlane, admin.NewHandlers(db, settingsStore, credentialStore, workspacePlane.ForgetSuspension, workspacePlane.StoreCatalog(), workspacePlane.AdminSessions()), ready),
+		router:      newRouter(db, workspacePlane, userPlane, admin.NewHandlers(db, settingsStore, credentialStore, workspacePlane.StoreCatalog(), workspacePlane.AdminSessions()), line, ready),
 		ready:       ready,
 		warnings:    warnings,
 		workspace:   workspacePlane,
@@ -208,12 +220,13 @@ func newServer(db *pgxpool.Pool, catalogPath string, bus *cache.Bus, extra ...wo
 		credentials: credentialStore,
 		user:        userPlane,
 		db:          db,
+		link:        line,
 	}, nil
 }
 
 // newRouter is the process's HTTP surface: what every request passes through,
 // the three routes that belong to no plane, and then the planes themselves.
-func newRouter(db *pgxpool.Pool, workspacePlane *workspace.Service, userPlane *me.Store, administration *admin.Handlers, ready *readiness) *chi.Mux {
+func newRouter(db *pgxpool.Pool, workspacePlane *workspace.Service, userPlane *me.Store, administration *admin.Handlers, line *link.Link, ready *readiness) *chi.Mux {
 	r := chi.NewRouter()
 
 	// First, so everything below it — the access log, every slog line a handler
@@ -225,6 +238,8 @@ func newRouter(db *pgxpool.Pool, workspacePlane *workspace.Service, userPlane *m
 	// a no-op wrapper when OTEL_EXPORTER_OTLP_ENDPOINT is unset.
 	r.Use(telemetry.TracingMiddleware)
 	r.Use(telemetry.RequestLogger)
+	// Outside the recovery, so a panic is counted as the 500 it is answered with.
+	r.Use(telemetry.MetricsMiddleware)
 	// Not chi's Recoverer: that one prints a stack trace to stdout and nothing
 	// else. This one logs it with the request id and the workspace, and reports it
 	// to GlitchTip when SENTRY_DSN is set.
@@ -239,7 +254,6 @@ func newRouter(db *pgxpool.Pool, workspacePlane *workspace.Service, userPlane *m
 	// unhealthy because long polls filled the house is restarted, and the
 	// restart is the outage.
 	r.Use(resilience.NewLoadShedder(1000).Exempt("/health", "/ready", "/api/v1/me/live").Middleware)
-	r.Use(telemetry.MetricsMiddleware)
 	r.Use(security.HeadersMiddleware)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins: security.SafeCORSOrigins(),
@@ -310,6 +324,8 @@ func newRouter(db *pgxpool.Pool, workspacePlane *workspace.Service, userPlane *m
 	// administers it (internal/domain/admin). Mounted here because the stores
 	// it edits are the process's, built above, not a plane's.
 	administration.Routes(r, workspacePlane.AuthMiddleware())
+	// Other Nexus platforms, known by their signature.
+	line.Routes(r)
 	// The React shell (web/), when this process serves it: WEB_DIR is its
 	// build. Without it the shell is served by something else in front.
 	if dir := os.Getenv("WEB_DIR"); dir != "" {
@@ -434,4 +450,5 @@ func (s *server) StartBackgroundJobs(ctx context.Context, jobs *pgxpool.Pool) {
 	})
 	// What changed, to the pages open on it the moment it does (GET /me/live): one pinned connection.
 	live.Default.Start(ctx, jobs)
+	s.link.Start(ctx, jobs)
 }

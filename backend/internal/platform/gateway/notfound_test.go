@@ -34,7 +34,7 @@ func TestTheDirectorysMongolianNotFoundIsANotFound(t *testing.T) {
 			_, _ = w.Write([]byte(`{"message":"` + message + `"}`))
 		}))
 		client := New(server.URL, func() string { return "a-token" })
-		_, err := client.FindWorkspace(context.Background(), "1234567")
+		_, err := client.FindUser(context.Background(), "АА00000000", "")
 		server.Close()
 		if !errors.Is(err, ErrNotFound) {
 			t.Errorf("%q was not read as a missing record: %v", message, err)
@@ -52,7 +52,7 @@ func TestAnotherRefusalIsNotTurnedIntoANotFound(t *testing.T) {
 	defer server.Close()
 
 	client := New(server.URL, func() string { return "a-token" })
-	_, err := client.FindWorkspace(context.Background(), "1234567")
+	_, err := client.FindUser(context.Background(), "АА00000000", "")
 	if errors.Is(err, ErrNotFound) {
 		t.Fatal("an invalid token was reported as a missing record")
 	}
@@ -61,22 +61,22 @@ func TestAnotherRefusalIsNotTurnedIntoANotFound(t *testing.T) {
 	}
 }
 
-// A workspace that is found still comes back.
-func TestAFoundWorkspaceIsReturned(t *testing.T) {
+// A person who is found still comes back.
+func TestAFoundPersonIsReturned(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if got := r.Header.Get("X-API-Key"); got != "a-token" {
 			t.Errorf("the token was not presented: %q", got)
 		}
-		_, _ = w.Write([]byte(`{"reg_no":"1234567","name":"Герэгэ Системс"}`))
+		_, _ = w.Write([]byte(`{"reg_no":"АА00000000","last_name":"дорж","first_name":"бат"}`))
 	}))
 	defer server.Close()
 
 	client := New(server.URL, func() string { return "a-token" })
-	org, err := client.FindWorkspace(context.Background(), "1234567")
+	user, err := client.FindUser(context.Background(), "АА00000000", "")
 	if err != nil {
-		t.Fatalf("a found workspace was refused: %v", err)
+		t.Fatalf("a found person was refused: %v", err)
 	}
-	if org.Name != "Герэгэ Системс" {
-		t.Errorf("the answer was not read: %+v", org)
+	if user.FullName() != "Дорж Бат" {
+		t.Errorf("the answer was not read: %+v", user)
 	}
 }

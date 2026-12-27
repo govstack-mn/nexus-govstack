@@ -17,7 +17,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
-	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache/memo"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/totp"
 	"github.com/jackc/pgx/v5/pgxpool"
 	pqtotp "github.com/pquerna/otp/totp"
@@ -65,9 +64,8 @@ func seedTOTPAccount(t *testing.T, pool *pgxpool.Pool) (email, secret, recovery 
 
 func secondFactorHandlers(pool *pgxpool.Pool) *auth.Handlers {
 	return auth.New(auth.Deps{
-		DB:        pool,
-		Sessions:  auth.NewSessionStore(pool, time.Hour),
-		Suspended: memo.New[bool](auth.SuspendedTTL),
+		DB:       pool,
+		Sessions: auth.NewSessionStore(pool, time.Hour),
 	})
 }
 

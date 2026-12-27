@@ -14,9 +14,6 @@
 package apps
 
 import (
-	"sync"
-	"time"
-
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/access"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache"
@@ -54,14 +51,9 @@ type Handlers struct {
 	toolTokens    ToolTokens
 	packageTokens PackageTokens
 
-	// The last thing the catalogue sync did. An administrator pressing "check
-	// for updates" gets an answer; the hourly one leaves only a log line, and a
-	// registry that has been failing for a week is exactly the thing nobody
-	// notices.
-	syncMu      sync.RWMutex
-	lastSyncAt  time.Time
-	lastSyncOK  bool
-	lastSyncErr string
+	// unsaved is a catalogue in hand that the database has not taken yet; only
+	// the sync loop reads or writes it.
+	unsaved bool
 }
 
 // New builds them. It performs no I/O.
@@ -77,12 +69,6 @@ func New(deps Deps) *Handlers {
 // every other replica.
 func (h *Handlers) ForgetGate(workspaceID string) {
 	h.bus.Invalidate(GateCacheName, memo.Key(workspaceID, ""))
-}
-
-// ForgetGates drops every workspace's gate, here and on every replica: the
-// an administrator changed who an app is open to (./audience.go), which can touch any of them.
-func (h *Handlers) ForgetGates() {
-	h.bus.Invalidate(GateCacheName, "")
 }
 
 // GateCacheName is what the invalidation bus knows the gate cache as.

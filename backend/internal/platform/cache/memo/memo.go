@@ -32,6 +32,8 @@ type Cache[V any] struct {
 	ttl     time.Duration
 	mu      sync.RWMutex
 	entries map[string]entry[V]
+	// drops counts the invalidations: see Load.
+	drops uint64
 	// now is nil outside tests, which is time.Now.
 	now func() time.Time
 }
@@ -71,12 +73,35 @@ func (c *Cache[V]) Put(key string, value V) {
 	c.mu.Unlock()
 }
 
+// Load answers from the cache, or reads and keeps the answer. An answer is not
+// kept when something was invalidated while it was being read: it may be from
+// before the change, and would bring the old answer back for a whole lifetime.
+func (c *Cache[V]) Load(key string, read func() (V, error)) (V, error) {
+	if held, ok := c.Get(key); ok {
+		return held, nil
+	}
+	c.mu.RLock()
+	before := c.drops
+	c.mu.RUnlock()
+	value, err := read()
+	if err != nil {
+		return value, err
+	}
+	c.mu.Lock()
+	if c.drops == before {
+		c.entries[key] = entry[V]{value: value, expires: c.clock().Add(c.ttl)}
+	}
+	c.mu.Unlock()
+	return value, nil
+}
+
 // Forget drops exactly one key, leaving every other entry untouched. Use this
 // over InvalidatePrefix when the key is not a prefix another key could share —
 // forgetting "a" should not also drop "ab".
 func (c *Cache[V]) Forget(key string) {
 	c.mu.Lock()
 	delete(c.entries, key)
+	c.drops++
 	c.mu.Unlock()
 }
 
@@ -90,6 +115,7 @@ func (c *Cache[V]) InvalidatePrefix(prefix string) {
 			delete(c.entries, key)
 		}
 	}
+	c.drops++
 	c.mu.Unlock()
 }
 

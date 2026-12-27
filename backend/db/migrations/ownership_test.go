@@ -129,8 +129,11 @@ var platformTables = map[string]table{
 	// Grantless like the above. Migration 00158.
 	"oauth2_signing_keys": {"platform", "OAuth2 provider"},
 	// When each module job (nexus.JobRunner) last ran: the once-per-period
-	// claim every replica shares, and what /cp/ops/jobs shows.
+	// claim every replica shares, and how that went.
 	"module_jobs": {"platform", "module jobs"},
+	// What waits for another platform, sealed, and what came from one.
+	"link_outbox": {"platform", "link"},
+	"link_inbox":  {"platform", "link"},
 	// The names of the rights, not who holds them: role_permissions is the
 	// workspace's half of this pair.
 	"permissions": {"platform", "access control"},
@@ -248,6 +251,8 @@ var platformTables = map[string]table{
 // argue it onto the closed one. schema_split_test.go checks the result against
 // the database.
 var platformOnlyTables = map[string]bool{
+	"link_inbox":                true,
+	"link_outbox":               true,
 	"module_jobs":               true,
 	"packages":                  true,
 	"platform_credentials":      true,

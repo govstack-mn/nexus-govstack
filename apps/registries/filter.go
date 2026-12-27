@@ -125,6 +125,12 @@ func (a *args) add(v any) string {
 
 // sql is the comparison as a condition on a row of records.
 func (c compared) sql(ids []string, a *args) string {
+	if c.kind == "string" && c.logic == "==" && c.text != "" {
+		same := doc{}
+		put(same, ids, c.text)
+		raw, _ := json.Marshal(same)
+		return `r.data @> ` + a.add(string(raw)) + `::jsonb` // the index knows this one
+	}
 	path := a.add(ids) + "::text[]"
 	letters := `coalesce(r.data #>> ` + path + `, '')`
 	switch {

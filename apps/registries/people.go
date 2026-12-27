@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -339,7 +340,7 @@ func (g *registries) addMandate(r request) (any, error) {
 func (g *registries) deleteMandate(r request) (any, error) {
 	id := r.param("id")
 	err := g.change(r, "mandate.delete", map[string]any{"mandate": id}, func(tx pgx.Tx, d *database) error {
-		tag, err := tx.Exec(r.Context(), `DELETE FROM mandates WHERE id::text = $1 AND database_id = $2`, id, d.ID)
+		tag, err := tx.Exec(r.Context(), `DELETE FROM mandates WHERE id = $1 AND database_id = $2`, blocksdk.ID(id), d.ID)
 		if err == nil && tag.RowsAffected() == 0 {
 			err = missing("mandate")
 		}

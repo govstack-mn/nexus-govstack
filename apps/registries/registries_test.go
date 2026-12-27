@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -1500,4 +1501,35 @@ func TestAnOlderVersionsTriggerDoesNotTellASecret(t *testing.T) {
 	if o.str("content", "Copy") != "1/1234" { // it is a secret itself
 		t.Errorf("a secret made of a secret: %v", o)
 	}
+}
+
+// More than one round has is sent now, and not after an hour.
+func TestAnAutomationSendsAllThereIs(t *testing.T) {
+	t.Setenv("INTEGRATION_ALLOW_PRIVATE_TARGETS", "1") // the address outside is this test
+	t.Setenv(blocksdk.EnvRate, "100000")
+	w := newWorld(t)
+	var got atomic.Int32
+	outside := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { got.Add(1) }))
+	defer outside.Close()
+	for i := range perRound + 5 {
+		w.birth(fmt.Sprint("B", i), "AA00000001", "")
+	}
+	w.do(200, "PUT", "/v1/databases/births/automations/send", `{"enabled":true,"everySeconds":3600,"url":"`+outside.URL+`","map":{"x":"{ID}"}}`)
+	if err := w.g.automate(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if n := got.Load(); n != perRound+5 {
+		t.Errorf("sent %d", n)
+	}
+}
+
+func TestSearchesLeaveConnectionsForTheRest(t *testing.T) {
+	w := newWorld(t)
+	for range cap(w.g.searches) {
+		w.g.searches <- struct{}{}
+	}
+	w.do(429, "GET", births+"?search=a", "")
+	w.do(200, "GET", births, "")
+	<-w.g.searches
+	w.do(200, "GET", births+"?search=a", "")
 }

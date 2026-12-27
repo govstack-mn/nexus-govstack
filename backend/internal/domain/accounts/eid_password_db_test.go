@@ -24,7 +24,6 @@ import (
 	"github.com/govstack-mn/nexus-govstack/backend/internal/testutil"
 
 	"github.com/google/uuid"
-	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache/memo"
 	kerneleid "github.com/govstack-mn/nexus-govstack/backend/internal/platform/eid"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/settings"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -73,7 +72,6 @@ func signIn(t *testing.T, pool *pgxpool.Pool, login, password string) *httptest.
 	auth.New(auth.Deps{
 		DB:              pool,
 		Sessions:        auth.NewSessionStore(pool, time.Hour),
-		Suspended:       memo.New[bool](auth.SuspendedTTL),
 		LegacyPasswords: NewLegacyPasswords(pool),
 	}).HandleLogin(recorder, request)
 	return recorder

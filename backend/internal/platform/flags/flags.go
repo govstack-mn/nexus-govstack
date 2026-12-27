@@ -69,7 +69,7 @@ type Store struct {
 
 	mu    sync.RWMutex
 	flags map[string]Flag
-	// Reloader is the refresh-and-invalidate half (kernel/reloader), embedded
+	// Reloader is the refresh-and-invalidate half (platform/reloader), embedded
 	// so its OnChange, Reload, StartRefresh, Changed and InvalidatePrefix are
 	// this store's. Its invalidate tells the other replicas to reload; nil is
 	// fine, the timer picks the change up within reloader.Interval.

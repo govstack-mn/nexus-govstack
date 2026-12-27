@@ -136,7 +136,9 @@ concern it, or that its permissions let it know of.
 - An event is written in the transaction of the change it announces, so neither exists
   without the other.
 - Any 2xx is success. Otherwise it is sent again after 10 seconds, 1, 5 and 30 minutes, and
-  2, 6, 12 and 24 hours. Redirects are not followed.
+  2, 6 and 12 hours, and then once a day, for more than three weeks in all. Redirects are not followed.
+- A key has at most 20 webhooks. A slow receiver holds up no other: one webhook has at most four
+  under way at a time. Nothing is sent for a key that ran out, or to a webhook that is disabled.
 - `GET /webhooks/{id}/deliveries` shows what became of the last 100, and
   `POST /webhooks/{id}/retry` sends the failed ones again.
 - An event can arrive twice, always with the same `webhook-id`. A block that receives with

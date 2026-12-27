@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -88,7 +89,7 @@ func (g *registration) revoke(r request) (any, error) {
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(r.Context(), `UPDATE documents SET revoked_at = now() WHERE application_id = $1 AND id::text = $2 AND handed_at IS NOT NULL AND revoked_at IS NULL`, a.ID, r.Param("document"))
+		tag, err := tx.Exec(r.Context(), `UPDATE documents SET revoked_at = now() WHERE application_id = $1 AND id = $2 AND handed_at IS NOT NULL AND revoked_at IS NULL`, a.ID, blocksdk.ID(r.Param("document")))
 		if err != nil {
 			return err
 		}

@@ -58,8 +58,6 @@ GET /api/v1/auth/x/start
 GET /api/v1/catalog/apps
 GET /api/v1/catalog/apps/{slug}
 GET /api/v1/catalog/apps/{slug}/history
-GET /api/v1/catalog/overview
-GET /api/v1/catalog/status
 GET /api/v1/conversations/
 GET /api/v1/conversations/{id}
 GET /api/v1/conversations/{id}/files/{file}
@@ -143,13 +141,14 @@ POST /api/v1/auth/passkey/begin
 POST /api/v1/auth/passkey/finish
 POST /api/v1/auth/sso/backchannel-logout
 POST /api/v1/auth/workspace
-POST /api/v1/catalog/sync
 POST /api/v1/conversations/
 POST /api/v1/conversations/search
 POST /api/v1/conversations/{id}/messages
 POST /api/v1/conversations/{id}/messages/{message}/answers
 POST /api/v1/conversations/{id}/share
 POST /api/v1/invitations
+POST /api/v1/link/ask/{service}
+POST /api/v1/link/messages
 POST /api/v1/mcp
 POST /api/v1/me/apps/{slug}/disable
 POST /api/v1/me/apps/{slug}/enable

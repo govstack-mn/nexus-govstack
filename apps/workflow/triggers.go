@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -161,7 +162,7 @@ func (g *workflow) saveTrigger(r request, id string) (any, error) {
 func (g *workflow) deleteTrigger(r request) (any, error) {
 	return gone(), g.InTx(r.Context(), func(tx pgx.Tx) error {
 		var process string
-		err := tx.QueryRow(r.Context(), `DELETE FROM triggers WHERE id::text = $1 AND element IS NULL RETURNING process_key`, r.Param("id")).Scan(&process)
+		err := tx.QueryRow(r.Context(), `DELETE FROM triggers WHERE id = $1 AND element IS NULL RETURNING process_key`, blocksdk.ID(r.Param("id"))).Scan(&process)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return missing("trigger that was not made by a diagram")
 		}

@@ -1,24 +1,18 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import type { Me } from './lib/types';
-import { ApiError, request } from './lib/api';
-import { langAtom, useT } from './lib/i18n';
+import { ApiError, SIGNED_OUT, request } from './lib/api';
+import { errorText, langAtom, useT } from './lib/i18n';
 import { SignIn } from './auth/SignIn';
 import { EIDReturn } from './auth/EIDReturn';
-import { Setup } from './auth/Setup';
 import { Conversations, Offers, Sidebar, WorkspaceSwitcher } from './shell/Sidebar';
-import { Admin } from './admin/Admin';
-import { Chat } from './chat/Chat';
-import { Apps } from './apps/Apps';
 import { Tab } from './apps/Tab';
 import { Consent } from './auth/Consent';
-import { Shared } from './share/Shared';
 import { takeShareToken } from './share/token';
 import { ConnectorCallback } from './connectors/Connectors';
-import { Settings } from './settings/Settings';
 import { settingsPath } from './settings/path';
 import { safeNext } from './apps/protocol';
 import { apply, applyLook, lookAtom, themeAtom } from './lib/theme';
@@ -26,7 +20,17 @@ import { Header, useMenu } from './shell/Header';
 import { Loading } from './ui';
 import { usePlatform } from './lib/platform';
 import { TrialKeys } from './apps/SandboxKeys';
-import { Developer } from './apps/Developer';
+
+// The larger pages come when they are opened, so that the first one is quick.
+const Admin = lazy(() => import('./admin/Admin').then((m) => ({ default: m.Admin })));
+const Apps = lazy(() => import('./apps/Apps').then((m) => ({ default: m.Apps })));
+const Chat = lazy(() => import('./chat/Chat').then((m) => ({ default: m.Chat })));
+const Developer = lazy(() => import('./apps/Developer').then((m) => ({ default: m.Developer })));
+const Settings = lazy(() => import('./settings/Settings').then((m) => ({ default: m.Settings })));
+const Shared = lazy(() => import('./share/Shared').then((m) => ({ default: m.Shared })));
+const Setup = lazy(() => import('./auth/Setup').then((m) => ({ default: m.Setup })));
+
+const loading = <Loading className="p-6" />;
 
 /** moved is where the pages that became parts of the settings went, for old links. */
 const moved: Record<string, string> = {
@@ -47,22 +51,36 @@ export function App() {
     queryFn: () => request<Me>('GET', '/me'),
     retry: (n, err) => !(err instanceof ApiError && err.status === 401) && n < 2,
   });
+  useEffect(() => {
+    const ask = () => void client.invalidateQueries({ queryKey: ['me'] });
+    window.addEventListener(SIGNED_OUT, ask);
+    return () => window.removeEventListener(SIGNED_OUT, ask);
+  }, [client]);
+  const signedOut = me.error instanceof ApiError && me.error.status === 401;
   const platform = usePlatform();
   applyLook(useAtomValue(lookAtom), platform.look);
-  if (me.isLoading || platform.isPending) return <Loading className="p-6" />;
+  if (me.isLoading || platform.isPending) return loading;
   // The first administrator's page stands on its own, signed in or not (auth/Setup).
-  if (window.location.pathname === '/setup') return <Setup />;
+  if (window.location.pathname === '/setup')
+    return (
+      <Suspense fallback={loading}>
+        <Setup />
+      </Suspense>
+    );
   if (window.location.pathname === '/auth/eid/callback') return <EIDReturn />;
   // Before the sign-in page: the token must not go into its return address.
   if (/^\/s(\/|$)/.test(window.location.pathname)) takeShareToken();
   // /login?next= is where the authorization server sends somebody who is not
   // signed in; once they are, the browser goes back there (Back).
-  const next = window.location.pathname === '/login' ? safeNext(new URLSearchParams(window.location.search).get('next')) : null;
-  if (!me.data) {
+  const asked = new URLSearchParams(window.location.search);
+  const next = window.location.pathname === '/login' ? safeNext(asked.get('next')) : null;
+  if (me.error && !signedOut && !me.data) return <Broken error={me.error} onRetry={() => void me.refetch()} />;
+  // again=1 asks for a new sign-in of somebody who is signed in (prompt=login).
+  if (!me.data || signedOut || (next && asked.has('again'))) {
     return (
       <SignIn
         next={next ?? window.location.pathname + window.location.search}
-        onSignedIn={() => (next ? window.location.assign(next) : void client.invalidateQueries({ queryKey: ['me'] }))}
+        onSignedIn={() => (next ? window.location.assign(next) : void client.resetQueries())}
       />
     );
   }
@@ -151,10 +169,23 @@ export function App() {
   );
 }
 
+/** Broken is shown when the platform does not say who is here: not a sign-in page, which would not help. */
+function Broken({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  const t = useT();
+  return (
+    <p role="alert" className="p-6 text-danger">
+      {errorText(t, error)}{' '}
+      <button type="button" className="underline" onClick={onRetry}>
+        {t('chat.retry')}
+      </button>
+    </p>
+  );
+}
+
 /** Back leaves the shell for a server address (/oauth2/auth) after signing in. */
 function Back({ to }: { to: string }) {
   useEffect(() => window.location.assign(to), [to]);
-  return <Loading className="p-6" />;
+  return loading;
 }
 
 /** Shell is the head over a page. A wide screen has the conversations beside the assistant; a phone has them, and all else, in the menu. */
@@ -203,7 +234,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
           <button type="button" tabIndex={-1} aria-label={t('shell.closeMenu')} className="absolute inset-0 z-34 bg-black/45" onClick={menu.close} />
         )}
         <main className="min-w-0 flex-1 overflow-hidden">
-          {children ?? <Chat id={id} onStarted={(started) => navigate(`/c/${started}`, { replace: true })} />}
+          <Suspense fallback={loading}>{children ?? <Chat id={id} onStarted={(started) => navigate(`/c/${started}`, { replace: true })} />}</Suspense>
         </main>
       </div>
     </div>

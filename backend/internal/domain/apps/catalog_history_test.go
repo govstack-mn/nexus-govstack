@@ -199,32 +199,6 @@ func TestInstallationHistoryTellsAUserFromTheSweep(t *testing.T) {
 	}
 }
 
-func TestHeldReadsTheLatestEventNotAnyEvent(t *testing.T) {
-	pool := historyPool(t)
-	workspaceID, userID, appID, installID := installedApp(t, pool)
-	server := New(Deps{DB: pool})
-
-	event(t, pool, installID, "held", map[string]string{"reason": "permissions", "added": "contacts.manage"})
-	held, err := server.heldApps(httptest.NewRequest("GET", "/", nil), workspaceID)
-	if err != nil {
-		t.Fatalf("held: %v", err)
-	}
-	if !held[appID] {
-		t.Fatal("an installation whose last event is a hold was not reported as held")
-	}
-
-	// Agreeing to the update ends the hold. Reading for the presence of a held
-	// event anywhere in the history would keep claiming it for ever.
-	event(t, pool, installID, "upgraded", map[string]string{"from": "1.0.0", "to": "1.1.0", "user_id": userID})
-	held, err = server.heldApps(httptest.NewRequest("GET", "/", nil), workspaceID)
-	if err != nil {
-		t.Fatalf("held after upgrade: %v", err)
-	}
-	if held[appID] {
-		t.Error("an installation that has since been upgraded is still reported as held")
-	}
-}
-
 func TestPickLocaleFallsBackThroughSourceThenEnglish(t *testing.T) {
 	both := map[string]string{"mn": "Монгол", "en": "English"}
 	if got := pickLocale(both, "mn"); got != "Монгол" {

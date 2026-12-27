@@ -206,7 +206,7 @@ func (a API) scimList(r Request, table, where string, arg any, start, count int,
 func (a API) showPerson(ctx context.Context, db Querier, id string) (*scimPerson, error) {
 	p := &scimPerson{Schemas: []string{scimUser}, Active: new(flag), Meta: &scimMeta{ResourceType: "User"}}
 	var sealed []byte
-	err := db.QueryRow(ctx, `SELECT id, external_id, user_name, active, data, created_at, changed_at FROM people WHERE id::text = $1`, id).
+	err := db.QueryRow(ctx, `SELECT id, external_id, user_name, active, data, created_at, changed_at FROM people WHERE id = $1`, blocksdk.ID(id)).
 		Scan(&p.ID, &p.ExternalID, &p.UserName, (*bool)(p.Active), &sealed, &p.Meta.Created, &p.Meta.LastModified)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, Missing("user")
@@ -274,7 +274,7 @@ func (a API) addPerson(r Request) (any, error) {
 // lockRow holds a person or a group for this transaction.
 func lockRow(r Request, tx pgx.Tx, table string) error {
 	var id string
-	err := tx.QueryRow(r.Context(), `SELECT id FROM `+table+` WHERE id::text = $1 FOR UPDATE`, r.Param("id")).Scan(&id)
+	err := tx.QueryRow(r.Context(), `SELECT id FROM `+table+` WHERE id = $1 FOR UPDATE`, blocksdk.ID(r.Param("id"))).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Missing(strings.TrimSuffix(table, "s"))
 	}
@@ -392,7 +392,7 @@ func (a API) deleteGroup(r Request) (any, error)  { return a.deleteScim(r, "grou
 
 func (a API) deleteScim(r Request, table, what string) (any, error) {
 	return Status{Code: http.StatusNoContent}, a.InTx(r.Context(), func(tx pgx.Tx) error {
-		tag, err := tx.Exec(r.Context(), `DELETE FROM `+table+` WHERE id::text = $1`, r.Param("id"))
+		tag, err := tx.Exec(r.Context(), `DELETE FROM `+table+` WHERE id = $1`, blocksdk.ID(r.Param("id")))
 		if err != nil {
 			return err
 		}
@@ -413,7 +413,7 @@ func (a API) listGroups(r Request) (any, error) {
 
 func (a API) showGroup(ctx context.Context, db Querier, id string) (*scimGroupOf, error) {
 	o := &scimGroupOf{Schemas: []string{scimGroup}, Meta: &scimMeta{ResourceType: "Group"}}
-	err := db.QueryRow(ctx, `SELECT id, external_id, name, created_at, changed_at FROM groups WHERE id::text = $1`, id).Scan(&o.ID, &o.ExternalID, &o.DisplayName, &o.Meta.Created, &o.Meta.LastModified)
+	err := db.QueryRow(ctx, `SELECT id, external_id, name, created_at, changed_at FROM groups WHERE id = $1`, blocksdk.ID(id)).Scan(&o.ID, &o.ExternalID, &o.DisplayName, &o.Meta.Created, &o.Meta.LastModified)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, Missing("group")
 	}

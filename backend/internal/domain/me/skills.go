@@ -8,6 +8,7 @@ package me
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
 )
@@ -40,8 +42,10 @@ type Skill struct {
 	Instructions string `json:"instructions"`
 	Installed    bool   `json:"installed"`
 	Enabled      bool   `json:"enabled"`
-	Installs     int    `json:"installs"`
 }
+
+// ownSkillsMax bounds a person's own skills: the assistant is told of each.
+const ownSkillsMax = 100
 
 const catalogPrefix = "catalog:"
 
@@ -82,30 +86,10 @@ func (s *Store) skills(ctx context.Context, userID, lang string) ([]Skill, error
 		return nil, err
 	}
 
-	// How many people have each market skill on: the market's popularity.
-	installs := map[string]int{}
-	counted, err := s.db.Query(ctx,
-		`SELECT builtin, count(*) FROM registry.user_skills WHERE builtin IS NOT NULL AND enabled GROUP BY builtin`)
-	if err != nil {
-		return nil, err
-	}
-	defer counted.Close()
-	for counted.Next() {
-		var key string
-		var n int
-		if err := counted.Scan(&key, &n); err != nil {
-			return nil, err
-		}
-		installs[key] = n
-	}
-	if err := counted.Err(); err != nil {
-		return nil, err
-	}
-
 	out := make([]Skill, 0, len(skillCatalog)+len(mine))
 	for _, d := range skillCatalog {
 		k := Skill{ID: catalogPrefix + d.Key, Kind: "market", Category: d.Category, Name: d.Name,
-			Description: d.Description, Instructions: d.Instructions, Installs: installs[d.Key]}
+			Description: d.Description, Instructions: d.Instructions}
 		if lang == "en" {
 			k.Description = d.DescriptionEn
 		}
@@ -181,8 +165,13 @@ func (s *Store) HandleSkills(w http.ResponseWriter, r *http.Request) {
 		k := Skill{Kind: "mine", Name: strings.TrimSpace(req.Name), Description: strings.TrimSpace(req.Description),
 			Instructions: strings.TrimSpace(req.Instructions), Installed: true, Enabled: true}
 		if err := s.db.QueryRow(r.Context(),
-			`INSERT INTO registry.user_skills (user_id, name, description, instructions) VALUES ($1, $2, $3, $4) RETURNING id::text`,
-			userID, k.Name, k.Description, k.Instructions).Scan(&k.ID); err != nil {
+			`INSERT INTO registry.user_skills (user_id, name, description, instructions)
+			 SELECT $1, $2, $3, $4 WHERE (SELECT count(*) FROM registry.user_skills WHERE user_id = $1 AND builtin IS NULL) < $5
+			 RETURNING id::text`,
+			userID, k.Name, k.Description, k.Instructions, ownSkillsMax).Scan(&k.ID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				err = invalid("%d skills of your own at most", ownSkillsMax)
+			}
 			workFailure(w, r, err, "keep the skill")
 			return
 		}

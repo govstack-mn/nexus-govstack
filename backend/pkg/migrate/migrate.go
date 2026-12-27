@@ -94,7 +94,8 @@ var lockProbeSeconds, lockProbeAttempts uint64 = 1, 300
 func Main(opts Options) {
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
-		dbURL = "postgres://postgres:postgrespassword@localhost:5432/platform_db?sslmode=disable"
+		slog.Error("DATABASE_URL is not set: say which database is to be migrated")
+		os.Exit(1)
 	}
 
 	command, args := "up", []string(nil)

@@ -7,10 +7,10 @@ import (
 	"reflect"
 	"slices"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -155,7 +155,7 @@ func (g *registration) applications(ctx context.Context, db querier, where strin
 
 // application reads one. lock is " FOR UPDATE OF a" to change it.
 func (g *registration) application(ctx context.Context, db querier, id, lock string) (*application, error) {
-	all, err := g.applications(ctx, db, `WHERE a.id::text = $1`+lock, strings.ToLower(id))
+	all, err := g.applications(ctx, db, `WHERE a.id = $1`+lock, blocksdk.ID(id))
 	if err != nil {
 		return nil, err
 	}

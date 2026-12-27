@@ -185,7 +185,6 @@ func (h *Handlers) HandleSuspendWorkspace(w http.ResponseWriter, r *http.Request
 		answer(w, r, err, "could not suspend the workspace")
 		return
 	}
-	h.forget(id)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -224,6 +223,5 @@ func (h *Handlers) HandleResumeWorkspace(w http.ResponseWriter, r *http.Request)
 		answer(w, r, err, "could not resume the workspace")
 		return
 	}
-	h.forget(id)
 	w.WriteHeader(http.StatusNoContent)
 }

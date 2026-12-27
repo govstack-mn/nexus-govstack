@@ -82,7 +82,7 @@ func (h *Handlers) HandleCreateRole(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "failed to create role")
 		return
 	}
-	h.afterAccessChange(r, claims.UserID, "role.create", "role", id)
+	h.forgetGrants(workspaceID)
 	httpx.JSON(w, 201, map[string]string{"id": id})
 }
 
@@ -129,7 +129,7 @@ func (h *Handlers) HandleUpdateRole(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 500, "failed to update role")
 		return
 	}
-	h.afterAccessChange(r, claims.UserID, "role.update", "role", id)
+	h.forgetGrants(workspaceID)
 	httpx.JSON(w, 200, map[string]string{"status": "updated"})
 }
 
@@ -157,7 +157,7 @@ func (h *Handlers) HandleDeleteRole(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 500, "failed to delete role")
 		return
 	}
-	h.afterAccessChange(r, claims.UserID, "role.delete", "role", id)
+	h.forgetGrants(workspaceID)
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
 }
 
@@ -246,6 +246,6 @@ func (h *Handlers) HandleSetRolePermissions(w http.ResponseWriter, r *http.Reque
 		httpx.Error(w, 500, "failed to save permissions")
 		return
 	}
-	h.afterAccessChange(r, claims.UserID, "role.permissions", "role", id)
+	h.forgetGrants(workspaceID)
 	httpx.JSON(w, 200, map[string]string{"status": "updated"})
 }

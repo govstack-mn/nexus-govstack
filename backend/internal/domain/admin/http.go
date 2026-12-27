@@ -91,9 +91,6 @@ type Handlers struct {
 	db          *pgxpool.Pool
 	settings    Settings
 	credentials Credentials
-	// forget drops a workspace's cached suspension on every replica
-	// (auth.Handlers.ForgetSuspension), so a change is felt at once.
-	forget func(workspaceID string)
 	// catalog is the app catalogue the deployment's App Store offers from.
 	catalog Catalog
 	// sessions answers how the caller signed in; nil refuses everyone.
@@ -101,10 +98,9 @@ type Handlers struct {
 }
 
 // NewHandlers builds an administrator's handlers over the deployment's
-// stores — the same ones the running platform reads — and the suspension
-// cache's invalidation.
-func NewHandlers(db *pgxpool.Pool, s Settings, c Credentials, forget func(workspaceID string), apps Catalog, sessions Sessions) *Handlers {
-	return &Handlers{db: db, settings: s, credentials: c, forget: forget, catalog: apps, sessions: sessions}
+// stores — the same ones the running platform reads.
+func NewHandlers(db *pgxpool.Pool, s Settings, c Credentials, apps Catalog, sessions Sessions) *Handlers {
+	return &Handlers{db: db, settings: s, credentials: c, catalog: apps, sessions: sessions}
 }
 
 // Routes mounts the administration behind session, the platform's session

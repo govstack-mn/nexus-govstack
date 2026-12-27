@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/blockapi"
 	"github.com/jackc/pgx/v5"
 )
@@ -389,8 +390,8 @@ func (g *registration) attach(ctx context.Context, tx pgx.Tx, a *application, ur
 		var id, media string
 		var sealed []byte
 		var has *string
-		err := tx.QueryRow(ctx, `SELECT id, meta, type, application_id FROM documents WHERE id::text = $1 AND (application_id = $2 OR application_id IS NULL AND client = $3) FOR UPDATE`,
-			u[at+len("/documents/"):], a.ID, by.Actor).Scan(&id, &sealed, &media, &has)
+		err := tx.QueryRow(ctx, `SELECT id, meta, type, application_id FROM documents WHERE id = $1 AND (application_id = $2 OR application_id IS NULL AND client = $3) FOR UPDATE`,
+			blocksdk.ID(u[at+len("/documents/"):]), a.ID, by.Actor).Scan(&id, &sealed, &media, &has)
 		if none(err) {
 			return invalid("there is no document " + cut(u, 200))
 		}
