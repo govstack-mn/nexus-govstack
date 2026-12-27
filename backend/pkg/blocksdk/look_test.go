@@ -24,6 +24,10 @@ func TestTheLookIsServedAndNothingBesideIt(t *testing.T) {
 		want(t, call(b, "GET", "/look/"+m[1], "", ""), 200)
 	}
 	want(t, call(b, "GET", "/look/rings.svg", "", ""), 200)
+	want(t, call(b, "GET", "/look/head.css", "", ""), 200)
+	if head := want(t, call(b, "GET", "/look/head.js", "", ""), 200); !strings.Contains(head.Header().Get("Content-Type"), "javascript") || head.Header().Get("Cache-Control") != "no-cache" {
+		t.Errorf("the script of the head is served as %v", head.Header())
+	}
 	want(t, call(b, "GET", "/look/", "", ""), 404)
 	if !strings.Contains(css.Body.String(), "[data-nexus-look='soft']") {
 		t.Error("a tab cannot follow the look of the platform")

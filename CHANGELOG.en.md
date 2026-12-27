@@ -7,8 +7,11 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** the platform, Registration's portal and Identity's `/me` have one standard head: the menu button, the logo and the name on
+  the left, the person on the right. The places are in the menu and signing out is in the person's. On the front page the language is a
+  switcher, «МН | EN». Blocks take the same head from `/look/head.css` and `/look/head.js`.
 - **Fixed:** on a phone the menu of Identity's `/me` opened out of sight once the page was scrolled. It opens under the head now and
-  closes with a tap beside it; its button says «Menu».
+  closes with a tap beside it; the head stays in sight.
 - **Changed:** the assistant's connections are cards, and only services people know are left: Google Drive, Google Meet and
   Calendar, Gmail, Google Docs, Google Sheets. An administrator enters the deployment's Google OAuth client once, under
   Administration → Keys → "Google connections" (or `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`), and each person then connects with

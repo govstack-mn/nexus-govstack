@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router';
+import { Link, NavLink } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { Me, StoreApp } from '../lib/types';
 import { useT } from '../lib/i18n';
@@ -7,106 +8,129 @@ import { request } from '../lib/api';
 import { usePlatform } from '../lib/platform';
 import { Account } from './Account';
 import { Icon } from './icons';
+import type { IconName } from './icons';
 import { Mark } from './Mark';
 
 /**
- * Header is over every page of the platform: the way to the assistant, the
- * apps that open here, all the apps, and the person signed in. On a phone the
- * places are behind the menu button, when the page has one, and the account
- * stays. The language is chosen on the front page (auth/SignIn).
+ * Header is over every page of the platform, and is the head that every site
+ * has (backend/pkg/blocksdk/look/head.css): the menu button, the sign and the
+ * name on the left, the person on the right. The places are in the menu. The
+ * language is chosen on the front page (auth/SignIn).
  */
-export function Header({ me, onSignOut, onMenu }: { me: Me; onSignOut: () => void; onMenu?: () => void }) {
+export function Header({ me, onSignOut, open, onMenu }: { me: Me; onSignOut: () => void; open: boolean; onMenu: () => void }) {
   const t = useT();
-  const { pathname } = useLocation();
   const platform = usePlatform();
-  const chat = pathname === '/' || pathname.startsWith('/c/');
   return (
-    <header className="look-header relative z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-card px-3 md:h-[4.5rem] md:gap-6 md:px-6">
-      {onMenu && (
-        <button type="button" aria-label={t('shell.menu')} className="rounded-lg p-1.5 hover:bg-muted md:hidden" onClick={onMenu}>
-          <Icon name="menu" />
-        </button>
-      )}
-      <Link to={platform.home} className="flex min-w-0 items-center gap-2.5 font-head text-lg font-extrabold tracking-tight md:shrink-0">
+    <header className="look-header relative z-40 flex h-16 shrink-0 items-center gap-2 bg-card px-4 shadow-[0_1px_4px_rgb(23_24_28/14%)] sm:gap-3 sm:px-6">
+      <button
+        type="button"
+        data-menu
+        aria-label={t('shell.menu')}
+        aria-expanded={open}
+        className="-ml-2.5 grid size-11 shrink-0 place-content-center rounded-full hover:bg-muted"
+        onClick={onMenu}
+      >
+        <Icon name={open ? 'close' : 'menu'} className="size-7" />
+      </button>
+      <Link to={platform.home} className="flex min-w-0 items-center gap-2.5 font-head text-[1.0625rem] font-extrabold tracking-tight sm:gap-3 sm:text-[1.1875rem]">
         <Mark />
         <span className="truncate">{platform.name}</span>
       </Link>
-      <nav aria-label={t('shell.places')} className="hidden min-w-0 flex-1 items-center gap-1 md:flex">
-        {platform.has('assistant') && (
-          <Place to="/" current={chat}>
-            {t('shell.assistant')}
-          </Place>
-        )}
-        {platform.has('apps') && (
-          <>
-            <Framed team={me.workspace_type === 'team'} />
-            <Place to="/blocks" current={pathname === '/blocks'}>
-              {t('shell.blocks')}
-            </Place>
-            <Place to="/apps" current={pathname === '/apps'}>
-              {t('shell.apps')}
-            </Place>
-          </>
-        )}
-        {platform.has('developer') && <DeveloperPlaces />}
-      </nav>
-      <span className="flex-1 md:hidden" />
-      {platform.docs && (
-        <a href={platform.docs} className={`${place} font-medium hover:bg-muted`}>
-          {t('shell.docs')}
-        </a>
-      )}
+      <span className="flex-1" />
       <Account me={me} onSignOut={onSignOut} />
     </header>
   );
 }
 
-const place = 'shrink-0 rounded-full px-3.5 py-2 whitespace-nowrap';
-const here = 'bg-accent font-semibold text-link';
+const row = 'flex w-full items-center gap-3 rounded-pin px-3 py-2.5 font-semibold hover:bg-muted';
+const place = ({ isActive }: { isActive: boolean }) => `${row} ${isActive ? 'bg-accent text-link' : 'text-ink'}`;
 
-function Place({ to, current, children }: { to: string; current: boolean; children: ReactNode }) {
-  return (
-    <Link to={to} aria-current={current ? 'page' : undefined} className={`${place} ${current ? here : 'font-medium hover:bg-muted'}`}>
-      {children}
-    </Link>
-  );
-}
-
-/** DeveloperPlaces are the two pages for developers: in the header, and above the page on a phone, which has no menu for them. */
-export function DeveloperPlaces() {
+/** Places are where one can go on this platform: the menu begins with them. */
+export function Places({ me }: { me: Me }) {
   const t = useT();
-  const { pathname } = useLocation();
+  const platform = usePlatform();
+  const to = (path: string, icon: IconName, text: string) => (
+    <NavLink key={path} to={path} end className={place}>
+      <Icon name={icon} className="size-[18px]" />
+      <span className="min-w-0 truncate">{text}</span>
+    </NavLink>
+  );
   return (
-    <>
-      <Place to="/keys" current={pathname === '/keys'}>
-        {t('sandbox.title')}
-      </Place>
-      <Place to="/developer" current={pathname === '/developer'}>
-        {t('dev.title')}
-      </Place>
-    </>
+    <nav aria-label={t('shell.places')}>
+      {platform.has('assistant') && to('/', 'chat', t('shell.assistant'))}
+      {platform.has('apps') && (
+        <>
+          {to('/apps', 'apps', t('shell.apps'))}
+          {to('/blocks', 'blocks', t('shell.blocks'))}
+          <Framed team={me.workspace_type === 'team'} link={to} />
+        </>
+      )}
+      {platform.has('developer') && (
+        <>
+          {to('/keys', 'key', t('sandbox.title'))}
+          {to('/developer', 'code', t('dev.title'))}
+        </>
+      )}
+      {platform.docs && (
+        <a href={platform.docs} className={`${row} text-ink`}>
+          <Icon name="note" className="size-[18px]" />
+          {t('shell.docs')}
+        </a>
+      )}
+    </nav>
   );
 }
 
-/** Framed are the apps a person has that open in a tab here, one after another; many of them scroll. */
-function Framed({ team }: { team: boolean }) {
+/** Framed are the apps a person has that open in a tab here, one after another. */
+function Framed({ team, link }: { team: boolean; link: (path: string, icon: IconName, text: string) => ReactNode }) {
   const mine = useQuery({ queryKey: ['apps', 'me'], queryFn: () => request<StoreApp[]>('GET', '/me/apps') });
   const theirs = useQuery({ queryKey: ['apps', 'workspace'], queryFn: () => request<StoreApp[]>('GET', '/catalog/apps'), enabled: team });
-  const apps = [mine.data, theirs.data]
+  return [mine.data, theirs.data]
     .flatMap((list) => (Array.isArray(list) ? list : []))
-    .filter((a) => a.installed && a.enabled && a.manifest?.external?.launch_url && a.manifest.external.embed === 'iframe');
-  if (apps.length === 0) return null;
-  return (
-    <div className="flex min-w-0 gap-1 overflow-x-auto p-1 [scrollbar-width:none]">
-      {apps.map((a) => (
-        <NavLink
-          key={a.id}
-          to={`/apps/${encodeURIComponent(a.slug)}`}
-          className={({ isActive }) => `${place} ${isActive ? here : 'font-medium hover:bg-muted'}`}
-        >
-          {a.name}
-        </NavLink>
-      ))}
-    </div>
-  );
+    .filter((a) => a.installed && a.enabled && a.manifest?.external?.launch_url && a.manifest.external.embed === 'iframe')
+    .map((a) => link(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name));
+}
+
+/**
+ * useMenu is whether the menu is open. Over a page it closes with Escape and a
+ * click beside it; where it stands beside the page (beside, on a wide screen)
+ * it is open until the person folds it.
+ */
+export function useMenu(beside: boolean, at: string) {
+  const [over, setOver] = useState(false);
+  const [folded, setFolded] = useState(false);
+  const wide = useWide() && beside;
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => setOver(false), [at]);
+  useEffect(() => {
+    if (!over || wide) return;
+    box.current?.querySelector<HTMLElement>('a, button, select')?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      setOver(false);
+      document.querySelector<HTMLElement>('[data-menu]')?.focus();
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [over, wide]);
+  return {
+    box,
+    wide,
+    open: wide ? !folded : over,
+    toggle: () => (wide ? setFolded((f) => !f) : setOver((o) => !o)),
+    close: () => setOver(false),
+  };
+}
+
+const WIDE = '(min-width: 48rem)';
+function useWide() {
+  const [wide, setWide] = useState(() => !!window.matchMedia?.(WIDE).matches);
+  useEffect(() => {
+    const media = window.matchMedia?.(WIDE);
+    if (!media) return;
+    const change = () => setWide(media.matches);
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, []);
+  return wide;
 }

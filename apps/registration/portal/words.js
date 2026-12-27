@@ -19,7 +19,8 @@ const all = {
     signInAgain: 'Дахин нэвтрэх',
     signOut: 'Гарах',
     noSignIn: 'Нэвтрэлтийг хараахан тохируулаагүй байна.',
-    language: 'English',
+    account: 'Профайл',
+    language: 'Хэл',
     find: 'Хайх',
     findService: 'Үйлчилгээ хайх',
     loading: 'Ачаалж байна…',
@@ -159,7 +160,8 @@ const all = {
     signInAgain: 'Sign in again',
     signOut: 'Sign out',
     noSignIn: 'The sign-in has not been set up yet.',
-    language: 'Монгол',
+    account: 'Profile',
+    language: 'Language',
     find: 'Search',
     findService: 'Search services',
     loading: 'Loading…',
@@ -299,7 +301,7 @@ export const words = (lang) => {
 // logo says the name itself, and those who listen hear it from the picture.
 export const brand = (href, title) => {
   const logo = document.documentElement.dataset.logo;
-  return h('a', { href }, logo ? h('img', { src: logo, alt: title }) : h('span', {}, title));
+  return { href, text: title, logo, wide: !!logo };
 };
 
 // signInWith is what a sign-in button says: the logo of where people sign in,

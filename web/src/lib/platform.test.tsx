@@ -1,4 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { App } from '../App';
 import { json, renderWith } from '../test/render';
 
@@ -32,6 +33,7 @@ describe('a platform for one thing', () => {
     serve({ name: 'Хөгжүүлэгч', places: ['developer'], docs_url: '/docs/' });
     renderWith(<App />);
     expect(await screen.findByRole('heading', { name: 'Туршилтын түлхүүр' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Цэс' }));
     expect(screen.getByRole('link', { name: 'Баримт' })).toHaveAttribute('href', '/docs/');
     expect(screen.queryByRole('link', { name: 'Аппууд' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Туслах' })).not.toBeInTheDocument();
@@ -49,6 +51,8 @@ describe('a platform for one thing', () => {
     serve({ places: ['apps'] });
     renderWith(<App />, '/developer');
     expect(await screen.findByRole('heading', { name: 'Аппууд' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Цэс' }));
+    expect(screen.getByRole('link', { name: 'Аппууд' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Миний бүртгэсэн апп' })).not.toBeInTheDocument();
   });
 
@@ -57,5 +61,38 @@ describe('a platform for one thing', () => {
     renderWith(<App />);
     expect(await screen.findByText('Апп-аа бүртгүүлж, блокуудыг турших түлхүүрээ эндээс авна.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Баримт' })).toHaveAttribute('href', '/docs/');
+  });
+
+  it('has every place in the menu, which closes with Escape and a click beside it', async () => {
+    serve({ places: ['assistant', 'apps'] });
+    renderWith(<App />, '/apps');
+    await screen.findByRole('heading', { name: 'Аппууд' });
+    const button = screen.getByRole('button', { name: 'Цэс' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('link', { name: 'Туслах' })).not.toBeInTheDocument();
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Туслах' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Аппууд' })).toHaveAttribute('aria-current', 'page');
+    await userEvent.keyboard('{Escape}');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+    await userEvent.click(button);
+    await userEvent.click(screen.getByRole('button', { name: 'Цэсийг хаах' }));
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('switches the language on the front page, and only there', async () => {
+    serve({ places: ['apps'] }, false);
+    const front = renderWith(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'English' }));
+    expect(await screen.findByRole('heading', { name: 'Welcome' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Монгол' }));
+    front.unmount();
+    serve({ places: ['apps'] });
+    renderWith(<App />, '/apps');
+    await screen.findByRole('heading', { name: 'Аппууд' });
+    expect(screen.queryByRole('button', { name: 'English' })).not.toBeInTheDocument();
   });
 });

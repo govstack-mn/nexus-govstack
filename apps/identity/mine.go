@@ -87,6 +87,16 @@ func (m *mine) Word() string {
 	return ""
 }
 
+// Letters are the first letters of the first two words of the person's name.
+func (m *mine) Letters() string {
+	words := strings.Fields(m.Name)
+	letters := ""
+	for _, word := range words[:min(2, len(words))] {
+		letters += string([]rune(word)[:1])
+	}
+	return strings.ToUpper(letters)
+}
+
 // mongolia is Mongolia's time, the same all year. Pages say so.
 var mongolia = time.FixedZone("Asia/Ulaanbaatar", 8*60*60)
 
