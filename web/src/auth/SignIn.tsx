@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useSetAtom } from 'jotai';
 import { startAuthentication } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
-import { errorText, langAtom, useT } from '../lib/i18n';
+import { errorText, useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { useMethods, usePlatform } from '../lib/platform';
+import { Language } from '../shell/Language';
 import { Mark } from '../shell/Mark';
 import { EIDButton } from './EIDButton';
 
@@ -19,7 +19,6 @@ const corner = 'look-corner rounded-full px-3.5 py-2 font-medium text-white hove
  */
 export function SignIn({ onSignedIn, next = '/' }: { onSignedIn: () => void; next?: string }) {
   const t = useT();
-  const setLang = useSetAtom(langAtom);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const methods = useMethods();
@@ -91,15 +90,13 @@ export function SignIn({ onSignedIn, next = '/' }: { onSignedIn: () => void; nex
   return (
     <main className="relative flex min-h-full flex-col bg-card lg:grid lg:grid-cols-2">
       {/* On a phone a row of the blue band; on a wide screen the corner over the white half. */}
-      <div className="look-band-top flex justify-end gap-1 bg-brand px-3 pt-3 lg:absolute lg:top-8 lg:right-10 lg:bg-transparent lg:p-0">
+      <div className="look-band-top flex items-center justify-end gap-2 bg-brand px-3 pt-3 lg:absolute lg:top-8 lg:right-10 lg:bg-transparent lg:p-0">
         {platform.docs && (
           <a href={platform.docs} className={corner}>
             {t('shell.docs')}
           </a>
         )}
-        <button type="button" className={corner} onClick={() => setLang((l) => (l === 'mn' ? 'en' : 'mn'))}>
-          {t('common.lang')}
-        </button>
+        <Language />
       </div>
       <div className="look-band bg-brand bg-[url(/rings.svg)] bg-[length:auto_110%] bg-[position:right_-15rem_bottom] bg-no-repeat px-6 pt-3 pb-6 text-white lg:flex lg:flex-col lg:bg-[length:auto_52%] lg:bg-right-bottom lg:px-16 lg:py-14">
         <a href="/" className="flex items-center gap-3 self-start font-head text-xl font-extrabold">

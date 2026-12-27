@@ -11,6 +11,9 @@
           {{- end}}{{end}}
           <button type="submit" name="leave" value="1" class="quiet">{{.T.leaveYes}}</button>
         </form>{{end -}}
+{{define "language"}}<nav class="site-lang" aria-label="{{.T.language}}"{{if or .Returning .Over}} hidden{{end}} id="language">
+            {{- if eq .Lang "mn"}}<a lang="mn" hreflang="mn" aria-label="Монгол" aria-current="true">МН</a><a href="{{.Switch}}" lang="en" hreflang="en" aria-label="English">EN</a>
+            {{- else}}<a href="{{.Switch}}" lang="mn" hreflang="mn" aria-label="Монгол">МН</a><a lang="en" hreflang="en" aria-label="English" aria-current="true">EN</a>{{end}}</nav>{{end -}}
 {{define "scheme"}}<button id="scheme" type="button" aria-label="{{.T.scheme}}" title="{{.T.scheme}}" hidden>{{template "icon" "moon"}}</button>{{end -}}
 <!doctype html>
 <html lang="{{.Lang}}">
@@ -22,6 +25,7 @@
     <script src="/authorize/first.js"></script>
     <link rel="stylesheet" href="/authorize/fonts.css" />
     <link rel="stylesheet" href="/authorize/eid-login.css" id="eidw-css" />
+    <link rel="stylesheet" href="/look/head.css" />
     <link rel="stylesheet" href="/authorize/page.css" />
     {{- with .Theme}}
     <link rel="stylesheet" href="/authorize/theme-{{.}}.css" />
@@ -55,6 +59,26 @@
       class="mine in"
       {{- end}}
     >
+      {{- if .Mine}}
+      <header class="site-head">
+        <button id="open-menu" class="site-menu-button" type="button" aria-label="{{.T.menu}}" aria-controls="menu" aria-expanded="false"><span class="site-lines"></span></button>
+        <a class="site-name" href="/">{{if .Logo}}<img src="{{.Logo}}" alt="" />{{else}}{{template "mark"}}{{end}}<span>{{.Here}}</span></a>
+        <div class="site-end">
+          <span class="left-word">{{.T.timeLeft}}</span>
+          <time class="left" id="left" datetime="{{.Mine.Ends}}">{{.Mine.Until}}</time>
+          <details class="site-person">
+            <summary aria-label="{{.T.profile}}: {{.Mine.Name}}"><span class="site-letters" aria-hidden="true">{{.Mine.Letters}}</span><span class="site-who">{{.Mine.Name}}</span></summary>
+            <div class="site-theirs">
+              <p><strong>{{.Mine.Name}}</strong></p>
+              <a href="/me/profile?ui_locales={{.Lang}}">{{template "icon" "profile"}} {{.T.profile}}</a>
+              <a href="/me/settings?ui_locales={{.Lang}}">{{template "icon" "settings"}} {{.T.settings}}</a>
+              <button id="scheme" type="button" hidden>{{template "icon" "moon"}} {{.T.scheme}}</button>
+              <a class="site-leave" href="/oidc/logout?ui_locales={{.Lang}}">{{template "icon" "leave"}} {{.T.leaveYes}}</a>
+            </div>
+          </details>
+        </div>
+      </header>
+      {{- else}}
       <div class="who">
         <p><a class="here" href="/">{{if .Logo}}<img class="logo" src="{{.Logo}}" alt="" />{{else}}{{template "mark"}}{{end}} {{.Here}}</a></p>
         {{- if .Client}}
@@ -63,25 +87,16 @@
           <p class="client">{{.Client}}</p>
           <p>{{.Host}}</p>
         </div>
-        {{- else if .Mine}}
-        <div class="out">
-          <span class="left-word">{{.T.timeLeft}}</span>
-          <time class="left" id="left" datetime="{{.Mine.Ends}}">{{.Mine.Until}}</time>
-          <a class="person" href="/me/profile?ui_locales={{.Lang}}">{{.Mine.Name}}</a>
-          {{template "scheme" .}}
-          <a class="leave" href="/oidc/logout?ui_locales={{.Lang}}">{{.T.leaveYes}}</a>
-          <button id="open-menu" type="button" aria-controls="menu" aria-expanded="false">{{template "icon" "menu"}}{{template "icon" "close"}} {{.T.menu}}</button>
-        </div>
         {{- else}}
         <p class="client service">{{.T.motto}}</p>
         {{- end}}
       </div>
+      {{- end}}
       {{- if .Mine}}
       <nav id="menu" aria-label="{{.T.mine}}">
         {{- range .Mine.Menu}}
         <a href="{{.Path}}?ui_locales={{$.Lang}}"{{if eq .Page $.Mine.Page}} aria-current="page"{{end}}{{if eq .Page "profile"}} class="after"{{end}}>{{template "icon" .Icon}} {{index $.T .Word}}</a>
         {{- end}}
-        <a class="narrow" href="/oidc/logout?ui_locales={{.Lang}}">{{template "icon" "leave"}} {{.T.leaveYes}}</a>
       </nav>
       {{- end}}
       <div class="do">
@@ -89,7 +104,7 @@
         <p class="local">{{.T.local}}</p>
         {{- end}}
         {{- if not .Mine}}
-        <div class="tools">{{template "scheme" .}} <a id="language" href="{{.Switch}}" lang="{{.T.otherLang}}" hreflang="{{.T.otherLang}}"{{if or .Returning .Over}} hidden{{end}}>{{.T.other}}</a></div>
+        <div class="tools">{{template "scheme" .}} {{template "language" .}}</div>
         {{- end}}
         {{- if .Mine}}
         {{- template "mine" .}}

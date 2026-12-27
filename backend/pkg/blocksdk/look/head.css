@@ -1,0 +1,338 @@
+/* The head of every page, the same on every site (docs/BLOCKS.md): the menu
+   button, the logo and the name on the left; search, the language and the person
+   on the right. head.js draws it, or a page has the same elements written in it:
+   the menu and the person's are <details>, so they open without a script.
+   It stands on the colours of the page it is on. */
+/* The switcher also stands alone, on the sign-in pages. */
+.site-head,
+.site-lang {
+  --hd-card: var(--card, #fff);
+  --hd-ink: var(--ink, #17181c);
+  --hd-muted: var(--muted, #585c66);
+  --hd-line: var(--hair, var(--line, #dee0e5));
+  --hd-quiet: var(--quiet, var(--tint, #eceef1));
+  --hd-tint: var(--tint, #e8efff);
+  --hd-link: var(--link, var(--primary, #0a43e0));
+}
+.site-head {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  height: 4rem;
+  padding: 0 1.5rem;
+  color: var(--hd-ink);
+  background: var(--hd-card);
+  box-shadow: 0 1px 4px rgb(23 24 28 / 14%);
+}
+.site-head :is(a, summary, button):focus-visible {
+  outline: 3px solid var(--hd-link);
+  outline-offset: 1px;
+}
+.site-head details {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.site-head summary {
+  list-style: none;
+  cursor: pointer;
+}
+.site-head summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The menu button: three lines, and a cross while the menu is open. */
+.site-head .site-menu > summary,
+.site-head .site-menu-button {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 0;
+  margin-inline-start: -0.625rem;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+.site-head .site-menu > summary:hover,
+.site-head .site-menu-button:hover {
+  background: var(--hd-quiet);
+}
+.site-lines,
+.site-lines::before,
+.site-lines::after {
+  position: absolute;
+  inset-inline-start: 0.625rem;
+  top: calc(50% - 1px);
+  width: 1.5rem;
+  height: 2px;
+  background: currentcolor;
+  border-radius: 1px;
+}
+.site-lines::before,
+.site-lines::after {
+  inset-inline-start: 0;
+  top: -0.5rem;
+  content: '';
+}
+.site-lines::after {
+  top: 0.5rem;
+}
+.site-menu[open] .site-lines,
+[aria-expanded='true'] > .site-lines {
+  background: none;
+}
+.site-menu[open] .site-lines::before,
+[aria-expanded='true'] > .site-lines::before {
+  top: 0;
+  background: var(--hd-ink);
+  rotate: 45deg;
+}
+.site-menu[open] .site-lines::after,
+[aria-expanded='true'] > .site-lines::after {
+  top: 0;
+  background: var(--hd-ink);
+  rotate: -45deg;
+}
+
+/* What it opens: under the head, on the left, over the page, which is dimmed. */
+.site-menu[open]::before {
+  position: fixed;
+  inset: 4rem 0 0;
+  content: '';
+  background: rgb(13 20 36 / 45%);
+}
+.site-places {
+  position: fixed;
+  inset: 4rem auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: min(20rem, 100vw);
+  padding: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--hd-ink);
+  background: var(--hd-card);
+  border-top: 1px solid var(--hd-line);
+}
+.site-head .site-places a:not(.site-lang a) {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.5rem 0.875rem;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 0.75rem;
+}
+.site-head .site-places a:not(.site-lang a):hover {
+  background: var(--hd-quiet);
+}
+.site-head .site-places a[aria-current]:not(.site-lang a) {
+  color: var(--hd-link);
+  background: var(--hd-tint);
+}
+
+.site-head .site-name {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+  margin-inline-end: auto;
+  font: 800 1.1875rem/1.2 Manrope, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  color: inherit;
+  text-decoration: none;
+}
+.site-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-name > img {
+  flex: none;
+  width: auto;
+  height: 2.25rem;
+}
+
+.site-end {
+  display: flex;
+  flex: none;
+  gap: 0.75rem;
+  align-items: center;
+}
+.site-head .site-search {
+  display: grid;
+  place-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--hd-muted);
+  background: var(--hd-quiet);
+  border-radius: 50%;
+}
+.site-head .site-search:hover {
+  color: var(--hd-ink);
+}
+
+/* The language: both are seen, the one that is read is raised. */
+.site-lang {
+  display: inline-flex;
+  flex: none;
+  padding: 0.1875rem;
+  background: var(--hd-quiet);
+  border-radius: 1.25rem;
+}
+.site-lang a {
+  display: grid;
+  place-content: center;
+  min-width: 2.5rem;
+  height: 2.125rem;
+  padding: 0 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--hd-muted);
+  text-decoration: none;
+  border-radius: 1.0625rem;
+}
+.site-lang a:hover {
+  color: var(--hd-ink);
+}
+.site-lang a[aria-current] {
+  color: var(--hd-link);
+  background: var(--hd-card);
+  box-shadow: 0 1px 2px rgb(23 24 28 / 18%);
+}
+.site-places .site-lang {
+  display: none;
+  align-self: start;
+  margin: auto 0.5rem 0.5rem;
+}
+
+/* The person: a round button with their letters, and what is theirs under it. */
+.site-person {
+  position: relative;
+}
+.site-head .site-person > summary {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  padding: 0.1875rem;
+  font-weight: 600;
+  border-radius: 1.5rem;
+}
+.site-head .site-person > summary:hover,
+.site-person[open] > summary {
+  background: var(--hd-quiet);
+}
+.site-letters {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 2.375rem;
+  height: 2.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--hd-link);
+  background: var(--hd-tint);
+  border-radius: 50%;
+}
+.site-who {
+  display: none;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-theirs {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 0.5rem);
+  width: 18rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.375rem;
+  color: var(--hd-ink);
+  background: var(--hd-card);
+  border: 1px solid var(--hd-line);
+  border-radius: 1rem;
+  box-shadow: 0 0.75rem 2rem rgb(23 24 28 / 18%);
+}
+.site-theirs > p {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.625rem;
+  overflow-wrap: anywhere;
+}
+.site-theirs > p small {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--hd-muted);
+}
+.site-head .site-theirs :is(a, button) {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-weight: 500;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 0.625rem;
+}
+.site-head .site-theirs :is(a, button):hover {
+  background: var(--hd-quiet);
+}
+.site-head .site-theirs .site-leave {
+  margin-top: 0.375rem;
+  border-top: 1px solid var(--hd-line);
+  border-radius: 0 0 0.625rem 0.625rem;
+}
+
+@media (min-width: 64rem) {
+  .site-who {
+    display: block;
+  }
+  .site-head .site-person:has(.site-who) > summary {
+    padding-inline-end: 0.875rem;
+  }
+}
+/* On a phone the language is in the menu, and the head has room for the name. */
+@media (max-width: 40rem) {
+  .site-head {
+    gap: 0.5rem;
+    padding: 0 1rem;
+  }
+  .site-head .site-name {
+    gap: 0.625rem;
+    font-size: 1.0625rem;
+  }
+  .site-end {
+    gap: 0.5rem;
+  }
+  .site-end > .site-lang {
+    display: none;
+  }
+  .site-places .site-lang {
+    display: inline-flex;
+  }
+}
+@media print {
+  .site-head {
+    display: none;
+  }
+}

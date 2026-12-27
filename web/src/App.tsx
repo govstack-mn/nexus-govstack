@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,7 +22,7 @@ import { Settings } from './settings/Settings';
 import { settingsPath } from './settings/path';
 import { safeNext } from './apps/protocol';
 import { apply, applyLook, lookAtom, themeAtom } from './lib/theme';
-import { DeveloperPlaces, Header } from './shell/Header';
+import { Header, useMenu } from './shell/Header';
 import { Loading } from './ui';
 import { usePlatform } from './lib/platform';
 import { TrialKeys } from './apps/SandboxKeys';
@@ -41,7 +41,6 @@ export function App() {
   const lang = useAtomValue(langAtom);
   document.documentElement.lang = lang;
   apply(useAtomValue(themeAtom));
-  const t = useT();
   const client = useQueryClient();
   const me = useQuery({
     queryKey: ['me'],
@@ -80,9 +79,9 @@ export function App() {
         path="/admin"
         element={
           me.data.administers ? (
-            <Framed me={me.data} onSignOut={signOut}>
+            <Shell me={me.data} onSignOut={signOut}>
               <Admin />
-            </Framed>
+            </Shell>
           ) : (
             <Navigate to="/" replace />
           )
@@ -92,9 +91,9 @@ export function App() {
       <Route
         path="/settings/:part?"
         element={
-          <Framed me={me.data} onSignOut={signOut}>
+          <Shell me={me.data} onSignOut={signOut}>
             <Settings me={me.data} />
-          </Framed>
+          </Shell>
         }
       />
       {[
@@ -106,14 +105,9 @@ export function App() {
           path={path}
           element={
             platform.has('developer') ? (
-              <Framed me={me.data!} onSignOut={signOut}>
-                <div className="flex h-full flex-col">
-                  <nav aria-label={t('shell.places')} className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-card px-2 py-1 md:hidden">
-                    <DeveloperPlaces />
-                  </nav>
-                  <div className="min-h-0 flex-1">{page}</div>
-                </div>
-              </Framed>
+              <Shell me={me.data!} onSignOut={signOut}>
+                {page}
+              </Shell>
             ) : (
               <Navigate to={platform.home} replace />
             )
@@ -163,39 +157,32 @@ function Back({ to }: { to: string }) {
   return <Loading className="p-6" />;
 }
 
-/** Framed is a page with places of its own beside it, under the header. */
-function Framed({ me, onSignOut, children }: { me: Me; onSignOut: () => void; children: ReactNode }) {
-  return (
-    <div className="flex h-full flex-col bg-page">
-      <Header me={me} onSignOut={onSignOut} />
-      <div className="min-h-0 flex-1">{children}</div>
-    </div>
-  );
-}
-
+/** Shell is the head over a page, and the menu: beside the assistant on a wide screen, over any other page. */
 function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; children?: ReactNode }) {
   const t = useT();
   const { id = null } = useParams();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  useEffect(() => setOpen(false), [pathname]);
+  const menu = useMenu(!children, pathname);
   const go = (next: string | null) => {
-    setOpen(false);
+    menu.close();
     navigate(next ? `/c/${next}` : '/');
   };
   return (
     <div className="flex h-full flex-col bg-page">
-      <Header me={me} onSignOut={onSignOut} onMenu={() => setOpen(true)} />
-      <div className="flex min-h-0 flex-1">
-        <aside
-          className={`fixed inset-y-0 left-0 z-40 w-80 max-w-[85vw] border-r border-line bg-card transition-transform md:static md:z-auto md:translate-x-0 ${
-            open ? 'translate-x-0 shadow-xl' : '-translate-x-full'
-          } ${children ? 'md:hidden' : ''}`}
-        >
-          <Sidebar me={me} current={id} onOpen={go} />
-        </aside>
-        {open && <button type="button" aria-label={t('shell.menu')} className="fixed inset-0 z-35 bg-black/50 md:hidden" onClick={() => setOpen(false)} />}
+      <Header me={me} onSignOut={onSignOut} open={menu.open} onMenu={menu.toggle} />
+      <div className="relative flex min-h-0 flex-1">
+        {menu.open && (
+          <aside
+            ref={menu.box}
+            className={`w-80 max-w-full shrink-0 bg-card ${menu.wide ? 'border-r border-line' : 'absolute inset-y-0 left-0 z-35 border-t border-line'}`}
+          >
+            <Sidebar me={me} current={id} onOpen={go} />
+          </aside>
+        )}
+        {menu.open && !menu.wide && (
+          <button type="button" tabIndex={-1} aria-label={t('shell.closeMenu')} className="absolute inset-0 z-34 bg-black/45" onClick={menu.close} />
+        )}
         <main className="min-w-0 flex-1 overflow-hidden">
           {children ?? <Chat id={id} onStarted={(started) => navigate(`/c/${started}`, { replace: true })} />}
         </main>

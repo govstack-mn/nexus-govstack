@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Conversation, Me, Workspace } from '../lib/types';
 import { errorText, useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { conversationKey, conversationsKey } from '../chat/Chat';
+import { usePlatform } from '../lib/platform';
+import { Places } from './Header';
 import { Invites } from './Invites';
 import { Icon } from './icons';
 import { Failure, pill, primary } from '../ui';
@@ -12,13 +14,27 @@ import { Failure, pill, primary } from '../ui';
 /** SHOWN is how many recent conversations the sidebar lists before «show all». */
 const SHOWN = 8;
 
-const row = 'flex w-full items-center gap-3 rounded-pin px-3 py-2.5 text-left hover:bg-muted';
-
 /**
- * Sidebar is the workspace you are in, the way to another, the places beside
- * chat, and your conversations there: pinned first, then the newest.
+ * Sidebar is the menu of the platform: the workspace you are in, the way to
+ * another, the places, and with the assistant your conversations.
  */
-export function Sidebar(props: { me: Me; current: string | null; onOpen: (id: string | null) => void }) {
+export function Sidebar({ me, current, onOpen }: { me: Me; current: string | null; onOpen: (id: string | null) => void }) {
+  const client = useQueryClient();
+  const assistant = usePlatform().has('assistant');
+  return (
+    <div className="flex h-full flex-col gap-1 overflow-y-auto p-4">
+      <div className="flex items-center gap-2 px-1 pb-2">
+        <WorkspaceSwitcher me={me} />
+      </div>
+      <Invites onJoined={(id) => switchTo(id, () => client.clear())} />
+      <Places me={me} />
+      {assistant && <Conversations current={current} onOpen={onOpen} />}
+    </div>
+  );
+}
+
+/** Conversations are the person's own in this workspace: pinned first, then the newest. */
+function Conversations(props: { current: string | null; onOpen: (id: string | null) => void }) {
   const t = useT();
   const client = useQueryClient();
   const [q, setQ] = useState('');
@@ -34,14 +50,9 @@ export function Sidebar(props: { me: Me; current: string | null; onOpen: (id: st
   const conversations = list.data?.conversations ?? [];
   const pinned = conversations.filter((c) => c.pinned);
   const recent = conversations.filter((c) => !c.pinned);
-  const place = ({ isActive }: { isActive: boolean }) => `${row} ${isActive ? 'bg-accent font-semibold text-link' : 'text-ink'}`;
 
   return (
-    <nav className="flex h-full flex-col gap-1 p-4" aria-label={t('shell.menu')}>
-      <div className="flex items-center gap-2 px-1 pb-2">
-        <WorkspaceSwitcher me={props.me} />
-      </div>
-      <Invites onJoined={(id) => switchTo(id, () => client.clear())} />
+    <section aria-label={t('shell.recent')} className="mt-2 flex flex-col gap-1 border-t border-line pt-3">
       <button
         type="button"
         onClick={() => props.onOpen(null)}
@@ -51,14 +62,6 @@ export function Sidebar(props: { me: Me; current: string | null; onOpen: (id: st
         <Icon name="plus" className="size-5" />
         {t('shell.new')}
       </button>
-      <NavLink to="/blocks" className={(at) => `${place(at)} md:hidden`}>
-        <Icon name="blocks" className="size-[18px] text-ink-muted" />
-        {t('shell.blocks')}
-      </NavLink>
-      <NavLink to="/apps" className={(at) => `${place(at)} md:hidden`}>
-        <Icon name="apps" className="size-[18px] text-ink-muted" />
-        {t('shell.apps')}
-      </NavLink>
       <label className="mt-1 flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-3 text-ink-subtle focus-within:border-link focus-within:text-ink">
         <Icon name="search" className="size-[18px]" />
         <input
@@ -70,7 +73,7 @@ export function Sidebar(props: { me: Me; current: string | null; onOpen: (id: st
           className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-subtle"
         />
       </label>
-      <div className="-mx-1 mt-2 flex-1 overflow-y-auto px-1">
+      <div className="mt-2">
         {list.isError && <p className="px-3 text-sm text-danger">{errorText(t, list.error)}</p>}
         {list.isSuccess && conversations.length === 0 && <p className="px-3 text-sm text-ink-subtle">{t('shell.empty')}</p>}
         {[
@@ -109,7 +112,7 @@ export function Sidebar(props: { me: Me; current: string | null; onOpen: (id: st
           );
         })}
       </div>
-    </nav>
+    </section>
   );
 }
 

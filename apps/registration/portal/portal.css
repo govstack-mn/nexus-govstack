@@ -1,87 +1,11 @@
 /* What only the portal has. The rest is in /look/look.css, which the SDK
    serves, and form.css, which the desks use too. */
 @import url('form.css');
-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
-  min-height: 4.75rem;
-  padding: 0.5rem max(1.5rem, calc(50vw - 36rem));
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
-}
-header a {
-  color: inherit;
-  text-decoration: none;
-}
-header > a {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font: 800 1.1875rem/1.2 var(--head);
-  letter-spacing: -0.01em;
-}
-header > a::before {
-  content: 'N';
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  font-size: 1.375rem;
-  color: #fff;
-  background: var(--panel);
-  border-radius: 1.25rem 1.25rem 1.25rem 0.25rem;
-}
-/* An installation's own logo stands in place of the letter. */
-header > a:has(img)::before {
-  content: none;
-}
-header > a > img {
-  flex: none;
-  height: 3.75rem;
-}
-header nav {
-  display: flex;
-  flex: 1;
-  gap: 0.25rem;
-  margin-inline-start: 0.75rem;
-}
-header nav a {
-  padding: 0.5rem 0.875rem;
-  font-weight: 500;
-  border-radius: 1.25rem;
-  white-space: nowrap;
-}
-header nav a:hover {
-  background: var(--quiet);
-}
-header nav a[aria-current] {
-  color: var(--primary);
-  background: var(--tint);
-}
-header .row {
-  margin: 0;
-  flex-wrap: nowrap;
-}
-header .row button.quiet {
-  color: var(--ink);
-  background: transparent;
-  border-color: transparent;
-  padding-inline: 0.75rem;
-}
 /* The logo of where people sign in, on the button that takes them there. */
 button > img {
   height: 0.875rem;
   margin-inline-end: 0.625rem;
   vertical-align: -0.0625rem;
-}
-.who {
-  max-width: 12rem;
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 main {
   max-width: 75rem;
@@ -273,41 +197,6 @@ main > button.danger {
 .wizard > form > h2 {
   margin: 0;
 }
-/* Signed in, the head has the most in it: it gives up the person's name, then
-   some room, and only on a small screen puts its menu on a row of its own. */
-@media (max-width: 96rem) {
-  .who {
-    display: none;
-  }
-}
-@media (max-width: 80rem) {
-  header {
-    column-gap: 0.75rem;
-  }
-  header > a > img {
-    height: 3rem;
-  }
-  header nav {
-    margin-inline-start: 0;
-  }
-  header nav a {
-    padding-inline: 0.625rem;
-  }
-}
-@media (max-width: 66rem) {
-  header {
-    flex-wrap: wrap;
-    justify-content: space-between;
-    padding: 0.75rem 1rem 0;
-  }
-  header nav {
-    order: 1;
-    flex: 1 0 100%;
-    margin: 0 -1rem;
-    padding: 0 0.5rem 0.5rem;
-    overflow-x: auto;
-  }
-}
 /* Where the words reach the drawing, it stands under them: white on its yellow cannot be read. */
 @media (max-width: 70rem) {
   .band {
@@ -331,54 +220,13 @@ main > button.danger {
     padding: 1.25rem;
   }
 }
-/* The name, the language and the sign-in side by side on a phone. */
-@media (max-width: 26rem) {
-  header {
-    gap: 0.5rem;
-  }
-  header > a {
-    flex: 1 1 8rem;
-    font-size: 1rem;
-  }
-  header > a::before {
-    display: none;
-  }
-  header > a:has(img) {
-    flex: none;
-  }
-  header > a > img {
-    height: 2.375rem;
-  }
-  header .row {
-    gap: 0.25rem;
-  }
-  header .row button {
-    padding-inline: 0.75rem;
-  }
-}
-/* On a phone the logo, the sign-in and the language stay on one row. */
+/* The picture on the sign-in button is smaller, so that the head stays one row. */
 @media (max-width: 30rem) {
-  header {
-    column-gap: 0.5rem;
-  }
-  header > a > img {
-    height: 1.75rem;
-  }
-  header .row {
-    gap: 0.25rem;
-  }
-  header .row button {
-    padding-inline: 0.625rem;
+  .site-end button {
+    padding-inline: 0.75rem;
   }
   button > img {
     height: 0.75rem;
     margin-inline-end: 0.5rem;
-  }
-  .tongue {
-    font-size: 0;
-  }
-  .tongue::after {
-    content: attr(data-short);
-    font-size: 1rem;
   }
 }
