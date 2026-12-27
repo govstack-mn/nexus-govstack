@@ -5,9 +5,11 @@
 GovStack measures a product against one version of one building block at a time.
 Every block also carries the 19 requirements that all of them share, the
 cross-functional ones of the
-[architecture specification 2.1.0](https://specs.govstack.global/architecture),
-and those are what this page is about. It is our own assessment, made on
-2026-12-22; nobody at GovStack has reviewed it.
+[architecture specification 2.2.0](https://specs.govstack.global/architecture),
+and those are what this page is about. It is our own assessment; nobody at
+GovStack has reviewed it. It was made on 2026-12-22 against 2.1.0. The 19 are
+word for word the same in 2.2.0, so the results stand. The one recommendation
+that 2.2.0 changed was [checked apart](#sending-again-architecture-5) on 2026-12-28.
 
 “Met” means that something in this repository shows it and, where that is
 possible, that a test fails when it stops being true.
@@ -50,6 +52,18 @@ choosing fields, paging and filtering, and this API does not claim those.
 
 OAuth 2.0 puts its own values in a redirect (`code`, `state`). The code is worth
 nothing without the verifier its client kept, and works once.
+
+## Sending again: architecture 5
+
+What 2.2.0 recommends: the same PUT or DELETE sent again changes nothing, and makes no new line in the audit log and no
+notice. It was tried on the settings, connections, institutions and people of the Registration block, by sending each twice.
+The other blocks have not been tried like this yet.
+
+| Method | State |
+| --- | --- |
+| DELETE | Met. The second one answers 404 and writes nothing |
+| PUT | In part. The state stays the same, and the audit log gets another line, so that it is not lost who sent the settings again |
+| PATCH, POST | Not to be repeated blindly. When no answer came, look with GET first |
 
 ## HTML and CSS
 
