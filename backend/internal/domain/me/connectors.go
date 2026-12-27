@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -338,15 +339,8 @@ func callbackAllowed(raw string) bool {
 // ---------------------------------------------------------------------------
 // The assistant's side.
 
-type toolCache struct {
-	at    time.Time
-	tools []mcpclient.Tool
-}
-
-var (
-	toolsMu   sync.Mutex
-	toolsSeen = map[string]toolCache{} // connector id → its tools, for a few minutes
-)
+// connectorTools are the tools each connector listed, by its id.
+var connectorTools mcpclient.Listings
 
 // ConnectorTool is one tool of a connector, as the assistant takes it
 // (ai.ConnectorTool; the server converts, so this package need not import ai).
@@ -370,48 +364,32 @@ func (s *Store) AssistantConnectors(ctx context.Context, userID string) []Connec
 	if err != nil {
 		return nil
 	}
-	var out []ConnectorTool
-	for _, c := range rows {
-		if !c.enabled || !c.connected() {
-			continue
-		}
-		c := c
-		client := func(ctx context.Context) (*mcpclient.Client, error) {
+	rows = slices.DeleteFunc(rows, func(c connectorRow) bool { return !c.enabled || !c.connected() })
+	listed := make([][]mcpclient.Tool, len(rows))
+	connect := func(c connectorRow) func(context.Context) (*mcpclient.Client, error) {
+		return func(ctx context.Context) (*mcpclient.Client, error) {
 			token, err := s.accessToken(ctx, userID, c)
 			return &mcpclient.Client{HTTP: mcpHTTP, URL: c.address, Token: token}, err
 		}
-		toolsMu.Lock()
-		cached, fresh := toolsSeen[c.id]
-		toolsMu.Unlock()
-		if !fresh || time.Since(cached.at) > 5*time.Minute {
-			cl, err := client(ctx)
-			if err == nil {
-				cached.tools, err = cl.Tools(ctx)
-			}
+	}
+	// All at once: one that is slow holds the question up once, not each in turn.
+	var wg sync.WaitGroup
+	for i, c := range rows {
+		wg.Go(func() {
+			tools, err := connectorTools.Tools(ctx, c.id, connect(c))
 			if err != nil {
 				slog.Info("a connector did not list its tools", "connector", c.name, "error", err)
-				continue
 			}
-			if len(cached.tools) > toolsPerConnector {
-				cached.tools = cached.tools[:toolsPerConnector]
-			}
-			cached.at = time.Now()
-			toolsMu.Lock()
-			// What is older than its use is dropped as it goes: a removed
-			// connector's tools do not stay for the life of the process.
-			for id, seen := range toolsSeen {
-				if time.Since(seen.at) > 5*time.Minute {
-					delete(toolsSeen, id)
-				}
-			}
-			toolsSeen[c.id] = cached
-			toolsMu.Unlock()
-		}
-		for _, tool := range cached.tools {
+			listed[i] = tools[:min(len(tools), toolsPerConnector)]
+		})
+	}
+	wg.Wait()
+	var out []ConnectorTool
+	for i, c := range rows {
+		for _, tool := range listed[i] {
 			if len(out) >= toolsInAll {
 				break
 			}
-			tool := tool
 			out = append(out, ConnectorTool{
 				Connector:   c.name,
 				Name:        tool.Name,
@@ -419,7 +397,7 @@ func (s *Store) AssistantConnectors(ctx context.Context, userID string) []Connec
 				Parameters:  tool.InputSchema,
 				ReadOnly:    tool.ReadOnly(),
 				Call: func(ctx context.Context, args map[string]any) (map[string]any, error) {
-					cl, err := client(ctx)
+					cl, err := connect(c)(ctx)
 					if err != nil {
 						return nil, err
 					}

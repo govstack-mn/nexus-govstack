@@ -99,7 +99,7 @@ func lockTarget(ctx context.Context, tx pgx.Tx, workspaceID, memberID string) (t
 	if _, err := uuid.Parse(memberID); err != nil {
 		return t, refusal{http.StatusNotFound, "no_such_member", "membership not found"}
 	}
-	if _, err := tx.Exec(ctx, adminSetLockSQL, workspaceID); err != nil {
+	if _, err := tx.Exec(ctx, auth.AdminSetLockSQL, workspaceID); err != nil {
 		return t, err
 	}
 	err := tx.QueryRow(ctx, `

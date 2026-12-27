@@ -45,7 +45,6 @@ func TestMaintenanceLetsSomebodyLeave(t *testing.T) {
 		t.Fatalf("load the settings: %v", err)
 	}
 
-	handlers := New(Deps{DB: app})
 	for _, probe := range []struct {
 		path    string
 		refused bool
@@ -56,7 +55,7 @@ func TestMaintenanceLetsSomebodyLeave(t *testing.T) {
 	} {
 		recorder := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodPost, probe.path, nil)
-		if got := handlers.RefuseIfReadOnly(recorder, request, ""); got != probe.refused {
+		if got := refuseIfReadOnly(recorder, request, maintenanceOf(false, "")); got != probe.refused {
 			t.Errorf("POST %s refused=%v, want %v", probe.path, got, probe.refused)
 		}
 	}

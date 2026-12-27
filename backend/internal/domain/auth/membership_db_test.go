@@ -62,7 +62,8 @@ func TestADeactivatedWorkspaceDropsOutOfTheReadSet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.SetActiveWorkspaces(ctx, token, []string{second}); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE workspace.sessions SET allowed_workspace_ids = $2::uuid[] WHERE token_hash = $1`,
+		auth.HashSessionToken(token), []string{first, second}); err != nil {
 		t.Fatal(err)
 	}
 	deactivate(t, pool, userID, second)

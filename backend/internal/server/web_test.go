@@ -45,6 +45,18 @@ func TestTheShellIsServedBesideTheAPI(t *testing.T) {
 			t.Errorf("%s answered %d %q", p, rec.Code, rec.Body.String())
 		}
 	}
+	// Packed by the build: sent as it is to who can read it.
+	must(os.WriteFile(filepath.Join(dir, "assets", "app-1a2b.js.gz"), []byte("packed"), 0o644))
+	for accepts, want := range map[string]string{"": "js", "gzip, br": "packed"} {
+		req := httptest.NewRequest(http.MethodGet, "/assets/app-1a2b.js", nil)
+		req.Header.Set("Accept-Encoding", accepts)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Body.String() != want || (rec.Header().Get("Content-Encoding") == "gzip") != (want == "packed") ||
+			!strings.Contains(rec.Header().Get("Content-Type"), "javascript") || rec.Header().Get("Vary") != "Accept-Encoding" {
+			t.Errorf("accepting %q: %q %v", accepts, rec.Body, rec.Header())
+		}
+	}
 	if rec := get(http.MethodPost, "/c/123"); rec.Code != 404 {
 		t.Errorf("a POST to the shell answered %d", rec.Code)
 	}

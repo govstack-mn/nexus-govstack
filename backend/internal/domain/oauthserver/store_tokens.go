@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/secrethash"
 	"github.com/jackc/pgx/v5"
 )
@@ -77,6 +78,28 @@ func (s *Store) SaveToken(ctx context.Context, t *Token) (*Token, error) {
 	return t, nil
 }
 
+// SaveTokens stores what an authorization code was exchanged for, both tokens
+// or neither. ErrNotFound means that the person's sessions were ended since
+// the code was consumed (auth.RevokeAllForUser), which takes the code away.
+func (s *Store) SaveTokens(ctx context.Context, codeHash string, access, refresh *Token) error {
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if err := auth.LockPerson(ctx, tx, *access.UserID); err != nil {
+			return err
+		}
+		var there bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM workspace.oauth2_authorization_codes WHERE code_hash = $1)`, codeHash).Scan(&there); err != nil {
+			return err
+		}
+		if !there {
+			return ErrNotFound
+		}
+		if err := insertToken(ctx, tx, access); err != nil || refresh == nil {
+			return err
+		}
+		return insertToken(ctx, tx, refresh)
+	})
+}
+
 type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
@@ -111,6 +134,11 @@ func (s *Store) RotateRefreshToken(ctx context.Context, oldTokenID string, acces
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if access.UserID != nil {
+		if err := auth.LockPerson(ctx, tx, *access.UserID); err != nil {
+			return false, fmt.Errorf("rotate refresh token: %w", err)
+		}
+	}
 	tag, err := tx.Exec(ctx, `
 		UPDATE workspace.oauth2_tokens SET revoked_at = NOW()
 		 WHERE id = $1 AND token_type = 'refresh' AND revoked_at IS NULL`, oldTokenID)
@@ -197,12 +225,14 @@ func (s *Store) DeleteExpired(ctx context.Context) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	// Revoked tokens are kept for a day so that introspection can still answer
-	// "inactive" rather than "never existed" for a token just pulled.
+	// Revoked access tokens are kept for a day so that introspection can still
+	// answer "inactive" rather than "never existed" for a token just pulled. A
+	// retired refresh token is kept until it would have expired: seeing it again
+	// is how a stolen one is noticed.
 	tokens, err := s.db.Exec(ctx,
 		`DELETE FROM workspace.oauth2_tokens
 		  WHERE expires_at < NOW() - INTERVAL '24 hours'
-		     OR (revoked_at IS NOT NULL AND revoked_at < NOW() - INTERVAL '24 hours')`)
+		     OR (token_type = 'access' AND revoked_at < NOW() - INTERVAL '24 hours')`)
 	if err != nil {
 		return codes.RowsAffected(), err
 	}

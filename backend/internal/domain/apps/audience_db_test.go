@@ -34,7 +34,7 @@ func setAudience(t *testing.T, f allowedFixture, appID string, workspaces, users
 	t.Cleanup(func() {
 		_, _ = f.pool.Exec(context.Background(), `DELETE FROM registry.app_audience WHERE app_id = $1`, appID)
 	})
-	f.handlers.ForgetGates()
+	f.handlers.ForgetGate(f.workspaceID)
 }
 
 // An app kept to other workspaces is closed to this one — the store, the

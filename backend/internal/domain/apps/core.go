@@ -72,19 +72,16 @@ func (h *Handlers) StartDefaultSweep(ctx context.Context) {
 	})
 }
 
-// CoreAppsChanged is called after an administrator changed the core list: this
-// replica sweeps now rather than within the minute.
-func (h *Handlers) CoreAppsChanged() {
-	async.Go("core-apps-changed", func() { h.sweepDefaults(context.Background()) })
-}
-
 func (h *Handlers) sweepDefaults(parent context.Context) {
 	ctx, cancel := context.WithTimeout(parent, 2*time.Minute)
 	defer cancel()
-	if err := h.installer.EnsureDefaultApps(ctx); err != nil {
+	changed, err := h.installer.EnsureDefaultApps(ctx)
+	if err != nil {
 		slog.Error("could not install the default and core apps", "error", err)
 		return
 	}
 	// A core app gained or lost changes what every workspace may open.
-	h.bus.Invalidate(GateCacheName, "")
+	if changed {
+		h.bus.Invalidate(GateCacheName, "")
+	}
 }

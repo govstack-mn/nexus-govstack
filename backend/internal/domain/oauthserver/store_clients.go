@@ -148,21 +148,15 @@ func (s *Store) DeleteClient(ctx context.Context, workspaceID, clientID string) 
 // VerifyClientSecret reports whether the presented secret matches the stored
 // digest. Both the unknown-client and the wrong-secret paths return the same
 // error, so the endpoint cannot be used to enumerate client_ids.
-func (s *Store) VerifyClientSecret(ctx context.Context, clientID, secret string) (*Client, error) {
+func (s *Store) VerifyClientSecret(ctx context.Context, clientID, secret string) error {
 	var stored *string
 	err := s.db.QueryRow(ctx,
 		`SELECT client_secret_hash FROM workspace.oauth2_clients WHERE client_id = $1 AND NOT disabled`,
 		clientID).Scan(&stored)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrInvalidClient
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !secretMatches(stored, secret) {
+		return ErrInvalidClient
 	}
-	if err != nil {
-		return nil, err
-	}
-	if !secretMatches(stored, secret) {
-		return nil, ErrInvalidClient
-	}
-	return s.GetClient(ctx, clientID)
+	return err
 }
 
 // secretMatches compares the presented secret's digest with the stored one in
@@ -181,9 +175,11 @@ func secretMatches(stored *string, secret string) bool {
 //
 // A failure does not fail the exchange — the token is already earned — but it
 // is logged: a column that silently stops moving is how the portal ends up
-// telling somebody a live credential is unused and safe to delete.
+// telling somebody a live credential is unused and safe to delete. Once a
+// minute is enough for that, and keeps a busy client's exchanges off one row.
 func (s *Store) TouchClient(ctx context.Context, clientID string) {
-	if _, err := s.db.Exec(ctx, `UPDATE workspace.oauth2_clients SET last_used_at = NOW() WHERE client_id = $1`, clientID); err != nil {
+	if _, err := s.db.Exec(ctx, `UPDATE workspace.oauth2_clients SET last_used_at = NOW()
+		WHERE client_id = $1 AND (last_used_at IS NULL OR last_used_at < NOW() - INTERVAL '1 minute')`, clientID); err != nil {
 		slog.Warn("could not record the OAuth2 client's last use", "client_id", clientID, "error", err)
 	}
 }

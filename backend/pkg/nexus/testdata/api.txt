@@ -457,6 +457,7 @@ var ErrFileNotFound
 var ErrFileTooLarge
 var ErrFileType
 var ErrForbidden
+var ErrLastAdmin
 var ErrListedWorkspaceNotFound
 var ErrNoEID
 var ErrNoFileStore

@@ -66,14 +66,16 @@ func NewSQLPermissionStore(db *pgxpool.Pool) *SQLPermissionStore {
 }
 
 func (s *SQLPermissionStore) GetUserPermissions(ctx context.Context, workspaceID, userID string) (map[string]bool, error) {
-	key := memo.Key(workspaceID, userID)
-	if cached, ok := grants.Get(key); ok {
-		// A copy, because the map goes out to callers that keep it: gov_services
-		// hangs it off an Actor for the length of a request. One of them writing
-		// to it would be granting a permission to everybody sharing the entry.
-		return maps.Clone(cached), nil
-	}
+	perms, err := grants.Load(memo.Key(workspaceID, userID), func() (map[string]bool, error) {
+		return s.read(ctx, workspaceID, userID)
+	})
+	// A copy, because the map goes out to callers that keep it: gov_services
+	// hangs it off an Actor for the length of a request. One of them writing
+	// to it would be granting a permission to everybody sharing the entry.
+	return maps.Clone(perms), err
+}
 
+func (s *SQLPermissionStore) read(ctx context.Context, workspaceID, userID string) (map[string]bool, error) {
 	rows, err := s.db.Query(ctx,
 		`SELECT p.code
 		   FROM workspace.members m
@@ -96,7 +98,5 @@ func (s *SQLPermissionStore) GetUserPermissions(ctx context.Context, workspaceID
 	for _, code := range codes {
 		perms[code] = true
 	}
-
-	grants.Put(key, perms)
-	return maps.Clone(perms), nil
+	return perms, nil
 }

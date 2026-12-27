@@ -1441,7 +1441,7 @@
  },
  {
   "title": "API маршрут › /api/v1/catalog",
-  "content": "GET /api/v1/catalog/apps\nGET /api/v1/catalog/apps/{slug}\nGET /api/v1/catalog/apps/{slug}/history\nGET /api/v1/catalog/overview\nGET /api/v1/catalog/status\nPOST /api/v1/catalog/sync",
+  "content": "GET /api/v1/catalog/apps\nGET /api/v1/catalog/apps/{slug}\nGET /api/v1/catalog/apps/{slug}/history",
   "source": "backend/internal/server/testdata/routes.txt"
  },
  {

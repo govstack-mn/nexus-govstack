@@ -57,6 +57,12 @@ const HoldsAdminSQL = `EXISTS (SELECT 1 FROM workspace.member_roles admin_mr
 	WHERE admin_mr.member_id = m.id AND admin_r.workspace_id = m.workspace_id
 	  AND admin_r.code = 'admin' AND admin_r.active)`
 
+// AdminSetLockSQL serialises the changes to who holds which role in one
+// workspace ($1), until the transaction ends. Any other path that changes a
+// workspace's roles must take the same key, so two demotions wait for each
+// other.
+const AdminSetLockSQL = `SELECT pg_advisory_xact_lock(hashtextextended('access.admins:' || $1::uuid::text, 0))`
+
 // IdleTimeoutFromEnv reads SESSION_IDLE_TIMEOUT as a Go duration ("45m", "2h").
 // An unset or unreadable value gives the default; "0" turns it off.
 //
@@ -208,8 +214,26 @@ func (s *SessionStore) Create(ctx context.Context, userID, workspaceID, authMeth
 // inner join answers "no membership" and "no workspace" with the same empty
 // result, which would have signed every citizen out.
 func (s *SessionStore) Resolve(ctx context.Context, token string) (UserClaims, error) {
+	claims, _, err := s.resolve(ctx, token)
+	return claims, err
+}
+
+// standing is what Middleware asks about the workspace a session acts in. It
+// is read with the session, so a suspension holds from the next request on
+// every replica, and costs no query of its own.
+type standing struct {
+	closed      bool // suspended, or being deleted
+	reason      string
+	maintenance bool
+	message     string
+	ownHome     bool // the caller's personal workspace
+}
+
+func (s *SessionStore) resolve(ctx context.Context, token string) (UserClaims, standing, error) {
+	var claims UserClaims
+	var in standing
 	if token == "" {
-		return UserClaims{}, ErrSessionInvalid
+		return claims, in, ErrSessionInvalid
 	}
 
 	// Validating and touching in one statement, because this runs in front of
@@ -227,7 +251,6 @@ func (s *SessionStore) Resolve(ctx context.Context, token string) (UserClaims, e
 		idleTimeout = idle.String()
 	}
 
-	var claims UserClaims
 	err := s.db.QueryRow(ctx,
 		`WITH live AS (
 		    SELECT id FROM workspace.sessions
@@ -249,24 +272,28 @@ func (s *SessionStore) Resolve(ctx context.Context, token string) (UserClaims, e
 		            SELECT 1 FROM workspace.members m
 		            WHERE m.workspace_id=s.workspace_id AND m.user_id=s.user_id
 		              AND `+HoldsAdminSQL+`
-		        ) AS is_admin
+		        ) AS is_admin,
+		        t.suspended_at IS NOT NULL OR t.deletion_scheduled_at IS NOT NULL, COALESCE(t.suspension_reason, ''),
+		        t.maintenance_at IS NOT NULL, COALESCE(t.maintenance_message, ''),
+		        COALESCE(t.type = 'personal' AND t.owner_user_id = s.user_id, false)
 		   FROM workspace.sessions s
 		   JOIN live ON live.id = s.id
 		   JOIN registry.users u ON u.id = s.user_id
+		   LEFT JOIN registry.workspaces t ON t.id = s.workspace_id
 		   LEFT JOIN workspace.members sm
 		          ON sm.workspace_id = s.workspace_id AND sm.user_id = s.user_id
 		  WHERE u.active AND (s.workspace_id IS NULL OR (sm.user_id IS NOT NULL AND sm.active))`,
 		secrethash.Hex(token), idleTimeout, touchInterval.String()).
 		Scan(&claims.UserID, &claims.WorkspaceID, &claims.Email, &claims.Name, &claims.AllowedWorkspaceIDs,
-			&claims.IsAdmin)
+			&claims.IsAdmin, &in.closed, &in.reason, &in.maintenance, &in.message, &in.ownHome)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return UserClaims{}, ErrSessionInvalid
+			return UserClaims{}, in, ErrSessionInvalid
 		}
-		return UserClaims{}, fmt.Errorf("resolve session: %w", err)
+		return UserClaims{}, in, fmt.Errorf("resolve session: %w", err)
 	}
 
-	return claims, nil
+	return claims, in, nil
 }
 
 // Revoke invalidates a single session. Revoking an unknown token is a no-op so

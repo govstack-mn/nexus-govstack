@@ -1,6 +1,7 @@
 package memo_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -92,5 +93,30 @@ func TestConcurrentUseIsSafe(t *testing.T) {
 	}
 	for range 8 {
 		<-done
+	}
+}
+
+// An answer read before an invalidation is given but not kept: it would bring
+// a revoked permission back for a whole lifetime.
+func TestAnAnswerOlderThanAnInvalidationIsNotKept(t *testing.T) {
+	cache := memo.New[bool](time.Minute)
+	stale := func() (bool, error) {
+		cache.InvalidatePrefix("a") // the change lands while the old answer is on its way
+		return true, nil
+	}
+	if got, err := cache.Load("a", stale); err != nil || !got {
+		t.Fatal(got, err)
+	}
+	if got, _ := cache.Load("a", func() (bool, error) { return false, nil }); got {
+		t.Error("the answer from before the change was kept")
+	}
+	if got, _ := cache.Load("a", func() (bool, error) { return true, nil }); got {
+		t.Error("the answer from after the change was not kept")
+	}
+	if _, err := cache.Load("b", func() (bool, error) { return true, errors.New("down") }); err == nil {
+		t.Error("the error was lost")
+	}
+	if _, ok := cache.Get("b"); ok {
+		t.Error("a failed read was kept")
 	}
 }

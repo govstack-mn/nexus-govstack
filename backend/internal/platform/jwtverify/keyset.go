@@ -22,13 +22,21 @@ import (
 type KeySet struct {
 	http *http.Client
 
+	// fetching is held over a fetch, mu only over the fields: a token whose key
+	// is known does not wait for the issuer to answer about another.
+	fetching sync.Mutex
+
 	mu      sync.Mutex
 	keys    map[string]*rsa.PublicKey
 	fetched time.Time
 	uri     string
 }
 
-const keyRefetchInterval = time.Minute
+const (
+	keyRefetchInterval = time.Minute
+	// afterFailure is how soon an issuer that did not answer is asked again.
+	afterFailure = 5 * time.Second
+)
 
 // NewKeySet returns an empty set that fetches with client.
 func NewKeySet(client *http.Client) *KeySet {
@@ -37,9 +45,36 @@ func NewKeySet(client *http.Client) *KeySet {
 
 // Key returns the key kid names, refetching jwksURI when it is not known.
 func (k *KeySet) Key(ctx context.Context, jwksURI, kid string) (*rsa.PublicKey, error) {
+	if key, err := k.held(jwksURI, kid); key != nil || err != nil {
+		return key, err
+	}
+	k.fetching.Lock()
+	defer k.fetching.Unlock()
+	// Somebody may have fetched it while this one waited.
+	if key, err := k.held(jwksURI, kid); key != nil || err != nil {
+		return key, err
+	}
+
+	// Not ended by this one caller hanging up: the others wait for the answer.
+	keys, err := fetchJWKS(context.WithoutCancel(ctx), k.http, jwksURI)
+	k.mu.Lock()
+	if err != nil {
+		k.fetched = time.Now().Add(afterFailure - keyRefetchInterval)
+	} else {
+		k.keys, k.fetched = keys, time.Now()
+	}
+	k.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	return k.held(jwksURI, kid)
+}
+
+// held is the key when it is known, an error when it is not and it is too soon
+// to ask again, and neither when it is time to fetch.
+func (k *KeySet) held(jwksURI, kid string) (*rsa.PublicKey, error) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-
 	if k.uri != jwksURI {
 		// The issuer moved its key set; nothing cached under the old address
 		// says anything about the new one.
@@ -49,20 +84,9 @@ func (k *KeySet) Key(ctx context.Context, jwksURI, kid string) (*rsa.PublicKey, 
 		return key, nil
 	}
 	if time.Since(k.fetched) < keyRefetchInterval {
-		return nil, fmt.Errorf("the issuer's key set has no key %q", kid)
+		return nil, fmt.Errorf("the issuer's key set has no key %q, or did not answer", kid)
 	}
-
-	keys, err := fetchJWKS(ctx, k.http, jwksURI)
-	if err != nil {
-		return nil, err
-	}
-	k.keys, k.fetched = keys, time.Now()
-
-	key, ok := keys[kid]
-	if !ok {
-		return nil, fmt.Errorf("the issuer's key set has no key %q", kid)
-	}
-	return key, nil
+	return nil, nil
 }
 
 func fetchJWKS(ctx context.Context, client *http.Client, uri string) (map[string]*rsa.PublicKey, error) {

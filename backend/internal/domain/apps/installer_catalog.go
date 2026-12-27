@@ -144,11 +144,13 @@ func (ai *AppInstaller) GetInstallationsForWorkspace(ctx context.Context, worksp
 //
 // A core app (CoreApps) is swept the same way, but past an administrator's allowed
 // list, and one found switched off is switched back on: every workspace has it.
-func (ai *AppInstaller) EnsureDefaultApps(ctx context.Context) error {
+func (ai *AppInstaller) EnsureDefaultApps(ctx context.Context) (changed bool, err error) {
+	before := coreIDs()
 	// The stored core list first: this is the read that keeps every replica in step with it.
 	if err := ai.LoadCoreApps(ctx); err != nil {
 		slog.Warn("could not read the stored core apps; keeping the last list", "error", err)
 	}
+	changed = !slices.Equal(before, coreIDs())
 	for _, appID := range append(slices.Clone(DefaultApps), coreIDs()...) {
 		app, known := ai.GetAppByID(appID)
 		if !known {
@@ -168,12 +170,14 @@ func (ai *AppInstaller) EnsureDefaultApps(ctx context.Context) error {
 		allowed := allowedSQL("t.id", "$1")
 		if IsCore(appID) {
 			allowed = "TRUE"
-			if _, err := ai.db.Exec(ctx,
+			tag, err := ai.db.Exec(ctx,
 				`UPDATE workspace.app_installations ai SET enabled = TRUE, status = 'installed', updated_at = NOW()
 				  FROM registry.workspaces t
-				 WHERE ai.workspace_id = t.id AND t.type <> 'personal' AND ai.app_id = $1 AND NOT ai.enabled`, appID); err != nil {
-				return err
+				 WHERE ai.workspace_id = t.id AND t.type <> 'personal' AND ai.app_id = $1 AND NOT ai.enabled`, appID)
+			if err != nil {
+				return changed, err
 			}
+			changed = changed || tag.RowsAffected() > 0
 		}
 		rows, err := ai.db.Query(ctx,
 			// Not a person's own workspace: its menu is built from the
@@ -185,11 +189,11 @@ func (ai *AppInstaller) EnsureDefaultApps(ctx context.Context) error {
 			                     WHERE ai.workspace_id = t.id AND ai.app_id = $1)
 			    AND `+allowed, appID)
 		if err != nil {
-			return err
+			return changed, err
 		}
 		workspaces, err := pgx.CollectRows(rows, pgx.RowTo[string])
 		if err != nil {
-			return err
+			return changed, err
 		}
 
 		for _, workspaceID := range workspaces {
@@ -199,10 +203,11 @@ func (ai *AppInstaller) EnsureDefaultApps(ctx context.Context) error {
 					"error", err, "app_id", appID, "workspace_id", workspaceID)
 				continue
 			}
+			changed = true
 			slog.Info("installed a default app", "app_id", appID, "workspace_id", workspaceID)
 		}
 	}
-	return nil
+	return changed, nil
 }
 
 func (ai *AppInstaller) GetEnabledAppIDsForWorkspace(ctx context.Context, workspaceID string) ([]string, error) {

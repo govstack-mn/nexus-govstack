@@ -67,8 +67,6 @@ type fixture struct {
 	router chi.Router
 	admin  string // the administrator's id
 	email  string // and address
-	// forgotten is every workspace whose cached suspension was dropped.
-	forgotten []string
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -104,7 +102,7 @@ func newFixture(t *testing.T) *fixture {
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
-	admin.NewHandlers(app, settings.NewStore(app), credentials.NewStore(app), func(id string) { f.forgotten = append(f.forgotten, id) }, testCatalog, standings{}).Routes(router, session)
+	admin.NewHandlers(app, settings.NewStore(app), credentials.NewStore(app), testCatalog, standings{}).Routes(router, session)
 	f.router = router
 	return f
 }
@@ -401,8 +399,8 @@ func TestSuspendingAWorkspaceStopsEveryoneInIt(t *testing.T) {
 		`SELECT count(*) FROM workspace.oauth2_authorization_codes WHERE client_id = $1`, client).Scan(&codes); err != nil || codes != 0 {
 		t.Fatalf("%d codes can still be exchanged for tokens in the workspace, %v", codes, err)
 	}
-	if len(f.forgotten) != 1 || f.forgotten[0] != team || f.audited(t, f.admin, "admin.workspace.suspended", team) != 1 {
-		t.Fatalf("the suspension must reach every replica and the trail: forgotten %v", f.forgotten)
+	if f.audited(t, f.admin, "admin.workspace.suspended", team) != 1 {
+		t.Fatal("the suspension is not in the trail")
 	}
 
 	refused(t, f.do(t, f.admin, staleToken, http.MethodDelete, path, ""),

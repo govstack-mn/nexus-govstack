@@ -347,26 +347,50 @@ func claimsJSON(claims map[string]any) []byte {
 	return encoded
 }
 
-// linkSSOIdentity records that a local account is this provider subject.
+// linkSSOIdentity records that a local account is this provider subject, after
+// a sign-in through it.
 //
 // Best effort, like the e-ID linking next door: the sign-in has already
 // succeeded, and failing it because a bookkeeping row could not be written
 // would trade a working session for none. The cost of a missed write is that
 // the next sign-in matches on the address again.
 func (h *Handlers) linkSSOIdentity(ctx context.Context, userID, issuer string, identity *federation.Identity) {
-	if _, err := h.db.Exec(ctx,
+	if _, err := h.writeSSOIdentity(ctx, userID, issuer, identity, ""); err != nil {
+		slog.Warn("could not link a federated identity to the platform account",
+			"user_id", userID, "issuer", issuer, "error", err)
+	}
+}
+
+// addSSOIdentity links the subject because the person asked for it, and says
+// why it did not: a link that failed is not reported as made, and one that
+// somebody else holds stays theirs.
+func (h *Handlers) addSSOIdentity(ctx context.Context, userID, issuer string, identity *federation.Identity) (refusal string) {
+	written, err := h.writeSSOIdentity(ctx, userID, issuer, identity, ` WHERE user_sso_identities.user_id = EXCLUDED.user_id`)
+	switch {
+	case err != nil:
+		slog.Error("could not link a federated identity", "user_id", userID, "issuer", issuer, "error", err)
+		return "provisioning_failed"
+	case !written:
+		slog.Info("refused to move an identity between accounts", "issuer", issuer, "requested_by", userID)
+		return "already_linked_elsewhere"
+	}
+	return ""
+}
+
+func (h *Handlers) writeSSOIdentity(ctx context.Context, userID, issuer string, identity *federation.Identity, onlyIf string) (bool, error) {
+	tag, err := h.db.Exec(ctx,
 		`INSERT INTO registry.user_sso_identities (user_id, issuer, subject, email, name, claims, last_seen_at)
 		 VALUES ($1,$2,$3,NULLIF($4,''),NULLIF($5,''),$6,NOW())
 		 ON CONFLICT (issuer, subject) DO UPDATE SET
 		     user_id = EXCLUDED.user_id, email = EXCLUDED.email,
-		     name = EXCLUDED.name, claims = EXCLUDED.claims, last_seen_at = NOW()`,
+		     name = EXCLUDED.name, claims = EXCLUDED.claims, last_seen_at = NOW()`+onlyIf,
 		userID, issuer, identity.Subject, identity.Email, identity.Name,
-		claimsJSON(claimsOf(identity))); err != nil {
-		slog.Warn("could not link a federated identity to the platform account",
-			"user_id", userID, "issuer", issuer, "error", err)
-		return
+		claimsJSON(claimsOf(identity)))
+	if err != nil || tag.RowsAffected() == 0 {
+		return false, err
 	}
 	h.adoptProvidedEmail(ctx, userID, identity)
+	return true, nil
 }
 
 // claimGeID reads the ge_id claim, which a Nexus provider sends as a JSON

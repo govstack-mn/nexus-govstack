@@ -119,11 +119,7 @@ type Service struct {
 	// on the invalidation bus so a change is felt on every replica at once.
 	settings     *settings.Store
 	featureFlags *flags.Store
-	// suspended answers "is this workspace closed" without a query per
-	// request. Registered on the invalidation bus, so resuming one takes
-	// effect everywhere rather than after every replica's own TTL.
-	suspended *memo.Cache[bool]
-	bus       *cache.Bus
+	bus          *cache.Bus
 	// perUser is a signed-in person's request budget (signedIn).
 	perUser        func(http.Handler) http.Handler
 	sharedLogin    *security.SharedLimiter
@@ -251,7 +247,6 @@ func New(deps Deps) (*Service, error) {
 		aiSvc:        ai.NewService(db),
 		permissions:  permissions,
 		appGate:      memo.New[bool](appGateTTL),
-		suspended:    memo.New[bool](auth.SuspendedTTL),
 		settings:     deps.Settings,
 		featureFlags: deps.Flags,
 		bus:          bus,
@@ -286,7 +281,7 @@ func (s *Service) buildPackages(federatedSignIn *federation.Client) {
 
 	s.legacyPasswords = accounts.NewLegacyPasswords(db)
 	s.authn = auth.New(auth.Deps{
-		DB: db, Sessions: s.sessions, Suspended: s.suspended, Bus: bus,
+		DB: db, Sessions: s.sessions,
 		Permissions: permissions,
 		// Nil unless this deployment federates: a sign-out then has a second
 		// half, at the provider that signed the person in.
@@ -388,7 +383,6 @@ func (s *Service) registerCachesAndBudgets() {
 	// message can arrive as soon as the subscriber connects.
 	s.bus.Register(access.GrantCacheName, access.GrantCache())
 	s.bus.Register(appGateCacheName, s.appGate)
-	s.bus.Register(auth.SuspendedCacheName, s.suspended)
 	// Said once at startup and kept in the configuration warnings, because a
 	// contradiction between two pieces of configuration is exactly the thing
 	// nobody notices until it matters.
@@ -417,69 +411,11 @@ func (s *Service) StoreCatalog() admin.Catalog { return s.appinstall }
 // AdminSessions answers the administration how its caller signed in.
 func (s *Service) AdminSessions() admin.Sessions { return s.sessions }
 
-// CatalogStatus is when the app catalogue was last fetched, whether it worked,
-// and why not.
-func (s *Service) CatalogStatus() (time.Time, bool, string) { return s.appinstall.CatalogStatus() }
-
-// Catalog is the deployment's app catalogue, lent through pkg/host.
-func (s *Service) Catalog() *appcatalog.Provider { return s.catalogSource }
-
-// SyncCatalog refreshes the catalogue from the registry, on demand rather
-// than on the hourly timer.
-func (s *Service) SyncCatalog(ctx context.Context) (bool, error) {
-	return s.appinstall.SyncCatalog(ctx)
-}
-
-// ForgetSuspension drops one workspace's cached lifecycle state, here and
-// on every replica, after an administrator has changed it.
-func (s *Service) ForgetSuspension(workspaceID string) { s.authn.ForgetSuspension(workspaceID) }
-
-// WorkspaceApps is what a workspace could have here: the list of the apps
-// one is allowed.
-func (s *Service) WorkspaceApps(locale string) []apps.WorkspaceApp {
-	return s.appinstall.WorkspaceApps(locale)
-}
-
-// ForgetWorkspace drops everything this plane caches about one workspace that
-// an administrator can change — its lifecycle state and its apps' gate (the apps it
-// is allowed) — here and on every replica.
-func (s *Service) ForgetWorkspace(workspaceID string) {
-	s.authn.ForgetSuspension(workspaceID)
-	s.appinstall.ForgetGate(workspaceID)
-}
-
-// ForgetGates drops every workspace's cached app gate, here and on every
-// replica: who an app is open to has changed.
-func (s *Service) ForgetGates() { s.appinstall.ForgetGates() }
-
-// CoreAppsChanged installs the core apps now, rather than at the next sweep.
-func (s *Service) CoreAppsChanged() { s.appinstall.CoreAppsChanged() }
-
 // ConfigurationWarnings are this deployment's own complaints about how it is
 // configured (internal/server/warnings.go): the access mode's,
 // and the apps apps.isolation = enforce would hold back.
 func (s *Service) ConfigurationWarnings() []string {
 	return append(auth.ConfigurationWarnings(), s.installer.IsolationWarnings()...)
-}
-
-// Mail is the rail that invites a workspace's first administrator.
-// Exposed rather than rebuilt elsewhere: one rail, one set of
-// records, one place a send is rate limited.
-func (s *Service) Mail() *emailverify.Service { return s.emailVerify }
-
-// EID is the plane's e-ID client, lent through pkg/host.
-func (s *Service) EID() *eid.EIDService { return s.eidSvc }
-
-// PreRegisterEIDUser files a person by register number before they
-// first sign in (accounts.Accounts.PreRegisterEIDUser), lent through pkg/host.
-func (s *Service) PreRegisterEIDUser(ctx context.Context, regNumber, name, email string) (string, bool, error) {
-	return s.accounts.PreRegisterEIDUser(ctx, regNumber, name, email)
-}
-
-// ProvisionEIDUserForOperator makes an operator's own e-ID a platform
-// person (accounts.Accounts.ProvisionForOperator), lent through pkg/host.
-func (s *Service) ProvisionEIDUserForOperator(ctx context.Context, identity *eid.EIDIdentity) (string, error) {
-	return s.accounts.ProvisionForOperator(ctx, identity)
 }
 
 // InstallAppForWorkspace installs a catalogue app without a request behind it.

@@ -255,19 +255,18 @@ func (h *Handlers) finishSignIn(w http.ResponseWriter, r *http.Request, userID, 
 // count below the threshold writes NULL — rather than left to assert a lockout
 // that has expired.
 //
+// The count is read from the row being updated, so guesses made at the same
+// moment are each counted.
+//
 // Callers must not use it on an account that is currently locked; HandleLogin
 // checks that before calling, so a live lockout is never extended by attempts
 // made during it.
 const loginFailureStatement = `
-	UPDATE registry.users u SET
-	   failed_login_attempts = next.count,
-	   locked_until = CASE WHEN next.count >= $2 THEN NOW() + $3::interval END
-	  FROM (
-	      SELECT CASE WHEN locked_until IS NOT NULL AND locked_until <= NOW()
-	                  THEN 1 ELSE failed_login_attempts + 1 END AS count
-	        FROM registry.users WHERE id = $1
-	  ) AS next
-	 WHERE u.id = $1`
+	UPDATE registry.users SET
+	   failed_login_attempts = CASE WHEN locked_until <= NOW() THEN 1 ELSE failed_login_attempts + 1 END,
+	   locked_until = CASE WHEN CASE WHEN locked_until <= NOW() THEN 1 ELSE failed_login_attempts + 1 END >= $2
+	                       THEN NOW() + $3::interval END
+	 WHERE id = $1`
 
 // recordLoginFailure applies loginFailureStatement. A failure to record one is
 // logged rather than surfaced: the caller is already answering 401, and turning

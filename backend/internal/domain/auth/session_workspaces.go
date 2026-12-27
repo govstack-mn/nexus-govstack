@@ -4,10 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sort"
 	"time"
-
-	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 
 	"github.com/google/uuid"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/secrethash"
@@ -93,15 +90,21 @@ func (s *SessionStore) SwitchWorkspace(ctx context.Context, token, workspaceID s
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	// Twice: whose it is, for the lock, and whether it is still good under it.
+	const live = `SELECT user_id::text FROM workspace.sessions
+		  WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > NOW()`
 	var userID string
-	err = tx.QueryRow(ctx,
-		`SELECT user_id::text FROM workspace.sessions
-		  WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > NOW()`,
-		secrethash.Hex(token)).Scan(&userID)
+	err = tx.QueryRow(ctx, live, secrethash.Hex(token)).Scan(&userID)
+	if err == nil {
+		err = LockPerson(ctx, tx, userID)
+	}
+	if err == nil {
+		err = tx.QueryRow(ctx, live, secrethash.Hex(token)).Scan(&userID)
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", time.Time{}, ErrSessionInvalid
+	}
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", time.Time{}, ErrSessionInvalid
-		}
 		return "", time.Time{}, fmt.Errorf("switch workspace: %w", err)
 	}
 
@@ -141,78 +144,4 @@ func (s *SessionStore) SwitchWorkspace(ctx context.Context, token, workspaceID s
 		return "", time.Time{}, fmt.Errorf("switch workspace: %w", err)
 	}
 	return next, expiresAt, nil
-}
-
-// SetActiveWorkspaces records which workspaces a session reads across.
-//
-// Odoo calls this the allowed companies, and the shape is the same: a person
-// ticks several of the workspaces they belong to and every list that opts in
-// spans them, while new rows still go to the one they are acting in. That
-// asymmetry is the safety of it, and it lives in the policies (see migration
-// 00037) rather than being remembered by each caller.
-//
-// Every id is checked against an active membership before it is written, and
-// the acting workspace is always included — a session that could read a set not
-// containing the workspace it writes into would be able to create rows it
-// then could not see.
-func (s *SessionStore) SetActiveWorkspaces(ctx context.Context, token string, workspaceIDs []string) ([]string, error) {
-	if token == "" {
-		return nil, ErrSessionInvalid
-	}
-	// Crossing workspaces is the point, so this runs on the platform path: under
-	// the caller's own policies, memberships in another workspace are not
-	// visible and every id would look like one they do not hold.
-	ctx = nexus.WithoutWorkspace(ctx)
-
-	var current *string
-	if err := s.db.QueryRow(ctx,
-		`SELECT workspace_id::text FROM workspace.sessions
-		  WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > NOW()`,
-		secrethash.Hex(token)).Scan(&current); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrSessionInvalid
-		}
-		return nil, fmt.Errorf("read session: %w", err)
-	}
-
-	if current == nil {
-		// A person standing in no workspace acts in none, so there is
-		// nothing to read across: the selection is empty, not an error.
-		return []string{}, nil
-	}
-	wanted := map[string]bool{*current: true}
-	for _, id := range workspaceIDs {
-		if id != "" {
-			wanted[id] = true
-		}
-	}
-	candidates := make([]string, 0, len(wanted))
-	for id := range wanted {
-		candidates = append(candidates, id)
-	}
-
-	// One query rather than one per id, and it answers with what the person
-	// actually holds — an id they do not is dropped rather than refused, so a
-	// stale tab that still lists a workspace somebody has left narrows
-	// quietly instead of failing.
-	rows, err := s.db.Query(ctx,
-		`SELECT m.workspace_id::text FROM workspace.members m
-		  JOIN workspace.sessions s ON s.token_hash = $1 AND s.user_id = m.user_id
-		 WHERE m.workspace_id = ANY($2::uuid[]) AND m.active`,
-		secrethash.Hex(token), candidates)
-	if err != nil {
-		return nil, fmt.Errorf("check members: %w", err)
-	}
-	allowed, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return nil, fmt.Errorf("check members: %w", err)
-	}
-	sort.Strings(allowed)
-
-	if _, err := s.db.Exec(ctx,
-		`UPDATE workspace.sessions SET allowed_workspace_ids = $2::uuid[] WHERE token_hash = $1`,
-		secrethash.Hex(token), allowed); err != nil {
-		return nil, fmt.Errorf("save the active workspaces: %w", err)
-	}
-	return allowed, nil
 }

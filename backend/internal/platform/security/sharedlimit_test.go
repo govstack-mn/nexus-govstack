@@ -2,6 +2,7 @@ package security_test
 
 import (
 	"context"
+	"net"
 	"os"
 	"testing"
 	"time"
@@ -104,5 +105,34 @@ func TestTheCounterAlwaysCarriesAnExpiry(t *testing.T) {
 	now = now.Add(2100 * time.Millisecond)
 	if ok, _ := limiter.Allow(ctx, caller); !ok {
 		t.Error("the caller was still refused after the window had passed")
+	}
+}
+
+// A Redis that does not answer costs one request the wait, not every one, and
+// a caller who hangs up does not switch the shared budget off.
+func TestARedisThatIsAwayIsLeftAlone(t *testing.T) {
+	silent, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = silent.Close() }()
+	client := cache.Dial("redis://" + silent.Addr().String())
+	defer func() { _ = client.Close() }()
+	limiter := security.NewSharedLimiter(client, "away", 1, time.Minute)
+	wait := func(ctx context.Context) time.Duration {
+		start := time.Now()
+		if ok, _ := limiter.Allow(ctx, "x"); !ok {
+			t.Error("refused while Redis is away")
+		}
+		return time.Since(start)
+	}
+	hungUp, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	wait(hungUp)
+	if took := wait(context.Background()); took < 300*time.Millisecond {
+		t.Errorf("a caller who hung up switched the shared budget off (%s)", took)
+	}
+	if took := wait(context.Background()); took > 100*time.Millisecond {
+		t.Errorf("the next request waited %s for a Redis known to be away", took)
 	}
 }

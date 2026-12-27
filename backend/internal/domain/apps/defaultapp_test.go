@@ -106,7 +106,7 @@ func newSweptWorkspace(t *testing.T) (*apps.AppInstaller, string) {
 	if err := installer.SyncCatalog(ctx); err != nil {
 		t.Fatalf("sync: %v", err)
 	}
-	if err := installer.EnsureDefaultApps(ctx); err != nil {
+	if _, err := installer.EnsureDefaultApps(ctx); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	return installer, workspaceID
@@ -177,7 +177,7 @@ func TestEveryWorkspaceGetsTheDefaultAppWithoutAnybodyInstallingIt(t *testing.T)
 
 	// And running again is a no-op rather than a second row or an error: this
 	// runs at every boot and after every catalogue sync.
-	if err := installer.EnsureDefaultApps(ctx); err != nil {
+	if _, err := installer.EnsureDefaultApps(ctx); err != nil {
 		t.Fatalf("second sweep: %v", err)
 	}
 	var count int
@@ -235,7 +235,7 @@ func TestTheDefaultAppCanBeRemovedAndStaysRemovedWithoutLosingData(t *testing.T)
 
 	// The sweep runs at every boot and after every catalogue sync. It must not
 	// undo somebody's decision.
-	if err := installer.EnsureDefaultApps(ctx); err != nil {
+	if _, err := installer.EnsureDefaultApps(ctx); err != nil {
 		t.Fatalf("sweep after removal: %v", err)
 	}
 	if err := pool.QueryRow(ctx,

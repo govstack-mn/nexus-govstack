@@ -17,12 +17,6 @@ import (
 // at a time, so a truncated list hides rows but can never revoke them.
 const maxOverviewRows = 500
 
-// adminSetLockSQL serialises the changes to who holds which role in one
-// workspace ($1), until the transaction ends. Any other path that changes a
-// workspace's roles must take the same key, so two demotions wait for each
-// other.
-const adminSetLockSQL = `SELECT pg_advisory_xact_lock(hashtextextended('access.admins:' || $1::uuid::text, 0))`
-
 type accessRole struct {
 	ID          string   `json:"id"`
 	Code        string   `json:"code"`
@@ -125,7 +119,7 @@ func (h *Handlers) HandleSetMemberRoles(w http.ResponseWriter, r *http.Request) 
 	// registry.workspaces row second — here that is the key writeAccessChange's
 	// row takes on it below. Nothing above this
 	// line may lock the workspace row.
-	if _, err = tx.Exec(r.Context(), adminSetLockSQL, workspaceID); err != nil {
+	if _, err = tx.Exec(r.Context(), auth.AdminSetLockSQL, workspaceID); err != nil {
 		httpx.ServerError(w, r, err, "failed to start role assignment")
 		return
 	}

@@ -224,7 +224,7 @@ func TestAllowedAppsTheDefaultSweepPassesOverAnWorkspaceNotAllowedIt(t *testing.
 	f := newAllowedFixture(t)
 	f.allow(t)
 
-	if err := f.installer.EnsureDefaultApps(context.Background()); err != nil {
+	if _, err := f.installer.EnsureDefaultApps(context.Background()); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	installs, err := f.installer.GetInstallationsForWorkspace(context.Background(), f.workspaceID)
@@ -236,7 +236,7 @@ func TestAllowedAppsTheDefaultSweepPassesOverAnWorkspaceNotAllowedIt(t *testing.
 	}
 
 	f.allow(t, defaultAppID)
-	if err := f.installer.EnsureDefaultApps(context.Background()); err != nil {
+	if _, err := f.installer.EnsureDefaultApps(context.Background()); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	if installs, _ = f.installer.GetInstallationsForWorkspace(context.Background(), f.workspaceID); len(installs) == 0 {

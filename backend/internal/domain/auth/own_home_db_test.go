@@ -16,10 +16,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
-	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 )
 
 type noGrants struct{}
@@ -45,14 +45,23 @@ func TestOwnHomePassesAndAnWorkspaceAsksForThePermission(t *testing.T) {
 	}
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM registry.workspaces WHERE id=$1`, orgID) })
 
+	store := auth.NewSessionStore(pool, time.Hour)
+	h = auth.New(auth.Deps{DB: pool, Sessions: store, Permissions: noGrants{}})
+	if _, err := pool.Exec(ctx, `INSERT INTO workspace.members (workspace_id, user_id) VALUES ($1, $2)`, orgID, userID); err != nil {
+		t.Fatal(err)
+	}
 	gate := h.RequirePermissionOrOwnHome("sso_clients.manage")(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	status := func(workspaceID string) int {
 		req := httptest.NewRequest(http.MethodPost, "/", nil)
-		req = req.WithContext(nexus.WithUser(req.Context(), nexus.UserClaims{UserID: userID, WorkspaceID: workspaceID}))
+		token, _, err := store.Create(ctx, userID, workspaceID, "eid", "test", "127.0.0.1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
 		rec := httptest.NewRecorder()
-		gate.ServeHTTP(rec, req)
+		h.Middleware(gate).ServeHTTP(rec, req)
 		return rec.Code
 	}
 	if got := status(home); got != http.StatusNoContent {

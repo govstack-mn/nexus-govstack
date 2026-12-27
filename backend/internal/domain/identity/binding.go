@@ -367,7 +367,7 @@ func (h *Handlers) HandleBindingEIDPoll(w http.ResponseWriter, r *http.Request) 
 	// And the provider identity that started all this, with everything it said.
 	var claims map[string]any
 	_ = json.Unmarshal(binding.Claims, &claims)
-	h.linkSSOIdentity(r.Context(), userID, binding.Issuer, &federation.Identity{
+	refusal := h.addSSOIdentity(r.Context(), userID, binding.Issuer, &federation.Identity{
 		Subject: binding.Subject,
 		Email:   binding.Email,
 		Name:    binding.Name,
@@ -375,6 +375,11 @@ func (h *Handlers) HandleBindingEIDPoll(w http.ResponseWriter, r *http.Request) 
 		// A binding keeps an address only when the provider vouched for it (social.go).
 		EmailVerified: binding.Email != "",
 	})
+	if refusal != "" {
+		flow.giveBack()
+		httpx.ErrorCode(w, http.StatusConflict, refusal, "the account could not be linked")
+		return
+	}
 
 	// Spent. The row held verified claims about somebody and has no further
 	// use; leaving it would be leaving a copy of their identity behind.

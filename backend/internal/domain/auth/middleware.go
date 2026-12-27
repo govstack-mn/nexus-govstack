@@ -23,25 +23,25 @@ func (h *Handlers) Middleware(next http.Handler) http.Handler {
 			return
 		}
 
-		claims, err := h.sessions.Resolve(r.Context(), token)
+		claims, in, err := h.sessions.resolve(r.Context(), token)
 		if err != nil {
 			refuseUnresolved(w, r, err)
 			return
 		}
 
 		// A suspended workspace is one nobody may act in, including the
-		// people already signed in to it. Suspending revokes their sessions in
-		// the same transaction, so this is the belt to that braces: a client
-		// holding a token issued a moment before, or a replica whose cache is
-		// a few seconds behind, is refused here.
-		if h.RefuseIfSuspended(w, r, claims.WorkspaceID) {
+		// people already signed in to it. 403 rather than 401: signing in
+		// again will not help, and a client that takes 401 as "log in again"
+		// would loop through a login screen that also refuses them.
+		if in.closed {
+			httpx.Error(w, http.StatusForbidden, suspendedError(in.reason).Error())
 			return
 		}
 
 		// Maintenance is checked after suspension and before anything else,
 		// and only for writes: the point of a Maintenance window is that
 		// people can still see what they need.
-		if h.RefuseIfReadOnly(w, r, claims.WorkspaceID) {
+		if refuseIfReadOnly(w, r, maintenanceOf(in.maintenance, in.message)) {
 			return
 		}
 
@@ -51,6 +51,7 @@ func (h *Handlers) Middleware(next http.Handler) http.Handler {
 		// answer is about this token. The module never reads it back.
 		ctx = nexus.WithSessionToken(ctx, token)
 		ctx = context.WithValue(ctx, callerTokenKey{}, token)
+		ctx = context.WithValue(ctx, ownHomeKey{}, in.ownHome)
 		ctx = nexus.WithWorkspaceID(ctx, claims.WorkspaceID)
 		if claims.WorkspaceID == "" {
 			// Signed in and belonging to no workspace. Without this the
@@ -70,6 +71,14 @@ func (h *Handlers) Middleware(next http.Handler) http.Handler {
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// ownHomeKey marks a request made in the caller's personal workspace.
+type ownHomeKey struct{}
+
+func inOwnHome(ctx context.Context) bool {
+	own, _ := ctx.Value(ownHomeKey{}).(bool)
+	return own
 }
 
 // refuseUnresolved answers a session Resolve did not return claims for.
@@ -150,15 +159,7 @@ func (h *Handlers) RequirePermissionOrOwnHome(code string) func(http.Handler) ht
 				httpx.Error(w, http.StatusForbidden, "forbidden: "+code+" required")
 				return
 			}
-			var own bool
-			if err := h.db.QueryRow(r.Context(),
-				`SELECT EXISTS (SELECT 1 FROM registry.workspaces
-				                 WHERE id = $1::uuid AND owner_user_id = $2::uuid AND type = 'personal')`,
-				claims.WorkspaceID, claims.UserID).Scan(&own); err != nil {
-				httpx.ServerError(w, r, err, "could not read the caller's workspace")
-				return
-			}
-			if own {
+			if inOwnHome(r.Context()) {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -173,26 +174,7 @@ func (h *Handlers) RequirePermissionOrOwnHome(code string) func(http.Handler) ht
 func (h *Handlers) RequireAdminOrOwnHome(next http.Handler) http.Handler {
 	gated := h.RequireAdmin(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		claims, ok := RequireUser(w, r)
-		if !ok {
-			return
-		}
-		// User scope: no workspace, so no home to be in. RequireAdmin
-		// decides — it asks the claims and no database — instead of a query
-		// that would be given an empty workspace id and answer 500.
-		if claims.WorkspaceID == "" {
-			gated.ServeHTTP(w, r)
-			return
-		}
-		var own bool
-		if err := h.db.QueryRow(r.Context(),
-			`SELECT EXISTS (SELECT 1 FROM registry.workspaces
-			                 WHERE id = $1::uuid AND owner_user_id = $2::uuid AND type = 'personal')`,
-			claims.WorkspaceID, claims.UserID).Scan(&own); err != nil {
-			httpx.ServerError(w, r, err, "could not read the caller's workspace")
-			return
-		}
-		if own {
+		if inOwnHome(r.Context()) {
 			next.ServeHTTP(w, r)
 			return
 		}

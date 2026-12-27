@@ -211,7 +211,7 @@ func newServer(db *pgxpool.Pool, catalogPath string, bus *cache.Bus, extra ...wo
 	ready := &readiness{}
 
 	return &server{
-		router:      newRouter(db, workspacePlane, userPlane, admin.NewHandlers(db, settingsStore, credentialStore, workspacePlane.ForgetSuspension, workspacePlane.StoreCatalog(), workspacePlane.AdminSessions()), line, ready),
+		router:      newRouter(db, workspacePlane, userPlane, admin.NewHandlers(db, settingsStore, credentialStore, workspacePlane.StoreCatalog(), workspacePlane.AdminSessions()), line, ready),
 		ready:       ready,
 		warnings:    warnings,
 		workspace:   workspacePlane,
@@ -238,6 +238,8 @@ func newRouter(db *pgxpool.Pool, workspacePlane *workspace.Service, userPlane *m
 	// a no-op wrapper when OTEL_EXPORTER_OTLP_ENDPOINT is unset.
 	r.Use(telemetry.TracingMiddleware)
 	r.Use(telemetry.RequestLogger)
+	// Outside the recovery, so a panic is counted as the 500 it is answered with.
+	r.Use(telemetry.MetricsMiddleware)
 	// Not chi's Recoverer: that one prints a stack trace to stdout and nothing
 	// else. This one logs it with the request id and the workspace, and reports it
 	// to GlitchTip when SENTRY_DSN is set.
@@ -252,7 +254,6 @@ func newRouter(db *pgxpool.Pool, workspacePlane *workspace.Service, userPlane *m
 	// unhealthy because long polls filled the house is restarted, and the
 	// restart is the outage.
 	r.Use(resilience.NewLoadShedder(1000).Exempt("/health", "/ready", "/api/v1/me/live").Middleware)
-	r.Use(telemetry.MetricsMiddleware)
 	r.Use(security.HeadersMiddleware)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins: security.SafeCORSOrigins(),

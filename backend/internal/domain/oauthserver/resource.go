@@ -221,22 +221,29 @@ func (s *SSOProvider) HandleRevoke(w http.ResponseWriter, r *http.Request) {
 		if token, lookupErr := s.store.GetToken(r.Context(), presented, tokenTypeRefresh); lookupErr == nil {
 			if token.ClientID == client.ClientID {
 				if err := s.store.RevokeFamily(r.Context(), token.ID); err != nil {
-					slog.Error("failed to revoke a token family", "error", err)
-				} else {
-					record(r.Context(), token.WorkspaceID, "oauth2.token_revoked", map[string]any{"client_id": client.ClientID, "token_type": tokenTypeRefresh})
+					revokeFailed(w, err)
+					return
 				}
+				record(r.Context(), token.WorkspaceID, "oauth2.token_revoked", map[string]any{"client_id": client.ClientID, "token_type": tokenTypeRefresh})
 			}
 		} else if token, lookupErr := s.store.GetToken(r.Context(), presented, tokenTypeAccess); lookupErr == nil {
 			if token.ClientID == client.ClientID {
 				if err := s.store.RevokeToken(r.Context(), presented); err != nil {
-					slog.Error("failed to revoke a token", "error", err)
-				} else {
-					record(r.Context(), token.WorkspaceID, "oauth2.token_revoked", map[string]any{"client_id": client.ClientID, "token_type": tokenTypeAccess})
+					revokeFailed(w, err)
+					return
 				}
+				record(r.Context(), token.WorkspaceID, "oauth2.token_revoked", map[string]any{"client_id": client.ClientID, "token_type": tokenTypeAccess})
 			}
 		}
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
+}
+
+// revokeFailed tells the client that the token still lives and to try again
+// (RFC 7009 §2.2.1): a 200 would have it forget a live one.
+func revokeFailed(w http.ResponseWriter, err error) {
+	slog.Error("failed to revoke a token", "error", err)
+	writeOAuthError(w, http.StatusServiceUnavailable, "server_error", "the token was not revoked; try again")
 }

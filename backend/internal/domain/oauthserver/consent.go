@@ -135,6 +135,7 @@ func (s *SSOProvider) HandleConsentDecision(w http.ResponseWriter, r *http.Reque
 	}
 	record(ctx, claims.WorkspaceID, "oauth2.consent_granted", map[string]any{"client_id": req.Client.ClientID, "scopes": req.Scopes})
 
+	req.AuthTime = s.sessionAuthTime(r)
 	code, err := s.issueAuthCode(r, req, claims)
 	if err != nil {
 		slog.Error("failed to issue authorization code", "error", err)

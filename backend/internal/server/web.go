@@ -9,6 +9,7 @@ package server
 import (
 	"errors"
 	"io/fs"
+	"mime"
 	"net/http"
 	"os"
 	"path"
@@ -38,6 +39,16 @@ func webShell(dir string) http.Handler {
 			if info, err := fs.Stat(root, name); err == nil && !info.IsDir() {
 				if strings.HasPrefix(name, "assets/") {
 					w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+					// The build packs each script and stylesheet beside itself (web/vite.config.ts).
+					if _, err := fs.Stat(root, name+".gz"); err == nil {
+						w.Header().Set("Vary", "Accept-Encoding")
+						if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+							w.Header().Set("Content-Encoding", "gzip")
+							w.Header().Set("Content-Type", mime.TypeByExtension(path.Ext(name)))
+							http.ServeFileFS(w, r, root, name+".gz")
+							return
+						}
+					}
 				}
 				files.ServeHTTP(w, r)
 				return

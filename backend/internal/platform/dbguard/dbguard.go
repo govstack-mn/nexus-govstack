@@ -174,6 +174,11 @@ func (g *Guard) Install(cfg *pgxpool.Config) {
 	}
 	cfg.ConnConfig.RuntimeParams["timezone"] = nexus.TimezoneName()
 
+	// Binding a connection is a round trip that proves it alive, so a ping
+	// before it would be one for nothing.
+	cfg.ShouldPing = func(_ context.Context, p pgxpool.ShouldPingParams) bool {
+		return !g.enabled.Load() && p.IdleDuration > time.Second
+	}
 	cfg.PrepareConn = func(ctx context.Context, conn *pgx.Conn) (bool, error) {
 		if !g.enabled.Load() {
 			return true, nil
@@ -205,6 +210,10 @@ func (g *Guard) Install(cfg *pgxpool.Config) {
 			// failure this package exists to prevent. The error travels with it
 			// so the query fails saying why, instead of pgxpool working through
 			// the pool and reporting that it ran out of attempts.
+			// A connection the server closed while it was idle: another is tried.
+			if conn.IsClosed() && ctx.Err() == nil {
+				return false, nil
+			}
 			slog.Error("dbguard: could not bind the connection to a workspace",
 				"role", role, "error", err)
 			return false, fmt.Errorf("dbguard: could not bind the connection to workspace %q: %w",

@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/config"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/credentials"
@@ -379,8 +380,13 @@ func exchange(ctx context.Context, endpoint string, form url.Values) (tokenAnswe
 	return out, nil
 }
 
-// keep seals and stores tokens.
-func (s *Store) keepTokens(ctx context.Context, id string, t tokenAnswer, previousRefresh []byte) error {
+// execer is the pool or a transaction.
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+// keepTokens seals and stores tokens.
+func (s *Store) keepTokens(ctx context.Context, db execer, id string, t tokenAnswer, previousRefresh []byte) error {
 	access, err := security.Seal([]byte(t.Access))
 	if err != nil {
 		return err
@@ -396,7 +402,8 @@ func (s *Store) keepTokens(ctx context.Context, id string, t tokenAnswer, previo
 		at := time.Now().Add(time.Duration(t.Expires) * time.Second)
 		expires = &at
 	}
-	_, err = s.db.Exec(ctx,
+	connectorTools.Forget(id)
+	_, err = db.Exec(ctx,
 		`UPDATE registry.user_connectors SET token = $2, refresh_token = $3, token_expires_at = $4,
 		        oauth_state = NULL, oauth_verifier = NULL, enabled = true
 		  WHERE id = $1`, id, access, refresh, expires)
@@ -453,7 +460,7 @@ func (s *Store) finishOAuth(ctx context.Context, userID, state, code string) (st
 			}
 		}
 	}
-	return name, s.keepTokens(ctx, id, answer, nil)
+	return name, s.keepTokens(ctx, s.db, id, answer, nil)
 }
 
 // authenticate adds to a token request who is asking and for what: a
@@ -481,34 +488,64 @@ func (s *Store) accessToken(ctx context.Context, userID string, c connectorRow) 
 	if len(c.token) == 0 {
 		return "", nil
 	}
-	if c.expires != nil && time.Until(*c.expires) < time.Minute && len(c.refresh) > 0 && c.tokenEndpoint != "" {
-		refresh, err := security.Open(c.refresh)
-		if err != nil {
-			return "", err
-		}
-		form := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {string(refresh)}, "client_id": {c.clientID}}
-		d, _ := catalogConnector(c.catalog)
-		if err := authenticate(form, d, c.address, c.clientSecret); err != nil {
-			return "", err
-		}
-		answer, err := exchange(ctx, c.tokenEndpoint, form)
-		if errors.Is(err, errGrantEnded) {
-			// Without its token the connector asks to be signed in to again
-			// (connectorRow.connected), which is the only thing that helps.
-			if _, err := s.db.Exec(ctx,
-				`UPDATE registry.user_connectors SET token = NULL, refresh_token = NULL, token_expires_at = NULL
-				  WHERE id = $1 AND refresh_token = $2`, c.id, c.refresh); err != nil {
-				slog.Warn("could not drop a connector's ended sign-in", "error", err)
-			}
-		}
-		if err != nil {
-			return "", fmt.Errorf("refresh %s: %w", c.name, err)
-		}
-		if err := s.keepTokens(ctx, c.id, answer, c.refresh); err != nil {
-			return "", err
-		}
-		return answer.Access, nil
+	if c.due() {
+		return s.refreshToken(ctx, userID, c)
 	}
 	plain, err := security.Open(c.token)
 	return string(plain), err
+}
+
+func (c connectorRow) due() bool {
+	return c.expires != nil && time.Until(*c.expires) < time.Minute && len(c.refresh) > 0 && c.tokenEndpoint != ""
+}
+
+// refreshToken trades the refresh token for a new pair, one call at a time: a
+// provider takes a refresh token once, and may end the whole grant when it
+// sees it again. Whoever waited finds the tokens the first one kept.
+func (s *Store) refreshToken(ctx context.Context, userID string, c connectorRow) (string, error) {
+	// Not called off with the question: the provider would have spent the old
+	// token, and nobody would hold the new one.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+	defer cancel()
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := tx.QueryRow(ctx,
+		`SELECT token, refresh_token, token_expires_at FROM registry.user_connectors
+		  WHERE id = $1 AND user_id = $2 AND token IS NOT NULL FOR UPDATE`, c.id, userID).
+		Scan(&c.token, &c.refresh, &c.expires); err != nil {
+		return "", err
+	}
+	if !c.due() {
+		plain, err := security.Open(c.token)
+		return string(plain), err
+	}
+	refresh, err := security.Open(c.refresh)
+	if err != nil {
+		return "", err
+	}
+	form := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {string(refresh)}, "client_id": {c.clientID}}
+	d, _ := catalogConnector(c.catalog)
+	if err := authenticate(form, d, c.address, c.clientSecret); err != nil {
+		return "", err
+	}
+	answer, refused := exchange(ctx, c.tokenEndpoint, form)
+	switch {
+	case refused == nil:
+		err = s.keepTokens(ctx, tx, c.id, answer, c.refresh)
+	case errors.Is(refused, errGrantEnded):
+		// Without its token the connector asks to be signed in to again
+		// (connectorRow.connected), which is the only thing that helps.
+		_, err = tx.Exec(ctx,
+			`UPDATE registry.user_connectors SET token = NULL, refresh_token = NULL, token_expires_at = NULL WHERE id = $1`, c.id)
+	}
+	if err == nil {
+		err = tx.Commit(ctx)
+	}
+	if err = errors.Join(refused, err); err != nil {
+		return "", fmt.Errorf("refresh %s: %w", c.name, err)
+	}
+	return answer.Access, nil
 }

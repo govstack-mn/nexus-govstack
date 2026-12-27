@@ -29,25 +29,16 @@ import (
 // workspace for the length of the entry, and the app would stay missing after it
 // came back.
 func (h *Handlers) AppInstalled(ctx context.Context, workspaceID, appID string) (bool, error) {
-	cacheKey := memo.Key(workspaceID, appID)
-	if enabled, cached := h.appGate.Get(cacheKey); cached {
-		return enabled, nil
-	}
-
-	var enabled bool
-	err := h.db.QueryRow(ctx,
-		`SELECT i.enabled AND `+allowedSQL("i.workspace_id", "i.app_id")+`
-		   FROM workspace.app_installations i WHERE i.workspace_id = $1 AND i.app_id = $2`,
-		workspaceID, appID).Scan(&enabled)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		h.appGate.Put(cacheKey, false)
-		return false, nil
-	case err != nil:
-		return false, err
-	}
-	h.appGate.Put(cacheKey, enabled)
-	return enabled, nil
+	return h.appGate.Load(memo.Key(workspaceID, appID), func() (enabled bool, err error) {
+		err = h.db.QueryRow(ctx,
+			`SELECT i.enabled AND `+allowedSQL("i.workspace_id", "i.app_id")+`
+			   FROM workspace.app_installations i WHERE i.workspace_id = $1 AND i.app_id = $2`,
+			workspaceID, appID).Scan(&enabled)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = nil
+		}
+		return enabled, err
+	})
 }
 
 // UserAppInstalled reports whether a person has an app installed and enabled

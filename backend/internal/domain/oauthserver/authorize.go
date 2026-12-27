@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -86,7 +87,8 @@ type authRequest struct {
 	Nonce               string
 	CodeChallenge       string
 	CodeChallengeMethod string
-	Prompt              string
+	AuthTime            *time.Time
+	Prompt              []string
 }
 
 // HandleAuthorize is the OAuth2 authorization endpoint (RFC 6749 §3.1).
@@ -160,14 +162,31 @@ func (s *SSOProvider) HandleAuthorize(w http.ResponseWriter, r *http.Request) {
 	req := &authRequest{
 		Client: client, RedirectURI: redirectURI, Scopes: scopes, State: state,
 		Nonce: q.Get("nonce"), CodeChallenge: challenge, CodeChallengeMethod: method,
-		Prompt: q.Get("prompt"),
+		Prompt: strings.Fields(q.Get("prompt")),
 	}
 
+	silent := slices.Contains(req.Prompt, "none")
 	claims, ok := s.currentUser(r)
+	if ok {
+		at := s.sessionAuthTime(r)
+		if olderThanAsked(q, at, time.Now()) {
+			if silent {
+				fail("login_required", "a new sign-in was requested and prompt=none")
+				return
+			}
+			// Back here afterwards with the question answered by the clock: a
+			// sign-in since now satisfies it, and prompt=login is not asked twice.
+			q.Set("prompt", strings.Join(slices.DeleteFunc(slices.Clone(req.Prompt), func(p string) bool { return p == "login" }), " "))
+			q.Set(signedInSince, strconv.FormatInt(time.Now().Unix(), 10))
+			http.Redirect(w, r, s.issuer+"/login?again=1&next="+url.QueryEscape(r.URL.Path+"?"+q.Encode()), http.StatusFound)
+			return
+		}
+		req.AuthTime = at
+	}
 	if !ok {
 		// Not signed in: hand the browser to the platform login screen with
 		// enough context to come straight back here afterwards.
-		if req.Prompt == "none" {
+		if silent {
 			fail("login_required", "no active session and prompt=none was requested")
 			return
 		}
@@ -190,9 +209,9 @@ func (s *SSOProvider) HandleAuthorize(w http.ResponseWriter, r *http.Request) {
 	// The person's own grant and the workspace's together: an administrator's
 	// consent for everybody spares each member the question.
 	_, granted, err := s.store.Granted(ctx, claims.WorkspaceID, claims.UserID, client.ClientID)
-	needsConsent := req.Prompt == "consent" || err != nil || !isSubset(scopes, granted)
+	needsConsent := slices.Contains(req.Prompt, "consent") || err != nil || !isSubset(scopes, granted)
 	if needsConsent {
-		if req.Prompt == "none" {
+		if silent {
 			fail("consent_required", "the user has not granted these scopes")
 			return
 		}
@@ -265,8 +284,31 @@ func (s *SSOProvider) issueAuthCode(r *http.Request, req *authRequest, claims au
 		CodeChallenge:       req.CodeChallenge,
 		CodeChallengeMethod: req.CodeChallengeMethod,
 		Nonce:               req.Nonce,
-		AuthTime:            s.sessionAuthTime(r),
+		AuthTime:            req.AuthTime,
 	}, authCodeTTL)
+}
+
+// signedInSince names the moment, in Unix seconds, after which the person must
+// have signed in: what prompt=login and max_age become on the way back from
+// the sign-in page.
+const signedInSince = "signed_in_since"
+
+// olderThanAsked reports whether the client asked for a newer sign-in than the
+// one at at (OpenID Connect Core §3.1.2.1): prompt=login, or max_age. A client
+// that relies on it checks auth_time, so nothing is gained by editing the
+// address; a time the store cannot say counts as too old.
+func olderThanAsked(q url.Values, at *time.Time, now time.Time) bool {
+	if slices.Contains(strings.Fields(q.Get("prompt")), "login") {
+		return true
+	}
+	var since time.Time
+	if n, err := strconv.ParseInt(q.Get(signedInSince), 10, 64); err == nil {
+		// The session's time is the database's, this one the process's.
+		since = time.Unix(n, 0).Add(-5 * time.Second)
+	} else if age, err := strconv.ParseInt(q.Get("max_age"), 10, 32); err == nil && age >= 0 {
+		since = now.Add(-time.Duration(age) * time.Second)
+	}
+	return !since.IsZero() && (at == nil || at.Before(since))
 }
 
 // sessionAuthTime is when the person behind this browser authenticated: their

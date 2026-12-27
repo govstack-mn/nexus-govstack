@@ -14,7 +14,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/config"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
@@ -123,37 +122,34 @@ type maintenanceNotice struct {
 	Scope string `json:"scope,omitempty"`
 }
 
+// maintenanceOf is the platform's window when there is one, else the
+// workspace's as its row has it.
+func maintenanceOf(active bool, message string) maintenanceNotice {
+	switch {
+	case settings.Bool(settings.Maintenance):
+		return maintenanceNotice{Active: true, Scope: "platform", Message: settings.Get(settings.MaintenanceMessage)}
+	case active:
+		return maintenanceNotice{Active: true, Scope: "workspace", Message: message}
+	}
+	return maintenanceNotice{}
+}
+
 // Maintenance reports whether writing is closed for this workspace.
 func (h *Handlers) Maintenance(ctx context.Context, workspaceID string) maintenanceNotice {
-	if settings.Bool(settings.Maintenance) {
-		return maintenanceNotice{
-			Active:  true,
-			Scope:   "platform",
-			Message: settings.Get(settings.MaintenanceMessage),
-		}
-	}
-	if workspaceID == "" {
-		return maintenanceNotice{}
-	}
-
-	var at *time.Time
+	var active bool
 	var message string
-	if err := h.db.QueryRow(ctx,
-		`SELECT maintenance_at, maintenance_message FROM registry.workspaces WHERE id = $1::uuid`,
-		workspaceID).Scan(&at, &message); err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
+	if workspaceID != "" {
+		if err := h.db.QueryRow(ctx,
+			`SELECT maintenance_at IS NOT NULL, maintenance_message FROM registry.workspaces WHERE id = $1::uuid`,
+			workspaceID).Scan(&active, &message); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			slog.Warn("could not check whether the workspace is in Maintenance",
 				"workspace_id", workspaceID, "error", err)
 		}
-		return maintenanceNotice{}
 	}
-	if at == nil {
-		return maintenanceNotice{}
-	}
-	return maintenanceNotice{Active: true, Scope: "workspace", Message: message}
+	return maintenanceOf(active, message)
 }
 
-// RefuseIfReadOnly answers 503 to a write while Maintenance is on.
+// refuseIfReadOnly answers 503 to a write while Maintenance is on.
 //
 // Safe methods pass, and so do the two ways out: signing out, and moving to
 // another workspace. Somebody who wants to leave should always be able to,
@@ -166,18 +162,16 @@ func (h *Handlers) Maintenance(ctx context.Context, workspaceID string) maintena
 // read, could sign out, and could not reach any of their other workspaces.
 // The switch is a POST, so the gate refused it; what it writes is a session
 // row, not a single thing inside the workspace being maintained.
-func (h *Handlers) RefuseIfReadOnly(w http.ResponseWriter, r *http.Request, workspaceID string) bool {
+func refuseIfReadOnly(w http.ResponseWriter, r *http.Request, notice maintenanceNotice) bool {
+	if !notice.Active {
+		return false
+	}
 	switch r.Method {
 	case http.MethodGet, http.MethodHead, http.MethodOptions:
 		return false
 	}
 	switch r.URL.Path {
 	case "/api/v1/auth/logout", "/api/v1/auth/workspace":
-		return false
-	}
-
-	notice := h.Maintenance(r.Context(), workspaceID)
-	if !notice.Active {
 		return false
 	}
 

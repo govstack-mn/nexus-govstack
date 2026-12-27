@@ -145,7 +145,10 @@ func (s *store) expirePending(ctx context.Context) (int64, error) {
 
 func (s *store) purgeOlderThan(ctx context.Context, cutoff time.Time) (int64, error) {
 	tag, err := s.db.Exec(ctx, `
-		DELETE FROM workspace.email_verifications WHERE created_at < $1`, cutoff)
+		DELETE FROM workspace.email_verifications v WHERE created_at < $1
+		   -- The proof that somebody's present address is theirs is kept: invitations and letters rest on it.
+		   AND NOT (status = 'VERIFIED' AND EXISTS (
+		       SELECT 1 FROM registry.users u WHERE u.id = v.user_id AND lower(u.email) = lower(v.email)))`, cutoff)
 	if err != nil {
 		return 0, err
 	}

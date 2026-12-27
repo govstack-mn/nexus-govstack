@@ -134,10 +134,9 @@ func serviceWithoutDatabase(t *testing.T) *Service {
 		aiSvc:           ai.NewService(nil),
 		permissions:     access.NewSQLPermissionStore(nil),
 		appGate:         memo.New[bool](appGateTTL),
-		suspended:       memo.New[bool](auth.SuspendedTTL),
 		bus:             bus,
 	}
-	s.authn = auth.New(auth.Deps{Sessions: sessions, Suspended: s.suspended, Bus: bus, Permissions: s.permissions})
+	s.authn = auth.New(auth.Deps{Sessions: sessions, Permissions: s.permissions})
 	s.identity = identity.New(identity.Deps{Sessions: sessions, Authn: s.authn})
 	s.profile = profile.New(nil, sessions, s.identity)
 	s.access = access.New(nil, bus, s.authn)

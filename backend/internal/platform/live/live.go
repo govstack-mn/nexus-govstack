@@ -10,10 +10,6 @@
 // streams; the page reads them as Server-Sent Events (GET /api/v1/me/live) and reloads what the topic
 // names. An event carries no data, only its topic: what the page then reads goes through the API's
 // own checks, as any read does.
-//
-// The one event that carries data is "signal" (channel "nexus_signal"): a WebRTC offer, answer or ICE
-// candidate one party of a conversation hands another (POST /messages/conversations/{id}/signal), which
-// the messages package checked and nobody keeps (docs/MESSAGES_P2P.md).
 package live
 
 import (
@@ -34,9 +30,9 @@ import (
 // Channel is the Postgres channel the triggers notify.
 const Channel = "nexus_live"
 
-// SignalChannel carries one passing event to one user, kept nowhere: {"e": event, "u": user, "c": conversation,
-// "f": peer, "d": data}. The event is "signal" (a WebRTC offer, answer or candidate) or "typing".
-const SignalChannel = "nexus_signal"
+// streamLife is how long one stream lasts: the page opens another, which asks
+// again whether the session still stands.
+const streamLife = 15 * time.Minute
 
 // heartbeat keeps the stream open through a proxy's idle timeout (nginx's 60s).
 const heartbeat = 25 * time.Second
@@ -211,32 +207,6 @@ func resolver(db *pgxpool.Pool) func(context.Context, []string, string) ([]strin
 	}
 }
 
-// dispatchSignal hands one signal to its user's streams, without the user: {"c", "from", "d"}.
-// A signal for nobody open here is dropped — the sender's page times out and tries again.
-func (h *Hub) dispatchSignal(payload string) {
-	var e struct {
-		Event        string          `json:"e"`
-		User         string          `json:"u"`
-		Conversation string          `json:"c"`
-		From         string          `json:"f"`
-		Data         json.RawMessage `json:"d"`
-	}
-	if json.Unmarshal([]byte(payload), &e) != nil || e.User == "" || len(e.Data) == 0 {
-		return
-	}
-	out, err := json.Marshal(map[string]any{"c": e.Conversation, "from": e.From, "d": e.Data})
-	if err != nil {
-		return
-	}
-	if e.Event == "" {
-		e.Event = "signal"
-	}
-	if e.Event != "signal" && e.Event != "typing" {
-		return
-	}
-	h.sendFrame(e.User, frame{e.Event, string(out)})
-}
-
 // Start LISTENs on db until ctx ends, coming back after a dropped connection; after a gap every open
 // page is told to read everything again, as it may have missed something.
 func (h *Hub) Start(ctx context.Context, db *pgxpool.Pool) {
@@ -262,7 +232,7 @@ func (h *Hub) listen(ctx context.Context, db *pgxpool.Pool, missed *bool) error 
 		return err
 	}
 	defer conn.Release()
-	if _, err := conn.Exec(ctx, "LISTEN "+Channel+"; LISTEN "+SignalChannel); err != nil {
+	if _, err := conn.Exec(ctx, "LISTEN "+Channel); err != nil {
 		return err
 	}
 	if *missed {
@@ -276,16 +246,12 @@ func (h *Hub) listen(ctx context.Context, db *pgxpool.Pool, missed *bool) error 
 			_ = conn.Conn().Close(context.Background())
 			return err
 		}
-		if n.Channel == SignalChannel {
-			h.dispatchSignal(n.Payload)
-		} else {
-			h.dispatch(ctx, n.Payload)
-		}
+		h.dispatch(ctx, n.Payload)
 	}
 }
 
 // Handler is GET /me/live for the signed-in user: a Server-Sent Events stream of topics
-// ("partners", "messages", "notifications", "all"), each the name of what to read again, and "signal".
+// ("partners", "messages", "notifications", "all"), each the name of what to read again.
 func (h *Hub) Handler(user func(*http.Request) (string, bool)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, ok := user(r)
@@ -323,10 +289,13 @@ func (h *Hub) Handler(user func(*http.Request) (string, bool)) http.HandlerFunc 
 		}
 		tick := time.NewTicker(heartbeat)
 		defer tick.Stop()
+		over := time.After(streamLife)
 		for {
 			var err error
 			select {
 			case <-r.Context().Done():
+				return
+			case <-over:
 				return
 			case <-stop:
 				return

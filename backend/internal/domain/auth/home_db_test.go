@@ -38,7 +38,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
-	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache/memo"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -283,9 +282,8 @@ func TestSomebodyInNoWorkspaceCanSignInWithAPassword(t *testing.T) {
 	request.Header.Set("Origin", "https://nexus.invalid")
 	recorder := httptest.NewRecorder()
 	auth.New(auth.Deps{
-		DB:        pool,
-		Sessions:  auth.NewSessionStore(pool, time.Hour),
-		Suspended: memo.New[bool](auth.SuspendedTTL),
+		DB:       pool,
+		Sessions: auth.NewSessionStore(pool, time.Hour),
 	}).HandleLogin(recorder, request)
 
 	if recorder.Code != http.StatusOK {

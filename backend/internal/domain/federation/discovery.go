@@ -32,7 +32,10 @@ type Metadata struct {
 // discoveryTTL is how long a fetched document is trusted. Endpoints move
 // rarely, and a provider that has moved one has broken every client until they
 // notice — an hour is the compromise between that and asking on every sign-in.
-const discoveryTTL = time.Hour
+const (
+	discoveryTTL   = time.Hour
+	discoveryRetry = 5 * time.Second
+)
 
 type discoveryCache struct {
 	issuer string
@@ -41,6 +44,9 @@ type discoveryCache struct {
 	mu        sync.Mutex
 	metadata  *Metadata
 	refreshed time.Time
+	// failed is the last fetch that did not work, and why.
+	failed time.Time
+	why    error
 }
 
 func newDiscoveryCache(issuer string, client *http.Client) *discoveryCache {
@@ -49,8 +55,9 @@ func newDiscoveryCache(issuer string, client *http.Client) *discoveryCache {
 
 // get returns the provider's metadata, fetching it at most once per TTL.
 //
-// A failed fetch is neither cached nor papered over with the previous document:
-// the next sign-in tries again, and this one says what went wrong. Serving a
+// A failed fetch is not papered over with the previous document, and is
+// remembered only for discoveryRetry: the sign-ins that waited for it get its
+// answer, instead of each waiting out a timeout of its own in turn. Serving a
 // stale document would only help if the discovery path were unreachable while
 // the authorization and token endpoints beside it still answered, which is not
 // how a provider goes down — and it would trade a clear error for a sign-in
@@ -62,8 +69,13 @@ func (d *discoveryCache) get(ctx context.Context) (*Metadata, error) {
 		return d.metadata, nil
 	}
 
-	meta, err := fetchMetadata(ctx, d.http, d.issuer)
+	if time.Since(d.failed) < discoveryRetry {
+		return nil, d.why
+	}
+
+	meta, err := fetchMetadata(context.WithoutCancel(ctx), d.http, d.issuer)
 	if err != nil {
+		d.failed, d.why = time.Now(), err
 		return nil, err
 	}
 	d.metadata, d.refreshed = meta, time.Now()

@@ -109,7 +109,7 @@ func TestWhatIsSentDuringMaintenanceIsWhatTheFixturesSay(t *testing.T) {
 
 	// A write, refused.
 	recorder = httptest.NewRecorder()
-	if !handlers.RefuseIfReadOnly(recorder, httptest.NewRequest(http.MethodPost, "/api/v1/workspace", nil), "") {
+	if !refuseIfReadOnly(recorder, httptest.NewRequest(http.MethodPost, "/api/v1/workspace", nil), maintenanceOf(false, "")) {
 		t.Fatal("a write was let through during Maintenance")
 	}
 	if recorder.Code != http.StatusServiceUnavailable {

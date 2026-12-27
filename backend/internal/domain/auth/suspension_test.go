@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache/memo"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -25,9 +24,8 @@ func suspensionServer(t *testing.T) (*Handlers, *pgxpool.Pool) {
 	t.Helper()
 	pool := lockoutPool(t)
 	return &Handlers{
-		db:        pool,
-		sessions:  NewSessionStore(pool, time.Hour),
-		suspended: memo.New[bool](SuspendedTTL),
+		db:       pool,
+		sessions: NewSessionStore(pool, time.Hour),
 	}, pool
 }
 
@@ -95,7 +93,6 @@ func TestASuspendedWorkspaceIsRefusedByEveryRoute(t *testing.T) {
 		workspaceID); err != nil {
 		t.Fatalf("suspend: %v", err)
 	}
-	server.suspended = memo.New[bool](SuspendedTTL) // what the invalidation bus does across replicas
 
 	reached = false
 	request = httptest.NewRequest(http.MethodGet, "/api/v1/contacts", nil)

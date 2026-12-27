@@ -18,8 +18,6 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache"
-	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache/memo"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -54,13 +52,8 @@ type LegacyPasswordGuard interface {
 
 // Deps are what signing in needs from the rest of the deployment.
 type Deps struct {
-	DB       *pgxpool.Pool
-	Sessions *SessionStore
-	// Suspended is the cached "is this workspace closed" answer, and Bus is
-	// how an administrator's decision (/admin) reaches every replica at once. Both are held
-	// here because the check runs on the request path, on every request.
-	Suspended   *memo.Cache[bool]
-	Bus         *cache.Bus
+	DB          *pgxpool.Pool
+	Sessions    *SessionStore
 	Permissions PermissionReader
 	EndSession  EndSessionURLFunc
 	// LegacyPasswords is accounts' guard against derivable e-ID passwords.
@@ -71,8 +64,6 @@ type Deps struct {
 type Handlers struct {
 	db          *pgxpool.Pool
 	sessions    *SessionStore
-	suspended   *memo.Cache[bool]
-	bus         *cache.Bus
 	permissions PermissionReader
 	endSession  EndSessionURLFunc
 	legacy      LegacyPasswordGuard
@@ -83,8 +74,6 @@ func New(deps Deps) *Handlers {
 	return &Handlers{
 		db:          deps.DB,
 		sessions:    deps.Sessions,
-		suspended:   deps.Suspended,
-		bus:         deps.Bus,
 		permissions: deps.Permissions,
 		endSession:  deps.EndSession,
 		legacy:      legacyOrRefuse(deps.LegacyPasswords),

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
@@ -39,10 +40,15 @@ type SharedLimiter struct {
 	// administrator's change applies at once; zero or less switches it off.
 	ceiling func() int
 	name    string
+	// away is until when a Redis that did not answer is left alone (Unix ns).
+	away atomic.Int64
 	// now picks the window; nil is time.Now. Tests move it to the next window
 	// instead of sleeping through one.
 	now func() time.Time
 }
+
+// redisAway is how long that is.
+const redisAway = 5 * time.Second
 
 // NewSharedLimiter returns nil when no client is configured, and a nil
 // *SharedLimiter is a working no-op — so a caller never has to ask whether
@@ -75,9 +81,14 @@ func (l *SharedLimiter) Allow(ctx context.Context, caller string) (bool, time.Du
 	if l.now != nil {
 		now = l.now
 	}
-	slot := now().UnixNano() / int64(l.window)
+	at := now()
+	if at.UnixNano() < l.away.Load() {
+		return true, 0
+	}
+	slot := at.UnixNano() / int64(l.window)
 	key := "gerege_nexus:rl:" + l.name + ":" + caller + ":" + strconv.FormatInt(slot, 10)
 
+	asked := ctx
 	ctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
 	defer cancel()
 
@@ -88,6 +99,11 @@ func (l *SharedLimiter) Allow(ctx context.Context, caller string) (bool, time.Du
 	// locked out until somebody noticed.
 	pipe.Expire(ctx, key, l.window)
 	if _, err := pipe.Exec(ctx); err != nil {
+		if asked.Err() != nil {
+			return true, 0 // the caller hung up; that says nothing about Redis
+		}
+		// Not asked again for a while: each request would wait the timeout out.
+		l.away.Store(at.Add(redisAway).UnixNano())
 		slog.Warn("security: shared rate limiter is unavailable; falling back to the per-process one",
 			"limiter", l.name, "error", err)
 		return true, 0

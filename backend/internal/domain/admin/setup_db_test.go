@@ -51,7 +51,7 @@ func TestTheSetupPageMakesOneFirstAdministrator(t *testing.T) {
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
-	admin.NewHandlers(app, settings.NewStore(app), credentials.NewStore(app), func(string) {}, testCatalog, standings{}).Routes(router, session)
+	admin.NewHandlers(app, settings.NewStore(app), credentials.NewStore(app), testCatalog, standings{}).Routes(router, session)
 	do := func(method, path, userID, standing, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		req.Header.Set("X-Test-User", userID)

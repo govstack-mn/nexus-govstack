@@ -259,13 +259,10 @@ func (h *Handlers) linkSocialToCurrentAccount(w http.ResponseWriter, r *http.Req
 		failSocialLink(w, r, next, reason)
 		return
 	}
-	// Refuse rather than move: see linkGoogleToCurrentAccount.
-	if owner, err := h.ssoIdentityOwner(r.Context(), s.Issuer, identity.Subject); err == nil && owner != claims.UserID {
-		slog.Info("refused to move an identity between accounts", "provider", s.Key, "requested_by", claims.UserID)
-		failSocialLink(w, r, next, "already_linked_elsewhere")
+	if reason := h.addSSOIdentity(r.Context(), claims.UserID, s.Issuer, identity); reason != "" {
+		failSocialLink(w, r, next, reason)
 		return
 	}
-	h.linkSSOIdentity(r.Context(), claims.UserID, s.Issuer, identity)
 	audit.Record(r.Context(), claims.WorkspaceID, claims.UserID, "identity."+s.Key+"_linked", "user",
 		map[string]any{"issuer": s.Issuer})
 	http.Redirect(w, r, config.WebOrigin()+linkLanding(next), http.StatusFound)

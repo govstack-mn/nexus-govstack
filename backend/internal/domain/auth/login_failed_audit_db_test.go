@@ -18,7 +18,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/audit"
-	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache/memo"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/testutil"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -96,9 +95,8 @@ func signIn(t *testing.T, pool *pgxpool.Pool, login, password string) *httptest.
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(body))
 	recorder := httptest.NewRecorder()
 	New(Deps{
-		DB:        pool,
-		Sessions:  NewSessionStore(pool, time.Hour),
-		Suspended: memo.New[bool](SuspendedTTL),
+		DB:       pool,
+		Sessions: NewSessionStore(pool, time.Hour),
 	}).HandleLogin(recorder, request)
 	return recorder
 }

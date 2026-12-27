@@ -19,7 +19,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
-	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache/memo"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/testutil"
 )
 
@@ -30,9 +29,8 @@ func ownSessionsRouter(t *testing.T, userID string) http.Handler {
 	t.Helper()
 	app := testutil.AppPool(t)
 	h := auth.New(auth.Deps{
-		DB:        app,
-		Sessions:  auth.NewSessionStore(app, time.Hour),
-		Suspended: memo.New[bool](auth.SuspendedTTL),
+		DB:       app,
+		Sessions: auth.NewSessionStore(app, time.Hour),
 	})
 	r := chi.NewRouter()
 	r.Use(func(next http.Handler) http.Handler {
