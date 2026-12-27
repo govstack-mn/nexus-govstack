@@ -402,7 +402,7 @@ func TestThePortalHasALogo(t *testing.T) {
 			t.Setenv(envLogo, logo)
 			t.Setenv(envIcon, icon)
 			rec := httptest.NewRecorder()
-			portalPage(files, page)(rec, httptest.NewRequest("GET", "/portal", nil))
+			portalPage(files, page, envLogo)(rec, httptest.NewRequest("GET", "/portal", nil))
 			return rec.Body.String()
 		}
 		if got := open("", ""); strings.Contains(got, "data-logo") || strings.Contains(got, `rel="icon"`) {
@@ -419,7 +419,7 @@ func TestThePortalSaysWhereItSignsIn(t *testing.T) {
 	t.Setenv(envSignInLogo, "/dan.svg")
 	files, _ := fs.Sub(portal, "portal")
 	rec := httptest.NewRecorder()
-	portalPage(files, "portal.html")(rec, httptest.NewRequest("GET", "/portal", nil))
+	portalPage(files, "portal.html", envLogo)(rec, httptest.NewRequest("GET", "/portal", nil))
 	if !strings.Contains(rec.Body.String(), `<html data-sign-in="/dan.svg" lang="mn">`) {
 		t.Fatal("the page is told the logo:", rec.Body)
 	}
@@ -430,7 +430,7 @@ func TestThePortalHasAName(t *testing.T) {
 		t.Setenv(envName, name)
 		files, _ := fs.Sub(portal, "portal")
 		rec := httptest.NewRecorder()
-		portalPage(files, "portal.html")(rec, httptest.NewRequest("GET", "/portal", nil))
+		portalPage(files, "portal.html", envLogo)(rec, httptest.NewRequest("GET", "/portal", nil))
 		if rec.Code != 200 || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
 			t.Fatal(rec.Code, rec.Header())
 		}

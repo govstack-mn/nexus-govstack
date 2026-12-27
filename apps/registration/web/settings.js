@@ -271,7 +271,7 @@ function institution(i, all, then) {
 }
 
 export async function settings(show) {
-  const [{ settings: s, address, redirectUri, publicKey }, { connections: known }] = await Promise.all([api('/v1/settings'), api('/v1/connections')]);
+  const [{ settings: s, address, redirectUri, deskRedirectUri, publicKey }, { connections: known }] = await Promise.all([api('/v1/settings'), api('/v1/connections')]);
   const which = (now) => select([['', 'Сонгоно уу'], ...known.map((c) => [c.name, c.name])], now || '');
   const number = (value, more) => h('input', { type: 'number', value, required: true, ...more });
   const logDays = number(s.logDays, { min: 30, max: 36500 });
@@ -329,6 +329,7 @@ export async function settings(show) {
       labelled('Авах мэдээлэл (scope)', scope),
       redirectUri && [
         labelled('Буцах хаяг', input(redirectUri, { readOnly: true })),
+        deskRedirectUri && labelled('Буцах хаяг, ажилтны дэлгэц', input(deskRedirectUri, { readOnly: true })),
         labelled('Нийтийн түлхүүр (JWK)', area(JSON.stringify(publicKey), { readOnly: true, rows: 3 })),
       ],
       h('h3', {}, 'Онлайн төлбөр'),

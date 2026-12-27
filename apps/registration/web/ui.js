@@ -8,6 +8,11 @@ export const $ = (id) => document.getElementById(id);
 let token = '';
 export const useToken = (t) => (token = t);
 
+// At the staff's own page there is no token: the browser has a cookie, and
+// signedOut draws the page of somebody who is not signed in.
+let signedOut = null;
+export const useDoor = (fn) => (signedOut = fn);
+
 // What has to be done before another view is shown, such as saving a draft.
 let leaving = null;
 export const beforeLeaving = (fn) => (leaving = fn);
@@ -57,14 +62,17 @@ export class Problem extends Error {
 }
 
 async function send(path, init, again) {
-  const res = await fetch(path, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...init.headers } });
+  const res = await fetch(path, { ...init, headers: { ...(signedOut ? { 'X-Registration-Portal': '1' } : { Authorization: `Bearer ${token}` }), 'Content-Type': 'application/json', ...init.headers } }); // prettier-ignore
   // The launch token is short-lived: ask the shell for a fresh one, once.
-  if (res.status === 401 && again) {
+  if (res.status === 401 && again && !signedOut) {
     token = await window.NexusApp.refreshToken();
     return send(path, init, false);
   }
   if (res.ok) return res;
-  if (res.status === 401) throw new Problem('Дахин нэвтэрнэ үү.');
+  if (res.status === 401) {
+    signedOut?.();
+    throw new Problem('Дахин нэвтэрнэ үү.');
+  }
   if (res.status === 403) throw new Problem('Танд энэ эрх алга.', 'FORBIDDEN');
   const said = await res.json().catch(() => ({}));
   throw new Problem(words[said.code] || said.error || 'Алдаа гарлаа, дахин оролдоно уу.', said.code, said.details);

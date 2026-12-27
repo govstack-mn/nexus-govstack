@@ -4774,6 +4774,204 @@
         }
       }
     },
+    "/desk": {
+      "get": {
+        "summary": "The page where the staff work",
+        "tags": [
+          "public"
+        ],
+        "description": "For everybody. Only with REGISTRATION_DESK_ADDRESS.",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "text/html": {}
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/desk/signin": {
+      "get": {
+        "summary": "Sign in at the staff's page",
+        "tags": [
+          "public"
+        ],
+        "description": "Goes to the OpenID Connect provider. For everybody.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Of the texts that come back, like mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "To the provider"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/desk/callback": {
+      "get": {
+        "summary": "Come back from signing in at the staff's page",
+        "tags": [
+          "public"
+        ],
+        "description": "For everybody.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iss",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "To the staff's page"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/desk/api/me": {
+      "get": {
+        "summary": "Who is signed in at the staff's page",
+        "tags": [
+          "public"
+        ],
+        "description": "For everybody.",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "signedIn",
+                    "signIn",
+                    "staff"
+                  ],
+                  "properties": {
+                    "signedIn": {
+                      "type": "boolean"
+                    },
+                    "signIn": {
+                      "type": "boolean",
+                      "description": "Whether there is a provider to sign in at"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "staff": {
+                      "type": "boolean",
+                      "description": "Whether they were provisioned here"
+                    },
+                    "userName": {
+                      "type": "string",
+                      "description": "What they have to be provisioned with"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/desk/api/signout": {
+      "post": {
+        "summary": "Sign out of the staff's page",
+        "tags": [
+          "portal"
+        ],
+        "description": "For whoever is signed in there. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "desk": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Signed out here. The browser goes to goto to be signed out at the sign-in provider too, which sends it back to the portal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "goto"
+                  ],
+                  "properties": {
+                    "goto": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Signed out; the provider has no address for signing out"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/pictures/{id}": {
       "parameters": [
         {
@@ -4981,6 +5179,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5094,6 +5295,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5152,6 +5356,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5241,6 +5448,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5302,6 +5512,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5371,6 +5584,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5472,6 +5688,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5551,6 +5770,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5596,6 +5818,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5665,6 +5890,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5752,6 +5980,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5813,6 +6044,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5893,6 +6127,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -5983,6 +6220,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -6037,6 +6277,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -6107,6 +6350,9 @@
         "security": [
           {
             "key": []
+          },
+          {
+            "desk": []
           }
         ],
         "parameters": [
@@ -12633,6 +12879,11 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "__Host-registration-session"
+      },
+      "desk": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-registration-desk"
       }
     }
   }

@@ -9,6 +9,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 - **Added:** Identity's page `/me/readers`: people see which systems have read what the state registries have about them, and when
   (`IDENTITY_REGISTRIES_URL`, `IDENTITY_REGISTRIES_KEY`). Where a mail domain is set, services can get a person's mailbox as the claim `email`.
+- **Added:** Registration's page `/desk`: officials sign in as citizens do and decide under their own name, and not on what they applied for
+  themselves (`REGISTRATION_DESK_ADDRESS`, `REGISTRATION_DESK_CLAIM`).
 
 ## [0.2.0] - 2026-12-27
 
