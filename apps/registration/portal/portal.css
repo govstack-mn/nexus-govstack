@@ -230,3 +230,9 @@ main > button.danger {
     margin-inline-end: 0.5rem;
   }
 }
+/* On the narrowest phones the logo needs the room of the search; «Үйлчилгээ» in the menu leads to the same page. */
+@media (max-width: 22rem) {
+  .site-head .site-search {
+    display: none;
+  }
+}

@@ -165,6 +165,13 @@
   width: auto;
   height: 2.25rem;
 }
+/* A logo that says the name itself gives way like the name does, or it would lie under the buttons on a phone. */
+.site-name > img:only-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  object-fit: contain;
+  object-position: left;
+}
 
 .site-end {
   display: flex;
