@@ -491,7 +491,7 @@
  },
  {
   "title": "GovStack: requirements and evidence",
-  "content": "[Монгол](GOVSTACK.md) · **English**\n\nGovStack measures a product against one version of one building block at a time.\nEvery block also carries the 19 requirements that all of them share, the\ncross-functional ones of the\n[architecture specification 2.1.0](https://specs.govstack.global/architecture),\nand those are what this page is about. It is our own assessment, made on\n2026-12-22; nobody at GovStack has reviewed it.\n\n“Met” means that something in this repository shows it and, where that is\npossible, that a test fails when it stops being true.",
+  "content": "[Монгол](GOVSTACK.md) · **English**\n\nGovStack measures a product against one version of one building block at a time.\nEvery block also carries the 19 requirements that all of them share, the\ncross-functional ones of the\n[architecture specification 2.2.0](https://specs.govstack.global/architecture),\nand those are what this page is about. It is our own assessment; nobody at\nGovStack has reviewed it. It was made on 2026-12-22 against 2.1.0. The 19 are\nword for word the same in 2.2.0, so the results stand. The one recommendation\nthat 2.2.0 changed was [checked apart](#sending-again-architecture-5) on 2026-12-28.\n\n“Met” means that something in this repository shows it and, where that is\npossible, that a test fails when it stops being true.",
   "source": "docs/GOVSTACK.en.md"
  },
  {
@@ -507,6 +507,11 @@
  {
   "title": "GovStack: requirements and evidence › TMF630 part 1",
   "content": "Architecture 6 names the principles below. Part 1 goes further, with rules for\nchoosing fields, paging and filtering, and this API does not claim those.\n\n| Principle | How the API follows it |\n| --- | --- |\n| Nothing personal and no session key in a URL | A session is a cookie or an `Authorization` header. Searches among people and conversations are a POST with a body. The name Apple posts at a first sign-in waits in a cookie, and the token of a shared conversation is in the link's fragment, which a browser never sends |\n| Caching | Answers under `/api/` say `no-store`; files with a hash in their name are immutable; discovery documents and keys say how long they last |\n| Retries | GET, PUT and DELETE can be repeated. An answer that turns a caller away for its rate, or for load, has `Retry-After` |\n| A resource has an address apart from its representation | `/api/v1/{collection}/{id}` by identifier or slug: [NAMING.en.md](NAMING.en.md) |\n| Changed through its representation | PUT and PATCH take the fields that GET answers with |\n| Messages describe themselves | Every answer has its media type, and an error is JSON with a stable `code` |\n\nOAuth 2.0 puts its own values in a redirect (`code`, `state`). The code is worth\nnothing without the verifier its client kept, and works once.",
+  "source": "docs/GOVSTACK.en.md"
+ },
+ {
+  "title": "GovStack: requirements and evidence › Sending again: architecture 5",
+  "content": "What 2.2.0 recommends: the same PUT or DELETE sent again changes nothing, and makes no new line in the audit log and no\nnotice. It was tried on the settings, connections, institutions and people of the Registration block, by sending each twice.\nThe other blocks have not been tried like this yet.\n\n| Method | State |\n| --- | --- |\n| DELETE | Met. The second one answers 404 and writes nothing |\n| PUT | In part. The state stays the same, and the audit log gets another line, so that it is not lost who sent the settings again |\n| PATCH, POST | Not to be repeated blindly. When no answer came, look with GET first |",
   "source": "docs/GOVSTACK.en.md"
  },
  {
@@ -636,7 +641,7 @@
  },
  {
   "title": "GovStack: шаардлага ба нотолгоо",
-  "content": "**Монгол** · [English](GOVSTACK.en.md)\n\nGovStack бүтээгдэхүүнийг нэг удаад нэг building block-ийн нэг хувилбараар үнэлдэг. Блок\nбүрд нийтлэг 19 шаардлага\n[архитектурын тодорхойлолт 2.1.0](https://specs.govstack.global/architecture)-ийн\ncross-functional requirement-д бий. Энэ хуудас тэдгээрийн тухай. 2026-12-22-ны өдрийн\nбидний өөрийн үнэлгээ бөгөөд GovStack-ийн баг хянаагүй.\n\n«Хангасан» гэдэг нь энэ repo-д нотолгоо нь байгаа, боломжтой газар нь шаардлага зөрчигдвөл\nтест унадаг гэсэн үг.",
+  "content": "**Монгол** · [English](GOVSTACK.en.md)\n\nGovStack бүтээгдэхүүнийг нэг удаад нэг building block-ийн нэг хувилбараар үнэлдэг. Блок\nбүрд нийтлэг 19 шаардлага\n[архитектурын тодорхойлолт 2.2.0](https://specs.govstack.global/architecture)-ийн\ncross-functional requirement-д бий. Энэ хуудас тэдгээрийн тухай. Бидний өөрийн үнэлгээ бөгөөд GovStack-ийн баг\nхянаагүй. 2026-12-22-нд 2.1.0-ээр хийсэн. Заавал биелүүлэх 19 нь 2.2.0-д үгчлэн ижил тул үр дүн нь хэвээр.\n2.2.0-д өөрчлөгдсөн ганц зөвлөмжийг 2026-12-28-нд [тусад нь шалгасан](#давтан-илгээх-architecture-5).\n\n«Хангасан» гэдэг нь энэ repo-д нотолгоо нь байгаа, боломжтой газар нь шаардлага зөрчигдвөл\nтест унадаг гэсэн үг.",
   "source": "docs/GOVSTACK.md"
  },
  {
@@ -652,6 +657,11 @@
  {
   "title": "GovStack: шаардлага ба нотолгоо › TMF630 1-р хэсэг",
   "content": "Architecture 6 доорх зарчмуудыг нэрлэдэг. TMF630-ийн 1-р хэсэгт талбар сонгох, хуудаслах,\nшүүх зэрэг илүү нарийн дүрэм бий. Тэдгээрийг хангасан гэж мэдэгдэхгүй.\n\n| Зарчим | API хэрхэн дагадаг вэ |\n| --- | --- |\n| URL-д хувийн мэдээлэл, session-ы түлхүүр байхгүй | Session нь cookie эсвэл `Authorization` толгой. Хүн болон ярианаас хайх нь body-той POST. Apple анх нэвтрэхэд өгдөг нэр cookie-д хүлээнэ. Хуваалцсан ярианы түлхүүр линкийн fragment-д байдаг бөгөөд хөтөч түүнийг серверт илгээдэггүй |\n| Cache | `/api/`-ийн хариу `no-store`; нэрэндээ hash-тай файл хугацаагүй хадгалагдана; discovery баримт, түлхүүр хэдий хугацаанд хүчинтэйгээ хэлнэ |\n| Давтан илгээх | GET, PUT, DELETE-ийг давтаж болно. Давтамж эсвэл ачааллаас болж татгалзсан хариу `Retry-After`-тай |\n| Нөөцийн хаяг нь дүрслэлээсээ тусдаа | `/api/v1/{collection}/{id}`, дугаар эсвэл slug-аар: [NAMING.md](NAMING.md) |\n| Дүрслэлээр нь дамжуулж өөрчлөх | PUT, PATCH нь GET-ийн буцаадаг талбаруудыг авна |\n| Мессеж өөрийгөө тайлбарладаг | Хариу бүр media type-тай, алдаа нь тогтмол `code`-той JSON |\n\nOAuth 2.0 өөрийн `code`, `state` утгыг redirect-д тавьдаг. `code` нь client-д үлдсэн\nverifier-гүйгээр үнэгүй бөгөөд нэг л удаа ажиллана.",
+  "source": "docs/GOVSTACK.md"
+ },
+ {
+  "title": "GovStack: шаардлага ба нотолгоо › Давтан илгээх: architecture 5",
+  "content": "2.2.0-ийн зөвлөмж: ижил PUT, DELETE-ийг дахин илгээхэд төлөв өөрчлөгдөхгүй, шинэ аудитын мөр, мэдэгдэл үүсэхгүй. Registration\nблокийн тохиргоо, холболт, байгууллага, хүн дээр хоёр удаа илгээж шалгасан. Бусад блокийг ингэж хараахан шалгаагүй.\n\n| Үйлдэл | Байдал |\n| --- | --- |\n| DELETE | Хангасан. Хоёр дахь нь 404 буцааж, юу ч бичихгүй |\n| PUT | Хэсэгчлэн. Төлөв ижил үлдэнэ, харин аудитад дахин нэг мөр нэмэгдэнэ: хэн тохиргоог дахин илгээснийг алдахгүйн тулд |\n| PATCH, POST | Давтаж болохгүй гэж үзнэ. Хариу ирээгүй бол эхлээд GET-ээр шалгана |",
   "source": "docs/GOVSTACK.md"
  },
  {
