@@ -218,7 +218,7 @@ func TestAPasskeySignsInWhereItWillDo(t *testing.T) {
 	if w.count(`SELECT count(*) FROM people WHERE kept IS NOT NULL OR proved_at IS NOT NULL`) != 0 {
 		t.Error("the person's data stayed after the last way was removed")
 	}
-	if page := j.send("GET", "/me", nil, nil).Body.String(); !strings.Contains(page, texts["mn"][didAddWay]) || !strings.Contains(page, texts["mn"][didRemoveWay]) {
+	if page := j.my("/history"); !strings.Contains(page, texts["mn"][didAddWay]) || !strings.Contains(page, texts["mn"][didRemoveWay]) {
 		t.Error("the history does not have it")
 	}
 }
@@ -231,7 +231,7 @@ func TestAnAuthenticatorsCodeSignsIn(t *testing.T) {
 	j := w.newJar()
 	j.me()
 	j.press("/me/authenticator", nil)
-	page := j.send("GET", "/me", nil, nil).Body.String()
+	page := j.my("/ways")
 	found := regexp.MustCompile(`<code>([A-Z2-7]{32})</code>`).FindStringSubmatch(page)
 	if found == nil || !strings.Contains(page, `src="data:image/png;base64,`) {
 		t.Fatalf("the page does not show the key: %s", page)
@@ -254,7 +254,7 @@ func TestAnAuthenticatorsCodeSignsIn(t *testing.T) {
 	}
 	used := now() - 1
 	j.press("/me/authenticator", url.Values{"code": {codeAt(key, used)}})
-	if strings.Contains(j.send("GET", "/me", nil, nil).Body.String(), found[1]) {
+	if strings.Contains(j.my("/ways"), found[1]) {
 		t.Error("the key is shown again")
 	}
 	if code := try("news", person, codeAt(key, used)); code != 403 {
@@ -289,7 +289,7 @@ func TestAnAuthenticatorsCodeSignsIn(t *testing.T) {
 	if code := try("news", person, codeAt(key, now())); code != 403 {
 		t.Errorf("after twenty wrong codes: %d", code)
 	}
-	if !strings.Contains(j.send("GET", "/me", nil, nil).Body.String(), texts["mn"]["stopped"]) {
+	if !strings.Contains(j.my("/ways"), texts["mn"]["stopped"]) {
 		t.Error("the page does not say that it stopped")
 	}
 	w.newJar().me()

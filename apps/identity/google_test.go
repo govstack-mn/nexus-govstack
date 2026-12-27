@@ -115,7 +115,7 @@ func TestALinkedGoogleAccountSignsInWhereItWillDo(t *testing.T) {
 	if code := j.send("POST", "/me/google", nil, answer).Code; code != 403 {
 		t.Errorf("the same answer again: %d", code)
 	}
-	if page := j.send("GET", "/me", nil, nil).Body.String(); !strings.Contains(page, "bat@gmail.com") || strings.Contains(page, `id="add-google"`) {
+	if page := j.my("/ways"); !strings.Contains(page, "bat@gmail.com") || strings.Contains(page, `id="add-google"`) {
 		t.Error("the page does not show the account")
 	}
 	if w.count(`SELECT count(*) FROM google_accounts WHERE position('bat'::bytea IN email_sealed) = 0 AND position('bat'::bytea IN subject_print) = 0`) != 1 {

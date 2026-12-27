@@ -113,8 +113,8 @@ that a wallet sends is not taken.
 
 ## A person's own page
 
-At `/me` a person signs in to the block itself. They see the browsers they are signed in in and sign out of them, see
-what they agreed to give which service and take it back, and read the last lines of their history. They can close their access:
+At `/me` a person signs in to the block itself. Its parts are `/me/ways`, `/me/browsers`, `/me/services`, `/me/history`, `/me/profile`, `/me/help` and `/me/settings`. They see the browsers they are signed in in and sign out of them, see
+what they agreed to give which service and take it back, and read who got which data about them and when. They can close their access:
 then nobody signs in anywhere as them, and no system is told anything about them, until they sign in to this page with their e-ID and open it.
 A sign-in from a browser that is new for the person is written to their mailbox, `<Gerege ID>@IDENTITY_MAIL_DOMAIN`.
 The page keeps what the browser calls itself, and no address of it.

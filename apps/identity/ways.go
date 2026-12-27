@@ -424,7 +424,7 @@ func (i *identity) codeSays(ctx context.Context, tx pgx.Tx, t *transaction, to *
 func (i *identity) meAuthenticator(w http.ResponseWriter, r *http.Request, tx pgx.Tx, s *session) error {
 	ctx := r.Context()
 	if !s.fresh() {
-		w.Header().Set("Location", "/me/sign-in?again=1")
+		w.Header().Set("Location", "/me/sign-in?again=ways")
 		return nil
 	}
 	if !r.PostForm.Has("code") {
@@ -444,7 +444,7 @@ func (i *identity) meAuthenticator(w http.ResponseWriter, r *http.Request, tx pg
 	}
 	step := codeFits(key, tidyCode(r.PostFormValue("code")), 0, time.Now())
 	if step == 0 {
-		w.Header().Set("Location", "/me?"+url.Values{"wrong": {"code"}, "ui_locales": {languageOf(r)}}.Encode()+"#authenticator")
+		w.Header().Set("Location", "/me/ways?"+url.Values{"wrong": {"code"}, "ui_locales": {languageOf(r)}}.Encode()+"#authenticator")
 		return nil
 	}
 	if _, err := tx.Exec(ctx, `UPDATE authenticators SET confirmed_at = now(), step = $2 WHERE person_id = $1`, s.person, step); err != nil {

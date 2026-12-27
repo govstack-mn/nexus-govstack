@@ -1505,6 +1505,73 @@
         }
       }
     },
+    "/me/{page}": {
+      "get": {
+        "summary": "A part of a person's own page",
+        "tags": [
+          "me"
+        ],
+        "description": "ways, browsers, services, history, profile, help or settings. For another browser it has a button to sign in. No key is needed.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ways",
+                "browsers",
+                "services",
+                "history",
+                "profile",
+                "help",
+                "settings"
+              ]
+            }
+          },
+          {
+            "name": "of",
+            "in": "query",
+            "required": false,
+            "description": "Of the history: data or access, everything without it",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Of the history: which page of it, 1 without it",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ui_locales",
+            "in": "query",
+            "required": false,
+            "description": "mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "text/html": {}
+            }
+          },
+          "404": {
+            "description": "There is no such part"
+          }
+        }
+      }
+    },
     "/me/sign-in": {
       "get": {
         "summary": "Sign in to one's own page",

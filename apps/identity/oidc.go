@@ -771,7 +771,7 @@ func (i *identity) complete(ctx context.Context, t *transaction, a *attempt) (to
 			return err
 		}
 		if t.client.mine() {
-			to = i.myPage() // the page is the block's own: it knows the session
+			to = t.redirect // the page is the block's own: it knows the session
 			_, err := tx.Exec(ctx, `UPDATE attempts SET attributes = NULL, provider_state = NULL WHERE transaction_hash = $1`, t.hash)
 			return err
 		}

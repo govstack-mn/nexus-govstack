@@ -2,34 +2,33 @@
    the way in on the left and the service on the right. It comes after page.css
    and changes only colours and places. */
 :root {
-  --card: #fff;
-  --ink: #1f3b71;
-  --muted: #38547e;
-  --line: #6e8ab4;
-  --hair: #cbdcec;
-  --tint: #e2edfa;
-  --link: #0f55dc;
+  --card: light-dark(#fff, #203d5b);
+  --ink: light-dark(#1f3b71, #eef4fb);
+  --muted: light-dark(#38547e, #c0d0e2);
+  --line: light-dark(#6e8ab4, #8fa6c0);
+  --hair: light-dark(#cbdcec, #34506f);
+  --tint: light-dark(#e2edfa, #1d3556);
+  --link: light-dark(#0f55dc, #8cc4ff);
   --brand: #1a68ff;
   --brand-strong: #0f55dc;
   --panel: #1a68ff;
-  --ground: #f7fbff;
-  --glass: rgb(238 244 251 / 88%);
-  --edge: #fff;
+  --ground: light-dark(#f7fbff, #0d1424);
+  --glass: light-dark(rgb(238 244 251 / 88%), rgb(21 38 72 / 88%));
+  --edge: light-dark(#fff, #203d5b);
 }
-@media (prefers-color-scheme: dark) {
+/* A browser that does not know light-dark() has the light colours. */
+@supports not (color: light-dark(#fff, #000)) {
   :root {
-    --card: #203d5b;
-    --ink: #eef4fb;
-    --muted: #c0d0e2;
-    --line: #8fa6c0;
-    --hair: #34506f;
-    --tint: #1d3556;
-    --link: #8cc4ff;
-    --brand: #1a68ff;
-    --brand-strong: #0f55dc;
-    --ground: #0d1424;
-    --glass: rgb(21 38 72 / 88%);
-    --edge: #203d5b;
+    --card: #fff;
+    --ink: #1f3b71;
+    --muted: #38547e;
+    --line: #6e8ab4;
+    --hair: #cbdcec;
+    --tint: #e2edfa;
+    --link: #0f55dc;
+    --ground: #f7fbff;
+    --glass: rgb(238 244 251 / 88%);
+    --edge: #fff;
   }
 }
 body {
@@ -64,9 +63,12 @@ main {
   height: 1.5rem;
 }
 @media (prefers-color-scheme: dark) {
-  .logo {
+  :root:not([data-theme='light']) .logo {
     filter: brightness(1.45) saturate(0.8);
   }
+}
+[data-theme='dark'] .logo {
+  filter: brightness(1.45) saturate(0.8);
 }
 .service {
   margin-top: 1.25rem;
@@ -85,13 +87,18 @@ h1 {
   font-size: 1.75rem;
   line-height: 1.2;
 }
-#language {
-  top: 1.25rem;
-  right: 1rem;
+#language,
+.do #scheme:not([class^='eidw']) {
   color: var(--ink);
   background: var(--card);
 }
-#language:hover {
+.tools {
+  top: 1.25rem;
+  right: 1rem;
+  gap: 0.5rem;
+}
+#language:hover,
+.do #scheme:not([class^='eidw']):hover {
   background: var(--tint);
 }
 .do a.button.quiet,
@@ -106,16 +113,35 @@ h1 {
 }
 /* What stands on the card itself. */
 .also,
+.card,
 details {
   background: var(--card);
   border-color: transparent;
 }
 .also button.quiet:not([class^='eidw']),
+.card button.quiet:not([class^='eidw']),
 details button.quiet:not([class^='eidw']) {
   background: var(--tint);
 }
 .fields input {
   border-color: var(--line);
+}
+
+@media (max-width: 30rem) {
+  .here:has(.logo) {
+    gap: 0.625rem;
+    font-size: 0.875rem;
+  }
+  .tools {
+    gap: 0;
+  }
+  #language {
+    padding: 0.5rem 0.625rem;
+  }
+  #language,
+  .do #scheme:not([class^='eidw']) {
+    background: transparent;
+  }
 }
 
 @media (min-width: 64rem) {
@@ -169,8 +195,94 @@ details button.quiet:not([class^='eidw']) {
     max-width: 42rem;
     padding: 3rem 1.5rem;
   }
-  #language {
+  .tools {
     top: 1.5rem;
     right: 3rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .here .logo {
+    height: 1.125rem;
+  }
+  .here:has(.logo) {
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* Signed in: a white head, menu and cards on plain light blue. */
+body:has(.in) {
+  --tint: light-dark(#eef4fb, #203d5b);
+  --card: light-dark(#fff, #152648);
+  --hair: light-dark(#dfe9f4, #2c4465);
+
+  display: block;
+  min-height: 100vh;
+  padding: 0;
+  background: light-dark(#eef4fb, #0d1424);
+}
+/* A browser that does not know light-dark() has the light colours. */
+@supports not (color: light-dark(#fff, #000)) {
+  body:has(.in) {
+    --tint: #eef4fb;
+    --card: #fff;
+    --hair: #dfe9f4;
+    background: #eef4fb;
+  }
+}
+main.in {
+  background: none;
+}
+.in .who,
+.in #menu {
+  background: var(--card);
+}
+.in .who {
+  padding: 0.75rem 1rem;
+  box-shadow: 0 1px 4px rgb(31 59 113 / 14%);
+}
+.left {
+  color: var(--link);
+  background: var(--tint);
+}
+.person,
+.leave {
+  border-color: light-dark(#d2e2ef, #445d79);
+}
+@media (min-width: 64rem) {
+  body:has(.in) {
+    padding: 1.5rem 2rem;
+  }
+  main.in {
+    gap: 1.5rem;
+    max-width: 88rem;
+    min-height: calc(100vh - 3rem);
+    margin: 0 auto;
+    border: 0;
+    border-radius: 0;
+  }
+  .in .who {
+    top: 0.5rem;
+    display: flex;
+    grid-area: 1 / 1 / 2 / 3;
+    padding: 0.625rem 1.5rem;
+    border-radius: 1rem;
+  }
+  .in .who > p:first-child {
+    padding: 0;
+    border: 0;
+  }
+  .in #menu {
+    position: sticky;
+    top: 5.5rem;
+    align-self: start;
+    min-height: calc(100vh - 8.5rem);
+    border-radius: 0.75rem;
+  }
+  .in .do {
+    grid-area: 2 / 2;
+    max-width: none;
+    padding: 0;
   }
 }
