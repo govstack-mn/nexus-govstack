@@ -1,11 +1,26 @@
 // The person's own page: the menu, the clock, adding a passkey, which only a script can
 // ask for, and accounts at other providers.
-// The menu folds away on a phone.
+// On a phone the menu opens under the head, wherever on the page the person is.
 const menu = document.getElementById('menu');
 const opener = document.getElementById('open-menu');
-opener?.addEventListener('click', () => {
-  opener.setAttribute('aria-expanded', menu.classList.toggle('open'));
-});
+const showMenu = (open) => {
+  const under = opener.closest('.who').getBoundingClientRect().bottom;
+  menu.style.setProperty('--under', `${under}px`);
+  menu.classList.toggle('open', open);
+  opener.setAttribute('aria-expanded', open);
+};
+if (opener) {
+  opener.addEventListener('click', () => showMenu(!menu.classList.contains('open')));
+  document.addEventListener('click', (event) => {
+    if (menu.classList.contains('open') && !event.target.closest('#menu, .who')) showMenu(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !menu.classList.contains('open')) return;
+    showMenu(false);
+    opener.focus();
+  });
+  addEventListener('pageshow', () => showMenu(false)); // back to a page that was left through its menu
+}
 
 // How long this sign-in lasts yet. When it is over the page says so itself.
 const left = document.getElementById('left');

@@ -246,6 +246,9 @@ main.in {
   color: var(--link);
   background: var(--tint);
 }
+.in #open-menu:not([class^='eidw']) {
+  background: var(--tint);
+}
 .person,
 .leave {
   border-color: light-dark(#d2e2ef, #445d79);
