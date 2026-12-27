@@ -264,20 +264,20 @@ func (i *identity) finish(ctx context.Context, t *transaction, a *attempt, claim
 func cookieOf(hash []byte) string { return "identity-" + hex.EncodeToString(hash[:8]) }
 
 type view struct {
-	Wrong, Front, Local       bool
-	Returning, Over           bool       // from the application on the same phone
-	Leaving, Left, Known      bool       // the pages for signing out, and somebody who is signed in
-	Query                     url.Values // of the request to sign out, to be sent again
-	Back, Other               string
-	Site                      string // of the service, to go back to
-	Stay                      string // services that signing out here does not sign out of
-	Mine                      *mine  // the person's own page
-	Transaction, Client, Host string
-	Essential, Voluntary      []string
-	Wallet, Signs, Registers  bool
-	Passkey, Code             bool // ways that will do for this service
-	Lang, Switch, Here        string
-	T                         map[string]string
+	Wrong, Front, Local             bool
+	Returning, Over                 bool       // from the application on the same phone
+	Leaving, Left, Known            bool       // the pages for signing out, and somebody who is signed in
+	Query                           url.Values // of the request to sign out, to be sent again
+	Back, Other                     string
+	Site                            string // of the service, to go back to
+	Stay                            string // services that signing out here does not sign out of
+	Mine                            *mine  // the person's own page
+	Transaction, Client, Host       string
+	Essential, Voluntary            []string
+	Wallet, Signs, Registers        bool
+	Passkey, Code                   bool // ways that will do for this service
+	Lang, Switch, Here, Theme, Logo string
+	T                               map[string]string
 }
 
 var pageTemplate = template.Must(template.ParseFS(page, "page/authorize.html", "page/mine.html"))
@@ -294,6 +294,7 @@ func (i *identity) render(w http.ResponseWriter, r *http.Request, status int, v 
 	v.Other = "?" + q.Encode()     // to sign in as somebody else
 	here, _ := url.Parse(i.issuer) // checked when the block started
 	v.Here = here.Host
+	v.Theme, v.Logo = i.theme, i.logo
 	v.Local = local(here.Hostname()) && os.Getenv("IDENTITY_PROVIDER") == "test"
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")

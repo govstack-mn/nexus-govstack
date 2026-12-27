@@ -32,6 +32,8 @@ go run .
 | `EID_BASE_URL` | eidmongolia.mn-ий өөр хаяг, туршилтын орчинд нь |
 | `EID_REVOCATION` | `hard-fail` (анхдагч) бол `ocsp.eidmongolia.mn` хариулахгүй байхад хэнийг ч баталгаажуулахгүй. `soft-fail` бол баталгаажуулна |
 | `IDENTITY_WALLET_LINK` | Өөр хэтэвч аппын QR код юугаар эхлэх. Байхгүй бол хуудас өөр хэтэвч санал болгохгүй |
+| `IDENTITY_THEME` | Нэвтрэх хуудаснуудын загвар. Хоосон бол платформынх, `glass` бол цайвар цэнхэр дэвсгэр дээрх тунгалаг карт. Шинэ загвар нь `page/theme-<нэр>.css` файл |
+| `IDENTITY_LOGO` | Нэвтрэх хуудаснуудад тэмдгийн оронд гарах логоны хаяг, энэ сайтынх (`/logo.svg` гэх мэт) |
 | `IDENTITY_MESSAGING_URL`, `IDENTITY_MESSAGING_KEY`, `IDENTITY_MAIL_DOMAIN` | [Messaging блок](../messaging/README.md), түүний `messages.send` эрхтэй түлхүүр, хүмүүс Gerege ID-аараа хайрцагтай домэйн. Гурвуулаа байхгүй бол хэнд ч захиа явуулахгүй |
 
 | Эрх | Юунд |

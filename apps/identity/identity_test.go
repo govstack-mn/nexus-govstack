@@ -646,6 +646,22 @@ func TestTheDialogIsThePlatforms(t *testing.T) {
 	}
 }
 
+func TestATheme(t *testing.T) {
+	w := newWorld(t)
+	w.govstack("", "POST", "/client-mgmt/oidc-client", w.profile(nil))
+	const link = `href="/authorize/theme-`
+	if page, _ := w.visit(200, nil); strings.Contains(page.Body.String(), link) {
+		t.Error("the page has a theme that nobody chose")
+	}
+	w.i.theme, w.i.logo = "glass", "/logo.svg"
+	page, _ := w.visit(200, nil)
+	if !strings.Contains(page.Body.String(), link+`glass.css"`) || !strings.Contains(page.Body.String(), `<img class="logo" src="/logo.svg"`) {
+		t.Error("the page has not got the theme and the logo")
+	}
+	w.Do(200, "GET", "/authorize/theme-glass.css", "", "")
+	w.Do(200, "GET", "/authorize/theme-glass.svg", "", "")
+}
+
 func TestTheDialogSignsSomebodyIn(t *testing.T) {
 	w := newWorld(t)
 	w.govstack("", "POST", "/client-mgmt/oidc-client", w.profile(nil))

@@ -33,6 +33,8 @@ or `development`.
 | `EID_BASE_URL` | Another address of eidmongolia.mn, for its test environment |
 | `EID_REVOCATION` | `hard-fail` (the default) approves nobody while `ocsp.eidmongolia.mn` gives no answer, `soft-fail` does |
 | `IDENTITY_WALLET_LINK` | What a QR code for another wallet starts with. Without it the page offers no other wallet |
+| `IDENTITY_THEME` | The look of the sign-in pages. Empty is the platform's, `glass` a clear card over light blue. A new one is a file, `page/theme-<name>.css` |
+| `IDENTITY_LOGO` | The address, on the same site, of a logo in place of the mark on the sign-in pages, `/logo.svg` for example |
 | `IDENTITY_MESSAGING_URL`, `IDENTITY_MESSAGING_KEY`, `IDENTITY_MAIL_DOMAIN` | The [Messaging block](../messaging/README.en.md), a key of it with `messages.send`, and the domain where people have a mailbox by their Gerege ID. Without the three nobody is written to |
 
 | Permission | What for |
