@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 - **Added:** two Nexus platforms can talk directly over their APIs (`LINK_NAME`, `LINK_KEY`, `LINK_PEERS`): signed requests over TLS 1.3, and
   messages that wait while the other platform is off and arrive once when it is back ([docs/LINK.en.md](docs/LINK.en.md)).
 - **Removed:** `/api/v1/catalog/sync`, `/api/v1/catalog/status` and `/api/v1/catalog/overview`. The platform refreshes the catalogue itself.
