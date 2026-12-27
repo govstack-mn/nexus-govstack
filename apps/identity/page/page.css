@@ -452,3 +452,9 @@ details p {
     background: var(--tint);
   }
 }
+
+/* Google's sign on its button. */
+.way svg {
+  margin-right: 0.5rem;
+  vertical-align: -0.2em;
+}

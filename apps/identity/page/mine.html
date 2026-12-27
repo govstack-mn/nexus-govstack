@@ -62,6 +62,15 @@
               <form method="post" action="/me/authenticator/remove?ui_locales={{$.Lang}}"><button type="submit" class="quiet">{{$.T.remove}}</button></form>
             </li>
             {{- end}}
+            {{- with .Google}}
+            <li>
+              <div>
+                <p><strong>Google</strong> <small>{{.Name}}</small></p>
+                <p><small>{{$.T.added}} {{.At}}{{with .Used}} · {{$.T.used}} {{.}}{{end}}</small></p>
+              </div>
+              <form method="post" action="/me/google/remove?ui_locales={{$.Lang}}"><button type="submit" class="quiet">{{$.T.remove}}</button></form>
+            </li>
+            {{- end}}
           </ul>
           {{- if .Secret}}
           <div id="authenticator" class="also">
@@ -80,6 +89,10 @@
           {{- if .Fresh}}
           <button id="add-passkey" type="button" class="quiet way" data-failed="{{$.T.passkeyFailed}}" hidden>{{$.T.passkeyAdd}}</button>
           <p id="passkey-status" role="status"></p>
+          {{- if and .GoogleOn (not .Google)}}
+          <button id="add-google" type="button" class="quiet way" data-failed="{{$.T.googleFailed}}" data-taken="{{$.T.googleTaken}}">{{template "google"}} {{$.T.googleAdd}}</button>
+          <p id="google-status" role="status"></p>
+          {{- end}}
           {{- if not (or .Authenticator .Secret)}}
           <form method="post" action="/me/authenticator?ui_locales={{$.Lang}}#authenticator"><button type="submit" class="quiet">{{$.T.codeAdd}}</button></form>
           {{- end}}

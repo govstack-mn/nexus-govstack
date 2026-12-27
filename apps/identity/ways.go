@@ -28,7 +28,7 @@ import (
 )
 
 const (
-	// proofLife is how long a passkey or an authenticator does without the e-ID:
+	// proofLife is how long a passkey or another added way does without the e-ID:
 	// an e-ID that was revoked is noticed no later.
 	proofLife = 90 * 24 * time.Hour
 	// freshness is how recent the sign-in with the e-ID is that adds a way.
@@ -68,7 +68,8 @@ func (i *identity) proven(ctx context.Context, person string) (attributes map[st
 	return attributes, i.openJSON(sealed, "kept:"+person, &attributes)
 }
 
-const hasWay = `(EXISTS (SELECT FROM passkeys WHERE person_id = people.id) OR EXISTS (SELECT FROM authenticators WHERE person_id = people.id AND confirmed_at IS NOT NULL))`
+const hasWay = `(EXISTS (SELECT FROM passkeys WHERE person_id = people.id) OR EXISTS (SELECT FROM authenticators WHERE person_id = people.id AND confirmed_at IS NOT NULL)
+	OR EXISTS (SELECT FROM google_accounts WHERE person_id = people.id))`
 
 // prove keeps what the provider has just said, for a person who has another way
 // to sign in, and forgets it for one who has none.
@@ -139,14 +140,14 @@ func (i *identity) relyingParty() (*webauthn.WebAuthn, error) {
 	return webauthn.New(&webauthn.Config{RPID: u.Hostname(), RPDisplayName: u.Host, RPOrigins: []string{i.issuer}})
 }
 
-// spend gives what a device was asked to sign, once.
-func (i *identity) spend(ctx context.Context, table string, hash []byte) (*webauthn.SessionData, error) {
-	var asked *webauthn.SessionData
+// spend gives what a device was asked to sign, or Google was asked, once.
+func spend[T any](ctx context.Context, i *identity, table, column string, hash []byte) (*T, error) {
+	var asked *T
 	err := pgx.BeginFunc(ctx, i.DB(), func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `SELECT passkey FROM `+table+` WHERE hash = $1 FOR UPDATE`, hash).Scan(&asked); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT `+column+` FROM `+table+` WHERE hash = $1 FOR UPDATE`, hash).Scan(&asked); err != nil {
 			return ignoreNone(err)
 		}
-		_, err := tx.Exec(ctx, `UPDATE `+table+` SET passkey = NULL WHERE hash = $1`, hash)
+		_, err := tx.Exec(ctx, `UPDATE `+table+` SET `+column+` = NULL WHERE hash = $1`, hash)
 		return err
 	})
 	return asked, err
@@ -187,7 +188,7 @@ func (i *identity) passkeyOnPage(w http.ResponseWriter, r *http.Request) {
 		blocksdk.Answer(w, http.StatusOK, options)
 		return
 	}
-	asked, err := i.spend(ctx, "transactions", t.hash)
+	asked, err := spend[webauthn.SessionData](ctx, i, "transactions", "passkey", t.hash)
 	if err != nil {
 		blocksdk.Broken(w, r, err)
 		return
@@ -276,7 +277,7 @@ func (i *identity) mePasskey(w http.ResponseWriter, r *http.Request) {
 		blocksdk.Answer(w, http.StatusOK, options)
 		return
 	}
-	asked, err := i.spend(ctx, "sessions", s.hash)
+	asked, err := spend[webauthn.SessionData](ctx, i, "sessions", "passkey", s.hash)
 	if err != nil {
 		blocksdk.Broken(w, r, err)
 		return
@@ -499,6 +500,8 @@ type myWays struct {
 	Fresh         bool // may add one now
 	Passkeys      []myWay
 	Authenticator *myWay
+	Google        *myWay
+	GoogleOn      bool         // may be linked here
 	Stopped       bool         // after too many wrong codes
 	Picture       template.URL // of the authenticator that is being added
 	Secret        string       // the same, to be typed
@@ -507,13 +510,18 @@ type myWays struct {
 
 type myWay struct{ ID, Name, At, Used string }
 
+func lastly(t *time.Time) string {
+	if t == nil {
+		return ""
+	}
+	return when(*t)
+}
+
 func (i *identity) waysOf(r *http.Request, s *session) (*myWays, error) {
-	ctx, m := r.Context(), &myWays{Fresh: s.fresh(), Wrong: r.URL.Query().Get("wrong") == "code"}
-	used := func(t *time.Time) string {
-		if t == nil {
-			return ""
-		}
-		return when(*t)
+	ctx, m := r.Context(), &myWays{Fresh: s.fresh(), Wrong: r.URL.Query().Get("wrong") == "code", GoogleOn: i.google.on()}
+	var err error
+	if m.Google, err = i.googleOf(ctx, s.person); err != nil {
+		return nil, err
 	}
 	rows, err := i.DB().Query(ctx, `SELECT id::text, name, created_at, used_at FROM passkeys WHERE person_id = $1 ORDER BY created_at`, s.person)
 	if err != nil {
@@ -523,7 +531,7 @@ func (i *identity) waysOf(r *http.Request, s *session) (*myWays, error) {
 		var at time.Time
 		var last *time.Time
 		err = row.Scan(&v.ID, &v.Name, &at, &last)
-		v.At, v.Used = when(at), used(last)
+		v.At, v.Used = when(at), lastly(last)
 		return v, err
 	}); err != nil {
 		return nil, err
@@ -534,7 +542,7 @@ func (i *identity) waysOf(r *http.Request, s *session) (*myWays, error) {
 		return m, ignoreNone(err)
 	}
 	if at != nil {
-		m.Authenticator = &myWay{At: when(*at), Used: used(last)}
+		m.Authenticator = &myWay{At: when(*at), Used: lastly(last)}
 		return m, nil
 	}
 	if !m.Fresh {

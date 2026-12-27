@@ -204,6 +204,14 @@ func ConfigFromEnv() Config {
 			cfg.Scopes = []string{"openid"}
 		}
 	}
+	// The weakest sign-in this deployment takes, where the provider has levels:
+	// the Identity block asks for the e-ID unless it is told less will do.
+	if acr := strings.TrimSpace(os.Getenv("SSO_CLIENT_ACR_VALUES")); acr != "" {
+		if cfg.AuthParams == nil {
+			cfg.AuthParams = map[string]string{}
+		}
+		cfg.AuthParams["acr_values"] = acr
+	}
 	if len(cfg.Scopes) == 0 {
 		cfg.Scopes = []string{"openid", "profile", "email"}
 	}

@@ -81,6 +81,8 @@ type settings struct {
 	theme string
 	// logo is the address of a picture in place of the pages' mark.
 	logo string
+	// google is a way to sign in that people can add.
+	google google
 	// letters go to people through the Messaging block.
 	letters letters
 }
@@ -95,6 +97,9 @@ func settingsFromEnv() (settings, error) {
 		if _, err := fs.Stat(page, "page/theme-"+s.theme+".css"); err != nil {
 			return s, errors.New("IDENTITY_THEME is empty or glass")
 		}
+	}
+	if s.google, err = googleFromEnv(); err != nil {
+		return s, err
 	}
 	if s.letters, err = lettersFromEnv(s.plainHTTP); err != nil {
 		return s, err
@@ -119,6 +124,7 @@ func setup(b *blocksdk.Block, s settings) *identity {
 	r.Get("/authorize/{file}", i.pageFile)
 	r.Get("/authorize/continue", i.continuePage)
 	r.Get(returnPath, i.returnPage)
+	r.Get(googlePath, i.returnPage)
 	r.Post("/authorize/start", i.startOnPage)
 	r.Post("/authorize/qr", i.qrOnPage)
 	r.Post("/authorize/return", i.returnOnPage)
@@ -126,6 +132,7 @@ func setup(b *blocksdk.Block, s settings) *identity {
 	r.Post("/authorize/consent", i.consentOnPage)
 	r.Post("/authorize/passkey", i.passkeyOnPage)
 	r.Post("/authorize/code", i.codeOnPage)
+	r.Post("/authorize/google", i.googleOnPage)
 	r.Get("/me", i.mePage)
 	r.Get("/me/sign-in", i.meSignIn)
 	r.Post("/me/end", i.forMe(i.meEnd))
@@ -136,6 +143,8 @@ func setup(b *blocksdk.Block, s settings) *identity {
 	r.Post("/me/passkey/remove", i.forMe(i.meRemovePasskey))
 	r.Post("/me/authenticator", i.forMe(i.meAuthenticator))
 	r.Post("/me/authenticator/remove", i.forMe(i.meRemoveAuthenticator))
+	r.Post("/me/google", i.meGoogle)
+	r.Post("/me/google/remove", i.forMe(i.meRemoveGoogle))
 	r.Post("/oauth/token", i.token)
 	r.Get("/oidc/userinfo", i.userinfo)
 	r.Get("/oidc/logout", i.logout)

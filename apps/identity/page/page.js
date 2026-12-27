@@ -131,6 +131,16 @@ function signIn() {
       wrong(typeof error === 'number' ? error : 403); // or the person closed the browser's question
     }
   });
+  // Google's page comes back to comeBack, below, which needs to know of this sign-in.
+  el('google')?.addEventListener('click', async () => {
+    try {
+      const { goto } = await call('google');
+      keep({ transaction: main.dataset.transaction, lang: document.documentElement.lang, site: el('back').firstElementChild.href });
+      location.assign(goto);
+    } catch (error) {
+      wrong(error);
+    }
+  });
   el('code')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const { individualId, code } = event.target.elements;
@@ -172,7 +182,30 @@ function signIn() {
     addEventListener('storage', left);
     document.addEventListener('visibilitychange', left);
   }
-  look(); // somebody may be signed in already
+  // somebody may be signed in already
+  look().then(() => {
+    if (location.hash === '#google' && !el('ways').hidden) el('status').textContent = main.dataset.google;
+  });
+}
+
+// fromGoogle goes on with what the person asked Google for: a sign-in, or on
+// their own page an account to link.
+async function fromGoogle(query) {
+  const answer = { state: query.get('state') ?? '', code: query.get('code') ?? '' };
+  const note = kept();
+  const link = note.google === 'link';
+  let failed = '';
+  try {
+    if (answer.code && link) {
+      const response = await fetch('/me/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(answer) });
+      if (!response.ok) throw response.status;
+    } else if (answer.code) await call('google', answer, note.transaction);
+  } catch (error) {
+    if (error === 404) throw error;
+    failed = error === 409 ? '#google-taken' : '#google';
+  }
+  const ui_locales = note.lang;
+  location.replace((link ? `/me?${new URLSearchParams({ ui_locales })}` : `/authorize/continue?${new URLSearchParams({ transaction: note.transaction, ui_locales })}`) + failed);
 }
 
 // comeBack goes on with the sign-in that this browser began, and with no other:
@@ -183,6 +216,10 @@ async function comeBack() {
   const proof = query.get('userChallengeVerifier') ?? '';
   history.replaceState(null, '', location.pathname);
   try {
+    if (location.pathname.startsWith('/auth/google/')) {
+      await fromGoogle(query);
+      return;
+    }
     const note = kept();
     await call('return', { session, proof }, note.transaction);
     keep({ ...note, moved: true });

@@ -1402,6 +1402,43 @@
         }
       }
     },
+    "/auth/google/callback": {
+      "get": {
+        "summary": "Where Google comes back to",
+        "tags": [
+          "authorize"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page that goes on with the sign-in, or with linking the account",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/eid/callback": {
       "get": {
         "summary": "Where the e-ID application comes back to on the same phone",
@@ -1793,6 +1830,90 @@
         }
       }
     },
+    "/me/google": {
+      "post": {
+        "summary": "Link a Google account",
+        "tags": [
+          "me"
+        ],
+        "description": "For the page, within ten minutes of a sign-in with the e-ID. The same two steps as /authorize/google.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "state": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The address at Google to go to",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "goto": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "It is right"
+          },
+          "403": {
+            "description": "It is not, or this way will not do here"
+          },
+          "404": {
+            "description": "The block has no client at Google"
+          },
+          "409": {
+            "description": "The account is somebody's already, or the person has one"
+          }
+        }
+      }
+    },
+    "/me/google/remove": {
+      "post": {
+        "summary": "Remove the Google account",
+        "tags": [
+          "me"
+        ],
+        "description": "The person is told in their mailbox.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "ui_locales",
+            "in": "query",
+            "required": false,
+            "description": "mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Back to /me, or to a sign-in with the e-ID when the last one was too long ago"
+          }
+        }
+      }
+    },
     "/authorize/consent": {
       "post": {
         "summary": "Agree or refuse",
@@ -1982,6 +2103,66 @@
           },
           "429": {
             "description": "Too many wrong codes"
+          }
+        }
+      }
+    },
+    "/authorize/google": {
+      "post": {
+        "summary": "Sign in with a linked Google account",
+        "tags": [
+          "authorize"
+        ],
+        "description": "For the page. Without a state it says where to go, and then takes what Google sent back, once. Only for a transaction that takes the level low.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "transactionId"
+                ],
+                "properties": {
+                  "transactionId": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The address at Google to go to",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "goto": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "It is right"
+          },
+          "403": {
+            "description": "It is not, or this way will not do here"
+          },
+          "404": {
+            "description": "The block has no client at Google"
           }
         }
       }
