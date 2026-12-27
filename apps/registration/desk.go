@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"net/http"
 	"os"
@@ -119,7 +120,8 @@ func (g *registration) deskMe(r request) (any, error) {
 	}
 	r.By = who{Actor: ownDesk, Person: name}
 	p, err := g.Person(r, g.DB())
-	if _, refused := err.(problem); refused {
+	var refused problem
+	if errors.As(err, &refused) {
 		return out, nil
 	}
 	if err != nil {
