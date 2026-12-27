@@ -73,8 +73,9 @@ func (g *registration) listTasks(r request) (any, error) {
 	}
 	all, err := g.readTasks(r, g.DB(), `WHERE t.state = ANY ($1) AND ($2 OR NOT t.bot AND NOT t.trial AND (t.assignee = '' OR $7 OR lower(t.assignee) = lower($3)) AND t.groups && $4)
 		AND ($5 = '' OR t.role = $5) AND (NOT $6 OR lower(t.assignee) = lower($3))
-		AND (NOT $7 OR EXISTS (SELECT 1 FROM applications a WHERE a.id = t.application_id AND a.state = 'payment')) ORDER BY CASE WHEN t.state = 'open' THEN t.due_at END NULLS LAST, t.closed_at DESC NULLS LAST, t.created_at LIMIT 300`,
-		states, r.Admin, p.UserName, nonNil(p.Groups), q.Get("role"), q.Get("mine") == "true", unpaid)
+		AND (NOT $7 OR EXISTS (SELECT 1 FROM applications a WHERE a.id = t.application_id AND a.state = 'payment'))
+		AND ($8::bytea IS NULL OR NOT EXISTS (SELECT 1 FROM applications a WHERE a.id = t.application_id AND a.applicant = $8)) ORDER BY CASE WHEN t.state = 'open' THEN t.due_at END NULLS LAST, t.closed_at DESC NULLS LAST, t.created_at LIMIT 300`,
+		states, r.Admin, p.UserName, nonNil(p.Groups), q.Get("role"), q.Get("mine") == "true", unpaid, g.self(r))
 	if err != nil {
 		return nil, err
 	}
@@ -173,6 +174,15 @@ func (g *registration) anyDesk(r request, db querier, change, money bool) (*desk
 	}
 	if d.a, err = g.application(r.Context(), db, d.Application, lock); err != nil {
 		return nil, err
+	}
+	if own := g.self(r); own != nil {
+		var theirs bool
+		if err := db.QueryRow(r.Context(), `SELECT applicant = $2 FROM applications WHERE id = $1`, d.Application, own).Scan(&theirs); err != nil {
+			return nil, err
+		}
+		if theirs {
+			return nil, missing("task")
+		}
 	}
 	if change {
 		// It may have been decided while the application was held by another.

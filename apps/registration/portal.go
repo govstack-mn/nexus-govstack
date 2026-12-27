@@ -159,7 +159,7 @@ type signin struct {
 	To       string `json:"to"` // the service that they were about to apply for
 }
 
-func (g *registration) startSignIn(r request) (any, error) {
+func (g *registration) startSignIn(r request, d door) (any, error) {
 	p, err := g.provider(r.Context())
 	if err != nil {
 		return nil, err
@@ -176,16 +176,18 @@ func (g *registration) startSignIn(r request) (any, error) {
 	if scope == "" {
 		scope = "openid profile"
 	}
-	wanted, err := g.wantedClaims(r.Context())
-	if err != nil {
-		return nil, err
+	wanted := map[string]any{"name": nil, deskClaim(): nil}
+	if d.path == "/portal" {
+		if wanted, err = g.wantedClaims(r.Context()); err != nil {
+			return nil, err
+		}
 	}
 	at, err := url.Parse(p.Authorization)
 	if err != nil {
 		return nil, err
 	}
 	q := at.Query()
-	for name, v := range map[string]string{"response_type": "code", "client_id": p.set.ClientID, "redirect_uri": g.address() + "/portal/callback", "scope": scope, "state": state, "nonce": in.Nonce,
+	for name, v := range map[string]string{"response_type": "code", "client_id": p.set.ClientID, "redirect_uri": d.callback(), "scope": scope, "state": state, "nonce": in.Nonce,
 		"code_challenge": base64.RawURLEncoding.EncodeToString(hashed(in.Verifier)), "code_challenge_method": "S256", "claims": string(encode(map[string]any{"userinfo": wanted})), "ui_locales": lang(r.Request)} {
 		q.Set(name, v)
 	}
@@ -216,11 +218,11 @@ func (g *registration) wantedClaims(ctx context.Context) (map[string]any, error)
 	return out, rows.Err()
 }
 
-func (g *registration) finishSignIn(r request) (any, error) {
+func (g *registration) finishSignIn(r request, d door) (any, error) {
 	q := r.URL.Query()
 	back := func(to string) (any, error) {
 		http.SetCookie(r.W, g.cookie("signin", "", 0))
-		http.Redirect(r.W, r.Request, g.address()+"/portal"+to, http.StatusSeeOther)
+		http.Redirect(r.W, r.Request, d.address+d.path+to, http.StatusSeeOther)
 		return blockapi.Sent{}, nil
 	}
 	c, err := r.Cookie(g.cookieName("signin"))
@@ -249,7 +251,7 @@ func (g *registration) finishSignIn(r request) (any, error) {
 	if iss := q.Get("iss"); iss != "" && iss != p.Issuer {
 		return back("?signin=again")
 	}
-	claims, err := g.redeem(r.Context(), p, q.Get("code"), in)
+	claims, err := g.redeem(r.Context(), p, q.Get("code"), in, d.callback())
 	var refused problem
 	if errors.As(err, &refused) {
 		_ = g.note(r.Context(), g.DB(), who{Actor: ownPortal}, nil, "", "sign-in failed", map[string]any{"why": refused.Message})
@@ -259,10 +261,13 @@ func (g *registration) finishSignIn(r request) (any, error) {
 		return nil, err
 	}
 	id := secret()
-	if _, err := g.DB().Exec(r.Context(), `INSERT INTO sessions (id, claims, expires_at) VALUES ($1, $2, $3)`, hashed(id), g.Seal(encode(claims), "session"), time.Now().Add(sessionLife)); err != nil {
+	if _, err := g.DB().Exec(r.Context(), `INSERT INTO sessions (id, claims, expires_at) VALUES ($1, $2, $3)`, d.key(id), g.Seal(encode(claims), "session"), time.Now().Add(sessionLife)); err != nil {
 		return nil, err
 	}
-	http.SetCookie(r.W, g.cookie("session", id, sessionLife))
+	http.SetCookie(r.W, g.cookie(d.cookie, id, sessionLife))
+	if d.path != "/portal" {
+		return back("")
+	}
 	if in.To != "" {
 		return back("#/service/" + in.To)
 	}
@@ -272,7 +277,7 @@ func (g *registration) finishSignIn(r request) (any, error) {
 var signatures = []jose.SignatureAlgorithm{jose.RS256, jose.PS256, jose.ES256}
 
 // redeem exchanges the code for who signed in.
-func (g *registration) redeem(ctx context.Context, p *provider, code string, in signin) (map[string]any, error) {
+func (g *registration) redeem(ctx context.Context, p *provider, code string, in signin, callback string) (map[string]any, error) {
 	wrong := func(why string) (map[string]any, error) { return nil, badGateway("SIGN_IN", why) }
 	key, err := g.clientKey(ctx)
 	if err != nil {
@@ -288,7 +293,7 @@ func (g *registration) redeem(ctx context.Context, p *provider, code string, in 
 	if err != nil {
 		return nil, err
 	}
-	form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {g.address() + "/portal/callback"}, "client_id": {p.set.ClientID}, "code_verifier": {in.Verifier},
+	form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {callback}, "client_id": {p.set.ClientID}, "code_verifier": {in.Verifier},
 		"client_assertion_type": {"urn:ietf:params:oauth:client-assertion-type:jwt-bearer"}, "client_assertion": {assertion}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.Token, strings.NewReader(form.Encode()))
 	if err != nil {
@@ -374,19 +379,19 @@ func (g *registration) redeem(ctx context.Context, p *provider, code string, in 
 const ownToken = " id_token"
 
 // session is who is signed in, nil when nobody is.
-func (g *registration) session(r *http.Request) (map[string]any, error) {
-	claims, err := g.wholeSession(r)
+func (g *registration) session(r *http.Request, d door) (map[string]any, error) {
+	claims, err := g.wholeSession(r, d)
 	delete(claims, ownToken)
 	return claims, err
 }
 
-func (g *registration) wholeSession(r *http.Request) (map[string]any, error) {
-	c, err := r.Cookie(g.cookieName("session"))
+func (g *registration) wholeSession(r *http.Request, d door) (map[string]any, error) {
+	c, err := r.Cookie(g.cookieName(d.cookie))
 	if err != nil {
 		return nil, nil //nolint:nilerr // it only says that there is no cookie
 	}
 	var sealed []byte
-	err = g.DB().QueryRow(r.Context(), `SELECT claims FROM sessions WHERE id = $1 AND expires_at > now()`, hashed(c.Value)).Scan(&sealed)
+	err = g.DB().QueryRow(r.Context(), `SELECT claims FROM sessions WHERE id = $1 AND expires_at > now()`, d.key(c.Value)).Scan(&sealed)
 	if none(err) {
 		return nil, nil
 	}
@@ -438,34 +443,8 @@ func (p *paces) within(person string, now time.Time) bool {
 	return one.n <= perMinute
 }
 
-// own is for whoever is signed in at the portal.
-func (g *registration) own(h handler) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet && r.Header.Get(headerPortal) == "" {
-			blocksdk.Fail(w, http.StatusForbidden, "FORBIDDEN", headerPortal+" is missing")
-			return
-		}
-		claims, err := g.session(r)
-		if err != nil {
-			blocksdk.Broken(w, r, err)
-			return
-		}
-		sub, _ := claims["sub"].(string)
-		if sub == "" {
-			blocksdk.Fail(w, http.StatusUnauthorized, "SIGN_IN", "nobody is signed in")
-			return
-		}
-		if !g.paces.within(sub, time.Now()) {
-			blocksdk.TooMany(w)
-			return
-		}
-		r = r.WithContext(context.WithValue(r.Context(), claimsKey{}, claims))
-		g.Answer(request{Request: r, W: w, By: who{Actor: ownPortal, Person: sub}}, h)
-	}
-}
-
 func (g *registration) portalMe(r request) (any, error) {
-	claims, err := g.session(r.Request)
+	claims, err := g.session(r.Request, g.portalDoor())
 	if err != nil {
 		return nil, err
 	}
@@ -482,17 +461,17 @@ func (g *registration) portalMe(r request) (any, error) {
 
 // signOut ends the session here. The provider remembers the person too, so the
 // answer is where the browser goes to end that: it comes back to the portal.
-func (g *registration) signOut(r request) (any, error) {
-	was, err := g.wholeSession(r.Request)
+func (g *registration) signOut(r request, d door) (any, error) {
+	was, err := g.wholeSession(r.Request, d)
 	if err != nil {
 		return nil, err
 	}
-	if c, err := r.Cookie(g.cookieName("session")); err == nil {
-		if _, err := g.DB().Exec(r.Context(), `DELETE FROM sessions WHERE id = $1`, hashed(c.Value)); err != nil {
+	if c, err := r.Cookie(g.cookieName(d.cookie)); err == nil {
+		if _, err := g.DB().Exec(r.Context(), `DELETE FROM sessions WHERE id = $1`, d.key(c.Value)); err != nil {
 			return nil, err
 		}
 	}
-	http.SetCookie(r.W, g.cookie("session", "", 0))
+	http.SetCookie(r.W, g.cookie(d.cookie, "", 0))
 	p, err := g.provider(r.Context())
 	if err != nil {
 		slog.WarnContext(r.Context(), "signed out here only: the sign-in provider does not answer", "error", err)
@@ -504,7 +483,7 @@ func (g *registration) signOut(r request) (any, error) {
 	}
 	q := at.Query()
 	q.Set("client_id", p.set.ClientID)
-	q.Set("post_logout_redirect_uri", g.address()+"/portal")
+	q.Set("post_logout_redirect_uri", d.address+d.path)
 	q.Set("ui_locales", lang(r.Request))
 	if token, _ := was[ownToken].(string); token != "" {
 		q.Set("id_token_hint", token)
@@ -526,8 +505,8 @@ const (
 )
 
 // portalPage serves one page of the portal, which is told what the portal is
-// called and what its pictures are.
-func portalPage(files fs.FS, name string) http.HandlerFunc {
+// called and what its pictures are. logoOf is the variable that has its logo.
+func portalPage(files fs.FS, name, logoOf string) http.HandlerFunc {
 	page, err := fs.ReadFile(files, name)
 	if err != nil {
 		panic(err)
@@ -535,7 +514,7 @@ func portalPage(files fs.FS, name string) http.HandlerFunc {
 	if called := strings.TrimSpace(os.Getenv(envName)); called != "" {
 		page = bytes.Replace(page, []byte("<html "), []byte(`<html data-name="`+html.EscapeString(called)+`" `), 1)
 	}
-	if logo := strings.TrimSpace(os.Getenv(envLogo)); logo != "" {
+	if logo := strings.TrimSpace(os.Getenv(logoOf)); logo != "" {
 		page = bytes.Replace(page, []byte("<html "), []byte(`<html data-logo="`+html.EscapeString(logo)+`" `), 1)
 	}
 	if logo := strings.TrimSpace(os.Getenv(envSignInLogo)); logo != "" {

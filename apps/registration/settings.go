@@ -77,7 +77,10 @@ func (g *registration) readSettings(r request) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		out["redirectUri"], out["publicKey"] = g.address()+"/portal/callback", key.Public()
+		out["redirectUri"], out["publicKey"] = g.portalDoor().callback(), key.Public()
+		if d := deskDoor(); d.address != "" {
+			out["deskRedirectUri"] = d.callback()
+		}
 	}
 	return out, nil
 }

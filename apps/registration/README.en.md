@@ -44,6 +44,9 @@ go run .
 | `REGISTRATION_LOGO` | The logo of the portal: a path on the portal's own address, such as `/logo.svg` |
 | `REGISTRATION_ICON` | The icon in the browser's tab, a path like that too |
 | `REGISTRATION_SIGNIN_LOGO` | The logo, in white, of where people sign in, at the start of the sign-in buttons, a path like that too |
+| `REGISTRATION_DESK_ADDRESS` | The https address of a page of the staff's own, such as `https://desk.example.mn`. There is none when it is left out |
+| `REGISTRATION_DESK_CLAIM` | Which claim of the sign-in is an official's `userName`. `email`, when it is left out |
+| `REGISTRATION_DESK_LOGO` | The logo of that page, a path on its own address |
 | `REGISTRATION_TIME_ZONE` | The time zone of dates and deadlines, such as `Asia/Ulaanbaatar`. UTC, when it is left out |
 
 ## Make a service
@@ -170,6 +173,11 @@ curl https://registration.example.mn/v1/work/tasks -H "Authorization: Bearer $OF
 curl https://registration.example.mn/v1/work/tasks/$TASK/decision -H "Authorization: Bearer $OFFICE" -H 'X-RegistrationBB-User: bat' \
   -d '{"decision": "approved"}'
 ```
+
+Officials come in through the platform's tab, or at `/desk`. There they sign in as applicants do and decide under their own
+name: the claim `REGISTRATION_DESK_CLAIM` has to be the `userName` that they were provisioned with by SCIM. Whoever was not
+provisioned sees nothing. What an official applied for themselves is not in their list; somebody else decides it. Register the
+second redirect address (`deskRedirectUri` of `/v1/settings`) at the sign-in provider.
 
 With the header a system says which official it asks for, and gets only what has a task of their groups:
 also from GovStack's `/applications` and `/tasks`. Without it, it processes for all.

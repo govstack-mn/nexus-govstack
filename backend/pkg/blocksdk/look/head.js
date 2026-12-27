@@ -60,8 +60,9 @@ export function head(host, { words, name, places = [], languages: tongues, searc
   host.className = 'site-head';
   const leave = person?.leave && make('button', { type: 'button', class: 'site-leave' }, person.leaveText);
   leave?.addEventListener('click', person.leave);
+  const menu = inMenu || places.some(Boolean) || tongues; // a button that opens nothing is not drawn
   host.replaceChildren(
-    make(
+    !!menu && make(
       'details',
       { class: 'site-menu' },
       make('summary', { 'aria-label': words.menu }, make('span', { class: 'site-lines' })),

@@ -149,23 +149,24 @@ func setup(b *blocksdk.Block) *registration {
 
 	// The portal.
 	pages, _ := fs.Sub(portal, "portal")
-	r.Get("/portal", portalPage(pages, "portal.html"))
+	r.Get("/portal", portalPage(pages, "portal.html", envLogo))
 	r.Get("/portal/files/{name}", func(w http.ResponseWriter, r *http.Request) {
 		http.StripPrefix("/portal/files/", http.FileServerFS(pages)).ServeHTTP(w, r)
 	})
-	r.Get("/portal/signin", g.open(g.startSignIn))
-	r.Get("/portal/callback", g.open(g.finishSignIn))
+	r.Get("/portal/signin", g.open(func(r request) (any, error) { return g.startSignIn(r, g.portalDoor()) }))
+	r.Get("/portal/callback", g.open(func(r request) (any, error) { return g.finishSignIn(r, g.portalDoor()) }))
 	r.Get("/portal/api/me", g.open(g.portalMe))
-	r.Post("/portal/api/signout", g.own(g.signOut))
+	r.Post("/portal/api/signout", g.own(func(r request) (any, error) { return g.signOut(r, g.portalDoor()) }))
 	r.Get("/pictures/{id}", g.open(g.picture))
-	r.Get("/verify", portalPage(pages, "verify.html"))
-	r.Get("/verify/{code}", portalPage(pages, "verify.html"))
+	r.Get("/verify", portalPage(pages, "verify.html", envLogo))
+	r.Get("/verify/{code}", portalPage(pages, "verify.html", envLogo))
 	r.Get("/v1/verify/{code}", g.open(func(r request) (any, error) { return g.verify(r.Context(), r.Param("code")) }))
 	r.Post("/v1/payments/{id}/changed", g.open(func(r request) (any, error) { return gone(), g.paymentChanged(r.Context(), r.Param("id")) }))
 
 	// The desks.
+	g.deskRoutes(pages)
 	const task = "/v1/work/tasks/{id}"
-	work := func(method, path string, h handler) { r.Method(method, path, g.RouteMembers(permProcess, h)) }
+	work := func(method, path string, h handler) { r.Method(method, path, g.staff(h)) }
 	work("GET", "/v1/work/tasks", g.listTasks)
 	work("GET", task, g.readTask)
 	work("POST", task+"/claim", g.claim(true))
