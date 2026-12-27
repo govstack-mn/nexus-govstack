@@ -24,11 +24,6 @@
               <time>{{.At}}</time>
             </li>{{end}}
 {{define "mine"}}
-        {{- if not .Mine.In}}
-        <h1>{{.T.mine}}</h1>
-        <p class="lead">{{.T.mineWhy}}</p>
-        <a class="button" href="/me/sign-in?ui_locales={{.Lang}}">{{.T.button}}</a>
-        {{- else}}
         {{- if .Mine.Closed}}
         <section class="also">
           <h2>{{.T.closedNow}}</h2>
@@ -44,7 +39,6 @@
         {{- else if eq .Mine.Page "help"}}{{template "my-help" .}}
         {{- else if eq .Mine.Page "settings"}}{{template "my-settings" .}}
         {{- else}}{{template "my-front" .}}
-        {{- end}}
         {{- end}}
 {{end}}
 {{define "my-front"}}
@@ -80,8 +74,8 @@
             <li><span class="box">{{template "icon" "eid"}}</span><div><p><strong>e-ID Mongolia</strong></p><p class="state on">{{$.T.wayMainShort}}</p></div></li>
             <li><span class="box">{{template "icon" "ways"}}</span><div><p><strong>Passkey</strong></p>{{if .Passkeys}}<p class="state on">{{$.T.isAdded}}</p>{{else}}<p class="state">{{$.T.notAdded}}</p>{{end}}</div> <a href="/me/ways?ui_locales={{$.Lang}}" aria-label="Passkey: {{if .Passkeys}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}">{{if .Passkeys}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}</a></li>
             <li><span class="box">{{template "icon" "code"}}</span><div><p><strong>Authenticator</strong></p>{{if .Stopped}}<p class="state">{{$.T.isStopped}}</p>{{else if .Authenticator}}<p class="state on">{{$.T.isAdded}}</p>{{else}}<p class="state">{{$.T.notAdded}}</p>{{end}}</div> <a href="/me/ways?ui_locales={{$.Lang}}" aria-label="Authenticator: {{if .Authenticator}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}">{{if .Authenticator}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}</a></li>
-            {{- if or .Google .GoogleOn}}
-            <li><span class="box">{{template "google"}}</span><div><p><strong>Google</strong></p>{{if .Google}}<p class="state on">{{$.T.isAdded}}</p>{{else}}<p class="state">{{$.T.notAdded}}</p>{{end}}</div> <a href="/me/ways?ui_locales={{$.Lang}}" aria-label="Google: {{if .Google}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}">{{if .Google}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}</a></li>
+            {{- range .Accounts}}
+            <li><span class="box">{{template "brand" .Key}}</span><div><p><strong>{{.Name}}</strong></p>{{if .Accounts}}<p class="state on">{{$.T.isAdded}}</p>{{else}}<p class="state">{{$.T.notAdded}}</p>{{end}}</div> <a href="/me/ways?ui_locales={{$.Lang}}" aria-label="{{.Name}}: {{if .Accounts}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}">{{if .Accounts}}{{$.T.change}}{{else}}{{$.T.add}}{{end}}</a></li>
             {{- end}}
           </ul>
         </section>
@@ -185,15 +179,15 @@
               <form method="post" action="/me/authenticator/remove?ui_locales={{$.Lang}}"><button type="submit" class="quiet">{{$.T.remove}}</button></form>
             </li>
             {{- end}}
-            {{- with .Google}}
+            {{- range $p := .Accounts}}{{range .Accounts}}
             <li>
               <div>
-                <p><strong>Google</strong> <small>{{.Name}}</small></p>
+                <p><strong>{{$p.Name}}</strong> <small>{{.Name}}</small></p>
                 <p><small>{{$.T.added}} {{.At}}{{with .Used}} · {{$.T.used}} {{.}}{{end}}</small></p>
               </div>
-              <form method="post" action="/me/google/remove?ui_locales={{$.Lang}}"><button type="submit" class="quiet">{{$.T.remove}}</button></form>
+              <form method="post" action="/me/accounts/remove?ui_locales={{$.Lang}}"><button type="submit" name="account" value="{{.ID}}" class="quiet">{{$.T.remove}}</button></form>
             </li>
-            {{- end}}
+            {{- end}}{{end}}
           </ul>
           </div>
         {{- if .Secret}}
@@ -213,10 +207,10 @@
         {{- if .Fresh}}
         <button id="add-passkey" type="button" class="quiet way" data-failed="{{$.T.passkeyFailed}}" hidden>{{$.T.passkeyAdd}}</button>
         <p id="passkey-status" role="status"></p>
-        {{- if and .GoogleOn (not .Google)}}
-        <button id="add-google" type="button" class="quiet way" data-failed="{{$.T.googleFailed}}" data-taken="{{$.T.googleTaken}}">{{template "google"}} {{$.T.googleAdd}}</button>
-        <p id="google-status" role="status"></p>
-        {{- end}}
+        {{- range .Accounts}}{{if and .On (not .Accounts)}}
+        <button type="button" class="quiet way" data-provider="{{.Key}}">{{template "brand" .Key}} {{index $.T (print "add." .Key)}}</button>
+        {{- end}}{{end}}
+        <p id="account-status" role="status" data-failed="{{$.T.accountFailed}}" data-taken="{{$.T.accountTaken}}"></p>
         {{- if not (or .Authenticator .Secret)}}
         <form method="post" action="/me/authenticator?ui_locales={{$.Lang}}#authenticator"><button type="submit" class="quiet">{{$.T.codeAdd}}</button></form>
         {{- end}}

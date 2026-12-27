@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -47,7 +48,6 @@ func (i *identity) closed(ctx context.Context, db querier, person string) (is bo
 
 // mine is what the page shows.
 type mine struct {
-	In   bool // somebody is signed in
 	Page string
 	Menu []myTab
 	Name string
@@ -103,33 +103,41 @@ func (i *identity) mePage(w http.ResponseWriter, r *http.Request) {
 		blocksdk.Broken(w, r, err)
 		return
 	}
-	m := &mine{}
-	if s != nil {
-		if m, err = i.mineOf(r, page, s, texts[languageOf(r)]); err == nil {
-			m.Ways, err = i.waysOf(r, s)
+	// Nobody is signed in: they come here for the sign-in, and get it at once.
+	// One who has just refused it is not asked again.
+	if s == nil {
+		to := "/me/sign-in"
+		if r.URL.Query().Has("error") {
+			to = "/"
 		}
-		if err != nil {
-			blocksdk.Broken(w, r, err)
-			return
-		}
+		http.Redirect(w, r, to+"?"+url.Values{"ui_locales": {languageOf(r)}}.Encode(), http.StatusSeeOther)
+		return
+	}
+	m, err := i.mineOf(r, page, s, texts[languageOf(r)])
+	if err == nil {
+		m.Ways, err = i.waysOf(r, s)
+	}
+	if err != nil {
+		blocksdk.Broken(w, r, err)
+		return
 	}
 	stay, err := i.staying(r.Context(), s)
 	if err != nil {
 		blocksdk.Broken(w, r, err)
 		return
 	}
-	i.render(w, r, http.StatusOK, view{Mine: m, Known: s != nil, Stay: stay})
+	i.render(w, r, http.StatusOK, view{Mine: m, Known: true, Stay: stay})
 }
 
 // provedBy is what a sign-in was proved with, in the words of the page.
-func provedBy(amr []string) string {
+func provedBy(amr []string, words map[string]string) string {
 	switch {
 	case slices.Equal(amr, amrPasskey):
 		return wayPasskey
 	case slices.Equal(amr, amrAuthenticator):
 		return wayAuthenticator
-	case slices.Equal(amr, amrGoogle):
-		return wayGoogle
+	case slices.Equal(amr, amrAccount):
+		return words["byAccount"]
 	}
 	return "e-ID Mongolia"
 }
@@ -137,7 +145,7 @@ func provedBy(amr []string) string {
 func (i *identity) mineOf(r *http.Request, page string, s *session, words map[string]string) (*mine, error) {
 	ctx := r.Context()
 	ends := s.at.Add(sessionLife)
-	m := &mine{In: true, Page: page, Menu: myMenu, Name: s.attributes["name"], By: provedBy(s.amr), Level: s.level, Since: when(s.at),
+	m := &mine{Page: page, Menu: myMenu, Name: s.attributes["name"], By: provedBy(s.amr, words), Level: s.level, Since: when(s.at),
 		Until: when(ends), Ends: ends.UTC().Format(time.RFC3339), Help: []int{1, 2, 3, 4, 5}}
 	for _, name := range myFacts {
 		if v := s.attributes[name]; v != "" {

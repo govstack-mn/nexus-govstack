@@ -71,7 +71,7 @@ func TestAPersonSeesAndEndsWhereTheyAreSignedIn(t *testing.T) {
 	git := w.listen("git")
 	mine, other := w.newJar(), w.newJar()
 	other.agent = phone
-	if page := mine.send("GET", "/me", nil, nil); page.Code != 200 || !strings.Contains(page.Body.String(), "/me/sign-in") || strings.Contains(page.Body.String(), "Сорил") {
+	if page := mine.send("GET", "/me", nil, nil); page.Code != 303 || !strings.HasPrefix(page.Header().Get("Location"), "/me/sign-in?") {
 		t.Fatalf("a stranger gets %d %s", page.Code, page.Body)
 	}
 	other.signIn("git")
