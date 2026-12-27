@@ -182,3 +182,19 @@ func findCookie(t *testing.T, recorder *httptest.ResponseRecorder, name string) 
 	t.Fatalf("no %q cookie was set", name)
 	return nil
 }
+
+func TestTheLevelOfTheSignInIsAskedForBesideTheClaims(t *testing.T) {
+	t.Setenv("SSO_CLIENT_ISSUER", "https://sso.example.mn")
+	t.Setenv("SSO_CLIENT_ID", "c")
+	if _, asked := ConfigFromEnv().AuthParams["acr_values"]; asked {
+		t.Error("a level is asked for that nobody set")
+	}
+	t.Setenv("SSO_CLIENT_ACR_VALUES", "low")
+	if got := ConfigFromEnv().AuthParams["acr_values"]; got != "low" {
+		t.Errorf("acr_values = %q", got)
+	}
+	t.Setenv("SSO_CLIENT_EID", "true")
+	if p := ConfigFromEnv().AuthParams; p["acr_values"] != "low" || p["claims"] != eidClaims {
+		t.Errorf("asked for %v", p)
+	}
+}
