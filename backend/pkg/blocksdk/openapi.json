@@ -636,6 +636,10 @@
             ],
             "format": "date-time",
             "description": "When a key issued in a sandbox ends; null for other keys"
+          },
+          "member": {
+            "type": "string",
+            "description": "INSTANCE/CLASS/MEMBER/SUBSYSTEM of a system that comes through X-Road and has no key; empty for one with a key"
           }
         },
         "required": [
@@ -644,7 +648,8 @@
           "permissions",
           "created_at",
           "revoked_at",
-          "expires_at"
+          "expires_at",
+          "member"
         ]
       },
       "AuditEntry": {

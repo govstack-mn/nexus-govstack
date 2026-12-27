@@ -238,7 +238,7 @@ func (g *registries) route(permission string, h handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		key, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		switch {
-		case key == "" && permission == permData && strings.HasPrefix(r.URL.Path, "/data/"):
+		case key == "" && blocksdk.Member(r.Context()) == "" && permission == permData && strings.HasPrefix(r.URL.Path, "/data/"):
 			// An open database has a limit of its own, so that one that is asked too
 			// much does not take the others with it.
 			anyone := request{r, w, caller{subject: subjectAnyone, actor: "anonymous", name: "Anonymous"}}

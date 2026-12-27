@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** a block can exchange data with other organizations through an X-Road security server. It answers the server on a port of
+  its own (`MEDIATOR_PORT`), knows the asking system by its name in X-Road (`key add … -member`) and calls out through `MEDIATOR_URL`.
 - **Fixed:** on a phone the menu of Identity's `/me` opened out of sight once the page was scrolled. It opens under the head now and
   closes with a tap beside it; its button says «Menu».
 - **Changed:** the assistant's connections are cards, and only services people know are left: Google Drive, Google Meet and

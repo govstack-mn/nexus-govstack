@@ -39,10 +39,13 @@ type Client struct {
 	RevokedAt   *time.Time `json:"revoked_at"`
 	// ExpiresAt is when a key issued in a sandbox ends; other keys do not.
 	ExpiresAt *time.Time `json:"expires_at"`
+	// Member is INSTANCE/CLASS/MEMBER/SUBSYSTEM of one that comes through the
+	// Information Mediator, which has no key.
+	Member string `json:"member"`
 }
 
 // clientColumns are the fields of Client, in their order.
-const clientColumns = `id::text, name, permissions, created_at, revoked_at, expires_at`
+const clientColumns = `id::text, name, permissions, created_at, revoked_at, expires_at, member`
 
 // Actor is the client as the audit log names it.
 func (c Client) Actor() string { return "client:" + c.ID }
@@ -88,11 +91,13 @@ func (b *Block) Within(c Client) bool {
 // rate limit. The key is a bearer token.
 func (b *Block) For(permission string, next func(http.ResponseWriter, *http.Request, Client)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		key, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		c, err := b.Authenticate(r.Context(), key)
+		c, err := b.who(r)
 		switch {
+		case errors.Is(err, errNotKnown):
+			slog.WarnContext(r.Context(), "a member of the mediator was refused", "log_type", telemetry.LogTypeSecurity, "member", Member(r.Context()))
+			Fail(w, http.StatusForbidden, "UNKNOWN_MEMBER", "this subsystem is not registered here")
 		case errors.Is(err, ErrNoKey):
-			if key != "" {
+			if r.Header.Get("Authorization") != "" {
 				slog.WarnContext(r.Context(), "a key was refused", "log_type", telemetry.LogTypeSecurity)
 			}
 			w.Header().Set("WWW-Authenticate", "Bearer")
@@ -132,8 +137,10 @@ func (b *Block) AddKey(ctx context.Context, actor, name string, permissions ...s
 	return c, key, err
 }
 
-// newClient is a key to be made. owner and until are for an issued one.
+// newClient is a key to be made. owner and until are for an issued one; one
+// with a member has no key.
 type newClient struct {
+	member       string
 	actor, owner string
 	until        *time.Time
 	name         string
@@ -160,7 +167,11 @@ func (b *Block) addClient(ctx context.Context, n newClient) (Client, error) {
 			return Client{}, errInvalid(fmt.Sprintf("no permission %q; there are: %s", p, strings.Join(b.permissions(), ", ")))
 		}
 	}
-	hash := sha256.Sum256([]byte(n.key))
+	var hash []byte
+	if n.member == "" {
+		sum := sha256.Sum256([]byte(n.key))
+		hash = sum[:]
+	}
 	var c Client
 	err := pgx.BeginFunc(ctx, b.db, func(tx pgx.Tx) error {
 		if n.owner != "" {
@@ -176,15 +187,17 @@ func (b *Block) addClient(ctx context.Context, n newClient) (Client, error) {
 				return ErrTooManyKeys
 			}
 		}
-		rows, err := tx.Query(ctx, `INSERT INTO block_clients (name, key_hash, permissions, owner, expires_at) VALUES ($1, $2, $3, $4, $5)
-			RETURNING `+clientColumns, name, hash[:], permissions, n.owner, n.until)
+		rows, err := tx.Query(ctx, `INSERT INTO block_clients (name, key_hash, permissions, owner, expires_at, member) VALUES ($1, $2, $3, $4, $5, $6)
+			ON CONFLICT (member) WHERE member <> '' AND revoked_at IS NULL DO NOTHING RETURNING `+clientColumns, name, hash, permissions, n.owner, n.until, n.member)
 		if err != nil {
 			return err
 		}
-		if c, err = pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[Client]); err != nil {
+		if c, err = pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[Client]); errors.Is(err, pgx.ErrNoRows) {
+			return errInvalid(n.member + " is registered already; revoke it first")
+		} else if err != nil {
 			return err
 		}
-		return Audit(ctx, tx, Entry{Actor: n.actor, Action: "key.add", Target: "client:" + c.ID, Detail: map[string]any{"permissions": permissions}})
+		return Audit(ctx, tx, Entry{Actor: n.actor, Action: "key.add", Target: "client:" + c.ID, Detail: map[string]any{"permissions": permissions, "member": n.member}})
 	})
 	return c, err
 }
@@ -224,6 +237,8 @@ func newKey() string {
 
 const usage = `usage:
   key add -name NAME -can PERMISSION[,PERMISSION]   prints the new key, once
+  key add -name NAME -can PERMISSION[,PERMISSION] -member INSTANCE/CLASS/MEMBER/SUBSYSTEM
+                                                    a system that comes through X-Road; it has no key
   key list
   key revoke ID`
 
@@ -237,8 +252,16 @@ func (b *Block) command(ctx context.Context, args []string, in io.Reader, out io
 		flags := flag.NewFlagSet("key add", flag.ContinueOnError)
 		name := flags.String("name", "", "whose key it is")
 		can := flags.String("can", "", "permissions, separated by commas")
+		member := flags.String("member", "", "INSTANCE/CLASS/MEMBER/SUBSYSTEM of a system that comes through X-Road")
 		given := flags.Bool("stdin", false, "take the key from standard input; only with ENVIRONMENT=test")
 		if err := flags.Parse(args[2:]); err != nil {
+			return err
+		}
+		if *member != "" {
+			c, err := b.AddMember(ctx, "operator", *name, *member, strings.Split(*can, ",")...)
+			if err == nil {
+				_, err = fmt.Fprintf(out, "id   %s\n", c.ID)
+			}
 			return err
 		}
 		var key string
@@ -277,7 +300,7 @@ func (b *Block) command(ctx context.Context, args []string, in io.Reader, out io
 			if c.RevokedAt != nil {
 				state = "revoked"
 			}
-			if _, err := fmt.Fprintf(out, "%s  %-7s  %s  %s\n", c.ID, state, strings.Join(c.Permissions, ","), c.Name); err != nil {
+			if _, err := fmt.Fprintf(out, "%s  %-7s  %s  %s\n", c.ID, state, strings.Join(c.Permissions, ","), strings.TrimSpace(c.Name+"  "+c.Member)); err != nil {
 				return err
 			}
 		}
