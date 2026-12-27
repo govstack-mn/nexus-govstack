@@ -1,9 +1,19 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../App';
 import { json, renderWith } from '../test/render';
 
-afterEach(() => vi.restoreAllMocks());
+const screenIs = (size: 'wide' | 'phone') =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: size === 'wide' && query === '(min-width: 64rem)',
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+beforeEach(() => screenIs('phone'));
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const me = {
   id: '1',
@@ -80,6 +90,18 @@ describe('a platform for one thing', () => {
     await userEvent.click(button);
     await userEvent.click(screen.getByRole('button', { name: 'Цэсийг хаах' }));
     expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('has the places as words in the header on a wide screen, and no menu button', async () => {
+    screenIs('wide');
+    serve({ places: ['assistant', 'apps'], docs_url: '/docs/' });
+    renderWith(<App />, '/apps');
+    await screen.findByRole('heading', { name: 'Аппууд' });
+    const head = within(screen.getAllByRole('banner')[0]!);
+    expect(head.getAllByRole('link').map((a) => a.textContent)).toEqual(expect.arrayContaining(['Туслах', 'Аппууд', 'Блокууд', 'Баримт']));
+    expect(head.getByRole('link', { name: 'Аппууд' })).toHaveAttribute('aria-current', 'page');
+    expect(head.getByRole('combobox')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Цэс' })).not.toBeInTheDocument();
   });
 
   it('switches the language on the front page, and only there', async () => {

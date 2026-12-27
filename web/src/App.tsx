@@ -9,7 +9,7 @@ import { langAtom, useT } from './lib/i18n';
 import { SignIn } from './auth/SignIn';
 import { EIDReturn } from './auth/EIDReturn';
 import { Setup } from './auth/Setup';
-import { Sidebar } from './shell/Sidebar';
+import { Conversations, Offers, Sidebar, WorkspaceSwitcher } from './shell/Sidebar';
 import { Admin } from './admin/Admin';
 import { Chat } from './chat/Chat';
 import { Apps } from './apps/Apps';
@@ -157,30 +157,49 @@ function Back({ to }: { to: string }) {
   return <Loading className="p-6" />;
 }
 
-/** Shell is the head over a page, and the menu: beside the assistant on a wide screen, over any other page. */
+/** Shell is the head over a page. A wide screen has the conversations beside the assistant; a phone has them, and all else, in the menu. */
 function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; children?: ReactNode }) {
   const t = useT();
   const { id = null } = useParams();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const menu = useMenu(!children, pathname);
+  const menu = useMenu(pathname);
   const go = (next: string | null) => {
     menu.close();
     navigate(next ? `/c/${next}` : '/');
   };
   return (
     <div className="flex h-full flex-col bg-page">
-      <Header me={me} onSignOut={onSignOut} open={menu.open} onMenu={menu.toggle} />
+      <Header
+        me={me}
+        onSignOut={onSignOut}
+        wide={menu.wide}
+        open={menu.open}
+        onMenu={menu.toggle}
+        team={
+          // The form that starts a team opens under it.
+          <div className="relative flex w-48 justify-end [&>form]:absolute [&>form]:top-0 [&>form]:right-0 [&>form]:z-30 [&>form]:w-80 [&>form]:rounded-card [&>form]:border [&>form]:border-line [&>form]:bg-card [&>form]:p-4 [&>form]:shadow-xl">
+            <WorkspaceSwitcher me={me} />
+          </div>
+        }
+      />
+      {menu.wide && (
+        <div className="mx-auto w-full max-w-xl pt-4 empty:hidden">
+          <Offers />
+        </div>
+      )}
       <div className="relative flex min-h-0 flex-1">
         {menu.open && (
-          <aside
-            ref={menu.box}
-            className={`w-80 max-w-full shrink-0 bg-card ${menu.wide ? 'border-r border-line' : 'absolute inset-y-0 left-0 z-35 border-t border-line'}`}
-          >
+          <aside ref={menu.box} className="absolute inset-y-0 left-0 z-35 w-80 max-w-full border-t border-line bg-card">
             <Sidebar me={me} current={id} onOpen={go} />
           </aside>
         )}
-        {menu.open && !menu.wide && (
+        {menu.wide && !children && (
+          <aside className="w-80 shrink-0 overflow-y-auto border-r border-line bg-card p-4">
+            <Conversations current={id} onOpen={go} />
+          </aside>
+        )}
+        {menu.open && (
           <button type="button" tabIndex={-1} aria-label={t('shell.closeMenu')} className="absolute inset-0 z-34 bg-black/45" onClick={menu.close} />
         )}
         <main className="min-w-0 flex-1 overflow-hidden">

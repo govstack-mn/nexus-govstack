@@ -1,7 +1,7 @@
 // The person's own page: the menu, the clock, adding a passkey, which only a script can
 // ask for, and accounts at other providers.
-// It stands beside the page where there is room, and the button folds it; on a
-// phone it opens under the head, wherever on the page the person is.
+// It stands beside the page where there is room, and needs no button there; on a
+// phone the button opens it under the head, wherever on the page the person is.
 const menu = document.getElementById('menu');
 const opener = document.getElementById('open-menu');
 const wide = matchMedia('(min-width: 64rem)');

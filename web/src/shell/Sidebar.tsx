@@ -15,26 +15,35 @@ import { Failure, pill, primary } from '../ui';
 const SHOWN = 8;
 
 /**
- * Sidebar is the menu of the platform: the workspace you are in, the way to
- * another, the places, and with the assistant your conversations.
+ * Sidebar is the menu of the platform on a phone: the workspace you are in, the
+ * way to another, the places, and with the assistant your conversations.
  */
 export function Sidebar({ me, current, onOpen }: { me: Me; current: string | null; onOpen: (id: string | null) => void }) {
-  const client = useQueryClient();
   const assistant = usePlatform().has('assistant');
   return (
     <div className="flex h-full flex-col gap-1 overflow-y-auto p-4">
       <div className="flex items-center gap-2 px-1 pb-2">
         <WorkspaceSwitcher me={me} />
       </div>
-      <Invites onJoined={(id) => switchTo(id, () => client.clear())} />
+      <Offers />
       <Places me={me} />
-      {assistant && <Conversations current={current} onOpen={onOpen} />}
+      {assistant && (
+        <div className="mt-2 border-t border-line pt-3">
+          <Conversations current={current} onOpen={onOpen} />
+        </div>
+      )}
     </div>
   );
 }
 
+/** Offers are the invitations to other workspaces; joining one moves there. */
+export function Offers() {
+  const client = useQueryClient();
+  return <Invites onJoined={(id) => switchTo(id, () => client.clear())} />;
+}
+
 /** Conversations are the person's own in this workspace: pinned first, then the newest. */
-function Conversations(props: { current: string | null; onOpen: (id: string | null) => void }) {
+export function Conversations(props: { current: string | null; onOpen: (id: string | null) => void }) {
   const t = useT();
   const client = useQueryClient();
   const [q, setQ] = useState('');
@@ -52,7 +61,7 @@ function Conversations(props: { current: string | null; onOpen: (id: string | nu
   const recent = conversations.filter((c) => !c.pinned);
 
   return (
-    <section aria-label={t('shell.recent')} className="mt-2 flex flex-col gap-1 border-t border-line pt-3">
+    <section aria-label={t('shell.recent')} className="flex flex-col gap-1">
       <button
         type="button"
         onClick={() => props.onOpen(null)}
@@ -219,7 +228,7 @@ async function switchTo(id: string, clear: () => void) {
   window.location.assign('/');
 }
 
-function WorkspaceSwitcher({ me }: { me: Me }) {
+export function WorkspaceSwitcher({ me }: { me: Me }) {
   const t = useT();
   const client = useQueryClient();
   const [creating, setCreating] = useState(false);
@@ -235,7 +244,7 @@ function WorkspaceSwitcher({ me }: { me: Me }) {
       aria-label={t('shell.workspace')}
       value={me.workspace_id}
       onChange={(e) => (e.target.value === NEW ? setCreating(true) : void switchTo(e.target.value, () => client.clear()))}
-      className="min-w-0 flex-1 rounded-xl bg-transparent px-1 py-1.5 font-semibold hover:bg-muted"
+      className="min-w-0 flex-1 rounded-xl bg-transparent px-1 py-1.5 text-ellipsis font-semibold hover:bg-muted"
     >
       {workspaces.length === 0 && <option value={me.workspace_id}>{me.workspace_type === 'personal' ? t('shell.personal') : me.workspace_name}</option>}
       {workspaces.map((w) => (

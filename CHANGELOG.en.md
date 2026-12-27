@@ -7,8 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
-- **Changed:** the platform, Registration's portal and Identity's `/me` have one standard head: the menu button, the logo and the name on
-  the left, the person on the right. The places are in the menu and signing out is in the person's. On the front page the language is a
+- **Changed:** the platform, Registration's portal and Identity's `/me` have one standard head: the logo, the name and the places in words on
+  the left, the person on the right. On a phone the places are in the ☰ menu. Signing out is in the person's menu. On the front page the language is a
   switcher, «МН | EN». Blocks take the same head from `/look/head.css` and `/look/head.js`.
 - **Added:** a block can exchange data with other organizations through an X-Road security server. It answers the server on a port of
   its own (`MEDIATOR_PORT`), knows the asking system by its name in X-Road (`key add … -member`) and calls out through `MEDIATOR_URL`.

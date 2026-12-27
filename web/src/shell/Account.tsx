@@ -94,12 +94,12 @@ export function Account({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         aria-label={`${t('shell.account')}: ${me.name || me.email}, ${where}`}
-        className={`flex min-w-0 items-center gap-2.5 rounded-full py-1.5 pr-1.5 pl-1.5 text-left hover:bg-muted lg:pr-3.5 ${open ? 'bg-muted' : ''}`}
+        className={`flex min-w-0 items-center gap-2.5 rounded-full py-1.5 pr-1.5 pl-1.5 text-left hover:bg-muted xl:pr-3.5 ${open ? 'bg-muted' : ''}`}
       >
         <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-link">
           {initials(me)}
         </span>
-        <span className="hidden max-w-48 min-w-0 leading-tight lg:block">
+        <span className="hidden max-w-48 min-w-0 leading-tight xl:block">
           <span className="block truncate font-semibold">{me.name || me.email}</span>
           <span className="block truncate text-sm text-ink-subtle">{where}</span>
         </span>

@@ -50,7 +50,7 @@ const languages = (list, label) =>
  *
  *   words      {menu, language, account, search}: what is read aloud
  *   name       {href, text, logo, wide}: wide is a logo that says the name itself
- *   places     [{href, text, current}], nothing in place of one that is not there
+ *   places     [{href, text, current}], in words on a wide screen and in the menu on a phone; nothing in place of one that is not there
  *   languages  [{code, short, name, current, href or choose}], or none
  *   search     the address of the search, or none
  *   person     {name, about, links: [{href, text}], leave, leaveText}, or none
