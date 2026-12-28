@@ -454,7 +454,7 @@ func (g *registration) portalMe(r request) (any, error) {
 	}
 	out := map[string]any{"signedIn": claims != nil, "signIn": set.SignIn != nil && g.address() != "", "pays": set.Payment != nil}
 	if claims != nil {
-		out["name"] = claims["name"]
+		out["name"], out["id"] = claims["name"], claims["sub"]
 	}
 	return out, nil
 }

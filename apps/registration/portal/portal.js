@@ -87,6 +87,7 @@ const applicationCard = (a) =>
     { className: waits(a) && a.state !== 'draft' ? 'now' : '' },
     h('h2', {}, link(`#/application/${a.id}`, inLang(a.title, lang)), a.unread > 0 && h('span', { className: 'badge' }, `${w.messages}: ${a.unread}`)),
     h('p', {}, pill(w.states[a.state], tones[a.state]), a.number && ` ${a.number}`),
+    (a.for || a.by) && h('p', { className: 'hint' }, a.for ? `${w.forWhom}: ${a.for}` : `${w.actsFor}: ${a.by.name} (${w.kinds[a.by.kind]})`),
     h('p', { className: 'hint' }, [`${w.changedAt} ${day(a.changedAt)}`, a.dueAt && `${w.dueAt} ${day(a.dueAt)}`, ...a.at.map((p) => p.role)].filter(Boolean).join(' · ')), // prettier-ignore
   );
 const serviceCard = (s) =>
@@ -152,7 +153,15 @@ async function services(asked = '') {
 }
 
 async function service(key) {
-  const s = await api('GET', `/services/${encodeURIComponent(key)}`);
+  const [s, { held }] = await Promise.all([api('GET', `/services/${encodeURIComponent(key)}`), me.signedIn ? api('GET', '/mandates') : { held: [] }]);
+  // One line for each of those that the person may apply for, whatever says so.
+  const others = [...new Map(held.filter((m) => !m.services || m.services.includes(key)).map((m) => [m.person, m])).values()];
+  const whom = h(
+    'select',
+    { id: 'whom' },
+    h('option', { value: '' }, w.myself),
+    others.map((m) => h('option', { value: m.person }, `${m.personName || m.person} (${w.kinds[m.kind]})`)),
+  );
   show(
     band(inLang(s.name, lang), h('p', {}, inLang(s.description, lang))),
     h('h2', {}, w.about),
@@ -172,11 +181,12 @@ async function service(key) {
         ),
       ),
     ),
+    me.signedIn && others.length > 0 && h('p', { className: 'whom' }, h('label', { htmlFor: 'whom' }, w.forWhom), whom),
     me.signedIn
       ? button(
           w.apply,
           async () => {
-            const a = await api('POST', '/applications', { service: key });
+            const a = await api('POST', '/applications', { service: key, for: whom.value || undefined });
             location.hash = `#/application/${a.application.id}`;
           },
           'main',
@@ -213,6 +223,7 @@ async function application(id) {
     [w.number, a.application.number],
     [w.sentAt, day(a.application.sentAt)],
     [w.dueAt, a.application.endedAt ? '' : day(a.application.dueAt)],
+    [w.actsFor, a.application.by && `${a.application.by.name} (${w.kinds[a.application.by.kind]})`],
   ];
   const head = band(
     inLang(a.application.title, lang),
@@ -370,6 +381,60 @@ async function documents() {
   );
 }
 
+// mandates is who applies for whom: what the person may do for others, and
+// whom they let act for themselves.
+async function mandates() {
+  const [{ held, given }, { services: all }] = await Promise.all([api('GET', '/mandates'), api('GET', '/services')]);
+  const names = new Map(all.map((s) => [s.key, inLang(s.name, lang)]));
+  const about = (m) => [m.services ? m.services.map((k) => names.get(k) || k).join(', ') : w.allServices, m.until ? w.untilDay(day(m.until)) : w.noEnd].join(' · ');
+  // What a register says ends there, and has no button here.
+  const end = (m, text) =>
+    m.given &&
+    button(text, async () => {
+      await api('DELETE', `/mandates/${m.id}`);
+      await mandates();
+      say(w.mandateEnded);
+    });
+  const row = (m, name, text) =>
+    h('li', {}, h('strong', {}, name), ' ', h('small', {}, [w.kinds[m.kind], about(m), !m.given && w.fromRegister].filter(Boolean).join(' · ')), ' ', end(m, text));
+  const holder = h('input', { id: 'holder', required: true, maxLength: 200, autocomplete: 'off', inputMode: 'numeric' });
+  const which = h('select', { id: 'which' }, h('option', { value: '' }, w.allServices), all.map((s) => h('option', { value: s.key }, inLang(s.name, lang))));
+  const year = new Date();
+  year.setFullYear(year.getFullYear() + 1);
+  const most = new Date();
+  most.setFullYear(most.getFullYear() + 3);
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = new Date();
+  today.setDate(today.getDate() + 1);
+  const until = h('input', { id: 'until', type: 'date', required: true, value: iso(year), min: iso(today), max: iso(most) });
+  show(
+    band(w.mandates, h('p', {}, w.mandatesHint)),
+    me.id && h('p', {}, `${w.yourNumber}: `, h('strong', {}, me.id), ' ', h('small', {}, w.yourNumberHint)),
+    held.length > 0 && sheet(w.iActFor, h('ul', { className: 'papers' }, held.map((m) => row(m, m.personName || m.person, w.giveUp)))),
+    sheet(
+      w.actForMe,
+      given.length > 0 && h('ul', { className: 'papers' }, given.map((m) => row(m, m.holderName ? `${m.holderName} (${m.holder})` : m.holder, w.takeBack))),
+      h(
+        'form',
+        {
+          className: 'give',
+          onsubmit: async () => {
+            // To the end of that day, where the person is.
+            await api('POST', '/mandates', { holder: holder.value.trim(), services: which.value ? [which.value] : undefined, until: new Date(`${until.value}T23:59:59`).toISOString() });
+            await mandates();
+            say(w.mandateGiven);
+          },
+        },
+        h('h3', {}, w.give),
+        h('p', {}, h('label', { htmlFor: 'holder' }, w.holderNumber), holder),
+        h('p', {}, h('label', { htmlFor: 'which' }, w.whichService), which),
+        h('p', {}, h('label', { htmlFor: 'until' }, w.until), until),
+        h('button', { type: 'submit', className: 'main' }, w.give),
+      ),
+    ),
+  );
+}
+
 async function route() {
   const [, where = '', id = ''] = location.hash.split('/');
   try {
@@ -380,7 +445,7 @@ async function route() {
   leaving = null;
   say('');
   top();
-  if (!me.signedIn && ['applications', 'application', 'documents'].includes(where)) {
+  if (!me.signedIn && ['applications', 'application', 'documents', 'mandates'].includes(where)) {
     show(band(w.mine), me.signIn ? button(signInWith(w.signIn), () => signIn(), 'main') : h('p', {}, w.noSignIn));
     return;
   }
@@ -389,6 +454,7 @@ async function route() {
     else if (where === 'applications') await applications();
     else if (where === 'application') await application(id);
     else if (where === 'documents') await documents();
+    else if (where === 'mandates') await mandates();
     else if (where === 'services') await services(decodeURIComponent(id));
     else await home();
   } catch (e) {

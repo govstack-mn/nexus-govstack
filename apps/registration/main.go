@@ -144,6 +144,13 @@ func setup(b *blocksdk.Block) *registration {
 		apply("GET", "/v1/my"+path, h)
 		r.Get("/portal/api"+path, g.open(h))
 	}
+	for _, m := range []struct {
+		method, path string
+		h            handler
+	}{{"GET", "/mandates", g.myMandates}, {"POST", "/mandates", g.giveMandate}, {"DELETE", "/mandates/{id}", g.endMandate}} {
+		apply(m.method, "/v1/my"+m.path, m.h)
+		r.Method(m.method, "/portal/api"+m.path, g.own(m.h))
+	}
 	apply("POST", "/v1/my/scan", g.scan)
 	r.Post("/portal/api/scan", g.own(g.scan))
 
@@ -213,6 +220,9 @@ func setup(b *blocksdk.Block) *registration {
 	manage("GET", "/v1/applications/{id}", g.inspect)
 	manage("POST", "/v1/applications/{id}/results/{document}/revoke", g.revoke)
 	manage("POST", "/v1/tasks/{id}/retry", g.retryTask)
+	manage("GET", "/v1/mandates", g.listMandates)
+	manage("POST", "/v1/mandates", g.createMandate)
+	manage("DELETE", "/v1/mandates/{id}", g.deleteMandate)
 	manage("GET", "/v1/log", g.readLog)
 	manage("GET", "/v1/settings", g.readSettings)
 	manage("PUT", "/v1/settings", g.saveSettings)
