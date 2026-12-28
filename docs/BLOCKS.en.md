@@ -67,8 +67,13 @@ docker build -f apps/Dockerfile --build-arg BLOCK=messaging -t nexus-messaging .
 | `NEXUS_ISSUER` | The platform's address. Without it there is no administrators' tab, and keys are managed by the command above |
 | `BLOCK_CLIENT_ID` | The block's `client_id` at the platform; the manifest's `sso_client_id` |
 | `BLOCK_WORKSPACE_ID` | The workspace whose administrators run the block |
+| `BLOCK_ADDRESS` | The `https://` address at which the block opens in a window of its own: below |
 | `METRICS_TOKEN` | What `/metrics` asks for as a bearer token |
 | `INTEGRATION_ALLOW_PRIVATE_TARGETS` | `1` lets webhooks go to a private network, and over plain HTTP. Needed when blocks call each other inside one network |
+
+The shell does not frame a block that is on the platform's own domain ([Apps](APPS.en.md)). The manifest of such a block has `embed: "new_tab"`,
+and `<BLOCK_ADDRESS>/callback` in `redirect_uris`. It opens in a new window and people sign in at the platform. Who may do what is the same: only
+the administrators of `BLOCK_WORKSPACE_ID` run it. The block has to reach the platform's `/oauth2/token` and `/.well-known/jwks.json`.
 
 `key list` shows the keys and `key revoke ID` ends one, together with its webhooks.
 

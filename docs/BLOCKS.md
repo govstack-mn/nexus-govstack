@@ -67,8 +67,13 @@ docker build -f apps/Dockerfile --build-arg BLOCK=messaging -t nexus-messaging .
 | `NEXUS_ISSUER` | Платформын хаяг. Байхгүй бол админы tab байхгүй, түлхүүрийг дээрх командаар удирдана |
 | `BLOCK_CLIENT_ID` | Платформ дахь блокийн `client_id`, manifest-ийн `sso_client_id` |
 | `BLOCK_WORKSPACE_ID` | Админууд нь блокийг удирдах workspace |
+| `BLOCK_ADDRESS` | Блок өөрийн цонхонд нээгдэх `https://` хаяг: доор |
 | `METRICS_TOKEN` | `/metrics`-ийн шаардах bearer token |
 | `INTEGRATION_ALLOW_PRIVATE_TARGETS` | `1` бол webhook дотоод сүлжээ рүү, мөн энгийн HTTP-ээр явж болно. Блокууд нэг сүлжээн дотор бие биеэ дуудах үед хэрэгтэй |
+
+Платформтой нэг домэйн дээрх блокийг shell дотор frame-д нээхгүй ([Апп](APPS.md)). Тийм блокийн manifest-д `embed: "new_tab"`,
+`redirect_uris`-д `<BLOCK_ADDRESS>/callback` тавина. Блок шинэ цонхонд нээгдэж, хүн платформоор нэвтэрнэ. Эрх нь ижил: `BLOCK_WORKSPACE_ID`-ийн
+админууд л удирдана. Блок платформын `/oauth2/token`, `/.well-known/jwks.json`-д хүрдэг байх ёстой.
 
 `key list` түлхүүрүүдийг харуулна. `key revoke ID` түлхүүрийг webhook-уудтай нь хамт хүчингүй
 болгоно.

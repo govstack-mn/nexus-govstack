@@ -150,7 +150,7 @@ func TestABotAsksAnotherSystem(t *testing.T) {
 	calls := w.neighbour("registry", func(n int, r *http.Request, body string) (int, string) {
 		mu.Lock()
 		defer mu.Unlock()
-		saw = append(saw, r.Method+" "+r.URL.String()+" "+body)
+		saw = append(saw, r.Method+" "+r.URL.String()+" "+r.Header.Get("X-Person")+" "+body)
 		switch n {
 		case 1:
 			return 503, ``
@@ -165,7 +165,7 @@ func TestABotAsksAnotherSystem(t *testing.T) {
 	w.publish(func(s *Service) {
 		simple(bot, human("desk", theEnd))(s)
 		s.Actions = []*Action{{ID: "ask", Name: Text{"": "Ask"}, Steps: []*Step{
-			{Do: doCall, Connection: "registry", Method: "POST", Path: "/things/{number_of}", Query: []Pair{{"q", `"a&b"`}}, Send: []Pair{{"what.number", "number_of"}, {"by", "application.number"}}, OK: "answer.ok", Save: []Pair{{"found", "answer.owner.name"}}}}}}
+			{Do: doCall, Connection: "registry", Method: "POST", Path: "/things/{number_of}", Query: []Pair{{"q", `"a&b"`}}, Headers: []Pair{{"X-Person", "number_of"}}, Send: []Pair{{"what.number", "number_of"}, {"by", "application.number"}}, OK: "answer.ok", Save: []Pair{{"found", "answer.owner.name"}}}}}}
 	})
 	id := w.apply("a", `{"number_of":7}`)
 	w.work()
@@ -175,7 +175,7 @@ func TestABotAsksAnotherSystem(t *testing.T) {
 	w.exec(`UPDATE tasks SET next_at = now()`)
 	w.work()
 	mu.Lock()
-	if want := fmt.Sprintf(`POST /things/7?q=a%%26b {"by":"%d-000001","what":{"number":7}}`, time.Now().Year()); saw[1] != want {
+	if want := fmt.Sprintf(`POST /things/7?q=a%%26b 7 {"by":"%d-000001","what":{"number":7}}`, time.Now().Year()); saw[1] != want {
 		t.Errorf("sent %s, want %s", saw[1], want)
 	}
 	mu.Unlock()

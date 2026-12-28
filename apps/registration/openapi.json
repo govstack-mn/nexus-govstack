@@ -13204,6 +13204,13 @@
             },
             "description": "A name in the body, \"a.b\" inside another, and its formula"
           },
+          "headers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pair"
+            },
+            "description": "A header that begins with X-, and its formula. The connection's own headers win"
+          },
           "ok": {
             "type": "string",
             "description": "A formula over answer: whether it is good"

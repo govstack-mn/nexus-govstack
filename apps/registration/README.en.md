@@ -228,6 +228,7 @@ points whoever was refused, or lost a certificate, to it.
 - Other systems are called through a *connection*: an https address with the headers that carry
   its key. The key is kept encrypted and never shown. A bot's call that fails is made again,
   with the same `Idempotency-Key`.
+  A step can add headers that begin with `X-` (`headers`). The connection's own headers win.
 - A payment system is a connection with, on the settings page, where an invoice is asked for and
   what its answer looks like. The block asks it whether an invoice was paid, and never takes
   anybody's word for it. Fees of several registrations are one sum, kept apart by registration.

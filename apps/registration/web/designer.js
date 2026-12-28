@@ -509,6 +509,7 @@ function actionsView(view, d) {
                 h('div', { className: 'pair' }, c.pick('Холболт', 'connection', connections(d)), c.pick('Арга', 'method', ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((x) => [x, x]))), // prettier-ignore
                 c.line('Зам', 'path', 'Томьёог хаалтад: /people/{register}'),
                 assign(t, 'query', 'Хаягийн параметр', 'Мөр бүрд нэр = томьёо.'),
+                assign(t, 'headers', 'Толгой', 'X- гэж эхэлсэн толгой, мөр бүрд нэр = томьёо.'),
                 assign(t, 'send', 'Илгээх утга', 'Мөр бүрд нэр = томьёо. a.b нь доторх утга.'),
                 c.formula('Амжилттай гэж үзэх нөхцөл', 'ok', 'Хариуг answer гэж уншина: answer.found = true'),
                 c.words('Амжилтгүй үед хэлэх', 'fail'),
