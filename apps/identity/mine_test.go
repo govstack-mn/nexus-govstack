@@ -262,7 +262,7 @@ func TestAPersonIsWrittenToAboutANewBrowser(t *testing.T) {
 	}))
 	defer messaging.Close()
 	w.i.letters = letters{messaging.URL, "a-key", "example.mn"}
-	w.provider.who = &evidence{id: person, attributes: map[string]string{"name": "Сорил Иргэн"}}
+	w.provider.who = &evidence{id: person, nationality: "UTO", attributes: map[string]string{"name": "Сорил Иргэн"}}
 	j := w.newJar()
 	j.agent = laptop
 	j.me()
@@ -310,7 +310,7 @@ func TestWhatABrowserCallsItself(t *testing.T) {
 func TestAPersonSeesWhoReadTheirData(t *testing.T) {
 	t.Setenv("INTEGRATION_ALLOW_PRIVATE_TARGETS", "1")
 	w := newWorld(t)
-	w.provider.who = &evidence{id: person, attributes: map[string]string{"name": "Сорил Иргэн"}}
+	w.provider.who = &evidence{id: person, nationality: "UTO", attributes: map[string]string{"name": "Сорил Иргэн"}}
 	j := w.newJar()
 	j.me()
 	if rec := j.send("GET", "/me/readers", nil, nil); rec.Code != 404 {
@@ -347,6 +347,14 @@ func TestAPersonSeesWhoReadTheirData(t *testing.T) {
 	down = true
 	if page := j.my("/readers"); !strings.Contains(page, texts["mn"]["readersDown"]) || strings.Contains(page, texts["mn"]["readersNone"]) {
 		t.Error("the page does not say that Registries is down")
+	}
+	// A citizen's two numbers are one: it is asked about once, and no page of theirs shows it.
+	w.provider.who = &evidence{id: person, nationality: "MNG", attributes: map[string]string{"name": "Сорил Иргэн"}}
+	j = w.newJar()
+	j.me()
+	asked, down = nil, false
+	if page := j.my("/readers") + j.my("/profile"); len(asked) != 1 || strings.Contains(page, person) {
+		t.Errorf("asked %q; or the number is on a page", asked)
 	}
 }
 

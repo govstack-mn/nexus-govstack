@@ -7,10 +7,10 @@
 
 ## [Гараагүй]
 
-- **Нэмсэн:** Identity хүн бүрд, иргэн, гадаадын иргэн ялгалгүй, нийтлэг дугаар олгоно: `common_number`. Хайрцгийн хаяг, `/me/readers` түүгээр ажиллана.
+- **Нэмсэн:** Identity хүн бүрийг нийтлэг дугаараар таниулна: `common_number`. Монгол Улсын иргэнийх нь civil ID, гадаадын иргэнд 13 оронтой дугаар олгоно. Хайрцгийн хаяг, `/me/readers` түүгээр ажиллана.
 - **Хассан:** Identity-ийн `gerege_id` мэдээлэл. Үйлчилгээ `common_number`-аар дахин бүртгүүлнэ. Gerege ID-аар нэрлэсэн хайрцгийг шинэ дугаарт шилжүүлнэ.
 - **Нэмсэн:** Identity e-ID-ээс ирсэн бүх мэдээллийг хүний бүртгэлд, төлөөлдөг байгууллагуудыг байгууллагын бүртгэлд хадгална
-  (`IDENTITY_RECORDS_KEY`, `IDENTITY_PEOPLE_REGISTRY`, `IDENTITY_ORGANIZATIONS_REGISTRY`). Блокийн database-д нэг migration орно.
+  (`IDENTITY_RECORDS_KEY`, `IDENTITY_PEOPLE_REGISTRY`, `IDENTITY_ORGANIZATIONS_REGISTRY`). Блокийн database-д хоёр migration орно.
 - **Нэмсэн:** платформтой нэг домэйн дээрх блок өөрийн цонхонд нээгдэж, хүн платформоор нэвтэрнэ (`BLOCK_ADDRESS`, [docs/BLOCKS.md](docs/BLOCKS.md)).
 - **Нэмсэн:** Registration: автомат алхмын дуудлага `X-` толгой илгээнэ (`headers`). Ингэснээр үйлчилгээ иргэний зөвшөөрлийг Consent-д
   бүртгэж, Registries-ээс түүгээр уншина.

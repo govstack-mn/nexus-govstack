@@ -3522,7 +3522,7 @@
           },
           "userClaims": {
             "type": "array",
-            "description": "All that the client may ask for. individual_id is the person's civil number and common_number the number that this block gives everybody, both only for a key that has identity.introspect too",
+            "description": "All that the client may ask for. individual_id is the person's civil number and common_number the same for a citizen of Mongolia, for a foreigner thirteen digits that this block gives, both only for a key that has identity.introspect too",
             "items": {
               "type": "string",
               "enum": [
@@ -3631,7 +3631,7 @@
           },
           "userClaims": {
             "type": "array",
-            "description": "All that the client may ask for. individual_id is the person's civil number and common_number the number that this block gives everybody, both only for a key that has identity.introspect too",
+            "description": "All that the client may ask for. individual_id is the person's civil number and common_number the same for a citizen of Mongolia, for a foreigner thirteen digits that this block gives, both only for a key that has identity.introspect too",
             "items": {
               "type": "string",
               "enum": [

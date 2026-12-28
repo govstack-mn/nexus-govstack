@@ -30,8 +30,9 @@ var myMenu = []myTab{{"", "/me", "home", "mineFront"}, {"ways", "/me/ways", "way
 	{"services", "/me/services", "services", "services"}, {"history", "/me/history", "history", "history"}, {"readers", "/me/readers", "readers", "readers"},
 	{"profile", "/me/profile", "profile", "profile"}, {"help", "/me/help", "help", "help"}, {"settings", "/me/settings", "settings", "settings"}}
 
-// myFacts are what the page shows of what e-ID says. The person's number is not
-// among them: somebody may look over their shoulder.
+// myFacts are what the page shows of what e-ID says. A civil number is not
+// among them: somebody may look over their shoulder. A foreigner has to learn
+// here what number they were given.
 var myFacts = []string{"name", "family_name", "given_name", claimCommon, "birthdate", "gender", "email", "phone_number"}
 
 type myFact struct{ Name, Value string }
@@ -168,7 +169,7 @@ func (i *identity) mineOf(r *http.Request, page string, s *session, words map[st
 	m := &mine{Page: page, Menu: i.myMenu(), Name: s.attributes["name"], By: provedBy(s.amr, words), Level: s.level, Since: when(s.at),
 		Until: when(ends), Ends: ends.UTC().Format(time.RFC3339), Help: []int{1, 2, 3, 4, 5}}
 	for _, name := range myFacts {
-		if v := s.attributes[name]; v != "" {
+		if v := s.attributes[name]; v != "" && (name != claimCommon || isGiven(v)) {
 			if word := words[name+"."+v]; word != "" {
 				v = word // male and female
 			}
