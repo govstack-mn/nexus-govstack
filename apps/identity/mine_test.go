@@ -262,7 +262,7 @@ func TestAPersonIsWrittenToAboutANewBrowser(t *testing.T) {
 	}))
 	defer messaging.Close()
 	w.i.letters = letters{messaging.URL, "a-key", "example.mn"}
-	w.provider.who = &evidence{id: person, attributes: map[string]string{"name": "Сорил Иргэн", claimGerege: "42"}}
+	w.provider.who = &evidence{id: person, attributes: map[string]string{"name": "Сорил Иргэн"}}
 	j := w.newJar()
 	j.agent = laptop
 	j.me()
@@ -289,7 +289,7 @@ func TestAPersonIsWrittenToAboutANewBrowser(t *testing.T) {
 		Content    struct{ Body string }
 	}
 	head, raw, _ := strings.Cut(got[0], "{")
-	if err := json.Unmarshal([]byte("{"+raw), &letter); err != nil || head != "Bearer a-key /v1/messages " || letter.Recipients[0].Address != "42@example.mn" ||
+	if err := json.Unmarshal([]byte("{"+raw), &letter); err != nil || head != "Bearer a-key /v1/messages " || letter.Recipients[0].Address != w.one(`SELECT number FROM people`)+"@example.mn" ||
 		!strings.Contains(letter.Content.Body, "Edge, Windows") || !strings.Contains(letter.Content.Body, issuer+"/me") {
 		t.Errorf("sent %s (%v)", got[0], err)
 	}
@@ -310,7 +310,7 @@ func TestWhatABrowserCallsItself(t *testing.T) {
 func TestAPersonSeesWhoReadTheirData(t *testing.T) {
 	t.Setenv("INTEGRATION_ALLOW_PRIVATE_TARGETS", "1")
 	w := newWorld(t)
-	w.provider.who = &evidence{id: person, attributes: map[string]string{"name": "Сорил Иргэн", claimGerege: "42"}}
+	w.provider.who = &evidence{id: person, attributes: map[string]string{"name": "Сорил Иргэн"}}
 	j := w.newJar()
 	j.me()
 	if rec := j.send("GET", "/me/readers", nil, nil); rec.Code != 404 {
@@ -326,7 +326,7 @@ func TestAPersonSeesWhoReadTheirData(t *testing.T) {
 		who := r.URL.Query().Get("userId")
 		asked = append(asked, r.Header.Get("Authorization")+" "+r.URL.Path+" "+who)
 		out := `[{"id":7,"readerApplicationName":"Нэг систем","searchDateTime":"2026-12-27T01:00:00Z","databaseName":"Хаягийн бүртгэл","action":"read"}`
-		if who == "42" {
+		if who == w.one(`SELECT number FROM people`) {
 			out += `,{"id":9,"readerApplicationName":"Өөр <систем>","searchDateTime":"2026-12-27T02:00:00Z","databaseName":"Хаягийн бүртгэл","action":"update"}`
 		}
 		_, _ = io.WriteString(rw, out+"]")
@@ -341,7 +341,7 @@ func TestAPersonSeesWhoReadTheirData(t *testing.T) {
 	if strings.Contains(page, person) {
 		t.Error("the page has the person's number")
 	}
-	if want := []string{"Bearer a-key /data/myPersonalDataUsage " + person, "Bearer a-key /data/myPersonalDataUsage 42"}; strings.Join(asked, "\n") != strings.Join(want, "\n") {
+	if want := []string{"Bearer a-key /data/myPersonalDataUsage " + person, "Bearer a-key /data/myPersonalDataUsage " + w.one(`SELECT number FROM people`)}; strings.Join(asked, "\n") != strings.Join(want, "\n") {
 		t.Errorf("asked %q", asked)
 	}
 	down = true
@@ -353,11 +353,11 @@ func TestAPersonSeesWhoReadTheirData(t *testing.T) {
 func TestTheMailboxIsTheAddressOfAPerson(t *testing.T) {
 	l := letters{domain: "example.mn"}
 	for _, c := range []struct{ id, want string }{{"42", "42@example.mn"}, {"", ""}} {
-		if got := l.to(map[string]string{claimGerege: c.id}); got != c.want {
+		if got := l.to(map[string]string{claimCommon: c.id}); got != c.want {
 			t.Errorf("%q has %q", c.id, got)
 		}
 	}
-	if got := (letters{}).to(map[string]string{claimGerege: "42"}); got != "" {
+	if got := (letters{}).to(map[string]string{claimCommon: "42"}); got != "" {
 		t.Errorf("without a domain it is %q", got)
 	}
 }

@@ -47,7 +47,7 @@ go run .
 | `REGISTRATION_DESK_ADDRESS` | The https address of a page of the staff's own, such as `https://desk.example.mn`. There is none when it is left out |
 | `REGISTRATION_DESK_CLAIM` | Which claim of the sign-in is an official's `userName`. `email`, when it is left out |
 | `REGISTRATION_DESK_LOGO` | The logo of that page, a path on its own address |
-| `REGISTRATION_PERSON_CLAIM` | By which claim of the sign-in people name each other when one applies for another, such as `gerege_id`: a number that somebody can tell. The subject, when it is left out, which is of no use where the provider gives every system another one |
+| `REGISTRATION_PERSON_CLAIM` | By which claim of the sign-in people name each other when one applies for another, such as `common_number`: a number that somebody can tell. The subject, when it is left out, which is of no use where the provider gives every system another one |
 | `REGISTRATION_TIME_ZONE` | The time zone of dates and deadlines, such as `Asia/Ulaanbaatar`. UTC, when it is left out |
 
 ## Make a service

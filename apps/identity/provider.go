@@ -23,6 +23,8 @@ type provider interface {
 	factors() [][]authFactor
 	// claims are the attributes it can say.
 	claims() []string
+	// organizations are those that a person who has signed in represents.
+	organizations(ctx context.Context, id string) ([]organization, error)
 	// knows reports whether id has the form of the provider's own identifiers.
 	knows(id string) bool
 	// ask sends the request to the person's phone. A person that the provider
@@ -70,6 +72,9 @@ type evidence struct {
 	id         string
 	register   string // the other number the provider knows them by, if it said so
 	attributes map[string]string
+	// These are only for the people registry: the clan name, the nationality and
+	// the number in the Gerege register. Services do not get them here.
+	clan, nationality, gerege string
 }
 
 // is reports whether number is one of the person's own.
@@ -128,8 +133,8 @@ func providerFromEnv() (provider, error) {
 type testProvider struct{}
 
 var testPeople = map[string]evidence{
-	"05a5eecd-8b70-480d-9662-b2e63e4bafdb": {attributes: map[string]string{
-		"name": "Сорил Иргэн", "given_name": "Иргэн", "family_name": "Сорил", "gender": "female", "birthdate": "1990-05-17", claimGerege: "1000000017",
+	"05a5eecd-8b70-480d-9662-b2e63e4bafdb": {gerege: "1000000017", attributes: map[string]string{
+		"name": "Сорил Иргэн", "given_name": "Иргэн", "family_name": "Сорил", "gender": "female", "birthdate": "1990-05-17",
 		"name#en": "Soril Irgen", "given_name#en": "Irgen", "family_name#en": "Soril"}},
 	"100000000001": {attributes: map[string]string{
 		"name": "Жишээ Хүүхэд", "given_name": "Хүүхэд", "family_name": "Жишээ", "gender": "male", "birthdate": "2015-01-02"}},
@@ -139,7 +144,7 @@ func (testProvider) acr() string             { return "idbb:acr:static-code" }
 func (testProvider) amr() []string           { return []string{"pin"} }
 func (testProvider) factors() [][]authFactor { return [][]authFactor{{{Type: "PIN"}}} }
 func (testProvider) claims() []string {
-	return slices.DeleteFunc(slices.Clone(knownClaims), func(c string) bool { return c == claimNumber })
+	return slices.DeleteFunc(slices.Clone(knownClaims), func(c string) bool { return c == claimNumber || c == claimCommon })
 }
 func (testProvider) knows(id string) bool { return id != "" }
 
@@ -171,7 +176,16 @@ func (testProvider) result(_ context.Context, state []byte) (outcome, *evidence,
 	if t, err := time.Parse(time.RFC3339Nano, at); err != nil || time.Now().Before(t) {
 		return waiting, nil, err
 	}
-	return approved, &evidence{id: id, attributes: testPeople[id].attributes}, nil
+	who := testPeople[id]
+	who.id = id
+	return approved, &who, nil
+}
+
+func (testProvider) organizations(_ context.Context, id string) ([]organization, error) {
+	if id != "05a5eecd-8b70-480d-9662-b2e63e4bafdb" {
+		return []organization{}, nil
+	}
+	return []organization{{Number: "9000001", Name: "Жишээ Софт ХХК", NameEn: "Jishee Soft LLC", Role: "Захирал", Right: "ADMIN", Source: "REGISTRY"}}, nil
 }
 
 func (testProvider) answer(_ context.Context, id, _ string, given challenge) (*evidence, error) {
@@ -179,5 +193,6 @@ func (testProvider) answer(_ context.Context, id, _ string, given challenge) (*e
 	if !ok || given.AuthFactorType != "PIN" || given.Challenge != "password" {
 		return nil, errNotProven
 	}
-	return &evidence{id: id, attributes: who.attributes}, nil
+	who.id = id
+	return &who, nil
 }

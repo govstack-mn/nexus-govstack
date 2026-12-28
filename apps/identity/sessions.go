@@ -60,7 +60,10 @@ func (i *identity) sessionOf(r *http.Request) (*session, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &s, i.openJSON(sealed, "session:"+hex.EncodeToString(s.hash), &s.attributes)
+	if err := i.openJSON(sealed, "session:"+hex.EncodeToString(s.hash), &s.attributes); err != nil {
+		return nil, err
+	}
+	return &s, i.numbered(r.Context(), s.person, s.attributes)
 }
 
 // begin remembers in this browser who has just signed in on its page.

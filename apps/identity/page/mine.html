@@ -94,7 +94,7 @@
 {{define "my-profile"}}
         <section class="card">
           <div class="part-head"><span class="box">{{template "icon" "profile"}}</span><h1>{{.T.profile}}</h1></div>
-          <p class="lead">{{.T.profileWhy}}</p>
+          <p class="lead">{{.T.profileWhy}}{{if .Kept}} {{.T.keptHere}}{{end}}</p>
           <dl class="facts">
             {{- range .Mine.Facts}}
             <div><dt>{{index $.T .Name}}</dt><dd>{{.Value}}</dd></div>

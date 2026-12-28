@@ -18,7 +18,7 @@ import (
 )
 
 // letters are how the block writes to people: through the Messaging block, to
-// the mailbox that the platform gives a person by their Gerege ID.
+// the mailbox that the platform gives a person by their common number.
 type letters struct{ url, key, domain string }
 
 func lettersFromEnv(plainHTTP bool) (letters, error) {
@@ -35,10 +35,10 @@ func lettersFromEnv(plainHTTP bool) (letters, error) {
 
 // to is a person's mailbox, "" when they have none.
 func (l letters) to(attributes map[string]string) string {
-	if l.domain == "" || attributes[claimGerege] == "" {
+	if l.domain == "" || attributes[claimCommon] == "" {
 		return ""
 	}
-	return attributes[claimGerege] + "@" + l.domain
+	return attributes[claimCommon] + "@" + l.domain
 }
 
 // notice is one letter.

@@ -191,6 +191,9 @@
           <button id="wallet" type="button" class="plain">{{.T.wallet}}</button>
           {{- end}}
           {{- end}}
+          {{- if .Kept}}
+          <p class="also">{{.T.kept}}</p>
+          {{- end}}
         </div>
         <img id="qr" alt="{{.T.qr}}" width="264" height="264" hidden />
         <p id="status" role="status"></p>

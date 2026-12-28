@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -87,7 +88,7 @@ func (*eidMongolia) acr() string             { return "idbb:acr:linked-wallet-st
 func (*eidMongolia) amr() []string           { return []string{"eid", "mfa"} } // the key on their phone, and its PIN
 func (*eidMongolia) factors() [][]authFactor { return [][]authFactor{{{Type: "Wallet"}}} }
 func (*eidMongolia) claims() []string {
-	return []string{"name", "given_name", "family_name", "gender", "birthdate", claimGerege}
+	return []string{"name", "given_name", "family_name", "gender", "birthdate"}
 }
 func (*eidMongolia) knows(id string) bool {
 	return civilNumber.MatchString(id) || registerNumber.MatchString(id)
@@ -257,14 +258,33 @@ func (e *eidMongolia) check(ctx context.Context, r *eid.SessionResult, sent *eid
 		return who, nil
 	}
 	who.register = strings.ToUpper(strings.TrimSpace(p.RegNo))
+	who.clan, who.nationality = strings.TrimSpace(p.FamilyName), strings.TrimSpace(p.Nationality)
 	names("", p.FirstName, p.LastName)
 	names("#en", p.FirstNameEn, p.LastNameEn)
 	set("birthdate", p.BirthDate)
 	if p.GeID > 0 {
-		set(claimGerege, strconv.FormatInt(p.GeID, 10))
+		who.gerege = strconv.FormatInt(p.GeID, 10)
 	}
 	set("gender", map[string]string{"M": "male", "F": "female", "X": "other"}[p.Gender])
 	return who, nil
+}
+
+func (e *eidMongolia) organizations(ctx context.Context, id string) ([]organization, error) {
+	r, err := e.client.Organization.GetRepresentations(ctx, personPrefix+id)
+	var api *eid.APIError
+	if errors.As(err, &api) && api.Status == http.StatusNotFound {
+		return []organization{}, nil
+	}
+	if err != nil {
+		return nil, errors.New("eidmongolia.mn: organizations: no answer to use") // its own words have the person's number
+	}
+	all := []organization{}
+	for _, o := range r.Representations {
+		if o.OrgRegister != "" && o.OrgName != "" {
+			all = append(all, organization{Number: o.OrgRegister, Name: o.OrgName, NameEn: o.OrgNameEn, Role: cmp.Or(o.RoleLabel, o.Role), Right: o.RightType, Source: o.Source})
+		}
+	}
+	return all, nil
 }
 
 // answer never takes a PIN: it asks on the person's phone, and waits there for

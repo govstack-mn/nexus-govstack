@@ -249,9 +249,12 @@ func (i *identity) openTransaction(w http.ResponseWriter, r *http.Request, t *tr
 	return id, nil
 }
 
-// claims are what clients can get: what the provider says, and its number.
+// claims are what clients can get: what the provider says, its number and ours.
 func (i *identity) claims() []string {
 	all := append(slices.Clone(i.provider.claims()), claimNumber)
+	if !slices.Contains(all, claimCommon) {
+		all = append(all, claimCommon)
+	}
 	if i.letters.domain != "" && !slices.Contains(all, claimEmail) {
 		all = append(all, claimEmail)
 	}
@@ -272,6 +275,7 @@ func cookieOf(hash []byte) string { return "identity-" + hex.EncodeToString(hash
 type view struct {
 	Wrong, Front, Local             bool
 	Returning, Over                 bool       // from the application on the same phone
+	Kept                            bool       // the people registry gets what the provider says
 	Leaving, Left, Known            bool       // the pages for signing out, and somebody who is signed in
 	Query                           url.Values // of the request to sign out, to be sent again
 	Back, Other                     string
@@ -302,7 +306,7 @@ func (i *identity) render(w http.ResponseWriter, r *http.Request, status int, v 
 	v.Other = "?" + q.Encode()     // to sign in as somebody else
 	here, _ := url.Parse(i.issuer) // checked when the block started
 	v.Here = here.Host
-	v.Theme, v.Logo = i.theme, i.logo
+	v.Theme, v.Logo, v.Kept = i.theme, i.logo, i.keeper.key != ""
 	v.Local = local(here.Hostname()) && os.Getenv("IDENTITY_PROVIDER") == "test"
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
