@@ -1,6 +1,6 @@
 // What those in charge see: where applications are, what is late or stuck, the
 // figures, and who did what.
-import { api, button, cells, h, input, inLang, labelled, money, pill, say, select, sure, table, when } from './ui.js';
+import { api, area, button, cells, dialog, h, input, inLang, labelled, money, pill, say, select, table, when } from './ui.js';
 
 export const states = { draft: 'ноорог', pending: 'шийдвэрлэж байна', payment: 'төлбөр хүлээж байна', sentBack: 'засвар хүлээж байна', approved: 'зөвшөөрсөн', rejected: 'татгалзсан', late: 'хугацаа хэтэрсэн', stuck: 'гацсан' }; // prettier-ignore
 export const decisions = { open: 'нээлттэй', approved: 'зөвшөөрсөн', rejected: 'татгалзсан', sentBack: 'буцаасан', cancelled: 'хэрэггүй болсон' };
@@ -128,11 +128,23 @@ export async function application(show, go, id) {
             d.code,
             when(d.handedAt),
             d.revokedAt
-              ? `хүчингүй болгосон ${when(d.revokedAt)}`
-              : sure('Хүчингүй болгох', async () => {
-                  await api(`/v1/applications/${id}/results/${d.id}/revoke`, 'POST');
-                  await again();
-                }),
+              ? `хүчингүй болгосон ${when(d.revokedAt)}${d.revokedWhy ? `: ${d.revokedWhy}` : ''}`
+              : button(
+                  'Хүчингүй болгох',
+                  () => {
+                    const why = area('', { required: true, maxLength: 2000, rows: 3 });
+                    dialog(
+                      'Хүчингүй болгох',
+                      [h('p', { className: 'hint' }, 'Шалтгааныг эзэмшигч нь уншина. Буцаах боломжгүй.'), labelled('Шалтгаан', why)],
+                      async () => {
+                        await api(`/v1/applications/${id}/results/${d.id}/revoke`, 'POST', { reason: why.value });
+                        await again();
+                      },
+                      'Хүчингүй болгох',
+                    );
+                  },
+                  'quiet danger',
+                ),
           ),
         ),
         'Олгосон баримт',

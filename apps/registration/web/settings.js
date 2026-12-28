@@ -276,6 +276,7 @@ export async function settings(show) {
   const number = (value, more) => h('input', { type: 'number', value, required: true, ...more });
   const logDays = number(s.logDays, { min: 30, max: 36500 });
   const draftDays = number(s.draftDays, { min: 1, max: 3650 });
+  const complaint = input(s.complaint, { maxLength: 100, placeholder: 'complaint' });
 
   const issuer = input(s.signIn?.issuer, { type: 'url' });
   const client = input(s.signIn?.clientId);
@@ -300,7 +301,7 @@ export async function settings(show) {
       'form',
       {
         onsubmit: async () => {
-          const body = { logDays: Number(logDays.value), draftDays: Number(draftDays.value) };
+          const body = { logDays: Number(logDays.value), draftDays: Number(draftDays.value), complaint: complaint.value.trim() || undefined };
           if (issuer.value.trim()) body.signIn = { issuer: issuer.value.trim(), clientId: client.value.trim(), scope: scope.value.trim() };
           if (bank.value)
             body.payment = {
@@ -353,6 +354,9 @@ export async function settings(show) {
       h('h3', {}, 'Хадгалах хугацаа'),
       labelled('Лог, хоног', logDays),
       labelled('Хөндөөгүй ноорог өргөдөл, хоног', draftDays),
+      h('h3', {}, 'Гомдол'),
+      h('p', { className: 'hint' }, 'Татгалзсан хариу авсан, гэрчилгээ нь хүчингүй болсон хүнд портал энэ үйлчилгээг заана.'),
+      labelled('Гомдол авах үйлчилгээний түлхүүр', complaint),
       h('button', { type: 'submit' }, 'Хадгалах'),
     ),
   );

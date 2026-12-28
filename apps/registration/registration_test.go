@@ -377,7 +377,7 @@ func TestFromTheFormToTheCertificate(t *testing.T) {
 			t.Fatalf("anybody can check it, and learns nobody's name: %v", c)
 		}
 		if d.str("document") == "company_certificate" {
-			w.do(200, "POST", "/v1/applications/"+id+"/results/"+d.str("id")+"/revoke", "")
+			w.do(200, "POST", "/v1/applications/"+id+"/results/"+d.str("id")+"/revoke", `{"reason":"Given by mistake"}`)
 			if c := w.read(w.as("", nil, 200, "GET", "/v1/verify/"+d.str("code"), "")); c.str("state") != "revoked" {
 				t.Fatalf("it was taken back: %v", c)
 			}

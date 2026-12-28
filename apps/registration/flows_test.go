@@ -1626,7 +1626,30 @@ func TestWhatWasRevokedStaysRevoked(t *testing.T) {
 	id := w.apply("a", `{}`)
 	w.approve("first")
 	d := w.results("a", id)[0]
-	w.do(200, "POST", "/v1/applications/"+id+"/results/"+d.str("id")+"/revoke", "")
+	at := "/v1/applications/" + id + "/results/" + d.str("id") + "/revoke"
+	w.do(400, "POST", at, "")
+	w.do(400, "POST", at, `{"reason":" "}`)
+	w.do(200, "POST", at, `{"reason":"Given by mistake"}`)
+	w.do(404, "POST", at, `{"reason":"Again"}`)
+	// Its holder reads why, and whoever checks it does not.
+	if got := w.person("a", 200, "GET", "/v1/my/applications/"+id, ""); got.str("documents", 0, "revokedWhy") != "Given by mistake" || got.str("documents", 0, "revokedAt") == "" {
+		t.Fatal(got.get("documents"))
+	}
+	if c := w.as("", nil, 200, "GET", "/v1/verify/"+d.str("code"), "").Body.String(); strings.Contains(c, "mistake") {
+		t.Fatal(c)
+	}
+	// Whoever lost a certificate is told where to complain, when there is such a service.
+	if o := w.person("a", 200, "GET", "/v1/my/applications/"+id, ""); o.get("complain") != nil {
+		t.Fatal(o.get("complain"))
+	}
+	w.do(200, "PUT", "/v1/settings", `{"logDays":365,"draftDays":90,"complaint":"complaint"}`)
+	if o := w.person("a", 200, "GET", "/v1/my/applications/"+id, ""); o.get("complain") != nil {
+		t.Fatal("there is no such service yet")
+	}
+	w.publish(func(s *Service) { simple(human("first", theEnd))(s); s.Key = "complaint" })
+	if o := w.person("a", 200, "GET", "/v1/my/applications/"+id, ""); o.str("complain") != "complaint" {
+		t.Fatal(o.get("complain"))
+	}
 	w.sendBack("second")
 	first := "/v1/work/tasks/" + w.task("first")
 	if o := w.person("front@example.mn", 409, "POST", first+"/results/paper", ""); o.str("code") != "REVOKED" {

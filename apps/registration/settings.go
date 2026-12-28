@@ -21,6 +21,7 @@ type Settings struct {
 	Payment   *Payment `json:"payment,omitempty"`
 	Notify    *Notify  `json:"notify,omitempty"`
 	SignIn    *SignIn  `json:"signIn,omitempty"`
+	Complaint string   `json:"complaint,omitempty"` // the key of the service that takes complaints
 }
 
 // Payment is how a payment system is asked for an invoice and whether it was
@@ -92,6 +93,8 @@ func (s *Settings) check() error {
 		return invalid("the log is kept for 30 days or more")
 	case s.DraftDays < 1 || s.DraftDays > 3650:
 		return invalid("a draft is kept for 1 to 3650 days")
+	case len(s.Complaint) > 100:
+		return invalid("complaint is the key of a service")
 	}
 	if p := s.Payment; p != nil {
 		if p.Connection == "" || !strings.HasPrefix(p.Path, "/") || !strings.HasPrefix(p.CheckPath, "/") || p.URL == "" || p.Reference == "" || p.Paid == "" {

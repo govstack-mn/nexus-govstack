@@ -82,21 +82,46 @@ func (g *registration) inspect(r request) (any, error) {
 }
 
 // revoke takes back a certificate: whoever checks it learns that it does not
-// count any more.
+// count any more. Its holder is told, and reads why.
 func (g *registration) revoke(r request) (any, error) {
+	var in struct {
+		Reason string `json:"reason"`
+	}
+	if err := r.Read(&in); err != nil {
+		return nil, err
+	}
+	if in.Reason = strings.TrimSpace(in.Reason); in.Reason == "" || len(in.Reason) > 2000 {
+		return nil, invalid("reason says why, for its holder to read: at most 2000 bytes")
+	}
 	if err := g.InTx(r.Context(), func(tx pgx.Tx) error {
 		a, err := g.application(r.Context(), tx, r.Param("id"), forUpdate)
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(r.Context(), `UPDATE documents SET revoked_at = now() WHERE application_id = $1 AND id = $2 AND handed_at IS NOT NULL AND revoked_at IS NULL`, a.ID, blocksdk.ID(r.Param("document")))
+		var id string
+		var sealed []byte
+		err = tx.QueryRow(r.Context(), `SELECT id::text, meta FROM documents WHERE application_id = $1 AND id = $2 AND handed_at IS NOT NULL AND revoked_at IS NULL FOR UPDATE`, a.ID, blocksdk.ID(r.Param("document"))).Scan(&id, &sealed)
+		if none(err) {
+			return missing("certificate that counts")
+		}
 		if err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
-			return missing("certificate that counts")
+		var m documentMeta
+		if err := g.Unseal(sealed, metaAbout(id), &m); err != nil {
+			return err
 		}
-		return g.note(r.Context(), tx, r.By, &a.ID, a.service.Key, "result revoked", map[string]any{"document": r.Param("document")})
+		m.Why = in.Reason
+		if _, err := tx.Exec(r.Context(), `UPDATE documents SET revoked_at = now(), meta = $2 WHERE id = $1`, id, g.Seal(encode(m), metaAbout(id))); err != nil {
+			return err
+		}
+		if err := g.note(r.Context(), tx, r.By, &a.ID, a.service.Key, "result revoked", map[string]any{"document": id}); err != nil {
+			return err
+		}
+		if a.Trial {
+			return nil
+		}
+		return g.notice(r.Context(), tx, a, "revoked")
 	}); err != nil {
 		return nil, err
 	}
