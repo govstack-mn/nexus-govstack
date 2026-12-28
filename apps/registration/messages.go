@@ -125,6 +125,19 @@ func (g *registration) notice(ctx context.Context, tx pgx.Tx, a *application, ab
 		return err
 	}
 	to := a.contact(set.Notify.Channel)
+	// Whoever acts for the applicant hears of it in their place: as long as they may.
+	if by := a.By; to == "" && by != nil {
+		var holds bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM mandates WHERE id = $1`+current+`)`, by.Mandate).Scan(&holds); err != nil {
+			return err
+		}
+		if to = by.Email; set.Notify.Channel == "sms" {
+			to = by.Phone
+		}
+		if !holds {
+			to = ""
+		}
+	}
 	if to == "" {
 		return nil
 	}
@@ -163,13 +176,6 @@ func (a *application) contact(channel string) string {
 	}
 	if found == "" {
 		found, _ = a.Claims[claim].(string)
-	}
-	// Whoever acts for the applicant hears of it in their place.
-	if found == "" && a.By != nil {
-		found = a.By.Email
-		if channel == "sms" {
-			found = a.By.Phone
-		}
 	}
 	return found
 }

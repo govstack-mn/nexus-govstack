@@ -71,10 +71,15 @@ func (g *registration) mine(r request, db querier, lock string) (*application, a
 		if err != nil {
 			return nil, p, err
 		}
-		if by == nil || trial {
+		// A mandate is among the people of one portal, and opens what was begun there.
+		if by == nil || trial || a.Client != p.through() {
 			return nil, p, missing("application")
 		}
-		a.By = by
+		// Who began it stays who began it. That this one had a hand in it is kept when it is saved.
+		a.acting = true
+		if !slices.Contains(a.Acted, p.id) {
+			a.Acted = append(a.Acted, p.id)
+		}
 	} else if a.Client == ownPortal && a.open() {
 		a.signedIn(p.claims)
 	}
@@ -353,7 +358,7 @@ func (g *registration) myApplications(r request) (any, error) {
 	found = slices.DeleteFunc(found, func(a *application) bool {
 		return !p.is(a.Applicant) && !slices.ContainsFunc(held, func(m mandate) bool {
 			names[m.Person] = m.PersonName
-			return m.Person == a.Applicant && m.covers(a.service.Key)
+			return m.Person == a.Applicant && m.covers(a.service.Key) && a.Client == p.through()
 		})
 	})
 	all := []*applicationAnswer{}
@@ -438,7 +443,7 @@ func (g *registration) whole(r request, a *application) (map[string]any, error) 
 	if err != nil {
 		return nil, err
 	}
-	if a.Client == ownPortal {
+	if a.Client == ownPortal || a.represented() {
 		for _, c := range form["screens"].([]map[string]any) {
 			fixClaims(c["elements"].([]publicElement))
 		}

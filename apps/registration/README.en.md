@@ -185,8 +185,9 @@ of the services that the mandate is for, as long as it holds. What the sign-in s
 a field with a `claim` has what the mandate knows of the other, and nobody types it: a power of attorney
 keeps what the giver's own sign-in said, and a mandate from a register what was sent as `claims`
 (`{"birthdate": "2019-06-01", …}`). A required one that it does not know stops the application. Whoever
-acts does not get to read these. Notices go to who acts when the application has no address of its own. An official decides neither their own application nor one of
-somebody that they act for.
+acts does not get to read these. A mandate opens what was begun at the same portal. Notices go to who
+began it for the other when the application has no address of its own, as long as their mandate holds. An official decides neither their own application, nor one of
+somebody that they act for, nor one that they ever had a hand in.
 
 ## Process
 
