@@ -1,0 +1,44 @@
+{
+  "id": "mn.gerege.payments",
+  "type": "external",
+  "block": true,
+  "name": "Payments",
+  "version": "0.1.0",
+  "platform": ">=0.1.0",
+  "dependencies": [],
+  "surfaces": [
+    "workspace"
+  ],
+  "external": {
+    "launch_url": "https://payments.example.mn/",
+    "sso_client_id": "app_gerege_payments",
+    "scopes": [
+      "openid",
+      "roles"
+    ],
+    "redirect_uris": [
+      "https://payments.example.mn/callback"
+    ],
+    "embed": "iframe",
+    "health_url": "https://payments.example.mn/healthz"
+  },
+  "permissions": [
+    {
+      "code": "payments.manage",
+      "name": "Manage Payments",
+      "description": "Allows opening the block's administration"
+    }
+  ],
+  "menus": [
+    {
+      "id": "payments_home",
+      "label": "Payments",
+      "labels": {
+        "mn": "Төлбөр"
+      },
+      "external_url": "https://payments.example.mn/",
+      "icon": "blocks",
+      "order": 50
+    }
+  ]
+}

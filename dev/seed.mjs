@@ -210,8 +210,20 @@ const seeds = {
       url: address('messaging'),
       headers: { Authorization: `Bearer ${key('messaging')}` },
     });
+    // Fees are paid at the Payments block, whose bank is simulated here.
+    await api('PUT', '/v1/connections/payments', {
+      description: 'Payments блок',
+      url: address('payments'),
+      headers: { Authorization: `Bearer ${key('payments')}` },
+    });
+    const send = { reference: 'payment.id', amount: 'payment.amount', currency: 'payment.currency', description: 'payment.description', returnUrl: 'payment.returnUrl', notifyUrl: 'payment.notifyUrl', validMinutes: '60' }; // prettier-ignore
     await api('PUT', '/v1/settings', {
       ...settings,
+      payment: {
+        connection: 'payments', path: '/v1/bills', send: Object.entries(send).map(([name, value]) => ({ name, value })),
+        url: 'answer.payUrl', reference: 'answer.id',
+        checkPath: '/v1/bills/{payment.reference}', paid: 'answer.state = "paid"', failed: 'answer.state = "cancelled"',
+      }, // prettier-ignore
       signIn: { issuer: address('identity'), clientId: 'registration' },
       notify: { connection: 'messaging', channel: 'email' },
     });

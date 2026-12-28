@@ -89,7 +89,7 @@ OpenAPI тодорхойлолт ([openapi.json](openapi.json): зам, пара
 
 ## Building block-ууд
 
-Identity, Messaging, Consent, E-Signature, Registries, Workflow, Registration долоо бэлэн. Блок бүр өөрийн шаардлагатай бөгөөд нэг суурь
+Identity, Messaging, Consent, E-Signature, Registries, Workflow, Registration долоо бэлэн, Payments хэсэгчлэн бий. Блок бүр өөрийн шаардлагатай бөгөөд нэг суурь
 дээр, нэг нэгээр нь үйлчилгээ болгож хийнэ: [BLOCKS.md](BLOCKS.md).
 
 GovStack зарим блокийн API тестийг нийтэлсэн. CI тэдгээрийг өөрчлөлгүй ажиллуулдаг бөгөөд
@@ -103,6 +103,7 @@ GovStack зарим блокийн API тестийг нийтэлсэн. CI т�
 | E-Signature | Нийтлээгүй | PDF, hash дээр e-ID аппаар гарын үсэг зуруулж, шалгаж байна. Тусгай төхөөрөмж дэх нэг удаагийн түлхүүр энд байхгүй: [apps/esignature](../apps/esignature/README.md), [шаардлага тус бүрээр](#e-signature) |
 | Registries | 57 тестээс 48 | Бүртгэл, хувилбар, эрх, харилцаа, түүх, солилцоо ажиллаж байна. Хадгалалт үргэлж PostgreSQL: [apps/registries](../apps/registries/README.md), [шаардлага тус бүрээр, мөн ес яагаад давахгүй нь](#registries) |
 | Workflow | 18 тестээс 6 | Процессыг BPMN-ээр зурж, хүн, өөр систем, мессеж, цагтай нь ажиллуулна. BPMN-ийн ховор зарим элемент байхгүй: [apps/workflow](../apps/workflow/README.md), [шаардлага тус бүрээр, мөн 12 яагаад давах боломжгүй нь](#workflow) |
+| Payments | Энэ хэсэгт нийтлээгүй | Хүнээс төрд төлөх нэхэмжлэх, төлөх хуудас, банкны API, өдрийн тооцоо. Бодит төлбөрийн системд хараахан холбоогүй, олголт байхгүй: [apps/payments](../apps/payments/README.md), [шаардлага тус бүрээр](#payments) |
 | Registration | 49 тестээс 43 | Үйлчилгээг кодгүй зохион бүтээж, порталаар өргөдөл авч, шийдвэрлэж, шалгаж болох гэрчилгээ олгоно: [apps/registration](../apps/registration/README.md), [шаардлага тус бүрээр, мөн зургаа нь яагаад давдаггүй нь](#registration) |
 
 ### Identity
@@ -324,6 +325,24 @@ GovStack-ийн 18 тестээс 12 нь юу хариулснаас үл ха�
   Түүний хайдаг бүх талбар хариунд байгаа.
 - 2 нь сая 200 хариу авсан хүсэлтээ дахин илгээгээд 400 хүлээдэг.
 
+### Payments
+
+[Payments тодорхойлолтын](https://github.com/GovStackWorkingGroup/bb-payments/blob/main/spec/6-functional-requirements.md)
+зөвхөн хүнээс төрд төлөх хэсэг (6.16.3) энд бий. GovStack нийтэлсэн тестүүд нь олголт, ваучерынх бөгөөд энэ хэсгийн тест
+байхгүй тул тестийн оноо хэлэх боломжгүй. Тодорхойлолтыг хоёр хуваах эсэх нь GovStack-д нээлттэй хэвээр байна. Тестүүд
+`apps/payments`-д бий.
+
+| Шаардлага | Байдал | Нотолгоо |
+| --- | --- | --- |
+| Хүлээн авагчийг бүртгэх, дугаар олгох | Хангасан | `TestABankAsksAndPays`. Нэхэмжлэх өгөх эрхтэй түлхүүр бүр нэг хүлээн авагч |
+| Нэхэмжлэхийг дугаараар нь олох | Хангасан | `TestABankAsksAndPays`, `TestABillsNumberShowsAMistake` |
+| Төлснийг банкнаас авч, хүлээн авагчид мэдэгдэх | Хангасан | `TestABankAsksAndPays`, `TestAPersonPaysAndTheBillerIsTold` |
+| Хүлээн авагч бүрийн тайлан | Хангасан | `TestADayIsHeldAgainstTheBooks` |
+| Хүн QR код, банкны аппаар төлөх | Хэсэгчлэн | `TestQPay`, `TestAPersonPaysAndTheBillerIsTold`. QPay-ийн дуураймал дээр туршсан, бодитой нь холбоогүй |
+| Нэхэмжлэхийг хүлээн авагчийн системээс тухай бүр асуух | Өөрөөр | Систем нэхэмжлэхээ урьдчилж өгнө, блок хадгална |
+| Төлөх хүсэлтийг банк руу илгээх (`rtpRequest`) | Хангаагүй | Холбогдсон банк байхгүй |
+| Төрөөс хүнд олгох, данс холбох бүртгэл, ваучер | Хангаагүй | Энэ блокт байхгүй |
+
 ### Registration
 
 [Registration тодорхойлолтын](https://github.com/GovStackWorkingGroup/bb-registration/blob/main/spec/6-functional-requirements.md) шаардлага, түүний нийтлэг шаардлагууд ба нотолгоо. Тестүүд
@@ -337,7 +356,7 @@ GovStack-ийн 18 тестээс 12 нь юу хариулснаас үл ха�
 | 6.1 Ноорог: хадгалах, үргэлжлүүлэх, устгах, жагсаах | Хангасан | `TestFromTheFormToTheCertificate`. Портал |
 | 6.1 Аль бүртгэл хамаарах, аль нь заавал болох | Хангасан | `TestTheJudgement` |
 | 6.1 Баримтыг нэг л удаа асуух, оруулах эсвэл аваачих | Хангасан | `TestTheJudgement`, `TestFromTheFormToTheCertificate` |
-| 6.1 Төлбөр: эхэнд, дунд, төгсгөлд, онлайн, бэлнээр, нийт дүн, тус бүрээр | Хэсэгчлэн | `TestPayingOnline`, `TestAFeeBeforeARoleAndOneAtTheEnd`, `TestCashAtTheDesk`, `TestAFeeCanWaitForTheDeskThatTakesCash`. Төлбөрийн системийн дуураймал дээр туршсан, бодитой нь хараахан холбоогүй |
+| 6.1 Төлбөр: эхэнд, дунд, төгсгөлд, онлайн, бэлнээр, нийт дүн, тус бүрээр | Хэсэгчлэн | `TestPayingOnline`, `TestAFeeBeforeARoleAndOneAtTheEnd`, `TestCashAtTheDesk`, `TestAFeeCanWaitForTheDeskThatTakesCash`. Төлбөрийн системийн дуураймал дээр, мөн [Payments](../apps/payments/README.md) блокийн туршилтын горимтой гараар туршсан. Бодит төлбөрийн систем хараахан холбоогүй |
 | 6.1 Илгээх, төлөв, түүх, гэрчилгээг харах, засаад дахин илгээх | Хангасан | `TestFromTheFormToTheCertificate`, `TestSentBackEverybodyBeginsAgain`. Портал |
 | 6.1 QR код, зураасан кодыг талбарт унших (зөвлөмж) | Хангасан | `TestReadingACodeFromAPicture` |
 | 6.2 Үүрэг, байгууллагаар даалгавар харах, өөртөө авах | Хангасан | `TestFromTheFormToTheCertificate`, `TestTwoDecisionsAtOnce`. Блокийн хуудас |
