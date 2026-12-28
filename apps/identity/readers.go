@@ -47,7 +47,7 @@ type reading struct {
 }
 
 // readersOf is who read a person's data, the newest first. A database knows
-// people by their civil number or by their Gerege ID: both are only theirs.
+// people by their civil number or by their common number: both are only theirs.
 func (i *identity) readersOf(ctx context.Context, s *session, words map[string]string) ([]myReader, error) {
 	var sealed []byte
 	if err := i.DB().QueryRow(ctx, `SELECT national_sealed FROM people WHERE id = $1`, s.person).Scan(&sealed); err != nil {
@@ -58,7 +58,7 @@ func (i *identity) readersOf(ctx context.Context, s *session, words map[string]s
 		return nil, err
 	}
 	var all []reading
-	for _, number := range []string{string(national), s.attributes[claimGerege]} {
+	for _, number := range []string{string(national), s.attributes[claimCommon]} {
 		if number == "" {
 			continue
 		}

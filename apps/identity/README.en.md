@@ -39,8 +39,9 @@ or `development`.
 | `IDENTITY_FACEBOOK_CLIENT_ID`, `IDENTITY_FACEBOOK_CLIENT_SECRET` | An app at Facebook (Facebook Login), whose redirect URI ends in `/auth/facebook/callback` |
 | `IDENTITY_X_CLIENT_ID`, `IDENTITY_X_CLIENT_SECRET` | An app at X (OAuth 2.0, a web app), whose redirect URI ends in `/auth/x/callback` |
 | `IDENTITY_APPLE_CLIENT_ID`, `IDENTITY_APPLE_TEAM_ID`, `IDENTITY_APPLE_KEY_ID`, `IDENTITY_APPLE_PRIVATE_KEY` | A Services ID at Apple, the team, the key's id and the `.p8` key, whose redirect URI ends in `/auth/apple/callback` |
-| `IDENTITY_MESSAGING_URL`, `IDENTITY_MESSAGING_KEY`, `IDENTITY_MAIL_DOMAIN` | The [Messaging block](../messaging/README.en.md), a key of it with `messages.send`, and the domain where people have a mailbox by their Gerege ID. Without the three nobody is written to. With the domain, services can get that address as the claim `email` |
+| `IDENTITY_MESSAGING_URL`, `IDENTITY_MESSAGING_KEY`, `IDENTITY_MAIL_DOMAIN` | The [Messaging block](../messaging/README.en.md), a key of it with `messages.send`, and the domain where people have a mailbox by their common number. Without the three nobody is written to. With the domain, services can get that address as the claim `email` |
 | `IDENTITY_REGISTRIES_URL`, `IDENTITY_REGISTRIES_KEY` | The [Registries block](../registries/README.en.md) and a key of it with `registries.audit`. With them `/me/readers` shows a person which systems have read what the registries have about them |
+| `IDENTITY_RECORDS_KEY`, `IDENTITY_PEOPLE_REGISTRY`, `IDENTITY_ORGANIZATIONS_REGISTRY` | A key with `registries.data` at `IDENTITY_REGISTRIES_URL` and the codes of two registries. With them all that comes from e-ID about a person at each sign-in with it goes into the people registry, and the organizations they represent into the other. The key needs `data-update-or-create` on all fields. The sign-in page tells people. Nothing is kept of somebody who was only asked to prove something (`/verifications`), or has closed their access |
 
 | Permission | What for |
 | --- | --- |
@@ -108,8 +109,9 @@ curl https://identity.example.mn/client-mgmt/oidc-client -H "Authorization: Bear
 - `individual_id`, the civil number, is only for a service registered with a key that has
   `identity.introspect` too, and the person agrees to it. The platform itself signs people in here with
   it, to find the account they already have.
-- `gerege_id`, the number in the Gerege register that e-ID Mongolia gives with a person, takes the same.
-  Not everybody has one.
+- `common_number` takes the same. The block gives one to everybody, citizens and foreigners alike: ten digits that mean
+  nothing, the last a check digit (Luhn), the same for every service and for good. The `gerege_id` of e-ID is not given to
+  services, only kept in the people registry.
 
 A wallet application can take part too, with GovStack's `/linked-authorization/…`. With
 eidmongolia.mn its one challenge is `WLA`: the person is asked by the e-ID application, and a PIN
@@ -120,7 +122,7 @@ that a wallet sends is not taken.
 At `/me` a person signs in to the block itself. Its parts are `/me/ways`, `/me/browsers`, `/me/services`, `/me/history`, `/me/readers`, `/me/profile`, `/me/help` and `/me/settings`. They see the browsers they are signed in in and sign out of them, see
 what they agreed to give which service and take it back, and read who got which data about them and when. They can close their access:
 then nobody signs in anywhere as them, and no system is told anything about them, until they sign in to this page with their e-ID and open it.
-A sign-in from a browser that is new for the person is written to their mailbox, `<Gerege ID>@IDENTITY_MAIL_DOMAIN`.
+A sign-in from a browser that is new for the person is written to their mailbox, `<common number>@IDENTITY_MAIL_DOMAIN`.
 The page keeps what the browser calls itself, and no address of it.
 
 Within ten minutes of a sign-in with the e-ID they can add other ways to sign in, and are written to about it:

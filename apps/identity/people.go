@@ -228,17 +228,16 @@ func (i *identity) openJSON(sealed []byte, about string, dst any) error {
 }
 
 var knownClaims = []string{"name", "given_name", "family_name", "middle_name", "preferred_username", "nickname", "gender", "birthdate",
-	"email", "email_verified", "phone_number", "phone_number_verified", "picture", "address", "locale", "zoneinfo", claimNumber, claimGerege}
+	"email", "email_verified", "phone_number", "phone_number_verified", "picture", "address", "locale", "zoneinfo", claimNumber, claimCommon}
 
 // claimNumber is the person's own number, which the provider knows them by. Only
 // a system that may introspect tokens can register a client for it: it is for
 // the platform itself, which has to find the account a person already has.
 const claimNumber = "individual_id"
 
-// claimGerege is the person's number in the Gerege register, which e-ID Mongolia
-// gives for those it has matched there. It is the same for every service, so it
-// takes the same right as claimNumber.
-const claimGerege = "gerege_id"
+// claimCommon is the number that this block gives a person (number.go). It is
+// the same for every service, so it takes the same right as claimNumber.
+const claimCommon = "common_number"
 
 // claimEmail is the person's address. When the provider has none, it is the
 // mailbox that the platform gives them.
@@ -246,7 +245,7 @@ const claimEmail = "email"
 
 // ownNumbers reports whether claims has a number that is the same everywhere.
 func ownNumbers(claims []string) bool {
-	return slices.Contains(claims, claimNumber) || slices.Contains(claims, claimGerege)
+	return slices.Contains(claims, claimNumber) || slices.Contains(claims, claimCommon)
 }
 
 // scopeClaims are what a scope asks for, as OpenID Connect has it.

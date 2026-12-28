@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"math/big"
 	"strings"
 	"time"
@@ -291,6 +292,12 @@ func (i *identity) approve(ctx context.Context, a *attempt, who *evidence) error
 			_, err := tx.Exec(ctx, `UPDATE attempts SET status = 'refused', provider_state = NULL WHERE id = $1`, a.id)
 			return err
 		}
+		// The provider's own answer is not touched: it may be asked of it again.
+		who = new(*who)
+		who.attributes = maps.Clone(who.attributes)
+		if who.attributes[claimCommon], err = i.numberOf(ctx, tx, person); err != nil {
+			return err
+		}
 		// Nobody asks about somebody who has closed their access. A sign-in goes on
 		// as far as their own page (statusOnPage).
 		if a.transaction == nil {
@@ -307,6 +314,13 @@ func (i *identity) approve(ctx context.Context, a *attempt, who *evidence) error
 		var answers *string
 		if a.transaction != nil {
 			if attributes, err = i.sealJSON(who.attributes, "attributes:"+a.id); err != nil {
+				return err
+			}
+			shut, err := i.closed(ctx, tx, person)
+			if err == nil && !shut {
+				err = i.keep(ctx, tx, person, who)
+			}
+			if err != nil {
 				return err
 			}
 			if linking != nil {

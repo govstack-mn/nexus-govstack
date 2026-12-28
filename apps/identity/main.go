@@ -87,6 +87,8 @@ type settings struct {
 	letters letters
 	// registries tells people who has read what it has of them.
 	registries registries
+	// keeper has what the provider says of people, for other services.
+	keeper keeper
 }
 
 func settingsFromEnv() (settings, error) {
@@ -107,6 +109,9 @@ func settingsFromEnv() (settings, error) {
 		return s, err
 	}
 	if s.registries, err = registriesFromEnv(s.plainHTTP); err != nil {
+		return s, err
+	}
+	if s.keeper, err = keeperFromEnv(s.plainHTTP); err != nil {
 		return s, err
 	}
 	s.provider, err = providerFromEnv()
@@ -190,6 +195,9 @@ func setup(b *blocksdk.Block, s settings) *identity {
 	b.Every("identity-logout", time.Second, i.sendLogouts)
 	if s.letters.url != "" {
 		b.Every("identity-notices", 5*time.Second, i.sendNotices)
+	}
+	if s.keeper.key != "" {
+		b.Every("identity-records", 5*time.Second, i.sendRecords)
 	}
 	return i
 }

@@ -65,7 +65,10 @@ func (i *identity) proven(ctx context.Context, person string) (attributes map[st
 	if err != nil {
 		return nil, ignoreNone(err)
 	}
-	return attributes, i.openJSON(sealed, "kept:"+person, &attributes)
+	if err := i.openJSON(sealed, "kept:"+person, &attributes); err != nil {
+		return nil, err
+	}
+	return attributes, i.numbered(ctx, person, attributes)
 }
 
 const hasWay = `(EXISTS (SELECT FROM passkeys WHERE person_id = people.id) OR EXISTS (SELECT FROM authenticators WHERE person_id = people.id AND confirmed_at IS NOT NULL)

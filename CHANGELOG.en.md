@@ -7,6 +7,10 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** Identity gives everybody, citizens and foreigners alike, a common number: `common_number`. Mailboxes and `/me/readers` go by it.
+- **Removed:** Identity's claim `gerege_id`. Services register again with `common_number`. Mailboxes named by a Gerege ID have to be moved to the new number.
+- **Added:** Identity keeps all that comes from e-ID in a people registry, and the organizations a person represents in another
+  (`IDENTITY_RECORDS_KEY`, `IDENTITY_PEOPLE_REGISTRY`, `IDENTITY_ORGANIZATIONS_REGISTRY`). The block's database gets one migration.
 - **Added:** a block on the platform's own domain opens in a window of its own, where people sign in at the platform (`BLOCK_ADDRESS`,
   [docs/BLOCKS.en.md](docs/BLOCKS.en.md)).
 - **Added:** Registration: the calls of an automatic step send `X-` headers (`headers`). A service can so record a person's consent at Consent

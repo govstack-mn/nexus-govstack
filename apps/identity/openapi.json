@@ -3522,7 +3522,7 @@
           },
           "userClaims": {
             "type": "array",
-            "description": "All that the client may ask for. individual_id is the person's civil number and gerege_id their number in the Gerege register, both only for a key that has identity.introspect too",
+            "description": "All that the client may ask for. individual_id is the person's civil number and common_number the number that this block gives everybody, both only for a key that has identity.introspect too",
             "items": {
               "type": "string",
               "enum": [
@@ -3543,7 +3543,7 @@
                 "locale",
                 "zoneinfo",
                 "individual_id",
-                "gerege_id"
+                "common_number"
               ]
             }
           },
@@ -3631,7 +3631,7 @@
           },
           "userClaims": {
             "type": "array",
-            "description": "All that the client may ask for. individual_id is the person's civil number and gerege_id their number in the Gerege register, both only for a key that has identity.introspect too",
+            "description": "All that the client may ask for. individual_id is the person's civil number and common_number the number that this block gives everybody, both only for a key that has identity.introspect too",
             "items": {
               "type": "string",
               "enum": [
@@ -3652,7 +3652,7 @@
                 "locale",
                 "zoneinfo",
                 "individual_id",
-                "gerege_id"
+                "common_number"
               ]
             }
           },

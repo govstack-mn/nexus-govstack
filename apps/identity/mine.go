@@ -32,7 +32,7 @@ var myMenu = []myTab{{"", "/me", "home", "mineFront"}, {"ways", "/me/ways", "way
 
 // myFacts are what the page shows of what e-ID says. The person's number is not
 // among them: somebody may look over their shoulder.
-var myFacts = []string{"name", "family_name", "given_name", claimGerege, "birthdate", "gender", "email", "phone_number"}
+var myFacts = []string{"name", "family_name", "given_name", claimCommon, "birthdate", "gender", "email", "phone_number"}
 
 type myFact struct{ Name, Value string }
 
