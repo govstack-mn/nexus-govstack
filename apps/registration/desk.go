@@ -131,17 +131,17 @@ func (g *registration) deskMe(r request) (any, error) {
 	return out, nil
 }
 
-// self is the fingerprint of whoever is signed in at the staff's page, as an
-// applicant: they do not get to see or decide what they applied for themselves.
-// Nil when another system says who is there, which knows its people by other
-// names.
-func (g *registration) self(r request) []byte {
+// self are the fingerprints of whoever is signed in at the staff's page, as an
+// applicant: they do not get to see or decide what they applied for themselves,
+// or what is of somebody that they act for. Nil when another system says who is
+// there, which knows its people by other names.
+func (g *registration) self(r request) [][]byte {
 	if r.By.Actor != ownDesk {
 		return nil
 	}
 	claims, _ := r.Context().Value(claimsKey{}).(map[string]any)
 	sub, _ := claims["sub"].(string)
-	return g.fingerprint(sub)
+	return g.prints(applicant{id: sub, claims: claims})
 }
 
 // within is for whoever is signed in at a door.

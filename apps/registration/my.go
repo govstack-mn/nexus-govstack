@@ -65,7 +65,7 @@ func (g *registration) mine(r request, db querier, lock string) (*application, a
 	if a.Trial != trial || p.client != "" && a.Client != p.client {
 		return nil, p, missing("application")
 	}
-	if a.Applicant != p.id {
+	if !p.is(a.Applicant) {
 		// Somebody else's, for whom they may act: as long as the mandate holds.
 		by, _, err := g.actsFor(r.Context(), db, p, a.Applicant, a.service.Key)
 		if err != nil {
@@ -340,7 +340,7 @@ func (g *registration) myApplications(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	whose := [][]byte{g.fingerprint(p.id)}
+	whose := g.prints(p)
 	for _, m := range held {
 		whose = append(whose, g.fingerprint(m.Person))
 	}
@@ -351,7 +351,7 @@ func (g *registration) myApplications(r request) (any, error) {
 	}
 	names := map[string]string{}
 	found = slices.DeleteFunc(found, func(a *application) bool {
-		return a.Applicant != p.id && !slices.ContainsFunc(held, func(m mandate) bool {
+		return !p.is(a.Applicant) && !slices.ContainsFunc(held, func(m mandate) bool {
 			names[m.Person] = m.PersonName
 			return m.Person == a.Applicant && m.covers(a.service.Key)
 		})
@@ -371,7 +371,7 @@ func (g *registration) myApplications(r request) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		if a.Applicant != p.id {
+		if !p.is(a.Applicant) {
 			one.For = new(names[a.Applicant])
 		}
 		all = append(all, one)
@@ -410,7 +410,7 @@ func (g *registration) beginMine(r request) (any, error) {
 		return nil, err
 	}
 	f := file{Applicant: p.id, Claims: p.claims, Name: cut(in.Name, 200)}
-	if in.For != "" && in.For != p.id {
+	if in.For != "" && !p.is(in.For) {
 		// What the sign-in says is of who acts. Of the other, it is what the mandate knows.
 		f.Applicant = in.For
 		if f.By, f.Claims, err = g.actsFor(r.Context(), g.DB(), p, in.For, in.Service); err != nil {
@@ -726,7 +726,7 @@ func (g *registration) myDocuments(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	found, err := g.applications(r.Context(), g.DB(), `WHERE a.applicant = $1 AND ($2 = '' OR a.client = $2) AND NOT a.trial ORDER BY a.created_at DESC LIMIT 500`, g.fingerprint(p.id), p.client)
+	found, err := g.applications(r.Context(), g.DB(), `WHERE a.applicant = ANY ($1) AND ($2 = '' OR a.client = $2) AND NOT a.trial ORDER BY a.created_at DESC LIMIT 500`, g.prints(p), p.client)
 	if err != nil {
 		return nil, err
 	}

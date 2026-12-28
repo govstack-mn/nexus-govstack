@@ -385,7 +385,9 @@ async function documents() {
 // mandates is who applies for whom: what the person may do for others, and
 // whom they let act for themselves.
 async function mandates() {
-  const [{ held, given }, { services: all }] = await Promise.all([api('GET', '/mandates'), api('GET', '/services')]);
+  const [{ number, held, given }, { services: all }] = await Promise.all([api('GET', '/mandates'), api('GET', '/services')]);
+  // Whom the sign-in said no number of, nobody can name: they share it and come back.
+  if (!number) return show(band(w.mandates, h('p', {}, w.mandatesHint)), h('p', {}, w.noNumber), button(signInWith(w.signInAgain), () => signIn(), 'main'));
   const names = new Map(all.map((s) => [s.key, inLang(s.name, lang)]));
   const about = (m) => [m.services ? m.services.map((k) => names.get(k) || k).join(', ') : w.allServices, m.until ? w.untilDay(day(m.until)) : w.noEnd].join(' · ');
   // What a register says ends there, and has no button here.
@@ -410,7 +412,7 @@ async function mandates() {
   const until = h('input', { id: 'until', type: 'date', required: true, value: iso(year), min: iso(today), max: iso(most) });
   show(
     band(w.mandates, h('p', {}, w.mandatesHint)),
-    me.id && h('p', {}, `${w.yourNumber}: `, h('strong', {}, me.id), ' ', h('small', {}, w.yourNumberHint)),
+    h('p', {}, `${w.yourNumber}: `, h('strong', {}, number), ' ', h('small', {}, w.yourNumberHint)),
     held.length > 0 && sheet(w.iActFor, h('ul', { className: 'papers' }, held.map((m) => row(m, m.personName || m.person, w.giveUp)))),
     sheet(
       w.actForMe,

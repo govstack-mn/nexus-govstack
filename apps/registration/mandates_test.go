@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 func TestSomebodyAppliesForAnother(t *testing.T) {
@@ -168,5 +170,87 @@ func TestAParentAppliesForAChild(t *testing.T) {
 	if all := w.do(200, "GET", "/v1/mandates?holder=person-2", ""); all.str("mandates", 0, "claims", "birthdate") != "1985-03-02" || all.str("mandates", 0, "personName") != "Б. Болд" ||
 		all.get("mandates", 0, "claims", "sub") != nil {
 		t.Fatal(all)
+	}
+}
+
+// Where every system knows a person by another subject, people name each other
+// by a number that the sign-in says.
+func TestPeopleAreNamedByANumber(t *testing.T) {
+	w := newWorld(t)
+	w.people()
+	t.Setenv(envPersonClaim, "gerege_id")
+	op := w.provider()
+	w.publish(func(s *Service) {
+		simple(human("desk", theEnd))(s)
+		s.Screens[0].Elements = append(s.Screens[0].Elements, &Element{ID: "citizen", Type: "text", Label: Text{"": "Number"}, Claim: "gerege_id", Required: true})
+	})
+	rec := w.as("", nil, 303, "GET", "/portal/signin", "")
+	if !strings.Contains(rec.Header().Get("Location"), "gerege_id") {
+		t.Fatal("the number is not asked for: ", rec.Header().Get("Location"))
+	}
+
+	// Whoever did not share it holds and gives nothing, and is told so.
+	quiet := w.atPortal(op, map[string]any{"name": "Б. Болд"})
+	bySubject := w.do(201, "POST", "/v1/mandates", `{"holder":"person-1","person":"K1001","personName":"Хүүхэд","kind":"parent","basis":"x"}`)
+	if mine := w.read(w.as("", quiet, 200, "GET", "/portal/api/mandates", "")); mine.str("number") != "" || mine.len("held") != 0 {
+		t.Fatal("the subject is not what people are named by: ", mine)
+	}
+	if o := w.read(w.as("", quiet, 409, "POST", "/portal/api/mandates", `{"holder":"2002"}`)); o.str("code") != "NO_NUMBER" {
+		t.Fatal(o)
+	}
+	w.as("", quiet, 403, "POST", "/portal/api/applications", `{"service":"simple","for":"K1001"}`)
+	w.do(204, "DELETE", "/v1/mandates/"+bySubject.str("id"), "")
+
+	in := w.atPortal(op, map[string]any{"name": "Б. Болд", "gerege_id": "1001"})
+	m := w.do(201, "POST", "/v1/mandates", `{"holder":"1001","person":"K1001","personName":"Хүүхэд","kind":"parent","basis":"x","claims":{"gerege_id":"K1001"}}`)
+	if mine := w.read(w.as("", in, 200, "GET", "/portal/api/mandates", "")); mine.str("number") != "1001" || mine.len("held") != 1 {
+		t.Fatal(mine)
+	}
+	o := w.read(w.as("", in, 201, "POST", "/portal/api/applications", `{"service":"simple","for":"K1001"}`))
+	if o.str("state", "values", "citizen") != "K1001" || o.get("state", "ready") != true {
+		t.Fatalf("%v", o.get("state"))
+	}
+	w.as("", in, 400, "PATCH", "/portal/api/applications/"+o.str("application", "id"), `{"values":{"citizen":"9999"}}`)
+	w.as("", in, 400, "POST", "/portal/api/mandates", `{"holder":"1001"}`)
+	given := w.read(w.as("", in, 201, "POST", "/portal/api/mandates", `{"holder":"2002"}`))
+	if all := w.do(200, "GET", "/v1/mandates?person=1001", ""); all.len("mandates") != 1 || all.str("mandates", 0, "holder") != "2002" || all.str("mandates", 0, "claims", "gerege_id") != "1001" {
+		t.Fatal(all)
+	}
+
+	// What another began for them they find among theirs, by the number.
+	var theirs *application
+	if err := w.g.InTx(t.Context(), func(tx pgx.Tx) (err error) {
+		id, version, _, err := w.g.live(t.Context(), tx, "simple")
+		if err != nil {
+			return err
+		}
+		theirs, err = w.g.begin(t.Context(), tx, who{Actor: ownPortal, Person: "applicant"}, id, version, false,
+			file{Applicant: "1001", Claims: map[string]any{"gerege_id": "1001"}, By: &acting{ID: "person-2", Name: "Д. Дорж", Mandate: given.str("id"), Kind: kindRepresentative}})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if list := w.read(w.as("", in, 200, "GET", "/portal/api/applications?q=", "")); list.len("applications") != 2 {
+		t.Fatal(list)
+	}
+	if got := w.read(w.as("", in, 200, "GET", "/portal/api/applications/"+theirs.ID, "")); got.str("application", "by", "name") != "Д. Дорж" || got.get("application", "for") != nil {
+		t.Fatal(got.get("application"))
+	}
+	w.as("", quiet, 404, "GET", "/portal/api/applications/"+theirs.ID, "")
+
+	// An official is known by the number too: they decide nothing of whom they act for.
+	w.as("", in, 200, "POST", "/portal/api/applications/"+o.str("application", "id")+"/send", `{"confirmed":true}`)
+	t.Setenv(envDesk, "https://desk.example.mn/")
+	t.Setenv(envDeskClaim, "gerege_id")
+	w.do(200, "PATCH", "/scim/v2/Groups/"+w.do(200, "GET", `/scim/v2/Groups?filter=displayName%20eq%20%22front-desk%22`, "").str("Resources", 0, "id"),
+		`{"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[{"op":"add","path":"members","value":[{"value":"`+
+			w.do(201, "POST", "/scim/v2/Users", `{"userName":"1001","displayName":"Б. Болд","active":true}`).str("id")+`"}]}]}`)
+	officer := w.atDesk(op, map[string]any{"gerege_id": "1001", "name": "Болд"})
+	if list := w.read(w.as("", officer, 200, "GET", "/v1/work/tasks", "")); list.len("tasks") != 0 {
+		t.Errorf("what they applied for is in their list: %v", list)
+	}
+	w.do(204, "DELETE", "/v1/mandates/"+m.str("id"), "")
+	if list := w.read(w.as("", officer, 200, "GET", "/v1/work/tasks", "")); list.len("tasks") != 1 {
+		t.Errorf("without the mandate it is anybody's application: %v", list)
 	}
 }
