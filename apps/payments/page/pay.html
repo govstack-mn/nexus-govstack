@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{.T.title}}{{with .Biller}} · {{.}}{{end}}</title>
+    <link rel="stylesheet" href="/look/look.css" />
+    <link rel="stylesheet" href="/pay/files/page.css" />
+  </head>
+  <body>
+    <a id="language" href="?lang={{.T.otherLang}}" lang="{{.T.otherLang}}" hreflang="{{.T.otherLang}}">{{.T.other}}</a>
+    {{- if not .Bill}}
+    <main class="sheet">
+      <h1>{{.T.wrong}}</h1>
+      <p>{{.T.wrongWhy}}</p>
+    </main>
+    {{- else}}
+    <main
+      class="sheet"
+      id="bill"
+      data-id="{{.Bill.ID}}"
+      data-state="{{.Bill.State}}"
+      data-making="{{.T.sayMaking}}"
+      data-open="{{.T.sayWaiting}}"
+      data-paid="{{.T.sayPaid}}"
+      data-cancelled="{{.T.sayCancelled}}"
+      data-expired="{{.T.sayExpired}}"
+      data-broken="{{.T.sayBroken}}"
+      data-lost="{{.T.sayLost}}"
+    >
+      <h1>{{.T.title}}</h1>
+      <p id="sum">{{.Sum}}</p>
+      <dl>
+        <div><dt>{{.T.to}}</dt><dd>{{.Biller}}</dd></div>
+        <div><dt>{{.T.for}}</dt><dd>{{.Bill.Description}}</dd></div>
+        <div><dt>{{.T.number}}</dt><dd>{{.Bill.Number}}</dd></div>
+        {{- with .Until}}
+        <div data-while-open><dt>{{$.T.until}}</dt><dd>{{.}}</dd></div>
+        {{- end}}
+      </dl>
+      <noscript><p role="alert">{{.T.script}}</p></noscript>
+      {{- if eq .Way "simulated"}}
+      <p class="key">{{.T.simulated}}</p>
+      {{- end}}
+      <div data-while-open>
+        {{- if eq .Way "simulated"}}
+        <button id="press" type="button" disabled>{{.T.press}}</button>
+        {{- else if .Way}}
+        <figure id="scan" hidden>
+          <figcaption>{{.T.scan}}</figcaption>
+          <img id="qr" alt="QR" width="240" height="240" />
+        </figure>
+        <nav id="banks" aria-label="{{.T.banks}}" hidden>
+          <p>{{.T.banks}}</p>
+          <ul></ul>
+        </nav>
+        {{- else}}
+        <p class="key">{{.T.bank}}</p>
+        {{- end}}
+      </div>
+      <p id="status" role="status"></p>
+      {{- with .Back}}
+      <a id="back" href="{{.}}">{{$.T.back}}</a>
+      {{- end}}
+    </main>
+    <script src="/pay/files/page.js" type="module"></script>
+    {{- end}}
+  </body>
+</html>

@@ -96,7 +96,7 @@ materials with every release.
 
 ## Building blocks
 
-Identity, Messaging, Consent, E-Signature, Registries, Workflow and Registration are there. Each has requirements of its own, and they come one at a time, as
+Identity, Messaging, Consent, E-Signature, Registries, Workflow and Registration are there, and Payments in part. Each has requirements of its own, and they come one at a time, as
 services made on one base: [BLOCKS.en.md](BLOCKS.en.md).
 
 GovStack publishes API tests for some blocks. CI runs them unchanged, and
@@ -110,6 +110,7 @@ GovStack publishes API tests for some blocks. CI runs them unchanged, and
 | E-Signature | None published | PDFs and hashes are signed with the e-ID application, and checked. One-time keys in a hardware module are not here: [apps/esignature](../apps/esignature/README.en.md), [requirement by requirement](#e-signature) |
 | Registries | 48 of 57 scenarios | Databases, versions, rights, relations, history and exchange work. Storage is always PostgreSQL: [apps/registries](../apps/registries/README.en.md), [requirement by requirement, and why nine do not pass](#registries) |
 | Workflow | 6 of 18 scenarios | Processes are drawn in BPMN and run, with people, other systems, messages and timers. Some of BPMN's rarer elements are not there: [apps/workflow](../apps/workflow/README.en.md), [requirement by requirement, and why twelve cannot pass](#workflow) |
+| Payments | None published for this part | Bills from people to government, the page where they are paid, an API for banks and daily totals. No real payment provider is connected yet, and there are no disbursements: [apps/payments](../apps/payments/README.en.md), [requirement by requirement](#payments) |
 | Registration | 43 of 49 scenarios | Services are put together without code, applied for on a portal, processed, and end in a certificate that can be checked: [apps/registration](../apps/registration/README.en.md), [requirement by requirement, and why six do not pass](#registration) |
 
 ### Identity
@@ -338,6 +339,24 @@ Twelve of GovStack's 18 scenarios cannot pass, whatever answers them:
   time. The answers have all the fields that the step looks for.
 - 2 send the request that has just been answered 200 once more, and want 400.
 
+### Payments
+
+Only the person-to-government part (6.16.3) of the
+[Payments specification](https://github.com/GovStackWorkingGroup/bb-payments/blob/main/spec/6-functional-requirements.md)
+is here. The tests that GovStack publishes are for disbursement and vouchers and none is for this part, so no score can be
+given. Whether the specification is split in two is still open at GovStack. The tests are in `apps/payments`.
+
+| Requirement | State | Evidence |
+| --- | --- | --- |
+| Billers are registered and get a number | Met | `TestABankAsksAndPays`. Every key that may send bills is one biller |
+| A bill is found by its number | Met | `TestABankAsksAndPays`, `TestABillsNumberShowsAMistake` |
+| A bank says that it was paid, and the biller is told | Met | `TestABankAsksAndPays`, `TestAPersonPaysAndTheBillerIsTold` |
+| Reports for each biller | Met | `TestADayIsHeldAgainstTheBooks` |
+| People pay by QR code and with their bank's application | Partly | `TestQPay`, `TestAPersonPaysAndTheBillerIsTold`. Tried against an imitation of QPay, not connected to the real one |
+| Bills are asked of the biller's system each time | Otherwise | Systems send their bills beforehand and the block keeps them |
+| Asking a bank to request a payment (`rtpRequest`) | Not met | No bank is connected |
+| Government to person, the account mapper, vouchers | Not met | Not in this block |
+
 ### Registration
 
 The requirements of the
@@ -352,7 +371,7 @@ see. Both were walked through in a browser by scripts run by hand and not in CI.
 | 6.1 Drafts: save, go on, delete, list | Met | `TestFromTheFormToTheCertificate`. The portal |
 | 6.1 Which registrations apply, and which are mandatory | Met | `TestTheJudgement` |
 | 6.1 Documents, each asked for once, uploaded or taken to the counter | Met | `TestTheJudgement`, `TestFromTheFormToTheCertificate` |
-| 6.1 Fees: before, in the middle or at the end, online or cash, in one sum and apart | Partly | `TestPayingOnline`, `TestAFeeBeforeARoleAndOneAtTheEnd`, `TestCashAtTheDesk`, `TestAFeeCanWaitForTheDeskThatTakesCash`. Tried against an imitation of a payment system, and with no real one yet |
+| 6.1 Fees: before, in the middle or at the end, online or cash, in one sum and apart | Partly | `TestPayingOnline`, `TestAFeeBeforeARoleAndOneAtTheEnd`, `TestCashAtTheDesk`, `TestAFeeCanWaitForTheDeskThatTakesCash`. Tried against an imitation of a payment system, and by hand with the simulated bank of the [Payments](../apps/payments/README.en.md) block. No real provider yet |
 | 6.1 Send, and see the status, the history and the certificates; correct and send again | Met | `TestFromTheFormToTheCertificate`, `TestSentBackEverybodyBeginsAgain`. The portal |
 | 6.1 Read a QR code or bar code into a field (recommended) | Met | `TestReadingACodeFromAPicture` |
 | 6.2 Task lists by role and institution, claiming | Met | `TestFromTheFormToTheCertificate`, `TestTwoDecisionsAtOnce`. The page |

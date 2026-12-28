@@ -7,6 +7,9 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** Payments: a new block for what people pay to government ([apps/payments](apps/payments/README.en.md)). Systems send bills, people pay
+  them at a page or at their bank, and each day is added up. Registration connects to it by settings alone. QPay has not been tried with a real
+  account yet.
 - **Changed:** Registration: taking a certificate back needs the reason (`{"reason": "…"}` in `POST …/results/{document}/revoke`; without it 400).
   Its holder is told and reads why. With `complaint` in the settings, the portal points whoever was refused, or lost a certificate, to
   the service that takes complaints.

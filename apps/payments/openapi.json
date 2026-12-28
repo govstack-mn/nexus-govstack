@@ -1,0 +1,891 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Payments",
+    "version": "0.1.0",
+    "description": "What people pay to the government: a system sends a bill, a person pays it at the block's page or at their bank, and the system is told. Amounts are in whole tugriks.",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    }
+  },
+  "paths": {
+    "/v1/bills": {
+      "post": {
+        "summary": "Send a bill",
+        "tags": [
+          "bills"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: bills.manage. The same order again is answered 200 with the same bill. Send the person to payUrl.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Order"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The bill that this reference has already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bill"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The bill",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bill"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/bills/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "One of the caller's bills",
+        "tags": [
+          "bills"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: bills.manage. A bill is paid when its state is paid, whoever else says so.",
+        "responses": {
+          "200": {
+            "description": "The bill",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bill"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/bills/{id}/cancel": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Take back a bill that nobody paid",
+        "tags": [
+          "bills"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: bills.manage. Answers 409 PAID when it is paid. Announces bill.cancelled.",
+        "responses": {
+          "200": {
+            "description": "The bill",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bill"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/payments": {
+      "get": {
+        "summary": "What came in a day for the caller's bills",
+        "tags": [
+          "reconciliation"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: bills.manage. At most 1000 at once.",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": true,
+            "description": "By the clock of PAYMENTS_TIME_ZONE",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "next of the page before",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payments, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "payments",
+                    "next"
+                  ],
+                  "properties": {
+                    "payments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Payment"
+                      }
+                    },
+                    "next": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/report": {
+      "get": {
+        "summary": "What each biller was paid in a day, and through whom",
+        "tags": [
+          "reconciliation"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: payments.report",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": true,
+            "description": "By the clock of PAYMENTS_TIME_ZONE",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "totals"
+                  ],
+                  "properties": {
+                    "totals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "biller",
+                          "name",
+                          "channel",
+                          "state",
+                          "count",
+                          "amount"
+                        ],
+                        "properties": {
+                          "biller": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "channel": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "format": "int64"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/bills/{billId}": {
+      "get": {
+        "summary": "GovStack: a bank asks about a bill by its number",
+        "tags": [
+          "GovStack"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: bills.collect",
+        "parameters": [
+          {
+            "name": "billId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CorrelationID",
+            "in": "header",
+            "required": false,
+            "description": "Comes back as requestID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Yes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Said"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No, with the reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Said"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/billTransferRequests": {
+      "post": {
+        "summary": "GovStack: a bank says that a bill was paid",
+        "tags": [
+          "GovStack"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: bills.collect. After a refusal the bank gives the money back. The same paymentReferenceID again changes nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "requestId",
+                  "billId",
+                  "paymentReferenceID"
+                ],
+                "properties": {
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "billInquiryRequestId": {
+                    "type": "string"
+                  },
+                  "billId": {
+                    "type": "string"
+                  },
+                  "paymentReferenceID": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Yes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Said"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No, with the reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Said"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/pay/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "The page at which a person pays",
+        "tags": [
+          "page"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mn",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "text/html": {}
+            }
+          },
+          "404": {
+            "description": "The page that says that there is no such bill",
+            "content": {
+              "text/html": {}
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/pay/files/{name}": {
+      "get": {
+        "summary": "The page's own files",
+        "tags": [
+          "page"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "page.css",
+                "page.js"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/pay/{id}/status": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "summary": "For the page: how it stands, and the way to pay",
+        "tags": [
+          "page"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/pay/{id}/simulate": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "summary": "For the page: the simulated bank's button",
+        "tags": [
+          "page"
+        ],
+        "security": [],
+        "description": "Only with PAYMENTS_PROVIDER=simulated; otherwise 404.",
+        "responses": {
+          "200": {
+            "description": "The state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/changed/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "For the provider: something happened to a payment",
+        "tags": [
+          "page"
+        ],
+        "security": [],
+        "description": "It is not believed, only a reason to ask the provider.",
+        "responses": {
+          "200": {
+            "description": "Heard"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Order": {
+        "type": "object",
+        "required": [
+          "reference",
+          "amount",
+          "currency",
+          "description"
+        ],
+        "properties": {
+          "reference": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "The caller's own number of the bill"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "MNT"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "What is paid for. People and banks read it: nothing about a person"
+          },
+          "returnUrl": {
+            "type": "string",
+            "description": "Where the page sends the person back"
+          },
+          "notifyUrl": {
+            "type": "string",
+            "description": "Called with {\"id\": …} when the bill's state changes. It proves nothing: ask"
+          },
+          "validMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 527040,
+            "description": "How long it can be paid; 0 is until it is cancelled"
+          }
+        }
+      },
+      "Bill": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "reference",
+          "amount",
+          "currency",
+          "description",
+          "state",
+          "createdAt",
+          "expiresAt",
+          "closedAt",
+          "payUrl"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "What a person types at their bank"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "payUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "Payment": {
+        "type": "object",
+        "required": [
+          "id",
+          "bill",
+          "number",
+          "reference",
+          "amount",
+          "currency",
+          "channel",
+          "channelReference",
+          "state",
+          "receivedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "bill": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "description": "bank, qpay or simulated"
+          },
+          "channelReference": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "surplus"
+            ],
+            "description": "surplus came when nothing was owed any more, and has to be given back"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "State": {
+        "type": "object",
+        "required": [
+          "state",
+          "way"
+        ],
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "way": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "qr": {
+                "type": "string",
+                "contentEncoding": "base64",
+                "contentMediaType": "image/png"
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "url"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Said": {
+        "type": "object",
+        "required": [
+          "responseCode",
+          "reason",
+          "requestID"
+        ],
+        "properties": {
+          "responseCode": {
+            "type": "string",
+            "enum": [
+              "00",
+              "01"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestID": {
+            "type": "string"
+          },
+          "billId": {
+            "type": "string"
+          },
+          "rejectReason": {
+            "type": "string",
+            "enum": [
+              "Dup",
+              "Und"
+            ]
+          },
+          "billDetails": {
+            "type": "object",
+            "required": [
+              "billerId",
+              "billerName",
+              "billStatus",
+              "dueDate",
+              "amountonDueDate",
+              "amountAfterDueDate",
+              "currency",
+              "description"
+            ],
+            "properties": {
+              "billerId": {
+                "type": "string"
+              },
+              "billerName": {
+                "type": "string"
+              },
+              "billStatus": {
+                "type": "string"
+              },
+              "dueDate": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Seconds since 1970"
+              },
+              "amountonDueDate": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "amountAfterDueDate": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

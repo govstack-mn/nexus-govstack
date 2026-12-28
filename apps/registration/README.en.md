@@ -231,6 +231,7 @@ points whoever was refused, or lost a certificate, to it.
 - A payment system is a connection with, on the settings page, where an invoice is asked for and
   what its answer looks like. The block asks it whether an invoice was paid, and never takes
   anybody's word for it. Fees of several registrations are one sum, kept apart by registration.
+- The settings for the [Payments](../payments/README.en.md#with-the-registration-block) block are there, ready to copy.
 - Without a payment system a fee is paid at the desk of a role with `cash`.
 - With a connection to the [Messaging](../messaging/README.en.md) block, applicants get an email or SMS
   that something happened. What it was they read after signing in.
