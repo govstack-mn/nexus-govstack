@@ -58,8 +58,8 @@ func (i *identity) readersOf(ctx context.Context, s *session, words map[string]s
 		return nil, err
 	}
 	var all []reading
-	for _, number := range []string{string(national), s.attributes[claimCommon]} {
-		if number == "" {
+	for n, number := range []string{string(national), s.attributes[claimCommon]} {
+		if number == "" || n > 0 && number == string(national) {
 			continue
 		}
 		some, err := i.askRegistries(ctx, number)

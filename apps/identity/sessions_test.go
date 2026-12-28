@@ -339,7 +339,7 @@ func TestTheNumberIsForThePlatformAlone(t *testing.T) {
 
 func TestTheCommonNumberIsGivenToWhomItIsRegisteredFor(t *testing.T) {
 	w := newWorld(t)
-	w.provider.who = &evidence{id: person, attributes: map[string]string{"name": "Сорил Иргэн"}}
+	w.provider.who = &evidence{id: person, nationality: "UTO", attributes: map[string]string{"name": "Сорил Иргэн"}}
 	w.i.letters.domain = "example.mn"
 	all := w.key
 	_, w.key = w.Key(permClients, blocksdk.PermWebhooks)

@@ -295,8 +295,17 @@ func (i *identity) approve(ctx context.Context, a *attempt, who *evidence) error
 		// The provider's own answer is not touched: it may be asked of it again.
 		who = new(*who)
 		who.attributes = maps.Clone(who.attributes)
-		if who.attributes[claimCommon], err = i.numberOf(ctx, tx, person); err != nil {
+		if err := nationalityOf(ctx, tx, person, who.nationality); err != nil {
 			return err
+		}
+		number, err := i.numberOf(ctx, tx, person)
+		if err != nil {
+			return err
+		}
+		if number != "" {
+			who.attributes[claimCommon] = number
+		} else {
+			slog.WarnContext(ctx, "the provider did not say what nationality a person has, so they have no common number")
 		}
 		// Nobody asks about somebody who has closed their access. A sign-in goes on
 		// as far as their own page (statusOnPage).

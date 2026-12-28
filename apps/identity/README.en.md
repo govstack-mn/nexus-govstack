@@ -109,8 +109,9 @@ curl https://identity.example.mn/client-mgmt/oidc-client -H "Authorization: Bear
 - `individual_id`, the civil number, is only for a service registered with a key that has
   `identity.introspect` too, and the person agrees to it. The platform itself signs people in here with
   it, to find the account they already have.
-- `common_number` takes the same. The block gives one to everybody, citizens and foreigners alike: ten digits that mean
-  nothing, the last a check digit (Luhn), the same for every service and for good. The `gerege_id` of e-ID is not given to
+- `common_number` takes the same. A citizen of Mongolia has their civil number for it. A foreigner is given one by the
+  block: thirteen digits that mean nothing, the last a check digit (Luhn). It is the same for every service and for good. As long
+  as the e-ID has not said what nationality somebody has, they have none. The `gerege_id` of e-ID is not given to
   services, only kept in the people registry.
 
 A wallet application can take part too, with GovStack's `/linked-authorization/…`. With

@@ -63,7 +63,7 @@ func TestWhatTheProviderSaysIsKeptInTheRegistries(t *testing.T) {
 		t.Error("what the registry has is still here")
 	}
 	who := got["/data/people/latest/updateOrCreate"]
-	for field, want := range map[string]string{"Number": person, "RegisterNumber": "АБ12345678", "GeregeID": "42", "CommonNumber": w.one(`SELECT number FROM people`), "FamilyName": "Сорил", "Name": "Иргэн", "ClanName": "Боржигон", "Born": "1990-05-17", "Nationality": "MNG"} {
+	for field, want := range map[string]string{"Number": person, "RegisterNumber": "АБ12345678", "GeregeID": "42", "CommonNumber": person, "FamilyName": "Сорил", "Name": "Иргэн", "ClanName": "Боржигон", "Born": "1990-05-17", "Nationality": "MNG"} {
 		if who[field] != want {
 			t.Errorf("%s is %v", field, who[field])
 		}
