@@ -126,7 +126,7 @@ curl -X POST https://registration.example.mn/v1/services/dog-licence/publish -H 
   answer, go to a screen, make a PDF, send a message. A `readOnly` field that one filled in is emptied when
   the applicant changes what it was asked with.
 - Formulas know the fields by their ids, `+ - * / %`, comparisons, `AND OR NOT`, and `IF SUM MIN MAX AVG
-  MEDIAN COUNT CEILING FLOOR ROUND CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY
+  MEDIAN COUNT CEILING FLOOR ROUND MONEY CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY
   YEAR AGE DAYS ADD_DAYS ADD_MONTHS ADD_YEARS`.
 - Texts can be in several languages: `{"en": "Name", "mn": "Нэр"}`.
 
@@ -188,6 +188,35 @@ keeps what the giver's own sign-in said, and a mandate from a register what was 
 acts does not get to read these. A mandate opens what was begun at the same portal. Notices go to who
 began it for the other when the application has no address of its own, as long as their mandate holds. An official decides neither their own application, nor one of
 somebody that they act for, nor one that they ever had a hand in.
+
+### Two people in one application
+
+A service that takes two sides, like a seller and a buyer, has roles of the kind `party`. The applicant gets a link
+and a QR code to pass on. The first who signs in by it and joins is the other party.
+
+```json
+{
+  "id": "accept", "name": {"en": "The buyer agrees"}, "kind": "party", "party": "buyer", "hours": 72,
+  "elements": [{"id": "about", "type": "info", "text": {"en": "{applicant.name} sells you {car} for {price}."}}],
+  "sign": "contract", "template": "contract",
+  "approved": {"to": ["transfer"]}, "rejected": {"to": ["release"]}
+}
+```
+
+- `party` says whose turn it is: `applicant`, or a name for whoever is invited. When its `hours` are over, that is a
+  refusal. While either has a turn, both can cancel.
+- `sign` is the document to sign. It is made from `template` for the first, and the next signs what the first signed.
+  People sign with the e-ID on their phone. `signature` in the settings has the connection to the
+  [E-Signature](../esignature/README.en.md) block, and their number:
+  `{"connection": "signature", "person": "signer.common_number"}`.
+- `at` of a fee is the turn in which that party pays it. The block pays nothing back when the deal falls through later.
+- `parties` of a result says who gets it besides the applicant.
+- Formulas know the other party as `parties.buyer.name`, and the SHA-256 of a signed document as
+  `application.signed.contract`.
+- A bot that undoes something after a refusal has `{"to": ["end"], "refused": true}` for its `approved`: the application
+  then ends as refused.
+- Whoever was invited does not see the application, only what their turns say. Somebody who acts for the applicant by a
+  mandate cannot take turns. In a trial, officials decide the turns and nobody signs.
 
 ## Process
 

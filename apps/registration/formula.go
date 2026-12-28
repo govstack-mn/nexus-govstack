@@ -634,6 +634,24 @@ func init() {
 			return joined(asText(args[0]), args[1:])
 		}},
 		"LEN": {1, 1, func(_ scope, args []any) any { return float64(utf8.RuneCountInString(asText(args[0]))) }},
+		// 25000000 as people read it: 25 000 000, with spaces that keep it on one line.
+		"MONEY": {1, 1, func(_ scope, args []any) any {
+			n, ok := numeric(args[0])
+			if !ok || math.Abs(n) >= 1e15 {
+				return nil
+			}
+			whole, part, _ := strings.Cut(strconv.FormatFloat(math.Abs(n), 'f', -1, 64), ".")
+			for i := len(whole) - 3; i > 0; i -= 3 {
+				whole = whole[:i] + "\u00a0" + whole[i:]
+			}
+			if part != "" {
+				whole += "." + part
+			}
+			if n < 0 {
+				whole = "-" + whole
+			}
+			return whole
+		}},
 		"REPLACE": {3, 3, func(_ scope, args []any) any {
 			text, old, to := asText(args[0]), asText(args[1]), asText(args[2])
 			if old == "" || len(text)+strings.Count(text, old)*len(to) > 2*maxText {

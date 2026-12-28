@@ -43,7 +43,7 @@ export function flow(s, chosen, pick) {
     nodes.set(id, { x: 20 + x * across, y: 20 + rows[x] * down, text, about });
   };
   put('start', 0, 'Иргэн', 'өргөдөл илгээнэ');
-  for (const r of s.roles) put(r.id, level.get(r.id) ?? 1, mn(r.name) || r.id, r.kind === 'bot' ? 'автомат' : (r.groups || []).join(', ') || 'бүлэггүй');
+  for (const r of s.roles) put(r.id, level.get(r.id) ?? 1, mn(r.name) || r.id, r.kind === 'bot' ? 'автомат' : r.kind === 'party' ? (r.party === 'applicant' ? 'өргөдөл гаргагч' : 'уригдсан хүн') : (r.groups || []).join(', ') || 'бүлэггүй');
   put('end', last, 'Төгсгөл', '');
 
   const width = 20 + last * across + wide + 20;
@@ -161,6 +161,14 @@ export function rolesView(view, d) {
     ],
     panel: (r) => {
       const b = bind(r, d);
+      // The turn of a party is written in JSON; here is its name and its way.
+      if (r.kind === 'party')
+        return [
+          b.words('Нэр', 'name', '', 0, again),
+          idLine(r, 'role', d),
+          h('p', { className: 'hint' }, 'Өргөдлийн нэг талын ээлж. Агуулгыг нь JSON-оор засна.'),
+          b.number('Хугацаа, цаг', 'hours', '', { min: 1, step: 1 }),
+        ];
       const human = r.kind !== 'bot';
       return [
         b.words('Нэр', 'name', '', 0, again),

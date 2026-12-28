@@ -151,6 +151,15 @@ func setup(b *blocksdk.Block) *registration {
 		apply(m.method, "/v1/my"+m.path, m.h)
 		r.Method(m.method, "/portal/api"+m.path, g.own(m.h))
 	}
+	// The turns of those whom an application takes besides officials.
+	for _, m := range []struct {
+		method, path string
+		h            handler
+	}{{"GET", "/invitations/{code}", g.readInvitation}, {"POST", "/invitations/{code}", g.join}, {"GET", "/parts/{id}", g.readPart}, {"PATCH", "/parts/{id}", g.changePart},
+		{"POST", "/parts/{id}/agree", g.agree}, {"POST", "/parts/{id}/refuse", g.refuse}, {"POST", "/parts/{id}/payments", g.payPart}, {"POST", "/parts/{id}/payments/check", g.checkPart},
+		{"GET", "/parts/{id}/paper", g.readPaper}, {"GET", "/parts/{id}/documents/{document}", g.downloadPart}} {
+		r.Method(m.method, "/portal/api"+m.path, g.own(m.h))
+	}
 	apply("POST", "/v1/my/scan", g.scan)
 	r.Post("/portal/api/scan", g.own(g.scan))
 
@@ -235,6 +244,8 @@ func setup(b *blocksdk.Block) *registration {
 		b.Every(name, time.Second, g.work)
 	}
 	b.Every("registration-payments", 5*time.Second, g.checkPayments)
+	b.Every("registration-signings", time.Second, g.signings)
+	b.Every("registration-turns", 10*time.Second, g.lateTurns)
 	b.Every("registration-notices", 5*time.Second, g.sendNotices)
 	b.Every("registration-clean", time.Hour, g.clean)
 	return g

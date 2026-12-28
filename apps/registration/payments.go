@@ -45,7 +45,8 @@ func (g *registration) payments(ctx context.Context, db querier, application str
 }
 
 // due are the fees to pay now, of one currency at a time: a payment is one sum.
-func (st *State) due(a *application) (fees []paidFee, currency string, sum float64) {
+// at is the turn of the party who asks, and empty for the applicant's own.
+func (st *State) due(a *application, at string) (fees []paidFee, currency string, sum float64) {
 	now := []string{""}
 	if !a.open() {
 		now = append(now, theEnd)
@@ -57,6 +58,9 @@ func (st *State) due(a *application) (fees []paidFee, currency string, sum float
 	last := a.State == statePayment || len(a.Flow.Unpaid) > 0
 	cents := 0.0
 	for _, f := range st.Fees {
+		if f.At != at || at != "" && a.ended() {
+			continue
+		}
 		if f.Paid || f.Amount == nil || !slices.Contains(now, f.Before) && (!f.late || a.open()) || f.Before == theEnd && !last || currency != "" && f.Currency != currency {
 			continue
 		}
@@ -78,12 +82,12 @@ func (g *registration) addPayment(ctx context.Context, db querier, a *applicatio
 }
 
 // pay asks the payment system for an invoice of what is to be paid now.
-func (g *registration) pay(ctx context.Context, a *application, back string, by who) (*payment, error) {
+func (g *registration) pay(ctx context.Context, a *application, at, back string, by who) (*payment, error) {
 	_, st, err := g.judge(ctx, g.DB(), a, "")
 	if err != nil {
 		return nil, err
 	}
-	fees, currency, sum := st.due(a)
+	fees, currency, sum := st.due(a, at)
 	if len(fees) == 0 {
 		return nil, conflict("NOTHING_DUE", "there is nothing to pay now")
 	}

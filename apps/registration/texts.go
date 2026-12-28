@@ -36,6 +36,7 @@ var says = map[string]map[string]string{
 		"CALL":         "Одоогоор шалгаж чадсангүй, дахин оролдоно уу.",
 		"NOT_FOUND":    "Мэдээлэл олдсонгүй эсвэл таарахгүй байна.",
 		"INCOMPLETE":   "Дутуу зүйлээ гүйцээнэ үү.",
+		"LATE":         "Хугацаанд нь хариу өгөөгүй тул дууслаа.",
 	},
 	"en": {
 		"REQUIRED":     "Fill this in.",
@@ -68,6 +69,7 @@ var says = map[string]map[string]string{
 		"CALL":         "This could not be checked now. Try again.",
 		"NOT_FOUND":    "Nothing was found, or it does not match.",
 		"INCOMPLETE":   "Complete what is missing.",
+		"LATE":         "It ended, as nobody answered in time.",
 	},
 }
 

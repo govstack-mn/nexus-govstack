@@ -45,6 +45,14 @@ const all = [
   [/^a message is empty$/, 'Хэлэх үг хоосон байна.'],
   [/^something that is sent has no name$/, 'Илгээх утгын нэр алга.'],
   [/^there is no (registration|determinant|action|template|list|institution|connection|picture) (.+)$/, (_, kind, id) => `${{ registration: 'Бүртгэл', determinant: 'Нэрлэсэн нөхцөл', action: 'Үйлдэл', template: 'Загвар', list: 'Жагсаалт', institution: 'Байгууллага', connection: 'Холболт', picture: 'Зураг' }[kind]} алга: ${id}`],
+  [/^it does not say whose turn it is.*$/, 'Хэний ээлж болохыг заагаагүй: applicant, эсвэл уригдах хүний нэр.'],
+  [/^a turn lasts from 1 to (\d+) hours$/, 'Ээлжийн хугацаа 1-ээс $1 цаг байна.'],
+  [/^a party agrees or refuses, and sends nothing back$/, 'Тал зөвшөөрөх, татгалзах хоёр шийдвэртэй, буцаахгүй.'],
+  [/^a party has nothing of what officials do$/, 'Талын ээлжид бүлэг, баримт, бэлэн мөнгө, ажилтны эрх байхгүй.'],
+  [/^it signs a document that the service does not have$/, 'Гарын үсэг зурах баримт үйлчилгээнд алга.'],
+  [/^in a turn there are no buttons.*$/, 'Ээлжид товч, үйлдэл, нэвтрэлтээс ирэх талбар байхгүй.'],
+  [/^it is paid in the turn (.+), which is no party's$/, 'Төлөх $1 алхам аль ч талын ээлж биш.'],
+  [/^a refusal is at the end.*$/, 'Татгалзсанаар дуусгах алхам шууд төгсгөл рүү очно.'],
   [/^a part of it is outside the page$/, 'Нэг хэсэг нь хуудаснаас гарсан.'],
 ]; // prettier-ignore
 

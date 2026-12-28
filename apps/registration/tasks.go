@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"cmp"
 	"net/http"
 	"slices"
@@ -35,9 +36,10 @@ type task struct {
 	NextAt      *time.Time `json:"nextAt"`
 	Problem     string     `json:"problem"`
 	ServiceID   string     `json:"-"`
+	Party       string     `json:"party,omitempty"` // whose turn it is, when it is no official's
 }
 
-const taskColumns = `SELECT t.id, t.application_id, t.role, t.role_name, t.entity, t.groups, t.bot, t.state, t.assignee, t.operator, t.trial, t.created_at, t.due_at, t.closed_at, t.next_at, t.problem, t.service_id FROM tasks t `
+const taskColumns = `SELECT t.id, t.application_id, t.role, t.role_name, t.entity, t.groups, t.bot, t.state, t.assignee, t.operator, t.trial, t.created_at, t.due_at, t.closed_at, t.next_at, t.problem, t.service_id, t.party FROM tasks t `
 
 type taskAnswer struct {
 	task
@@ -180,6 +182,11 @@ func (g *registration) anyDesk(r request, db querier, change, money bool) (*desk
 		if err := db.QueryRow(r.Context(), `SELECT applicant = ANY ($2) OR representatives && $2 OR applicant IN (SELECT person FROM mandates WHERE holder = ANY ($2)) FROM applications WHERE id = $1`, d.Application, own).Scan(&theirs); err != nil {
 			return nil, err
 		}
+		for _, o := range d.a.Parties {
+			for _, print := range g.prints(applicant{id: o.ID, claims: o.Claims}) {
+				theirs = theirs || slices.ContainsFunc(own, func(mine []byte) bool { return bytes.Equal(mine, print) })
+			}
+		}
 		if theirs {
 			return nil, missing("task")
 		}
@@ -193,6 +200,8 @@ func (g *registration) anyDesk(r request, db querier, change, money bool) (*desk
 		switch {
 		case d.Bot:
 			return nil, conflict("BOT", "this is done by the block itself")
+		case d.Party != "" && !d.Trial:
+			return nil, conflict("PARTY", "this is for one of the parties to decide")
 		case d.State != "open" && (!money || !d.owing()):
 			return nil, conflict("OVER", "it was decided already")
 		case d.State == "open" && d.Assignee != "" && !strings.EqualFold(d.Assignee, d.me.UserName) && !r.Admin:
@@ -703,7 +712,7 @@ func (g *registration) takeCash(r request) (any, error) {
 		p := payment{Method: "cash", State: "paid", Reference: in.Receipt}
 		cents := 0.0
 		for _, f := range st.Fees {
-			if f.Due > 0 && (p.Currency == "" || p.Currency == f.Currency) {
+			if f.At == "" && f.Due > 0 && (p.Currency == "" || p.Currency == f.Currency) {
 				p.Currency = f.Currency
 				p.Fees = append(p.Fees, paidFee{f.ID, f.Registration, f.Due})
 				cents += f.Due * 100
@@ -857,7 +866,7 @@ func (g *registration) complete(r request, tx pgx.Tx, d *desk) error {
 	for _, f := range st.Fees {
 		code := ""
 		switch {
-		case d.role.Cash && f.Before == "" && f.Due > 0:
+		case d.role.Cash && f.Before == "" && f.At == "" && f.Due > 0:
 			code = "UNPAID"
 		case ends && f.Amount == nil && f.owed():
 			code = "FEE"

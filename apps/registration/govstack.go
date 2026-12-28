@@ -747,7 +747,7 @@ func (g *registration) govTasks(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	all, err := g.readTasks(r, g.DB(), `WHERE t.state <> 'cancelled' AND NOT t.trial AND NOT t.bot AND ($1 = '' OR t.application_id::text = $1) AND ($2 = '' OR t.application_id::text = $2) AND ($3 = '' OR lower(t.assignee) = lower($3))
+	all, err := g.readTasks(r, g.DB(), `WHERE t.state <> 'cancelled' AND NOT t.trial AND NOT t.bot AND t.party = '' AND ($1 = '' OR t.application_id::text = $1) AND ($2 = '' OR t.application_id::text = $2) AND ($3 = '' OR lower(t.assignee) = lower($3))
 		AND ($4 OR t.groups && $5) ORDER BY `+order+`, t.id OFFSET $6 LIMIT $7`, q.Get("fileId"), q.Get("mainTaskId"), q.Get("assigneeId"), everybody, nonNil(p.Groups), from, count)
 	if err != nil {
 		return nil, err
@@ -768,7 +768,7 @@ func (g *registration) govOneTask(r request) (*task, error) {
 	if err != nil {
 		return nil, err
 	}
-	all, err := g.readTasks(r, g.DB(), `WHERE t.id = $1 AND NOT t.trial AND NOT t.bot AND ($2 OR t.groups && $3)`, blocksdk.ID(r.Param("taskId")), everybody, nonNil(p.Groups))
+	all, err := g.readTasks(r, g.DB(), `WHERE t.id = $1 AND NOT t.trial AND NOT t.bot AND t.party = '' AND ($2 OR t.groups && $3)`, blocksdk.ID(r.Param("taskId")), everybody, nonNil(p.Groups))
 	if err == nil && len(all) == 0 {
 		err = missing("task")
 	}
