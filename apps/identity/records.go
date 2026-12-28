@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -21,12 +22,13 @@ import (
 // keeper is where what the provider says of people is kept for other services:
 // two registries of the Registries block, one of people and one of the
 // organizations they represent. Who reads them is decided there.
-type keeper struct{ url, key, people, organizations string }
+// secret opens the fields that the registry of people keeps encrypted.
+type keeper struct{ url, key, people, organizations, secret string }
 
 var registryCode = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 func keeperFromEnv(plainHTTP bool) (keeper, error) {
-	k := keeper{strings.TrimRight(os.Getenv("IDENTITY_REGISTRIES_URL"), "/"), os.Getenv("IDENTITY_RECORDS_KEY"), os.Getenv("IDENTITY_PEOPLE_REGISTRY"), os.Getenv("IDENTITY_ORGANIZATIONS_REGISTRY")}
+	k := keeper{strings.TrimRight(os.Getenv("IDENTITY_REGISTRIES_URL"), "/"), os.Getenv("IDENTITY_RECORDS_KEY"), os.Getenv("IDENTITY_PEOPLE_REGISTRY"), os.Getenv("IDENTITY_ORGANIZATIONS_REGISTRY"), os.Getenv("IDENTITY_PEOPLE_SECRET")}
 	if k.key == "" && k.people == "" && k.organizations == "" {
 		return keeper{}, nil
 	}
@@ -143,27 +145,91 @@ func (i *identity) sendRecord(ctx context.Context, record map[string]any) error 
 
 // put writes a record, over the one with the same number if there is one.
 func (i *identity) put(ctx context.Context, registry string, record map[string]any) error {
-	raw, err := json.Marshal(map[string]any{"query": map[string]any{"content": map[string]any{fieldNumber: record[fieldNumber]}}, "write": map[string]any{"content": record}})
+	return i.askKeeper(ctx, registry, "updateOrCreate", "sign-in",
+		map[string]any{"query": map[string]any{"content": map[string]any{fieldNumber: record[fieldNumber]}}, "write": map[string]any{"content": record}}, nil)
+}
+
+var errNoRecord = errors.New("the registry has no such record")
+
+// askKeeper asks one of the two registries, and says why.
+func (i *identity) askKeeper(ctx context.Context, registry, service, basis string, body, out any) error {
+	raw, err := json.Marshal(body)
 	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	r, err := http.NewRequestWithContext(ctx, http.MethodPost, i.keeper.url+"/data/"+registry+"/latest/updateOrCreate", bytes.NewReader(raw))
+	r, err := http.NewRequestWithContext(ctx, http.MethodPost, i.keeper.url+"/data/"+registry+"/latest/"+service, bytes.NewReader(raw))
 	if err != nil {
 		return err
 	}
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Authorization", "Bearer "+i.keeper.key)
-	r.Header.Set("X-RegistriesBB-Basis", "sign-in")
+	r.Header.Set("X-RegistriesBB-Basis", basis)
+	if i.keeper.secret != "" && registry == i.keeper.people { // another registry refuses a key that is not its own
+		r.Header.Set("X-RegistriesBB-EncryptionKey", i.keeper.secret)
+	}
 	answer, err := i.HTTP().Do(r)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = answer.Body.Close() }()
-	_, _ = io.CopyN(io.Discard, answer.Body, 64<<10)
-	if answer.StatusCode/100 != 2 {
-		return errors.New(answer.Status) // its words could have the person's data
+	if out == nil || answer.StatusCode != http.StatusOK {
+		_, _ = io.CopyN(io.Discard, answer.Body, 64<<10)
 	}
-	return nil
+	switch {
+	case answer.StatusCode == http.StatusNotFound:
+		return errNoRecord
+	case answer.StatusCode/100 != 2:
+		return errors.New(answer.Status) // its words could have the person's data
+	case out == nil:
+		return nil
+	}
+	return json.NewDecoder(io.LimitReader(answer.Body, 1<<20)).Decode(out)
+}
+
+// record is a person as the registry has them.
+type record struct {
+	Number, CommonNumber, RegisterNumber, GeregeID   string
+	FamilyName, Name, ClanName, FamilyNameEn, NameEn string
+	Born, Gender, Nationality, Confirmed             string
+	Organizations                                    []organization
+}
+
+// recordFor reads a person's own record, for their page.
+func (i *identity) recordFor(ctx context.Context, person string) (*record, error) {
+	var sealed []byte
+	if err := i.DB().QueryRow(ctx, `SELECT national_sealed FROM people WHERE id = $1`, person).Scan(&sealed); err != nil {
+		return nil, err
+	}
+	national, err := i.Open(sealed, "person:"+person)
+	if err != nil {
+		return nil, err
+	}
+	var out struct{ Content record }
+	err = i.askKeeper(ctx, i.keeper.people, "read", "own-profile",
+		map[string]any{"query": map[string]any{"content": map[string]any{fieldNumber: string(national)}}}, &out)
+	if err != nil && !errors.Is(err, errNoRecord) {
+		err = fmt.Errorf("%w: %w", errUnanswered, err)
+	}
+	return &out.Content, err
+}
+
+// facts are all that is kept of a person, in the order of the page.
+func (r *record) facts(words map[string]string) (all []myFact) {
+	common := r.CommonNumber
+	if common == r.Number {
+		common = "" // a citizen's are one
+	}
+	for _, f := range []myFact{
+		{"name", strings.TrimSpace(r.FamilyName + " " + r.Name)}, {"clan_name", r.ClanName}, {"family_name", r.FamilyName}, {"given_name", r.Name},
+		{"name_en", strings.TrimSpace(r.FamilyNameEn + " " + r.NameEn)}, {"birthdate", r.Born}, {"gender", r.Gender}, {"nationality", r.Nationality},
+		{"individual_id", r.Number}, {claimCommon, common}, {"register_number", r.RegisterNumber}, {"gerege_id", r.GeregeID}, {"confirmed", r.Confirmed},
+	} {
+		if f.Value != "" {
+			f.Value = cmp.Or(words[f.Name+"."+f.Value], f.Value)
+			all = append(all, f)
+		}
+	}
+	return all
 }
