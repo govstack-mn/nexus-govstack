@@ -100,7 +100,28 @@
             <div><dt>{{index $.T .Name}}</dt><dd>{{.Value}}</dd></div>
             {{- end}}
           </dl>
+          {{- if .Mine.Partly}}
+          <p class="also">{{.T.profilePartly}}</p>
+          {{- else if .Mine.Unanswered}}
+          <p role="alert">{{.T.profileDown}}</p>
+          {{- end}}
         </section>
+        {{- with .Mine.Organizations}}
+        <section class="card">
+          <h2>{{$.T.represents}}</h2>
+          <p class="lead">{{$.T.representsWhy}}</p>
+          {{- range .}}
+          <h3>{{.Name}}</h3>
+          <dl class="facts">
+            {{- with .NameEn}}<div><dt>{{$.T.name_en}}</dt><dd>{{.}}</dd></div>{{end}}
+            <div><dt>{{$.T.org_number}}</dt><dd>{{.Number}}</dd></div>
+            {{- with .Role}}<div><dt>{{$.T.org_role}}</dt><dd>{{.}}</dd></div>{{end}}
+            {{- with .Right}}<div><dt>{{$.T.org_right}}</dt><dd>{{or (index $.T (print "right." .)) .}}</dd></div>{{end}}
+            {{- with .Source}}<div><dt>{{$.T.org_source}}</dt><dd>{{or (index $.T (print "source." .)) .}}</dd></div>{{end}}
+          </dl>
+          {{- end}}
+        </section>
+        {{- end}}
 {{end}}
 {{define "my-help"}}
         <section class="card">

@@ -33,16 +33,30 @@ func TestWhatTheProviderSaysIsKeptInTheRegistries(t *testing.T) {
 			return
 		}
 		raw, _ := io.ReadAll(r.Body)
+		if r.URL.Path == "/data/people/latest/read" {
+			if r.Header.Get("X-RegistriesBB-EncryptionKey") != "a-secret" || !strings.Contains(string(raw), person) {
+				t.Errorf("asked with %s", raw)
+			}
+			if got["/data/people/latest/updateOrCreate"] == nil {
+				rw.WriteHeader(404)
+				return
+			}
+			_ = json.NewEncoder(rw).Encode(map[string]any{"content": got["/data/people/latest/updateOrCreate"]})
+			return
+		}
 		var body struct {
 			Query, Write struct{ Content map[string]any }
 		}
 		if err := json.Unmarshal(raw, &body); err != nil || r.Header.Get("Authorization") != "Bearer a-key" || body.Query.Content["Number"] != body.Write.Content["Number"] || len(body.Query.Content) != 1 {
 			t.Errorf("sent %s", raw)
 		}
+		if (r.Header.Get("X-RegistriesBB-EncryptionKey") != "") != strings.HasPrefix(r.URL.Path, "/data/people/") {
+			t.Errorf("the key of one registry is not for %s", r.URL.Path)
+		}
 		got[r.URL.Path] = body.Write.Content
 	}))
 	defer registry.Close()
-	w.i.keeper = keeper{registry.URL, "a-key", "people", "organizations"}
+	w.i.keeper = keeper{registry.URL, "a-key", "people", "organizations", "a-secret"}
 	j := w.newJar()
 	j.me()
 	send := func() {
@@ -75,7 +89,21 @@ func TestWhatTheProviderSaysIsKeptInTheRegistries(t *testing.T) {
 	if len(of) != 1 || got["/data/organizations/latest/updateOrCreate"]["Number"] != "9000001" {
 		t.Errorf("the organizations are %v and %v", of, got["/data/organizations/latest/updateOrCreate"])
 	}
-	if page := j.my("/profile"); !strings.Contains(page, texts["mn"]["keptHere"]) {
-		t.Error("the person is not told")
+	page := j.my("/profile")
+	for _, want := range []string{texts["mn"]["keptHere"], person, "АБ12345678", "Боржигон", "Сорил Иргэн", "Монгол Улс", "42", "Жишээ Софт ХХК", "9000001", "Захирал", "Админ", "Улсын бүртгэл"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the profile does not show %s", want)
+		}
+	}
+	down = true
+	if page := j.my("/profile"); !strings.Contains(page, texts["mn"]["profileDown"]) || !strings.Contains(page, "Сорил Иргэн") {
+		t.Error("without the registry the page has to say so")
+	}
+	down = false
+	if _, err := w.i.DB().Exec(context.Background(), `UPDATE sessions SET level = $1`, levelLow); err != nil {
+		t.Fatal(err)
+	}
+	if page := j.my("/profile"); strings.Contains(page, person) || strings.Contains(page, "АБ12345678") || !strings.Contains(page, texts["mn"]["profilePartly"]) {
+		t.Error("a weaker sign-in sees everything")
 	}
 }

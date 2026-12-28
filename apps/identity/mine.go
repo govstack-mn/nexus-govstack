@@ -58,6 +58,8 @@ type mine struct {
 	By, Level, Since, Until string
 	Ends                    string // the same as Until, for the clock on the page
 	Facts                   []myFact
+	Organizations           []organization
+	Partly                  bool  // the facts are not all that is kept
 	Help                    []int // the questions, by their numbers in texts
 	Closed                  bool
 	Browsers                []myBrowser
@@ -67,7 +69,7 @@ type mine struct {
 	Newer, Older            int    // pages of it, 0 for none
 	Ways                    *myWays
 	Readers                 []myReader
-	Unanswered              bool // Registries did not say who
+	Unanswered              bool // Registries did not say
 }
 
 type myBrowser struct {
@@ -131,6 +133,20 @@ func (i *identity) mePage(w http.ResponseWriter, r *http.Request) {
 	m, err := i.mineOf(r, page, s, texts[languageOf(r)])
 	if err == nil {
 		m.Ways, err = i.waysOf(r, s)
+	}
+	// All that is kept is shown only to somebody who came in with their e-ID: a
+	// Google account is easier to take over than a register number to change.
+	if err == nil && page == "profile" && i.keeper.key != "" {
+		if s.level != levelHigh {
+			m.Partly = true
+		} else if kept, no := i.recordFor(r.Context(), s.person); no == nil {
+			m.Facts, m.Organizations = kept.facts(texts[languageOf(r)]), kept.Organizations
+		} else if errors.Is(no, errUnanswered) || errors.Is(no, errNoRecord) {
+			slog.WarnContext(r.Context(), "a person's own record is not shown", "error", no)
+			m.Unanswered = true
+		} else {
+			err = no
+		}
 	}
 	if err == nil && page == "readers" {
 		if m.Readers, err = i.readersOf(r.Context(), s, texts[languageOf(r)]); errors.Is(err, errUnanswered) {

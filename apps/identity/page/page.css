@@ -683,6 +683,13 @@ details p {
   gap: 1rem;
   margin: 1rem 0 0;
 }
+.card h3 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1rem;
+}
+.card h3 + .facts {
+  margin-top: 0;
+}
 .card .facts {
   grid-template-columns: 1fr;
   gap: 0;
