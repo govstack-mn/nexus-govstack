@@ -43,12 +43,27 @@ type application struct {
 
 	service *Service
 	version int
+	acting  bool // whoever has it open now acts for the applicant
+}
+
+// represented is whether somebody else speaks for the applicant in it: what a
+// sign-in would say of them is then nobody's to type, at any portal.
+func (a *application) represented() bool { return a.By != nil || a.acting }
+
+// prints are the fingerprints of those who acted for the applicant.
+func (g *registration) actedPrints(f *file) [][]byte {
+	out := [][]byte{}
+	for _, id := range f.Acted {
+		out = append(out, g.fingerprint(id))
+	}
+	return out
 }
 
 // file is what of an application is kept sealed.
 type file struct {
 	Applicant string            `json:"applicant"`
-	By        *acting           `json:"by,omitempty"` // who fills it in for the applicant
+	By        *acting           `json:"by,omitempty"`    // who began it for the applicant
+	Acted     []string          `json:"acted,omitempty"` // everybody who did something with it for them
 	Name      string            `json:"name,omitempty"`
 	Claims    map[string]any    `json:"claims,omitempty"`
 	Created   *time.Time        `json:"created,omitempty"` // as the calling system says
@@ -175,8 +190,8 @@ func (g *registration) save(ctx context.Context, tx pgx.Tx, a *application) erro
 	if len(body) > maxApplication {
 		return problem{Status: 413, Code: "TOO_LARGE", Message: "the answers of an application are at most 1 MB"}
 	}
-	_, err := tx.Exec(ctx, `UPDATE applications SET number = $2, state = $3, sent_at = $4, due_at = $5, ended_at = $6, data = $7, changed_at = now() WHERE id = $1`,
-		a.ID, a.Number, a.State, a.SentAt, a.DueAt, a.EndedAt, g.Seal(body, fileAbout(a.ID)))
+	_, err := tx.Exec(ctx, `UPDATE applications SET number = $2, state = $3, sent_at = $4, due_at = $5, ended_at = $6, data = $7, representatives = $8, changed_at = now() WHERE id = $1`,
+		a.ID, a.Number, a.State, a.SentAt, a.DueAt, a.EndedAt, g.Seal(body, fileAbout(a.ID)), g.actedPrints(&a.file))
 	return err
 }
 
@@ -202,9 +217,12 @@ func (g *registration) begin(ctx context.Context, tx pgx.Tx, by who, service, ve
 	if f.Values == nil {
 		f.Values = map[string]any{}
 	}
+	if f.By != nil {
+		f.Acted = []string{f.By.ID}
+	}
 	var id string
-	if err := tx.QueryRow(ctx, `INSERT INTO applications (service_id, version_id, applicant, state, trial, client, data) VALUES ($1, $2, $3, 'draft', $4, $5, '') RETURNING id`,
-		service, version, g.fingerprint(f.Applicant), trial, by.Actor).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO applications (service_id, version_id, applicant, state, trial, client, data, representatives) VALUES ($1, $2, $3, 'draft', $4, $5, '', $6) RETURNING id`,
+		service, version, g.fingerprint(f.Applicant), trial, by.Actor, g.actedPrints(&f)).Scan(&id); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE applications SET data = $2 WHERE id = $1`, id, g.Seal(encode(f), fileAbout(id))); err != nil {
@@ -223,7 +241,7 @@ func (g *registration) begin(ctx context.Context, tx pgx.Tx, by who, service, ve
 
 // situation gathers what an application is judged by.
 func (g *registration) situation(ctx context.Context, db querier, a *application, lang string) (*situation, error) {
-	in := &situation{service: a.service, lang: lang, today: today(), values: a.Values, chosen: a.Chosen, claims: a.claims(), ownPortal: a.Client == ownPortal, acting: a.By != nil, application: a.facts(),
+	in := &situation{service: a.service, lang: lang, today: today(), values: a.Values, chosen: a.Chosen, claims: a.claims(), ownPortal: a.Client == ownPortal, acting: a.represented(), application: a.facts(),
 		documents: map[string]bool{}, paid: map[string]float64{}, been: map[string]bool{}}
 	var err error
 	if in.catalogs, err = g.catalogs(ctx, db, a.service); err != nil {
@@ -369,7 +387,7 @@ func (a *application) fillable() map[string]bool {
 	may := map[string]bool{}
 	each(a.service.screenElements(), func(e *Element) {
 		_, claimed := a.Claims[e.Claim]
-		may[e.ID] = e.isField() && !e.ReadOnly && e.Formula == "" && (e.Claim == "" || !claimed && a.Client != ownPortal)
+		may[e.ID] = e.isField() && !e.ReadOnly && e.Formula == "" && (e.Claim == "" || !claimed && a.Client != ownPortal && !a.represented())
 	})
 	return may
 }

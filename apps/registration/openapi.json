@@ -9585,10 +9585,15 @@
                 "schema": {
                   "type": "object",
                   "required": [
+                    "number",
                     "held",
                     "given"
                   ],
                   "properties": {
+                    "number": {
+                      "type": "string",
+                      "description": "What the person is called in mandates, to tell whoever gives them one. Empty when the sign-in did not say it"
+                    },
                     "held": {
                       "type": "array",
                       "items": {
@@ -9779,10 +9784,15 @@
                 "schema": {
                   "type": "object",
                   "required": [
+                    "number",
                     "held",
                     "given"
                   ],
                   "properties": {
+                    "number": {
+                      "type": "string",
+                      "description": "What the person is called in mandates, to tell whoever gives them one. Empty when the sign-in did not say it"
+                    },
                     "held": {
                       "type": "array",
                       "items": {

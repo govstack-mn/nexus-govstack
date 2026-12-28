@@ -12,7 +12,8 @@ What changes for people who run the platform or call its API. Versions follow
   the service that takes complaints.
 - **Added:** Registration: somebody applies for another, a parent or a guardian for a child, whoever leads an organisation for it, or whoever
   the person gave a power of attorney on the portal's new page (`/v1/mandates`, `/v1/my/mandates`, `"for"` in `POST /v1/my/applications`).
-  The application is the other's, and says who filled it in and by what right. The block's database gets a migration.
+  The application is the other's, and says who filled it in and by what right. People are named by the claim `REGISTRATION_PERSON_CLAIM`.
+  The block's database gets two migrations.
 - **Added:** Identity's page `/me/readers`: people see which systems have read what the state registries have about them, and when
   (`IDENTITY_REGISTRIES_URL`, `IDENTITY_REGISTRIES_KEY`). Where a mail domain is set, services can get a person's mailbox as the claim `email`.
 - **Added:** Registration's page `/desk`: officials sign in as citizens do and decide under their own name, and not on what they applied for

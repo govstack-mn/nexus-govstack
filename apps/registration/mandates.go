@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -89,6 +90,38 @@ func (a *application) behalf(basis bool) *behalf {
 
 func mandateAbout(id string) string { return "mandate:" + id }
 
+// envPersonClaim is the claim of the sign-in by which people name each other: a
+// number that somebody can tell another. Where it is left out it is the
+// subject, which a provider that gives every system another one makes useless.
+const envPersonClaim = "REGISTRATION_PERSON_CLAIM"
+
+func personClaim() string { return strings.TrimSpace(os.Getenv(envPersonClaim)) }
+
+// number is what an applicant is called in mandates, and "" when the sign-in
+// did not say it. A portal of others names its people as it likes.
+func (p applicant) number() string {
+	if c := personClaim(); c != "" && p.client == "" {
+		n, _ := p.claims[c].(string)
+		return strings.TrimSpace(n)
+	}
+	return p.id
+}
+
+// is says whether an application's applicant is the one who is there: by the
+// subject when they began it, by the number when another did for them.
+func (p applicant) is(applicant string) bool {
+	return applicant == p.id || applicant != "" && applicant == p.number()
+}
+
+// prints are the fingerprints that the applications of somebody are found by.
+func (g *registration) prints(p applicant) [][]byte {
+	out := [][]byte{g.fingerprint(p.id)}
+	if n := p.number(); n != "" && n != p.id {
+		out = append(out, g.fingerprint(n))
+	}
+	return out
+}
+
 // through is the portal whose people an applicant is one of.
 func (p applicant) through() string {
 	if p.client == "" {
@@ -120,7 +153,10 @@ func (g *registration) mandates(ctx context.Context, db querier, where string, a
 
 // held are the mandates by which an applicant may act for others now.
 func (g *registration) held(ctx context.Context, db querier, p applicant) ([]mandate, error) {
-	return g.mandates(ctx, db, `WHERE client = $1 AND holder = $2`+current+`ORDER BY created_at DESC`, p.through(), g.fingerprint(p.id))
+	if p.number() == "" {
+		return nil, nil
+	}
+	return g.mandates(ctx, db, `WHERE client = $1 AND holder = $2`+current+`ORDER BY created_at DESC`, p.through(), g.fingerprint(p.number()))
 }
 
 func (m mandate) covers(service string) bool {
@@ -130,7 +166,10 @@ func (m mandate) covers(service string) bool {
 // actsFor is the mandate by which an applicant uses a service for somebody
 // else, with what it says of them, and nil when they have none.
 func (g *registration) actsFor(ctx context.Context, db querier, p applicant, person, service string) (*acting, map[string]any, error) {
-	all, err := g.mandates(ctx, db, `WHERE client = $1 AND holder = $2 AND person = $3`+current+`ORDER BY created_at DESC`, p.through(), g.fingerprint(p.id), g.fingerprint(person))
+	if p.number() == "" || person == "" {
+		return nil, nil, nil
+	}
+	all, err := g.mandates(ctx, db, `WHERE client = $1 AND holder = $2 AND person = $3`+current+`ORDER BY created_at DESC`, p.through(), g.fingerprint(p.number()), g.fingerprint(person))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -284,7 +323,12 @@ func (g *registration) myMandates(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	print := g.fingerprint(p.id)
+	// Without a number nobody can name them, and they hold and give nothing.
+	number := p.number()
+	if number == "" {
+		return map[string]any{"number": "", "held": []mandate{}, "given": []mandate{}}, nil
+	}
+	print := g.fingerprint(number)
 	all, err := g.mandates(r.Context(), g.DB(), `WHERE client = $1 AND (holder = $2 OR person = $2)`+current+`ORDER BY created_at DESC LIMIT 500`, p.through(), print)
 	if err != nil {
 		return nil, err
@@ -294,7 +338,7 @@ func (g *registration) myMandates(r request) (any, error) {
 		// What the mandate knows of the person is for their applications, not for the one who acts.
 		claims := m.Claims
 		m.Client, m.Claims = "", nil
-		if m.Person == p.id {
+		if m.Person == number {
 			given = append(given, m)
 			continue
 		}
@@ -309,7 +353,7 @@ func (g *registration) myMandates(r request) (any, error) {
 		}
 		held = append(held, m)
 	}
-	return map[string]any{"held": held, "given": given}, nil
+	return map[string]any{"number": number, "held": held, "given": given}, nil
 }
 
 // giveMandate is a power of attorney.
@@ -327,6 +371,10 @@ func (g *registration) giveMandate(r request) (any, error) {
 	p, err := g.applicant(r)
 	if err != nil {
 		return nil, err
+	}
+	number := p.number()
+	if number == "" {
+		return nil, problem{Status: http.StatusConflict, Code: "NO_NUMBER", Message: "the sign-in did not say the number by which people name each other: sign in again and share it"}
 	}
 	now := time.Now()
 	if in.Until == nil {
@@ -346,17 +394,17 @@ func (g *registration) giveMandate(r request) (any, error) {
 	var m *mandate
 	err = g.InTx(r.Context(), func(tx pgx.Tx) (err error) {
 		// One at a time for a person, so that the count holds.
-		if _, err = tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended('mandates:' || $1, 0))`, p.id); err != nil {
+		if _, err = tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended('mandates:' || $1, 0))`, number); err != nil {
 			return err
 		}
 		var n int
-		if err = tx.QueryRow(r.Context(), `SELECT count(*) FROM mandates WHERE client = $1 AND person = $2 AND given`+current, p.through(), g.fingerprint(p.id)).Scan(&n); err != nil {
+		if err = tx.QueryRow(r.Context(), `SELECT count(*) FROM mandates WHERE client = $1 AND person = $2 AND given`+current, p.through(), g.fingerprint(number)).Scan(&n); err != nil {
 			return err
 		}
 		if n >= maxMandates {
 			return conflict("TOO_MANY", "take one back first")
 		}
-		m, err = g.addMandate(r.Context(), tx, applying(r), mandateBody{pair: pair{Holder: in.Holder, Person: p.id, PersonName: name, Claims: claims}, Kind: kindRepresentative, Services: in.Services, Until: in.Until, Client: p.through()}, true)
+		m, err = g.addMandate(r.Context(), tx, applying(r), mandateBody{pair: pair{Holder: in.Holder, Person: number, PersonName: name, Claims: claims}, Kind: kindRepresentative, Services: in.Services, Until: in.Until, Client: p.through()}, true)
 		return err
 	})
 	if err != nil {
@@ -372,9 +420,12 @@ func (g *registration) endMandate(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if p.number() == "" {
+		return nil, missing("mandate")
+	}
 	err = g.InTx(r.Context(), func(tx pgx.Tx) error {
 		var given bool
-		err := tx.QueryRow(r.Context(), `SELECT given FROM mandates WHERE id = $1 AND client = $2 AND (holder = $3 OR person = $3) FOR UPDATE`, blocksdk.ID(r.Param("id")), p.through(), g.fingerprint(p.id)).Scan(&given)
+		err := tx.QueryRow(r.Context(), `SELECT given FROM mandates WHERE id = $1 AND client = $2 AND (holder = $3 OR person = $3) FOR UPDATE`, blocksdk.ID(r.Param("id")), p.through(), g.fingerprint(p.number())).Scan(&given)
 		if none(err) {
 			return missing("mandate")
 		}

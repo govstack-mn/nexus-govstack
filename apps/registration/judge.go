@@ -583,7 +583,7 @@ func (in *situation) wrong(st *State, screen string, all []*Element) []FieldFaul
 		}
 		switch {
 		case code != "":
-		case v == nil && e.Required && e.Claim != "" && in.ownPortal && isEmpty(in.claims[e.Claim]):
+		case v == nil && e.Required && e.Claim != "" && (in.ownPortal || in.acting) && isEmpty(in.claims[e.Claim]):
 			code = "CLAIM"
 			if in.acting {
 				code = "NOT_KNOWN" // signing in again brings nothing of somebody else

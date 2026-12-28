@@ -17,7 +17,7 @@ func (w *world) atDesk(op *signer, claims map[string]any) headers {
 		w.t.Fatal(err)
 	}
 	q := to.Query()
-	if q.Get("redirect_uri") != "https://desk.example.mn/desk/callback" || !strings.Contains(q.Get("claims"), "staff_number") || strings.Contains(q.Get("claims"), "phone_number") {
+	if q.Get("redirect_uri") != "https://desk.example.mn/desk/callback" || !strings.Contains(q.Get("claims"), deskClaim()) || strings.Contains(q.Get("claims"), "phone_number") {
 		w.t.Fatal(to)
 	}
 	op.nonce = q.Get("nonce")

@@ -47,6 +47,7 @@ go run .
 | `REGISTRATION_DESK_ADDRESS` | The https address of a page of the staff's own, such as `https://desk.example.mn`. There is none when it is left out |
 | `REGISTRATION_DESK_CLAIM` | Which claim of the sign-in is an official's `userName`. `email`, when it is left out |
 | `REGISTRATION_DESK_LOGO` | The logo of that page, a path on its own address |
+| `REGISTRATION_PERSON_CLAIM` | By which claim of the sign-in people name each other when one applies for another, such as `gerege_id`: a number that somebody can tell. The subject, when it is left out, which is of no use where the provider gives every system another one |
 | `REGISTRATION_TIME_ZONE` | The time zone of dates and deadlines, such as `Asia/Ulaanbaatar`. UTC, when it is left out |
 
 ## Make a service
@@ -167,7 +168,7 @@ or whoever was given a power of attorney. The application is the other's. They f
 it says to them and to the officials who filled it in, and by what right.
 
 - A power of attorney people give themselves, on the portal's page *Төлөөлөл* or with `POST /v1/my/mandates`:
-  to whom (`holder`, the number that the portal knows them by, which that page shows to each),
+  to whom (`holder`, their number, which that page shows to each: `REGISTRATION_PERSON_CLAIM`),
   for which `services`, and `until` when: a year when it is left out, three at most. Either of the
   two ends it with `DELETE /v1/my/mandates/{id}`.
 - What a register knows, those in charge note with a key that has `registration.manage`. The two cannot
@@ -184,8 +185,9 @@ of the services that the mandate is for, as long as it holds. What the sign-in s
 a field with a `claim` has what the mandate knows of the other, and nobody types it: a power of attorney
 keeps what the giver's own sign-in said, and a mandate from a register what was sent as `claims`
 (`{"birthdate": "2019-06-01", …}`). A required one that it does not know stops the application. Whoever
-acts does not get to read these. Notices go to who acts when the application has no address of its own. An official decides neither their own application nor one of
-somebody that they act for.
+acts does not get to read these. A mandate opens what was begun at the same portal. Notices go to who
+began it for the other when the application has no address of its own, as long as their mandate holds. An official decides neither their own application, nor one of
+somebody that they act for, nor one that they ever had a hand in.
 
 ## Process
 

@@ -177,6 +177,9 @@ func (g *registration) startSignIn(r request, d door) (any, error) {
 		scope = "openid profile"
 	}
 	wanted := map[string]any{"name": nil, deskClaim(): nil}
+	if c := personClaim(); c != "" {
+		wanted[c] = nil // an official decides nothing of whom they act for
+	}
 	if d.path == "/portal" {
 		if wanted, err = g.wantedClaims(r.Context()); err != nil {
 			return nil, err
@@ -202,6 +205,9 @@ func (g *registration) startSignIn(r request, d door) (any, error) {
 // portal itself says and writes to.
 func (g *registration) wantedClaims(ctx context.Context) (map[string]any, error) {
 	out := map[string]any{"name": nil, "email": nil, "phone_number": nil}
+	if c := personClaim(); c != "" {
+		out[c] = nil
+	}
 	rows, err := g.DB().Query(ctx, `SELECT DISTINCT claim #>> '{}' FROM services s JOIN LATERAL (SELECT model FROM versions WHERE service_id = s.id AND version > 0 ORDER BY version DESC LIMIT 1) v ON true
 		CROSS JOIN LATERAL jsonb_path_query(v.model, 'strict $.screens.**.claim ? (@ != "")') claim WHERE s.enabled`)
 	if err != nil {
@@ -454,7 +460,7 @@ func (g *registration) portalMe(r request) (any, error) {
 	}
 	out := map[string]any{"signedIn": claims != nil, "signIn": set.SignIn != nil && g.address() != "", "pays": set.Payment != nil}
 	if claims != nil {
-		out["name"], out["id"] = claims["name"], claims["sub"]
+		out["name"] = claims["name"]
 	}
 	return out, nil
 }
