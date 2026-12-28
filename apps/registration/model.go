@@ -154,6 +154,8 @@ type Fee struct {
 	// role gets the application, or before the result is handed over ("end").
 	// Where a role takes cash, a fee without it can also be paid there.
 	Before string `json:"before,omitempty"`
+	// At is the turn of a party in which it is paid, by them, before they agree.
+	At string `json:"at,omitempty"`
 }
 
 // Result is what a registration gives: a document of the service, made from a
@@ -167,6 +169,8 @@ type Result struct {
 	Months int    `json:"months,omitempty"` // how long it is valid; 0 is for ever
 	// Signed results wait for an operator to put the signed file there.
 	Signed bool `json:"signed,omitempty"`
+	// Parties get it too, besides the applicant.
+	Parties []string `json:"parties,omitempty"`
 }
 
 // The kinds of screen, in the order in which they come.
@@ -345,7 +349,7 @@ const (
 type Role struct {
 	ID            string     `json:"id"`
 	Name          Text       `json:"name"`
-	Kind          string     `json:"kind"`                    // human or bot
+	Kind          string     `json:"kind"`                    // human, bot or party
 	Registrations []string   `json:"registrations,omitempty"` // it works for; none is all
 	Entity        string     `json:"entity,omitempty"`
 	Groups        []string   `json:"groups,omitempty"` // whose people do it
@@ -367,12 +371,24 @@ type Role struct {
 
 	// Of a bot: what it does. It approves when every step succeeds.
 	Action string `json:"action,omitempty"`
+
+	// Of a party: whose turn it is, "applicant" or a name for whoever is invited,
+	// how long they have, and the document that they sign to agree, which is made
+	// from the template when nobody signed it before. When the time is over it is
+	// as if they refused.
+	Party    string `json:"party,omitempty"`
+	Hours    int    `json:"hours,omitempty"`
+	Sign     string `json:"sign,omitempty"`
+	Template string `json:"template,omitempty"`
 }
 
 // Outcome is where an application goes: to roles, to the end, or back to its
 // applicant, which is where one that is sent back goes when it says nothing.
 type Outcome struct {
 	To []string `json:"to,omitempty"`
+	// Refused is that the end it goes to is a refusal: of a bot that undoes
+	// something after somebody said no.
+	Refused bool `json:"refused,omitempty"`
 }
 
 // Template is a page with places for values.
@@ -411,7 +427,7 @@ var (
 	color      = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 	comparison = []string{"=", "!=", "<", "<=", ">", ">=", "contains", "empty", "filled"}
 	// What formulas can read besides the fields.
-	given = []string{"application", "applicant", "registrations", "answer", "certificate", "number", "decision"}
+	given = []string{"application", "applicant", "registrations", "answer", "certificate", "number", "decision", "parties"}
 )
 
 // Fault is what is wrong with a definition, and at which part of it.
@@ -838,6 +854,9 @@ func (c *checker) registration(r *Registration) {
 		if f.Before != "" && f.Before != theEnd && s.role(f.Before) == nil {
 			c.bad(f.ID, "it is to be paid before the role %s, which there is not", f.Before)
 		}
+		if at := s.role(f.At); f.At != "" && (at == nil || at.Kind != kindParty || f.Before != "") {
+			c.bad(f.ID, "it is paid in the turn %s, which is no party's", f.At)
+		}
 	}
 	for _, g := range r.Results {
 		if s.document(g.Document) == nil {
@@ -845,6 +864,11 @@ func (c *checker) registration(r *Registration) {
 		}
 		if g.Template != "" && s.template(g.Template) == nil {
 			c.bad(r.ID, "there is no template %s", g.Template)
+		}
+		for _, p := range g.Parties {
+			if !slices.Contains(s.parties(), p) {
+				c.bad(r.ID, "a result is for %s, whom nobody invites", p)
+			}
 		}
 		c.when(r.ID, g.When)
 		for _, f := range holes(g.Number) {
@@ -882,8 +906,10 @@ func (c *checker) role(r *Role) {
 		} else if slices.ContainsFunc(s.action(r.Action).Steps, func(t *Step) bool { return t != nil && (t.Do == doGo || t.Do == doSay) }) {
 			c.bad(r.ID, "a bot has no screen: its action cannot go somewhere or say something on one")
 		}
+	case kindParty:
+		c.party(r)
 	default:
-		c.bad(r.ID, "a role is of people or of a bot")
+		c.bad(r.ID, "a role is of people, of a bot or of a party")
 	}
 	if r.Approved == nil && r.Rejected == nil && r.SentBack == nil || r.Kind == "bot" && r.Approved == nil {
 		c.bad(r.ID, "it can decide nothing")
@@ -891,6 +917,9 @@ func (c *checker) role(r *Role) {
 	for name, o := range map[string]*Outcome{approved: r.Approved, rejected: r.Rejected, sentBack: r.SentBack} {
 		if o == nil {
 			continue
+		}
+		if o.Refused && (!slices.Equal(o.To, []string{theEnd}) || r.When != nil) {
+			c.bad(r.ID, "a refusal is at the end, of a role that is never passed by")
 		}
 		if len(o.To) == 0 && name != sentBack {
 			c.bad(r.ID, "it does not say where an application goes when it is %s", name)

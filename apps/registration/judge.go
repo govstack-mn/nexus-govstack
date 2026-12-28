@@ -32,6 +32,7 @@ type situation struct {
 	ownPortal   bool            // and it was here
 	acting      bool            // or somebody else, who acts for them
 	application map[string]any  // its number and dates
+	parties     map[string]any  // who joined
 	documents   map[string]bool // that are there; false is that it has to be given again
 	paid        map[string]float64
 	been        map[string]bool // the roles that have had it
@@ -76,6 +77,7 @@ type FeeState struct {
 	Amount       *float64 `json:"amount"`
 	Currency     string   `json:"currency"`
 	Before       string   `json:"before"`
+	At           string   `json:"at,omitempty"`
 	Paid         bool     `json:"paid"`
 	Due          float64  `json:"due"` // what is left to pay
 
@@ -173,7 +175,7 @@ func (in *situation) scope(values map[string]any, registrations []string) scope 
 	for i, id := range registrations {
 		list[i] = id
 	}
-	all["registrations"], all["applicant"], all["application"] = list, in.claims, in.application
+	all["registrations"], all["applicant"], all["application"], all["parties"] = list, in.claims, in.application, in.parties
 	return scope{values: all, today: in.today, holds: map[string]bool{}}
 }
 
@@ -507,7 +509,7 @@ func (in *situation) requirements(st *State) {
 			if !f.When.holds(s, st.sc) {
 				continue
 			}
-			fee := FeeState{ID: f.ID, Registration: id, Currency: f.Currency, Before: f.Before, late: in.been[f.Before]}
+			fee := FeeState{ID: f.ID, Registration: id, Currency: f.Currency, Before: f.Before, At: f.At, late: in.been[f.Before]}
 			amount, known := f.Amount, true
 			if f.Formula != "" {
 				amount, known = numeric(formula(f.Formula, st.sc))
@@ -564,7 +566,7 @@ func (in *situation) faults(st *State) {
 	for _, f := range st.Fees {
 		name := byID(s.registration(f.Registration).Fees, f.ID, func(f *Fee) string { return f.ID }).Name.in(in.lang)
 		switch {
-		case f.Before != "":
+		case f.Before != "" || f.At != "":
 		case f.Amount == nil:
 			add(last(screenPayment), f.ID, "FEE", name)
 		case !f.Paid && !s.takesCash():

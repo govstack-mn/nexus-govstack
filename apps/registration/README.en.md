@@ -189,6 +189,35 @@ acts does not get to read these. A mandate opens what was begun at the same port
 began it for the other when the application has no address of its own, as long as their mandate holds. An official decides neither their own application, nor one of
 somebody that they act for, nor one that they ever had a hand in.
 
+### Two people in one application
+
+A service that takes two sides, like a seller and a buyer, has roles of the kind `party`. The applicant gets a link
+and a QR code to pass on. The first who signs in by it and joins is the other party.
+
+```json
+{
+  "id": "accept", "name": {"en": "The buyer agrees"}, "kind": "party", "party": "buyer", "hours": 72,
+  "elements": [{"id": "about", "type": "info", "text": {"en": "{applicant.name} sells you {car} for {price}."}}],
+  "sign": "contract", "template": "contract",
+  "approved": {"to": ["transfer"]}, "rejected": {"to": ["release"]}
+}
+```
+
+- `party` says whose turn it is: `applicant`, or a name for whoever is invited. When its `hours` are over, that is a
+  refusal. While either has a turn, both can cancel.
+- `sign` is the document to sign. It is made from `template` for the first, and the next signs what the first signed.
+  People sign with the e-ID on their phone. `signature` in the settings has the connection to the
+  [E-Signature](../esignature/README.en.md) block, and their number:
+  `{"connection": "signature", "person": "signer.common_number"}`.
+- `at` of a fee is the turn in which that party pays it. The block pays nothing back when the deal falls through later.
+- `parties` of a result says who gets it besides the applicant.
+- Formulas know the other party as `parties.buyer.name`, and the SHA-256 of a signed document as
+  `application.signed.contract`.
+- A bot that undoes something after a refusal has `{"to": ["end"], "refused": true}` for its `approved`: the application
+  then ends as refused.
+- Whoever was invited does not see the application, only what their turns say. Somebody who acts for the applicant by a
+  mandate cannot take turns. In a trial, officials decide the turns and nobody signs.
+
 ## Process
 
 Each official sees the tasks of their groups, and of each application only what the registrations

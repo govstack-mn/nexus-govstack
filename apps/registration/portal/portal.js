@@ -1,6 +1,6 @@
 // The portal where people apply: services, their applications and their papers.
 import { button, day, fill, h, inLang, money, pill, when, whenWrong } from './dom.js';
-import { answered, wizard } from './form.js';
+import { answered, fields, wizard } from './form.js';
 import { head, signInAt } from './head.js';
 import { readLanguage, signInWith, words } from './words.js';
 
@@ -54,7 +54,7 @@ async function download(path, name) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-const signIn = (service) => signInAt(lang, service);
+const signIn = (service, to) => signInAt(lang, service, to);
 const link = (href, text, current) => h('a', { href, 'aria-current': current ? 'page' : null }, text);
 
 function top() {
@@ -80,13 +80,14 @@ const band = (title, ...inside) => h('div', { className: 'band' }, h('div', {}, 
 const sheet = (title, ...inside) => h('section', { className: 'sheet' }, h('h2', {}, title), inside);
 
 const tones = { pending: 'going', open: 'going', payment: 'paused', sentBack: 'paused', approved: 'good', rejected: 'bad' };
-const waits = (a) => ['draft', 'payment', 'sentBack'].includes(a.state) || a.unread > 0;
+const other = (a) => a.part && a.part !== 'applicant'; // somebody else's, which takes the reader too
+const waits = (a) => a.turn || a.unread > 0 || (!other(a) && ['draft', 'payment', 'sentBack'].includes(a.state));
 const applicationCard = (a) =>
   h(
     'li',
     { className: waits(a) && a.state !== 'draft' ? 'now' : '' },
-    h('h2', {}, link(`#/application/${a.id}`, inLang(a.title, lang)), a.unread > 0 && h('span', { className: 'badge' }, `${w.messages}: ${a.unread}`)),
-    h('p', {}, pill(w.states[a.state], tones[a.state]), a.number && ` ${a.number}`),
+    h('h2', {}, link(`#/${other(a) ? 'part' : 'application'}/${a.id}`, inLang(a.title, lang)), a.unread > 0 && h('span', { className: 'badge' }, `${w.messages}: ${a.unread}`)),
+    h('p', {}, a.turn ? pill(w.yourTurn, 'paused') : pill(w.states[a.state], tones[a.state]), a.number && ` ${a.number}`),
     (a.for || a.by) && h('p', { className: 'hint' }, a.for ? `${w.forWhom}: ${a.for}` : `${w.actsFor}: ${a.by.name} (${w.kinds[a.by.kind]})`),
     h('p', { className: 'hint' }, [`${w.changedAt} ${day(a.changedAt)}`, a.dueAt && `${w.dueAt} ${day(a.dueAt)}`, ...a.at.map((p) => p.role)].filter(Boolean).join(' · ')), // prettier-ignore
   );
@@ -267,6 +268,7 @@ async function application(id) {
     show(head, notes, form.el, messages(a, at, again), a.application.state === 'draft' && drop);
     return;
   }
+  const mine = a.application.part ? await api('GET', `/parts/${id}`) : null;
   const results = a.documents.filter((d) => d.result);
   const files = a.documents.filter((d) => !d.result);
   const names = new Map(a.form.documents.map((d) => [d.id, inLang(d.name, lang)]));
@@ -283,6 +285,7 @@ async function application(id) {
     );
   show(
     head,
+    mine && partOf(mine, again),
     a.complain && h('p', { className: 'marked' }, w.disagree, ' ', link(`#/service/${a.complain}`, w.complain)),
     results.length > 0 && sheet(w.results, h('ul', { className: 'papers' }, results.map(row))),
     a.due.amount > 0 && sheet(
@@ -319,6 +322,175 @@ async function application(id) {
     files.length > 0 && sheet(w.files, h('ul', { className: 'papers' }, files.map(row))),
     h('details', { className: 'sheet' }, h('summary', {}, w.answers), answered(a, lang)),
   );
+}
+
+// invitation is where a link leads whom an applicant invites.
+async function invitation(code) {
+  const at = `/invitations/${code}`;
+  const i = await api('GET', at);
+  if (i.joined || i.own) return location.replace(`#/${i.own ? 'application' : 'part'}/${i.application}`);
+  show(
+    band(w.invitation),
+    h('p', {}, h('strong', {}, i.from), ` ${w.invites}: `, h('strong', {}, inLang(i.title, lang))),
+    i.over
+      ? h('p', { className: 'failed' }, w.problems.OVER)
+      : [
+          h('p', { className: 'hint' }, w.joinHint),
+          button(w.join, async () => (location.hash = `#/part/${(await api('POST', at)).application}`), 'main'),
+        ],
+  );
+}
+
+// part is an application of somebody else, that takes the reader too.
+async function part(id) {
+  const p = await api('GET', `/parts/${id}`);
+  const names = new Map(p.names.map((d) => [d.id, inLang(d.name, lang)]));
+  show(
+    band(
+      inLang(p.application.title, lang),
+      h(
+        'dl',
+        { className: 'facts' },
+        [[w.state, pill(w.states[p.application.state], tones[p.application.state])], [w.number, p.application.number]].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))), // prettier-ignore
+      ),
+    ),
+    partOf(p, () => part(id)),
+    p.documents.length > 0 &&
+      sheet(
+        w.papers,
+        h(
+          'ul',
+          { className: 'papers' },
+          p.documents.map((d) =>
+            h('li', {}, h('strong', {}, names.get(d.document) || d.name), ' ', d.number && `№ ${d.number} `, button(w.download, () => download(`/parts/${id}/documents/${d.id}`, d.name))),
+          ),
+        ),
+      ), // prettier-ignore
+  );
+}
+
+// drawn is a QR code.
+function drawn(rows, text) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `-2 -2 ${rows.length + 4} ${rows.length + 4}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', text);
+  svg.classList.add('qr');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', rows.map((row, y) => [...row].map((c, x) => (c === '1' ? `M${x} ${y}h1v1h-1z` : '')).join('')).join(''));
+  svg.append(path);
+  return svg;
+}
+
+// partOf is what a party has to do now: pass on an invitation, or take their
+// turn. again draws the page anew.
+function partOf(p, again) {
+  const at = `/parts/${p.application.id}`;
+  const sent = (p.invitations || []).map((i) =>
+    sheet(
+      `${w.invite}: ${inLang(i.name, lang)}`,
+      h('p', {}, w.inviteHint(when(i.until))),
+      drawn(i.qr, w.invite),
+      h(
+        'div',
+        { className: 'row' },
+        navigator.share && button(w.share, () => navigator.share({ title: inLang(p.application.title, lang), url: i.link }).catch(() => {}), 'main'),
+        button(w.copyLink, async () => {
+          await navigator.clipboard.writeText(i.link);
+          say(w.copied);
+        }),
+      ),
+    ),
+  );
+  const stop = p.mayRefuse && button(w.stop, async () => {
+    if (!stop.dataset.sure) {
+      stop.dataset.sure = '1';
+      stop.textContent = w.sureStop;
+      return;
+    }
+    await api('POST', `${at}/refuse`, {});
+    await again();
+  }, 'quiet danger'); // prettier-ignore
+  const t = p.turn;
+  if (!t) return [sent, !p.application.endedAt && !sent.length && h('p', { className: 'marked' }, w.othersTurn), stop];
+  const going = ['asking', 'waiting'].includes(t.signing?.state);
+  if (going) {
+    const here = location.hash;
+    setTimeout(() => location.hash === here && again().catch((e) => say(e.message, true)), 2000);
+    return [
+      sheet(
+        inLang(t.name, lang),
+        h('p', {}, w.onPhone),
+        t.signing.code && h('p', { className: 'code' }, t.signing.code),
+        t.signing.code && h('p', { className: 'hint' }, w.sameCode),
+      ),
+      stop,
+    ];
+  }
+  let answers = t.answers;
+  const form = fields(t.elements, {
+    lang,
+    on: {
+      change: async (id, value) => {
+        answers = { ...answers, [id]: value };
+        const next = (await api('PATCH', at, { values: { [id]: value } })).turn;
+        if (next) form.update({ ...next, answers });
+      },
+    },
+  });
+  form.update(t);
+  const { due } = t;
+  return [
+    sent,
+    sheet(
+      inLang(t.name, lang),
+      h('p', { className: 'hint' }, w.untilWhen(when(t.until))),
+      form.el,
+      t.sign && h('p', {}, button(w.readPaper, () => download(`${at}/paper`, `${inLang(t.name, lang)}.pdf`))),
+      due.amount > 0 && [
+        h(
+          'p',
+          { className: 'sum' },
+          due.fees.map((f) => inLang(t.feeNames[f.fee], lang)).join(', '),
+          `: ${money(due.amount, due.currency)}`,
+        ),
+        me.pays
+          ? h(
+              'div',
+              { className: 'row' },
+              button(w.pay, async () => location.assign((await api('POST', `${at}/payments`, {})).url), 'main'),
+              button(w.checkPaid, async () => {
+                await api('POST', `${at}/payments/check`);
+                await again();
+              }),
+            )
+          : h('p', {}, w.problems.NO_ONLINE_PAYMENT),
+      ],
+      t.signing?.state === 'refused' && h('p', { className: 'failed' }, w.notSigned[t.signing.why] || w.notSigned.FAILED),
+      due.amount === 0 &&
+        button(
+          t.sign ? w.agreeSign : w.agree,
+          async () => {
+            // The last answer may still be on its way.
+            document.activeElement?.blur?.();
+            form.showFaults();
+            try {
+              await api('POST', `${at}/agree`, { confirmed: true });
+            } catch (e) {
+              if (e.code === 'INCOMPLETE') {
+                form.update({ ...(await api('GET', at)).turn, answers });
+                form.toFault();
+              }
+              throw e;
+            }
+            await again();
+          },
+          'main',
+        ),
+    ),
+    stop,
+  ];
 }
 
 function messages(a, at, again) {
@@ -368,9 +540,9 @@ async function documents() {
       d.number && `№ ${d.number} `,
       h('small', {}, d.revokedAt ? `${w.revoked} ${day(d.revokedAt)}${d.revokedWhy ? `: ${d.revokedWhy}` : ''}` : d.validUntil ? w.validUntil(day(d.validUntil)) : ''),
       ' ',
-      link(`#/application/${d.application}`, d.applicationNumber || w.states.draft),
+      link(`#/${d.part ? 'part' : 'application'}/${d.application}`, d.applicationNumber || w.states.draft),
       ' ',
-      button(w.download, () => download(`/applications/${d.application}/documents/${d.id}`, d.name)),
+      button(w.download, () => download(`/${d.part ? 'parts' : 'applications'}/${d.application}/documents/${d.id}`, d.name)),
     );
   const results = all.filter((d) => d.result);
   const given = all.filter((d) => !d.result);
@@ -448,14 +620,20 @@ async function route() {
   leaving = null;
   say('');
   top();
-  if (!me.signedIn && ['applications', 'application', 'documents', 'mandates'].includes(where)) {
-    show(band(w.mine), me.signIn ? button(signInWith(w.signIn), () => signIn(), 'main') : h('p', {}, w.noSignIn));
+  if (!me.signedIn && ['applications', 'application', 'documents', 'mandates', 'invitation', 'part'].includes(where)) {
+    const to = ['invitation', 'part'].includes(where) ? `${where}/${id}` : '';
+    show(
+      band(where === 'invitation' ? w.invitation : w.mine, where === 'invitation' && h('p', {}, w.invitationHint)),
+      me.signIn ? button(signInWith(w.signIn), () => signIn('', to), 'main') : h('p', {}, w.noSignIn),
+    );
     return;
   }
   try {
     if (where === 'service') await service(decodeURIComponent(id));
     else if (where === 'applications') await applications();
     else if (where === 'application') await application(id);
+    else if (where === 'invitation') await invitation(id);
+    else if (where === 'part') await part(id);
     else if (where === 'documents') await documents();
     else if (where === 'mandates') await mandates();
     else if (where === 'services') await services(decodeURIComponent(id));

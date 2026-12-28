@@ -134,15 +134,19 @@ func (g *registration) keep(ctx context.Context, db querier, application *string
 
 // contents is a file for whoever was found to be allowed to have it.
 func (g *registration) contents(ctx context.Context, db querier, d *document) (any, error) {
-	var sealed []byte
-	if err := db.QueryRow(ctx, `SELECT body FROM documents WHERE id = $1`, d.ID).Scan(&sealed); err != nil {
-		return nil, err
-	}
-	body, err := g.Open(sealed, bodyAbout(d.ID))
+	body, err := g.body(ctx, db, d)
 	if err != nil {
 		return nil, err
 	}
 	return blockapi.File(d.Type, d.Name, body), nil
+}
+
+func (g *registration) body(ctx context.Context, db querier, d *document) ([]byte, error) {
+	var sealed []byte
+	if err := db.QueryRow(ctx, `SELECT body FROM documents WHERE id = $1`, d.ID).Scan(&sealed); err != nil {
+		return nil, err
+	}
+	return g.Open(sealed, bodyAbout(d.ID))
 }
 
 // add puts a file into an application, in place of the one that was there.

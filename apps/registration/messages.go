@@ -104,6 +104,7 @@ var notices = map[string]map[string][2]string{
 		statePayment:  {"Төлбөр төлнө үү", "Таны {number} дугаартай өргөдөл ({service}) төлбөр хүлээж байна."},
 		stateApproved: {"Өргөдөл шийдэгдлээ", "Таны {number} дугаартай өргөдлийг ({service}) зөвшөөрлөө."},
 		stateRejected: {"Өргөдөл шийдэгдлээ", "Таны {number} дугаартай өргөдлийг ({service}) зөвшөөрсөнгүй."},
+		"turn":        {"Таны ээлж ирлээ", "{number} дугаартай өргөдөл ({service}) таны зөвшөөрлийг хүлээж байна. Портал дээрээс үзнэ үү."},
 		"message":     {"Шинэ мессеж", "Таны {number} дугаартай өргөдөлд ({service}) шинэ мессеж ирлээ."},
 		"revoked":     {"Гэрчилгээ хүчингүй боллоо", "Таны {number} дугаартай өргөдлөөр ({service}) олгосон баримтыг хүчингүй болголоо. Шалтгааныг нь портал дээрээс уншина уу."},
 	},
@@ -112,6 +113,7 @@ var notices = map[string]map[string][2]string{
 		statePayment:  {"There is something to pay", "Your application {number} ({service}) is waiting for a payment."},
 		stateApproved: {"Your application was decided", "Your application {number} ({service}) was approved."},
 		stateRejected: {"Your application was decided", "Your application {number} ({service}) was not approved."},
+		"turn":        {"It is your turn", "The application {number} ({service}) is waiting for your agreement. See it on the portal."},
 		"message":     {"A new message", "There is a new message about your application {number} ({service})."},
 		"revoked":     {"A certificate was revoked", "What you were given on your application {number} ({service}) was revoked. Read why on the portal."},
 	},
@@ -138,6 +140,11 @@ func (g *registration) notice(ctx context.Context, tx pgx.Tx, a *application, ab
 			to = ""
 		}
 	}
+	return g.tell(ctx, tx, a, to, about)
+}
+
+// tell queues word to an address.
+func (g *registration) tell(ctx context.Context, tx pgx.Tx, a *application, to, about string) error {
 	if to == "" {
 		return nil
 	}
@@ -155,7 +162,7 @@ func (g *registration) notice(ctx context.Context, tx pgx.Tx, a *application, ab
 	if err := tx.QueryRow(ctx, `INSERT INTO notices (application_id, body) VALUES ($1, '') RETURNING id`, a.ID).Scan(&id); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `UPDATE notices SET body = $2 WHERE id = $1`, id, g.Seal(encode([]string{to, put.Replace(texts[about][0]), put.Replace(texts[about][1])}), "notice:"+id))
+	_, err := tx.Exec(ctx, `UPDATE notices SET body = $2 WHERE id = $1`, id, g.Seal(encode([]string{to, put.Replace(texts[about][0]), put.Replace(texts[about][1])}), "notice:"+id))
 	return err
 }
 

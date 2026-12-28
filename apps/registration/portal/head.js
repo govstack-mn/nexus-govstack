@@ -5,8 +5,9 @@ import { head as draw } from '/look/head.js';
 import { button, guard } from './dom.js';
 import { brand, keepLanguage, signInWith } from './words.js';
 
-export const signInAt = (lang, service) =>
-  location.assign(`/portal/signin?lang=${lang}${service ? `&service=${encodeURIComponent(service)}` : ''}`);
+// signInAt goes to sign in, and comes back to a service or to the page of a link.
+export const signInAt = (lang, service, to) =>
+  location.assign(`/portal/signin?lang=${lang}${service ? `&service=${encodeURIComponent(service)}` : ''}${to ? `&to=${encodeURIComponent(to)}` : ''}`);
 
 const languages = [
   { code: 'mn', short: 'МН', name: 'Монгол' },

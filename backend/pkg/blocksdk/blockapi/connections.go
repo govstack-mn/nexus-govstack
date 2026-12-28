@@ -149,6 +149,10 @@ type Call struct {
 	Body                     any // sent when HasBody
 	HasBody                  bool
 	Timeout                  time.Duration
+	// Raw is for a file: the answer is its bytes, as []byte, when the call succeeds.
+	Raw bool
+	// MaxAnswer is how much of the answer is read, when that is more than usual.
+	MaxAnswer int
 	// ID goes along as the Idempotency-Key, so that a system which is called
 	// twice can tell.
 	ID string
@@ -213,12 +217,13 @@ func (a API) Do(ctx context.Context, c Call) (int, any, error) {
 		return 0, nil, CallError{"CALL_FAILED", c.Connection + " does not answer"}
 	}
 	defer func() { _ = res.Body.Close() }()
-	raw, err := io.ReadAll(io.LimitReader(res.Body, MaxAnswer+1))
+	most := max(MaxAnswer, c.MaxAnswer)
+	raw, err := io.ReadAll(io.LimitReader(res.Body, int64(most)+1))
 	if err != nil {
 		return 0, nil, CallError{"CALL_FAILED", c.Connection + " did not finish its answer"}
 	}
-	if len(raw) > MaxAnswer {
-		return 0, nil, CallError{"CALL", c.Connection + " answered more than 1 MB"}
+	if len(raw) > most {
+		return 0, nil, CallError{"CALL", fmt.Sprintf("%s answered more than %d MB", c.Connection, most>>20)}
 	}
 	var answer any
 	if len(raw) > 0 && json.Unmarshal(raw, &answer) != nil {
@@ -231,6 +236,9 @@ func (a API) Do(ctx context.Context, c Call) (int, any, error) {
 	}
 	if res.StatusCode < 200 || res.StatusCode > 299 {
 		return res.StatusCode, answer, CallError{fmt.Sprintf("HTTP_%d", res.StatusCode), fmt.Sprintf("%s answered %d", c.Connection, res.StatusCode)}
+	}
+	if c.Raw {
+		return res.StatusCode, raw, nil
 	}
 	return res.StatusCode, answer, nil
 }

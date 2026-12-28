@@ -10168,6 +10168,553 @@
           }
         }
       }
+    },
+    "/portal/api/invitations/{code}": {
+      "parameters": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read an invitation",
+        "tags": [
+          "portal"
+        ],
+        "description": "Of whom it is and to what. 404 once somebody else has joined by it. For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Of the texts that come back, like mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "$ref": "#/components/schemas/Text"
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "joined": {
+                      "type": "boolean"
+                    },
+                    "own": {
+                      "type": "boolean"
+                    },
+                    "over": {
+                      "type": "boolean"
+                    },
+                    "application": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "summary": "Join by an invitation",
+        "tags": [
+          "portal"
+        ],
+        "description": "The first who joins is the other party of the application. It agrees to nothing. For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Of the texts that come back, like mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "application": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portal/api/parts/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read an application as one of its parties",
+        "tags": [
+          "portal"
+        ],
+        "description": "The applicant, or whoever joined by an invitation. turn is null when it is not with them. For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Of the texts that come back, like mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Part"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Fill in what a turn asks",
+        "tags": [
+          "portal"
+        ],
+        "description": "For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Of the texts that come back, like mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Part"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portal/api/parts/{id}/agree": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Agree",
+        "tags": [
+          "portal"
+        ],
+        "description": "Where the turn has something to sign, the person's phone asks, and they agree by signing: read it again until signing is over. For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Of the texts that come back, like mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirmed": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Part"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portal/api/parts/{id}/refuse": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Refuse, or cancel",
+        "tags": [
+          "portal"
+        ],
+        "description": "Any party can, for as long as one of them has a turn. For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Of the texts that come back, like mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Part"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portal/api/parts/{id}/payments": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Pay what the turn asks",
+        "tags": [
+          "portal"
+        ],
+        "description": "The person goes to the url of the answer. For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Of the texts that come back, like mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portal/api/parts/{id}/payments/check": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Ask whether it was paid",
+        "tags": [
+          "portal"
+        ],
+        "description": "For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Of the texts that come back, like mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Part"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portal/api/parts/{id}/paper": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read what is to be signed",
+        "tags": [
+          "portal"
+        ],
+        "description": "With the signatures that are there already. For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Of the texts that come back, like mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "*/*": {}
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portal/api/parts/{id}/documents/{document}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "document",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a document",
+        "tags": [
+          "portal"
+        ],
+        "description": "What the parties signed, and the results that are for them. For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Of the texts that come back, like mn or en",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "*/*": {}
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10288,6 +10835,14 @@
           "for": {
             "type": "string",
             "description": "Whose it is, when it is not the reader's own"
+          },
+          "part": {
+            "type": "string",
+            "description": "Which of the parties the reader is"
+          },
+          "turn": {
+            "type": "boolean",
+            "description": "It waits for the reader"
           }
         }
       },
@@ -10878,6 +11433,10 @@
           },
           "before": {
             "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "The turn of a party in which they pay it"
           }
         }
       },
@@ -10917,6 +11476,9 @@
           "due": {
             "type": "number",
             "description": "What is left to pay"
+          },
+          "at": {
+            "type": "string"
           }
         }
       },
@@ -12188,6 +12750,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "refused": {
+            "type": "boolean",
+            "description": "The end it goes to is a refusal"
           }
         }
       },
@@ -12522,6 +13088,13 @@
           },
           "signed": {
             "type": "boolean"
+          },
+          "parties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who gets it besides the applicant"
           }
         }
       },
@@ -12556,7 +13129,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "Human or bot"
+            "description": "Human, bot or party"
           },
           "registrations": {
             "type": "array",
@@ -12629,6 +13202,22 @@
           },
           "action": {
             "type": "string"
+          },
+          "party": {
+            "type": "string",
+            "description": "Whose turn it is: applicant, or a name for whoever is invited"
+          },
+          "hours": {
+            "type": "integer",
+            "description": "How long a turn lasts; after that it is refused"
+          },
+          "sign": {
+            "type": "string",
+            "description": "The document that the party signs to agree"
+          },
+          "template": {
+            "type": "string",
+            "description": "From which it is made"
           }
         }
       },
@@ -13152,6 +13741,9 @@
             "type": "string",
             "maxLength": 100,
             "description": "The key of the service that takes complaints: whoever was refused, or lost a certificate, is pointed to it"
+          },
+          "signature": {
+            "$ref": "#/components/schemas/Signature"
           }
         }
       },
@@ -13320,6 +13912,10 @@
           },
           "problem": {
             "type": "string"
+          },
+          "party": {
+            "type": "string",
+            "description": "Whose turn it is, when it is no official's"
           }
         }
       },
@@ -13670,6 +14266,145 @@
             "type": "object",
             "additionalProperties": true,
             "description": "What is known of the person, as a sign-in would say it: fields with a claim take it from here in applications made for them. Only those in charge read it"
+          }
+        }
+      },
+      "Part": {
+        "type": "object",
+        "required": [
+          "application",
+          "party",
+          "documents",
+          "mayRefuse",
+          "turn"
+        ],
+        "properties": {
+          "application": {
+            "type": "object"
+          },
+          "party": {
+            "type": "string",
+            "description": "Which the reader is; applicant is whoever sent it"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/File"
+            }
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Document"
+            }
+          },
+          "mayRefuse": {
+            "type": "boolean"
+          },
+          "invitations": {
+            "type": "array",
+            "description": "Links for the applicant to pass on",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "$ref": "#/components/schemas/Text"
+                },
+                "link": {
+                  "type": "string"
+                },
+                "until": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "qr": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The link as a QR code: a row of 0 and 1 each"
+                }
+              }
+            }
+          },
+          "turn": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/components/schemas/Text"
+              },
+              "until": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "elements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FormElement"
+                }
+              },
+              "answers": {
+                "type": "object"
+              },
+              "state": {
+                "type": "object"
+              },
+              "texts": {
+                "type": "object"
+              },
+              "due": {
+                "type": "object"
+              },
+              "feeNames": {
+                "type": "object"
+              },
+              "sign": {
+                "type": "boolean"
+              },
+              "signing": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "asking",
+                      "waiting",
+                      "signed",
+                      "refused"
+                    ]
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "The phone shows the same"
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Signature": {
+        "type": "object",
+        "required": [
+          "connection",
+          "person"
+        ],
+        "properties": {
+          "connection": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string",
+            "description": "A formula over signer, the claims of whoever signs: the number that the E-Signature block knows them by"
           }
         }
       }

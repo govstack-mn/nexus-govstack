@@ -16,12 +16,13 @@ import (
 
 // Settings are the block's own, for every service.
 type Settings struct {
-	LogDays   int      `json:"logDays"`   // how long the log is kept
-	DraftDays int      `json:"draftDays"` // and a draft that nobody touches
-	Payment   *Payment `json:"payment,omitempty"`
-	Notify    *Notify  `json:"notify,omitempty"`
-	SignIn    *SignIn  `json:"signIn,omitempty"`
-	Complaint string   `json:"complaint,omitempty"` // the key of the service that takes complaints
+	LogDays   int        `json:"logDays"`   // how long the log is kept
+	DraftDays int        `json:"draftDays"` // and a draft that nobody touches
+	Payment   *Payment   `json:"payment,omitempty"`
+	Notify    *Notify    `json:"notify,omitempty"`
+	SignIn    *SignIn    `json:"signIn,omitempty"`
+	Signature *Signature `json:"signature,omitempty"`
+	Complaint string     `json:"complaint,omitempty"` // the key of the service that takes complaints
 }
 
 // Payment is how a payment system is asked for an invoice and whether it was
@@ -42,6 +43,14 @@ type Payment struct {
 type Notify struct {
 	Connection string `json:"connection"`
 	Channel    string `json:"channel"` // email or sms
+}
+
+// Signature is the E-Signature block, which has the parties of an application
+// sign on their phones. Person is a formula over signer, the claims of whoever
+// signs: the number that block knows them by.
+type Signature struct {
+	Connection string `json:"connection"`
+	Person     string `json:"person"`
 }
 
 // SignIn is where applicants sign in to the portal: the Identity block, or any
@@ -87,7 +96,7 @@ func (g *registration) readSettings(r request) (any, error) {
 }
 
 func (s *Settings) check() error {
-	c := &checker{s: &Service{}, known: map[string]bool{"payment": true}}
+	c := &checker{s: &Service{}, known: map[string]bool{"payment": true, "signer": true}}
 	switch {
 	case s.LogDays < 30 || s.LogDays > 36500:
 		return invalid("the log is kept for 30 days or more")
@@ -106,6 +115,12 @@ func (s *Settings) check() error {
 		for _, v := range p.Send {
 			c.formula("payment", v.Value)
 		}
+	}
+	if q := s.Signature; q != nil {
+		if q.Connection == "" || q.Person == "" {
+			return invalid("signatures need a connection, and by what number it knows people")
+		}
+		c.formula("signature", q.Person)
 	}
 	if n := s.Notify; n != nil && (n.Connection == "" || n.Channel != "email" && n.Channel != "sms") {
 		return invalid("notices need a connection, and go by email or sms")

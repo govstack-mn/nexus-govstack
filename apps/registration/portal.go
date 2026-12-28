@@ -21,6 +21,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -156,8 +157,11 @@ func (g *registration) ask(req *http.Request) (body []byte, kind string, err err
 type signin struct {
 	Nonce    string `json:"nonce"`
 	Verifier string `json:"verifier"`
-	To       string `json:"to"` // the service that they were about to apply for
+	To       string `json:"to"` // the page that they were at
 }
+
+// placeAt is a page of the portal that somebody comes to by a link.
+var placeAt = regexp.MustCompile(`^(invitation|part)/[A-Za-z0-9_-]{1,64}$`)
 
 func (g *registration) startSignIn(r request, d door) (any, error) {
 	p, err := g.provider(r.Context())
@@ -167,6 +171,8 @@ func (g *registration) startSignIn(r request, d door) (any, error) {
 	state := secret()
 	in := signin{Nonce: secret(), Verifier: secret()}
 	if to := r.URL.Query().Get("service"); serviceKey.MatchString(to) {
+		in.To = "service/" + to
+	} else if to := r.URL.Query().Get("to"); placeAt.MatchString(to) {
 		in.To = to
 	}
 	if _, err := g.DB().Exec(r.Context(), `INSERT INTO logins (state, secret, expires_at) VALUES ($1, $2, $3)`, hashed(state), g.Seal(encode(in), "signin"), time.Now().Add(signinLife)); err != nil {
@@ -275,7 +281,7 @@ func (g *registration) finishSignIn(r request, d door) (any, error) {
 		return back("")
 	}
 	if in.To != "" {
-		return back("#/service/" + in.To)
+		return back("#/" + in.To)
 	}
 	return back("#/applications")
 }

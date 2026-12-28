@@ -101,7 +101,9 @@ func (m *mover) unpaid(before string) bool {
 // owed is whether a fee has to be paid before a result is handed over. One that
 // is to be paid before a role that is still to come is not due yet. One that
 // grew after its role had the application is.
-func (f FeeState) owed() bool { return !f.Paid && (f.Before == "" || f.Before == theEnd || f.late) }
+func (f FeeState) owed() bool {
+	return !f.Paid && f.At == "" && (f.Before == "" || f.Before == theEnd || f.late)
+}
 
 func (m *mover) owed() bool { return slices.ContainsFunc(m.st.Fees, FeeState.owed) }
 
@@ -138,6 +140,9 @@ func (m *mover) task(ctx context.Context, r *Role) error {
 	if r.Days > 0 {
 		due = new(now.AddDate(0, 0, r.Days))
 	}
+	if r.Kind == kindParty {
+		due = new(now.Add(time.Duration(r.Hours) * time.Hour))
+	}
 	if r.Kind == "bot" {
 		next = &now
 	}
@@ -146,12 +151,15 @@ func (m *mover) task(ctx context.Context, r *Role) error {
 		groups = []string{}
 	}
 	var id string
-	if err := m.tx.QueryRow(ctx, `INSERT INTO tasks (application_id, service_id, role, role_name, registrations, entity, groups, bot, trial, due_at, next_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
-		m.a.ID, m.a.ServiceID, r.ID, s.title(r.Name), names, r.Entity, groups, r.Kind == "bot", m.a.Trial, due, next).Scan(&id); err != nil {
+	if err := m.tx.QueryRow(ctx, `INSERT INTO tasks (application_id, service_id, role, role_name, registrations, entity, groups, bot, trial, due_at, next_at, party)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
+		m.a.ID, m.a.ServiceID, r.ID, s.title(r.Name), names, r.Entity, groups, r.Kind == "bot", m.a.Trial, due, next, r.Party).Scan(&id); err != nil {
 		return err
 	}
 	m.open = append(m.open, r.ID)
+	if r.Kind == kindParty {
+		return m.turn(ctx, r)
+	}
 	if r.Kind == "bot" || m.a.Trial {
 		return nil
 	}
@@ -264,6 +272,13 @@ func (m *mover) state(ctx context.Context, to string) error {
 			return err
 		}
 	}
+	if m.a.ended() {
+		for _, o := range m.a.Parties {
+			if err := m.g.noticeParty(ctx, m.tx, m.a, o, to); err != nil {
+				return err
+			}
+		}
+	}
 	return m.g.announce(ctx, m.tx, m.a)
 }
 
@@ -296,7 +311,7 @@ func (m *mover) expect() {
 				took[id] = 0
 				days := 0
 				if m.concerns(r) && r.When.holds(s, m.st.sc) {
-					days = r.Days
+					days = r.Days + (r.Hours+23)/24
 				}
 				if r.Approved != nil {
 					days += longest(r.Approved.To)
@@ -422,7 +437,7 @@ func (g *registration) decided(ctx context.Context, tx pgx.Tx, a *application, r
 	}
 	o := map[string]*Outcome{approved: r.Approved, rejected: r.Rejected, sentBack: r.SentBack}[decision]
 	switch {
-	case decision == approved:
+	case decision == approved && !o.Refused:
 		for _, res := range m.st.Results {
 			if slices.Contains(r.Gives, res.Document) {
 				if err := m.give(ctx, res, true); err != nil {
@@ -444,7 +459,7 @@ func (g *registration) decided(ctx context.Context, tx pgx.Tx, a *application, r
 			return err
 		}
 		return g.save(ctx, tx, a)
-	case decision == rejected && slices.Equal(o.To, []string{theEnd}):
+	case (decision == rejected || o.Refused) && slices.Equal(o.To, []string{theEnd}):
 		a.Flow.Waiting, a.EndedAt, a.DueAt = nil, new(time.Now()), nil
 		if err := m.cancel(ctx); err != nil {
 			return err

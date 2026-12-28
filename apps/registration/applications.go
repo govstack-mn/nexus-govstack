@@ -50,11 +50,15 @@ type application struct {
 // sign-in would say of them is then nobody's to type, at any portal.
 func (a *application) represented() bool { return a.By != nil || a.acting }
 
-// prints are the fingerprints of those who acted for the applicant.
+// actedPrints are the fingerprints of those who acted for the applicant, and of
+// the other parties.
 func (g *registration) actedPrints(f *file) [][]byte {
 	out := [][]byte{}
 	for _, id := range f.Acted {
 		out = append(out, g.fingerprint(id))
+	}
+	for _, o := range f.Parties {
+		out = append(out, g.prints(applicant{id: o.ID, claims: o.Claims})...)
 	}
 	return out
 }
@@ -74,6 +78,9 @@ type file struct {
 	Changed   map[string]change `json:"changed,omitempty"` // by operators
 	Marks     []Mark            `json:"marks,omitempty"`   // what an operator wants corrected
 	Flow      flow              `json:"flow"`
+	Parties   map[string]*party `json:"parties,omitempty"` // who joined by an invitation
+	Invites   map[string]string `json:"invites,omitempty"` // and what is in the links
+	Signed    map[string]string `json:"signed,omitempty"`  // the SHA-256 of what the parties signed
 }
 
 type change struct {
@@ -241,7 +248,7 @@ func (g *registration) begin(ctx context.Context, tx pgx.Tx, by who, service, ve
 
 // situation gathers what an application is judged by.
 func (g *registration) situation(ctx context.Context, db querier, a *application, lang string) (*situation, error) {
-	in := &situation{service: a.service, lang: lang, today: today(), values: a.Values, chosen: a.Chosen, claims: a.claims(), ownPortal: a.Client == ownPortal, acting: a.represented(), application: a.facts(),
+	in := &situation{service: a.service, lang: lang, today: today(), values: a.Values, chosen: a.Chosen, claims: a.claims(), ownPortal: a.Client == ownPortal, acting: a.represented(), application: a.facts(), parties: a.partyFacts(),
 		documents: map[string]bool{}, paid: map[string]float64{}, been: map[string]bool{}}
 	var err error
 	if in.catalogs, err = g.catalogs(ctx, db, a.service); err != nil {
@@ -296,6 +303,13 @@ func (a *application) facts() map[string]any {
 	out := map[string]any{"id": a.ID, "name": a.Name, "created": a.CreatedAt.In(zone).Format(dateLayout)}
 	if a.Number != nil {
 		out["number"] = *a.Number
+	}
+	if len(a.Signed) > 0 {
+		signed := map[string]any{}
+		for id, hash := range a.Signed {
+			signed[id] = hash
+		}
+		out["signed"] = signed
 	}
 	if a.SentAt != nil {
 		out["sent"] = a.SentAt.In(zone).Format(dateLayout)

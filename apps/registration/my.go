@@ -258,7 +258,9 @@ func (g *registration) judged(ctx context.Context, db querier, a *application, l
 			raw[name] = v
 		}
 	}
-	fees, currency, sum := st.due(a)
+	// What another pays in their turn is not the applicant's to pay.
+	st.Fees = slices.DeleteFunc(st.Fees, func(f FeeState) bool { return f.At != "" })
+	fees, currency, sum := st.due(a, "")
 	return map[string]any{"state": st, "answers": raw, "texts": in.texts(st, a.service.screenElements()), "due": map[string]any{"fees": fees, "currency": currency, "amount": sum}}, nil
 }
 
@@ -277,8 +279,25 @@ type applicationAnswer struct {
 	EndedAt   *time.Time `json:"endedAt"`
 	At        []place    `json:"at"` // who has it now
 	Unread    int        `json:"unread"`
-	By        *behalf    `json:"by,omitempty"`  // who filled it in for the applicant
-	For       *string    `json:"for,omitempty"` // whose it is, when it is not the reader's own
+	By        *behalf    `json:"by,omitempty"`   // who filled it in for the applicant
+	For       *string    `json:"for,omitempty"`  // whose it is, when it is not the reader's own
+	Part      string     `json:"part,omitempty"` // which of the parties the reader is, when it takes several
+	Turn      bool       `json:"turn,omitempty"` // and it is waiting for them
+}
+
+// asParty says of an application that takes several people which of them the
+// reader is. What the applicant called it, and what the office wrote to them, is
+// not for the others.
+func (g *registration) asParty(ctx context.Context, a *application, p applicant, one *applicationAnswer) error {
+	name := a.partyOf(p)
+	if name == "" || len(a.service.parties()) == 0 {
+		return nil
+	}
+	if name != partyApplicant {
+		one.Name, one.Unread, one.By = "", 0, nil
+	}
+	one.Part = name
+	return g.DB().QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tasks WHERE application_id = $1 AND state = 'open' AND party = $2)`, a.ID, name).Scan(&one.Turn)
 }
 
 // place is a role that has an application, or had it.
@@ -349,14 +368,14 @@ func (g *registration) myApplications(r request) (any, error) {
 	for _, m := range held {
 		whose = append(whose, g.fingerprint(m.Person))
 	}
-	found, err := g.applications(r.Context(), g.DB(), `WHERE a.applicant = ANY ($1) AND NOT a.trial AND ($2 = '' OR a.client = $2) AND ($3 = '' OR a.state = $3) ORDER BY a.created_at DESC LIMIT 500`,
+	found, err := g.applications(r.Context(), g.DB(), `WHERE (a.applicant = ANY ($1) OR a.representatives && $1) AND NOT a.trial AND ($2 = '' OR a.client = $2) AND ($3 = '' OR a.state = $3) ORDER BY a.created_at DESC LIMIT 500`,
 		whose, p.client, r.URL.Query().Get("state"))
 	if err != nil {
 		return nil, err
 	}
 	names := map[string]string{}
 	found = slices.DeleteFunc(found, func(a *application) bool {
-		return !p.is(a.Applicant) && !slices.ContainsFunc(held, func(m mandate) bool {
+		return a.partyOf(p) == "" && !slices.ContainsFunc(held, func(m mandate) bool {
 			names[m.Person] = m.PersonName
 			return m.Person == a.Applicant && m.covers(a.service.Key) && a.Client == p.through()
 		})
@@ -376,7 +395,10 @@ func (g *registration) myApplications(r request) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !p.is(a.Applicant) {
+		if err := g.asParty(r.Context(), a, p, one); err != nil {
+			return nil, err
+		}
+		if a.partyOf(p) == "" {
 			one.For = new(names[a.Applicant])
 		}
 		all = append(all, one)
@@ -455,6 +477,9 @@ func (g *registration) whole(r request, a *application) (map[string]any, error) 
 	summary, history, err := g.summary(ctx, a, true)
 	if err != nil {
 		return nil, err
+	}
+	if len(a.service.parties()) > 0 && !a.acting {
+		summary.Part = partyApplicant
 	}
 	documents, err := g.documents(ctx, g.DB(), `WHERE application_id = $1 AND (NOT given OR NOT result OR handed_at IS NOT NULL) ORDER BY created_at`, a.ID)
 	if err != nil {
@@ -731,7 +756,7 @@ func (g *registration) myDocuments(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	found, err := g.applications(r.Context(), g.DB(), `WHERE a.applicant = ANY ($1) AND ($2 = '' OR a.client = $2) AND NOT a.trial ORDER BY a.created_at DESC LIMIT 500`, g.prints(p), p.client)
+	found, err := g.applications(r.Context(), g.DB(), `WHERE (a.applicant = ANY ($1) OR a.representatives && $1) AND ($2 = '' OR a.client = $2) AND NOT a.trial ORDER BY a.created_at DESC LIMIT 500`, g.prints(p), p.client)
 	if err != nil {
 		return nil, err
 	}
@@ -739,8 +764,10 @@ func (g *registration) myDocuments(r request) (any, error) {
 		*document
 		Application string  `json:"application"`
 		Of          *string `json:"applicationNumber"`
+		Part        string  `json:"part,omitempty"` // it is of another's application
 		Title       Text    `json:"title"`
 	}
+	found = slices.DeleteFunc(found, func(a *application) bool { return a.partyOf(p) == "" })
 	all := []one{}
 	ids := make([]string, len(found))
 	for i, a := range found {
@@ -757,12 +784,19 @@ func (g *registration) myDocuments(r request) (any, error) {
 		}
 	}
 	for _, a := range found {
+		name, part := a.partyOf(p), ""
+		if name != partyApplicant {
+			part = name
+		}
 		for _, d := range of[a.ID] {
+			if part != "" && (!d.Given || !a.service.isFor(d, name)) {
+				continue
+			}
 			title := Text{"": d.Name}
 			if kind := a.service.document(d.Document); kind != nil {
 				title = kind.Name
 			}
-			all = append(all, one{d, a.ID, a.Number, title})
+			all = append(all, one{d, a.ID, a.Number, part, title})
 		}
 	}
 	return map[string]any{"documents": all}, nil
@@ -782,7 +816,7 @@ func (g *registration) payMine(r request) (any, error) {
 	if p.client == "" {
 		in.ReturnURL = g.address() + "/portal#/application/" + a.ID
 	}
-	paid, err := g.pay(r.Context(), a, in.ReturnURL, applying(r))
+	paid, err := g.pay(r.Context(), a, "", in.ReturnURL, applying(r))
 	return created(paid), err
 }
 
@@ -792,18 +826,26 @@ func (g *registration) checkMine(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	all, err := g.payments(r.Context(), g.DB(), a.ID)
-	if err != nil {
+	if err := g.askPayments(r.Context(), a); err != nil {
 		return nil, err
+	}
+	return g.readMine(r)
+}
+
+// askPayments asks now about what of an application is waiting to be paid.
+func (g *registration) askPayments(ctx context.Context, a *application) error {
+	all, err := g.payments(ctx, g.DB(), a.ID)
+	if err != nil {
+		return err
 	}
 	for _, p := range all {
 		if p.State == "waiting" && p.Reference != "" {
-			if err := g.checkPayment(r.Context(), p.ID); err != nil {
-				return nil, err
+			if err := g.checkPayment(ctx, p.ID); err != nil {
+				return err
 			}
 		}
 	}
-	return g.readMine(r)
+	return nil
 }
 
 type written struct {

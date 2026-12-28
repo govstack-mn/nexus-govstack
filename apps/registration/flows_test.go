@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -670,6 +671,7 @@ type signer struct {
 	claims   map[string]any
 	audience string
 	subject  string
+	who      string // the subject of everything, when it is not person-1
 }
 
 func testKey(t *testing.T) jose.JSONWebKey {
@@ -709,10 +711,10 @@ func newSigner(t *testing.T) *signer {
 			w.WriteHeader(400)
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]string{"access_token": "at", "id_token": sign(map[string]any{"iss": s.URL, "sub": "person-1", "aud": s.audience, "exp": time.Now().Add(time.Minute).Unix(), "nonce": s.nonce})})
+		_ = json.NewEncoder(w).Encode(map[string]string{"access_token": "at", "id_token": sign(map[string]any{"iss": s.URL, "sub": cmp.Or(s.who, "person-1"), "aud": s.audience, "exp": time.Now().Add(time.Minute).Unix(), "nonce": s.nonce})})
 	})
 	mux.HandleFunc("/me", func(w http.ResponseWriter, _ *http.Request) {
-		s.claims["sub"] = s.subject
+		s.claims["sub"] = cmp.Or(s.who, s.subject)
 		e, err := jose.NewEncrypter(jose.A256GCM, jose.Recipient{Algorithm: jose.ECDH_ES_A256KW, Key: s.client.Key}, nil)
 		if err != nil {
 			t.Error(err)
