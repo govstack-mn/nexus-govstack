@@ -9,7 +9,8 @@
 // container and database, that other systems call over HTTP. The SDK gives it
 //
 //   - keys for the systems that call it, each with permissions and a rate limit;
-//   - sign-in for its administrators, with the platform's launch token;
+//   - sign-in for its administrators, with the platform's launch token, or at
+//     the platform when the block has a window of its own;
 //   - an append-only audit log, written in the transaction it is about;
 //   - webhooks: signed, retried, and handled once by the block that receives;
 //   - an OpenAPI document that a test holds to the routes;
@@ -109,6 +110,7 @@ type Block struct {
 	people    people // nil without the platform
 	host      string // the platform's origin, "" without it
 	workspace string
+	window    *window // nil when the block is opened in the shell only
 	http      *http.Client
 	openapi   []byte
 	issuer    *issuer   // nil but in a sandbox
@@ -155,10 +157,13 @@ func New(ctx context.Context, opts Options) (*Block, error) {
 		}
 		b.people, b.host = verifier, origin(issuer)
 	}
+	var err error
+	if b.window, err = windowFromEnv(b.host); err != nil {
+		return nil, err
+	}
 	if err := b.issuerFromEnv(); err != nil {
 		return nil, err
 	}
-	var err error
 	if b.mediator, err = mediatorFromEnv(); err != nil {
 		return nil, err
 	}
@@ -258,6 +263,9 @@ func (b *Block) routes() {
 	if b.people != nil {
 		b.adminRoutes(r)
 	}
+	if b.window != nil {
+		b.windowRoutes(r)
+	}
 	if b.issuer != nil {
 		b.issueRoutes(r)
 	}
@@ -268,7 +276,7 @@ func (b *Block) routes() {
 // administrators' tab, nobody else may.
 func (b *Block) headers(next http.Handler) http.Handler {
 	ancestors := b.host
-	if ancestors == "" {
+	if ancestors == "" || b.window != nil {
 		ancestors = "'none'"
 	}
 	policy := "frame-ancestors " + ancestors + "; default-src 'self'; script-src 'self' " + b.host + "; connect-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'"

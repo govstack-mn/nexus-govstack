@@ -7,6 +7,10 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** a block on the platform's own domain opens in a window of its own, where people sign in at the platform (`BLOCK_ADDRESS`,
+  [docs/BLOCKS.en.md](docs/BLOCKS.en.md)).
+- **Added:** Registration: the calls of an automatic step send `X-` headers (`headers`). A service can so record a person's consent at Consent
+  and read from Registries by it.
 - **Added:** Payments: a new block for what people pay to government ([apps/payments](apps/payments/README.en.md)). Systems send bills, people pay
   them at a page or at their bank, and each day is added up. Registration connects to it by settings alone. QPay has not been tried with a real
   account yet.

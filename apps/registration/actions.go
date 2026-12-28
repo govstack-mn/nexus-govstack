@@ -123,6 +123,12 @@ func (g *registration) call(ctx context.Context, a *application, t *Step, sc sco
 		}
 		c.Path += "?" + q.Encode()
 	}
+	if len(t.Headers) > 0 {
+		c.Headers = map[string]string{}
+		for _, p := range t.Headers {
+			c.Headers[p.Name] = strings.NewReplacer("\r", " ", "\n", " ").Replace(asText(formula(p.Value, sc)))
+		}
+	}
 	if t.Method != "GET" && t.Method != "DELETE" {
 		c.Body, c.HasBody = body(t.Send, sc), true
 	}

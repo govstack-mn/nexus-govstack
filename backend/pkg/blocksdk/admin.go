@@ -48,7 +48,11 @@ func (b *Block) HasAdmins() bool { return b.people != nil }
 
 func (b *Block) adminRoutes(r chi.Router) {
 	r.Get("/config.json", func(w http.ResponseWriter, _ *http.Request) {
-		Answer(w, http.StatusOK, map[string]any{"sdk": b.host + "/app-sdk.js", "host": b.host, "permissions": b.permissions()})
+		sdk := b.host + "/app-sdk.js"
+		if b.window != nil {
+			sdk = "/sign-in.js"
+		}
+		Answer(w, http.StatusOK, map[string]any{"sdk": sdk, "host": b.host, "permissions": b.permissions()})
 	})
 	r.Get("/admin/keys", b.ForAdmin(func(w http.ResponseWriter, r *http.Request, _ appsdk.Caller) {
 		all, err := b.clients(r.Context())

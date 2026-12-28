@@ -273,6 +273,10 @@ const (
 	doPDF      = "pdf"
 )
 
+// ownHeader is what a step may add to a request. Whoever designs a service does
+// not choose who the block says it is.
+var ownHeader = regexp.MustCompile(`^[Xx]-[A-Za-z0-9-]{1,60}$`)
+
 // Step is one of what an action does. The next one is done when it succeeded.
 type Step struct {
 	Do string `json:"do"`
@@ -281,9 +285,10 @@ type Step struct {
 	Method     string `json:"method,omitempty"`
 	Path       string `json:"path,omitempty"`
 	Query      []Pair `json:"query,omitempty"`
-	Send       []Pair `json:"send,omitempty"` // a name in the body, "a.b" inside another, and its formula
-	OK         string `json:"ok,omitempty"`   // a formula over answer: whether it is good
-	Fail       Text   `json:"fail,omitempty"` // what is said when it is not
+	Headers    []Pair `json:"headers,omitempty"` // X-…, and their formulas; the connection's own win
+	Send       []Pair `json:"send,omitempty"`    // a name in the body, "a.b" inside another, and its formula
+	OK         string `json:"ok,omitempty"`      // a formula over answer: whether it is good
+	Fail       Text   `json:"fail,omitempty"`    // what is said when it is not
 	// call, set: the fields that are filled in, and their formulas.
 	Save []Pair `json:"save,omitempty"`
 	// go: a screen's id, or an https address.
@@ -299,7 +304,7 @@ func (a *Action) reads(s *Service, names map[string]bool) bool {
 	from := a.When.formulas(s, map[string]bool{})
 	for _, t := range a.Steps {
 		from = append(append(from, t.OK), holes(t.Path)...)
-		for _, p := range slices.Concat(t.Query, t.Send, t.Save) {
+		for _, p := range slices.Concat(t.Query, t.Headers, t.Send, t.Save) {
 			from = append(from, p.Value)
 		}
 	}
@@ -737,7 +742,12 @@ func (c *checker) action(a *Action) {
 			for _, f := range holes(t.Path) {
 				c.formula(a.ID, f)
 			}
-			for _, p := range slices.Concat(t.Query, t.Send) {
+			for _, p := range t.Headers {
+				if !ownHeader.MatchString(p.Name) {
+					c.bad(a.ID, "%q is not a header that a step can send: X- and letters, digits or hyphens", p.Name)
+				}
+			}
+			for _, p := range slices.Concat(t.Query, t.Headers, t.Send) {
 				if p.Name == "" {
 					c.bad(a.ID, "something that is sent has no name")
 				}
