@@ -61,20 +61,26 @@ export function head(host, { words, name, places = [], languages: tongues, searc
   const leave = person?.leave && make('button', { type: 'button', class: 'site-leave' }, person.leaveText);
   leave?.addEventListener('click', person.leave);
   const menu = inMenu || places.some(Boolean) || tongues; // a button that opens nothing is not drawn
-  host.replaceChildren(
-    !!menu && make(
-      'details',
-      { class: 'site-menu' },
-      make('summary', { 'aria-label': words.menu }, make('span', { class: 'site-lines' })),
+  const parts = [
+    menu &&
       make(
-        'nav',
-        { class: 'site-places', 'aria-label': words.menu },
-        inMenu,
-        places.filter(Boolean).map((p) => make('a', { href: p.href, 'aria-current': p.current && 'page' }, p.text)),
-        languages(tongues, words.language),
+        'details',
+        { class: 'site-menu' },
+        make('summary', { 'aria-label': words.menu }, make('span', { class: 'site-lines' })),
+        make(
+          'nav',
+          { class: 'site-places', 'aria-label': words.menu },
+          inMenu,
+          places.filter(Boolean).map((p) => make('a', { href: p.href, 'aria-current': p.current && 'page' }, p.text)),
+          languages(tongues, words.language),
+        ),
       ),
+    make(
+      'a',
+      { class: 'site-name', href: name.href },
+      name.logo && make('img', { src: name.logo, alt: name.wide ? name.text : '' }),
+      !(name.logo && name.wide) && make('span', {}, name.text),
     ),
-    make('a', { class: 'site-name', href: name.href }, name.logo && make('img', { src: name.logo, alt: name.wide ? name.text : '' }), !(name.logo && name.wide) && make('span', {}, name.text)),
     make(
       'div',
       { class: 'site-end' },
@@ -100,7 +106,8 @@ export function head(host, { words, name, places = [], languages: tongues, searc
           ),
         ),
     ),
-  );
+  ];
+  host.replaceChildren(...parts.filter(Boolean));
 }
 
 // One is open at a time; a click beside it, Escape and a choice in it close it.
