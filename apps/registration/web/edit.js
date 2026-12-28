@@ -87,7 +87,7 @@ export function everyField(s) {
   return out;
 }
 
-const functions = 'IF SUM MIN MAX AVG MEDIAN COUNT CEILING FLOOR ROUND CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY YEAR AGE'.split(
+const functions = 'IF SUM MIN MAX AVG MEDIAN COUNT CEILING FLOOR ROUND MONEY CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY YEAR AGE'.split(
   ' ',
 );
 
@@ -288,7 +288,7 @@ export function rename(s, kind, from, to) {
         else if (textKeys.includes(k) || !['id', 'name', 'type', 'op'].includes(k)) o[k] = holes(v);
       } else if (
         v === from &&
-        { document: ['document'], template: ['template'], action: ['action'], determinant: ['determinant'], role: ['before'], screen: ['to'] }[kind]?.includes(
+        { document: ['document', 'sign'], template: ['template'], action: ['action'], determinant: ['determinant'], role: ['before', 'at'], screen: ['to'] }[kind]?.includes(
           k,
         )
       )

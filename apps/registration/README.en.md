@@ -126,7 +126,7 @@ curl -X POST https://registration.example.mn/v1/services/dog-licence/publish -H 
   answer, go to a screen, make a PDF, send a message. A `readOnly` field that one filled in is emptied when
   the applicant changes what it was asked with.
 - Formulas know the fields by their ids, `+ - * / %`, comparisons, `AND OR NOT`, and `IF SUM MIN MAX AVG
-  MEDIAN COUNT CEILING FLOOR ROUND CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY
+  MEDIAN COUNT CEILING FLOOR ROUND MONEY CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY
   YEAR AGE DAYS ADD_DAYS ADD_MONTHS ADD_YEARS`.
 - Texts can be in several languages: `{"en": "Name", "mn": "Нэр"}`.
 

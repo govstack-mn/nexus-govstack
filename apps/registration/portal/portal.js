@@ -403,15 +403,16 @@ function partOf(p, again) {
       ),
     ),
   );
-  const stop = p.mayRefuse && button(w.stop, async () => {
-    if (!stop.dataset.sure) {
-      stop.dataset.sure = '1';
-      stop.textContent = w.sureStop;
+  const no = p.mayRefuse && button(w.stop, async () => {
+    if (!no.dataset.sure) {
+      no.dataset.sure = '1';
+      no.textContent = w.sureStop;
       return;
     }
     await api('POST', `${at}/refuse`, {});
     await again();
   }, 'quiet danger'); // prettier-ignore
+  const stop = no && h('p', { className: 'stop' }, no);
   const t = p.turn;
   if (!t) return [sent, !p.application.endedAt && !sent.length && h('p', { className: 'marked' }, w.othersTurn), stop];
   const going = ['asking', 'waiting'].includes(t.signing?.state);
@@ -469,7 +470,7 @@ function partOf(p, again) {
       ],
       t.signing?.state === 'refused' && h('p', { className: 'failed' }, w.notSigned[t.signing.why] || w.notSigned.FAILED),
       due.amount === 0 &&
-        button(
+        h('p', { className: 'decide' }, button(
           t.sign ? w.agreeSign : w.agree,
           async () => {
             // The last answer may still be on its way.
@@ -487,7 +488,7 @@ function partOf(p, again) {
             await again();
           },
           'main',
-        ),
+        )),
     ),
     stop,
   ];

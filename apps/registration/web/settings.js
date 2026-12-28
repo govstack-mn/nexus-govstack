@@ -301,7 +301,7 @@ export async function settings(show) {
       'form',
       {
         onsubmit: async () => {
-          const body = { logDays: Number(logDays.value), draftDays: Number(draftDays.value), complaint: complaint.value.trim() || undefined };
+          const body = { logDays: Number(logDays.value), draftDays: Number(draftDays.value), complaint: complaint.value.trim() || undefined, signature: s.signature };
           if (issuer.value.trim()) body.signIn = { issuer: issuer.value.trim(), clientId: client.value.trim(), scope: scope.value.trim() };
           if (bank.value)
             body.payment = {

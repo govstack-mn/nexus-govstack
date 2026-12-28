@@ -126,7 +126,7 @@ curl -X POST https://registration.example.mn/v1/services/dog-licence/publish -H 
   рүү шилжих, PDF гаргах, мессеж илгээх. Үйлдлийн бөглөсөн `readOnly` талбар нь асуусан утгыг өргөдөл гаргагч
   өөрчлөхөд хоосорно.
 - Томьёонд талбарыг дугаараар нь бичнэ. `+ - * / %`, харьцуулалт, `AND OR NOT`, мөн `IF SUM MIN MAX AVG MEDIAN
-  COUNT CEILING FLOOR ROUND CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY YEAR AGE
+  COUNT CEILING FLOOR ROUND MONEY CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY YEAR AGE
   DAYS ADD_DAYS ADD_MONTHS ADD_YEARS` функц бий.
 - Бичвэр хэд хэдэн хэлтэй байж болно: `{"en": "Name", "mn": "Нэр"}`.
 

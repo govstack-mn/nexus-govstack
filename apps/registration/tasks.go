@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"cmp"
 	"net/http"
 	"slices"
@@ -180,6 +181,11 @@ func (g *registration) anyDesk(r request, db querier, change, money bool) (*desk
 		var theirs bool
 		if err := db.QueryRow(r.Context(), `SELECT applicant = ANY ($2) OR representatives && $2 OR applicant IN (SELECT person FROM mandates WHERE holder = ANY ($2)) FROM applications WHERE id = $1`, d.Application, own).Scan(&theirs); err != nil {
 			return nil, err
+		}
+		for _, o := range d.a.Parties {
+			for _, print := range g.prints(applicant{id: o.ID, claims: o.Claims}) {
+				theirs = theirs || slices.ContainsFunc(own, func(mine []byte) bool { return bytes.Equal(mine, print) })
+			}
 		}
 		if theirs {
 			return nil, missing("task")

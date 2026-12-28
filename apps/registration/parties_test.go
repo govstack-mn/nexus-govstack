@@ -285,6 +285,31 @@ func TestATurnIsNobodysAtTheDesk(t *testing.T) {
 	m.person("front@example.mn", 404, "GET", "/v1/work/tasks/"+m.task("offer"), "")
 }
 
+func TestAnOfficialDoesNotDecideWhatTheyArePartyTo(t *testing.T) {
+	t.Setenv(envDesk, "https://desk.example.mn/")
+	t.Setenv(envDeskClaim, "number")
+	m := newMarket(t)
+	m.publish(func(s *Service) {
+		sale(s)
+		s.Roles = append(s.Roles, human("desk", theEnd))
+		s.Roles[0].Approved.To = []string{"desk"}
+	})
+	m.id = m.read(m.as("", m.seller, 201, "POST", "/portal/api/applications", `{"service":"simple"}`)).str("application", "id")
+	m.as("", m.seller, 200, "PATCH", "/portal/api/applications/"+m.id, `{"values":{"number_of":78}}`)
+	m.as("", m.seller, 200, "POST", "/portal/api/applications/"+m.id+"/send", `{"confirmed":true}`)
+	m.joined()
+	m.at(m.buyer, 200, "POST", "/agree", agreed)
+	users := ""
+	for _, n := range []string{"2002", "4004"} {
+		users += `,{"value":"` + m.do(201, "POST", "/scim/v2/Users", `{"userName":"`+n+`","displayName":"`+n+`","active":true}`).str("id") + `"}`
+	}
+	m.do(201, "POST", "/scim/v2/Groups", `{"displayName":"front-desk","members":[`+users[1:]+`]}`)
+	at := "/v1/work/tasks/" + m.task("desk")
+	m.op.who = "at the desk" // where they have another subject
+	m.as("", m.atDesk(m.op, map[string]any{"number": "2002", "name": "Buyer"}), 404, "POST", at+"/decision", `{"decision":"approved"}`)
+	m.as("", m.atDesk(m.op, map[string]any{"number": "4004", "name": "Other"}), 200, "POST", at+"/decision", `{"decision":"approved"}`)
+}
+
 func TestWhatIsWrongWithATurn(t *testing.T) {
 	for want, change := range map[string]func(*Service){
 		"it does not say whose turn it is":  func(s *Service) { s.Roles[0].Party = "" },
