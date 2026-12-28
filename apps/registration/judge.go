@@ -30,6 +30,7 @@ type situation struct {
 	chosen      []string
 	claims      map[string]any  // who signed in
 	ownPortal   bool            // and it was here
+	acting      bool            // or somebody else, who acts for them
 	application map[string]any  // its number and dates
 	documents   map[string]bool // that are there; false is that it has to be given again
 	paid        map[string]float64
@@ -584,6 +585,9 @@ func (in *situation) wrong(st *State, screen string, all []*Element) []FieldFaul
 		case code != "":
 		case v == nil && e.Required && e.Claim != "" && in.ownPortal && isEmpty(in.claims[e.Claim]):
 			code = "CLAIM"
+			if in.acting {
+				code = "NOT_KNOWN" // signing in again brings nothing of somebody else
+			}
 		case v == nil && e.Required:
 			code = "REQUIRED"
 		case v != nil:
@@ -593,7 +597,7 @@ func (in *situation) wrong(st *State, screen string, all []*Element) []FieldFaul
 			return
 		}
 		f := FieldFault{screen, at, code, say(in.lang, code, about)}
-		if e.Rules != nil && code != "REQUIRED" && code != "CLAIM" {
+		if e.Rules != nil && code != "REQUIRED" && code != "CLAIM" && code != "NOT_KNOWN" {
 			if own := e.Rules.Message.in(in.lang); own != "" {
 				f.Message = own
 			}

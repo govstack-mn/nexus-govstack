@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -15,7 +16,7 @@ func TestSomebodyAppliesForAnother(t *testing.T) {
 	w.person("a", 400, "POST", "/v1/my/mandates", `{"holder":"a"}`)
 	w.person("a", 400, "POST", "/v1/my/mandates", `{"holder":"b","services":["none"]}`)
 	w.person("a", 400, "POST", "/v1/my/mandates", `{"holder":"b","until":"`+time.Now().AddDate(4, 0, 0).Format(time.RFC3339)+`"}`)
-	m := w.person("a", 201, "POST", "/v1/my/mandates", `{"holder":"b","name":"А. Анар","services":["simple"]}`)
+	m := w.person("a", 201, "POST", "/v1/my/mandates", `{"holder":"b","name":"А. Анар","services":["simple"],"claims":{"birthdate":"1991-02-03"}}`)
 	if m.str("kind") != kindRepresentative || m.get("given") != true || m.str("until") == "" {
 		t.Fatal(m)
 	}
@@ -31,6 +32,9 @@ func TestSomebodyAppliesForAnother(t *testing.T) {
 	id := o.str("application", "id")
 	if o.str("application", "by", "kind") != kindRepresentative {
 		t.Fatal(o.get("application"))
+	}
+	if a, err := w.g.application(t.Context(), w.DB(), id, ""); err != nil || a.Claims["birthdate"] != "1991-02-03" || a.Claims["name"] != "А. Анар" {
+		t.Fatal(a, err)
 	}
 	w.person("b", 200, "PATCH", "/v1/my/applications/"+id, `{"values":{"number_of":3}}`)
 	w.person("c", 404, "GET", "/v1/my/applications/"+id, "")
@@ -83,6 +87,7 @@ func TestAParentAppliesForAChild(t *testing.T) {
 	// Those in charge note it from a register, and the two cannot end it.
 	w.do(400, "POST", "/v1/mandates", `{"holder":"person-1","person":"child-1","kind":"parent"}`)
 	m := w.do(201, "POST", "/v1/mandates", `{"holder":"person-1","person":"child-1","personName":"Б. Бямба","kind":"parent","basis":"Төрсний бүртгэл 2019/114"}`)
+	w.do(400, "POST", "/v1/mandates", `{"holder":"person-1","person":"child-2","kind":"parent","basis":"x","claims":{"about":"`+strings.Repeat("x", 9000)+`"}}`)
 	if all := w.do(200, "GET", "/v1/mandates?person=child-1", ""); all.len("mandates") != 1 || all.str("mandates", 0, "basis") == "" {
 		t.Fatal(all)
 	}
@@ -92,15 +97,37 @@ func TestAParentAppliesForAChild(t *testing.T) {
 	}
 	w.as("", in, 409, "DELETE", "/portal/api/mandates/"+m.str("id"), "")
 
-	// What the sign-in says is of the parent: of the child the name is known, and the rest is typed.
+	// What the sign-in says is of the parent. Of the child it is what the mandate knows, and nobody
+	// types the rest: whoever acts for one person would say it of anybody.
 	o := w.read(w.as("", in, 201, "POST", "/portal/api/applications", `{"service":"simple","for":"child-1"}`))
 	mine := "/portal/api/applications/" + o.str("application", "id")
-	if o.str("state", "values", "called") != "Б. Бямба" || o.get("form", "screens", 0, "elements", 2, "fixed") != true || o.get("form", "screens", 0, "elements", 3, "fixed") == true {
-		t.Fatalf("%v %v", o.get("state", "values"), o.get("form", "screens", 0, "elements"))
+	if o.str("state", "values", "called") != "Б. Бямба" || o.get("form", "screens", 0, "elements", 2, "fixed") != true || o.get("form", "screens", 0, "elements", 3, "fixed") != true ||
+		o.str("state", "faults", 0, "code") != "NOT_KNOWN" {
+		t.Fatalf("%v %v", o.get("state"), o.get("form", "screens", 0, "elements"))
 	}
 	w.as("", in, 400, "PATCH", mine, `{"values":{"called":"Somebody"}}`)
+	w.as("", in, 400, "PATCH", mine, `{"values":{"born":"2019-06-01"}}`)
 	w.as("", in, 422, "POST", mine+"/send", `{"confirmed":true}`)
-	w.as("", in, 200, "PATCH", mine, `{"values":{"born":"2019-06-01"}}`)
+	w.as("", in, 204, "DELETE", mine, "")
+
+	// The register says more, and the parent does not get to read it from the mandate.
+	w.do(204, "DELETE", "/v1/mandates/"+m.str("id"), "")
+	m = w.do(201, "POST", "/v1/mandates", `{"holder":"person-1","person":"child-1","personName":"Б. Бямба","kind":"parent","basis":"Төрсний бүртгэл 2019/114","claims":{"birthdate":"2019-06-01","sub":"x","nonce":"y"}}`)
+	if all := w.do(200, "GET", "/v1/mandates?holder=person-1", ""); all.str("mandates", 0, "claims", "birthdate") != "2019-06-01" || all.get("mandates", 0, "claims", "sub") != nil {
+		t.Fatal(all)
+	}
+	if held := w.read(w.as("", in, 200, "GET", "/portal/api/mandates", "")); held.get("held", 0, "claims") != nil || held.str("held", 0, "holderName") != "Б. Болд" {
+		t.Fatal(held)
+	}
+	if all := w.do(200, "GET", "/v1/mandates?holder=person-1", ""); all.str("mandates", 0, "claims", "birthdate") != "2019-06-01" || all.str("mandates", 0, "holderName") != "Б. Болд" {
+		t.Fatal("the name of who holds it took away what is known of the other: ", all)
+	}
+	o = w.read(w.as("", in, 201, "POST", "/portal/api/applications", `{"service":"simple","for":"child-1"}`))
+	mine = "/portal/api/applications/" + o.str("application", "id")
+	if o.str("state", "values", "born") != "2019-06-01" || o.get("state", "ready") != true {
+		t.Fatalf("%v", o.get("state"))
+	}
+	w.as("", in, 400, "PATCH", mine, `{"values":{"born":"2001-01-01"}}`)
 	w.as("", in, 200, "POST", mine+"/send", `{"confirmed":true}`)
 	d := w.person("front@example.mn", 200, "GET", "/v1/work/tasks/"+w.task("desk"), "")
 	if d.str("applicant") != "Б. Бямба" || d.str("by", "name") != "Б. Болд" || d.str("by", "basis") != "Төрсний бүртгэл 2019/114" || d.str("values", "born") != "2019-06-01" {
@@ -132,4 +159,14 @@ func TestAParentAppliesForAChild(t *testing.T) {
 
 	w.do(204, "DELETE", "/v1/mandates/"+m.str("id"), "")
 	w.as("", in, 404, "GET", mine, "")
+
+	// A power of attorney carries what the giver's own sign-in said of them.
+	w.as("", in, 400, "POST", "/portal/api/mandates", `{"holder":"person-2","claims":{"birthdate":"1900-01-01"}}`)
+	if given := w.read(w.as("", in, 201, "POST", "/portal/api/mandates", `{"holder":"person-2"}`)); given.get("claims") != nil {
+		t.Fatal(given)
+	}
+	if all := w.do(200, "GET", "/v1/mandates?holder=person-2", ""); all.str("mandates", 0, "claims", "birthdate") != "1985-03-02" || all.str("mandates", 0, "personName") != "Б. Болд" ||
+		all.get("mandates", 0, "claims", "sub") != nil {
+		t.Fatal(all)
+	}
 }

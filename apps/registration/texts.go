@@ -8,6 +8,7 @@ var says = map[string]map[string]string{
 	"mn": {
 		"REQUIRED":     "Заавал бөглөнө үү.",
 		"CLAIM":        "Энэ мэдээлэл нэвтрэлтээс ирдэг бөгөөд ирээгүй байна. Дахин нэвтэрч, хуваалцахыг зөвшөөрнө үү.",
+		"NOT_KNOWN":    "Төлөөлүүлж буй хүний энэ мэдээлэл төлөөлөлд нь алга. Түүний өмнөөс энэ өргөдлийг гаргах боломжгүй.",
 		"NUMBER":       "Тоо оруулна уу.",
 		"MIN":          "Хамгийн багадаа {n} байна.",
 		"MAX":          "Хамгийн ихдээ {n} байна.",
@@ -39,6 +40,7 @@ var says = map[string]map[string]string{
 	"en": {
 		"REQUIRED":     "Fill this in.",
 		"CLAIM":        "This comes from the sign-in, and it did not come. Sign in again and agree to share it.",
+		"NOT_KNOWN":    "The mandate does not say this of whom you act for. This cannot be applied for on their behalf.",
 		"NUMBER":       "Enter a number.",
 		"MIN":          "It is at least {n}.",
 		"MAX":          "It is at most {n}.",

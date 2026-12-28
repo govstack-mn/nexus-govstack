@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -52,6 +53,9 @@ type pair struct {
 	Person     string `json:"person"`
 	PersonName string `json:"personName"`
 	Basis      string `json:"basis"`
+	// What is known of the person, as a sign-in would say it. An application for
+	// them has this and nothing else in the fields that nobody types.
+	Claims map[string]any `json:"claims,omitempty"`
 }
 
 // acting is who filled in an application for its applicant.
@@ -124,11 +128,11 @@ func (m mandate) covers(service string) bool {
 }
 
 // actsFor is the mandate by which an applicant uses a service for somebody
-// else, and nil when they have none.
-func (g *registration) actsFor(ctx context.Context, db querier, p applicant, person, service string) (*acting, error) {
+// else, with what it says of them, and nil when they have none.
+func (g *registration) actsFor(ctx context.Context, db querier, p applicant, person, service string) (*acting, map[string]any, error) {
 	all, err := g.mandates(ctx, db, `WHERE client = $1 AND holder = $2 AND person = $3`+current+`ORDER BY created_at DESC`, p.through(), g.fingerprint(p.id), g.fingerprint(person))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, m := range all {
 		if m.covers(service) {
@@ -138,10 +142,33 @@ func (g *registration) actsFor(ctx context.Context, db querier, p applicant, per
 			}
 			by.Email, _ = p.claims["email"].(string)
 			by.Phone, _ = p.claims["phone_number"].(string)
-			return by, nil
+			known := map[string]any{}
+			maps.Copy(known, m.Claims)
+			if isEmpty(known["name"]) && m.PersonName != "" {
+				known["name"] = m.PersonName
+			}
+			return by, known, nil
 		}
 	}
-	return nil, nil
+	return nil, nil, nil
+}
+
+// notOfThePerson is what a sign-in says that is of the sign-in, and not of who
+// signed in.
+var notOfThePerson = []string{"sub", "iss", "aud", "exp", "iat", "nbf", "nonce", "auth_time", "acr", "amr", "azp", "at_hash", "c_hash", "sid", "jti", ownToken}
+
+// known is what a mandate keeps of what is said of a person.
+func known(claims map[string]any) (map[string]any, error) {
+	out := map[string]any{}
+	for k, v := range claims {
+		if !slices.Contains(notOfThePerson, k) && !isEmpty(v) {
+			out[k] = v
+		}
+	}
+	if len(encode(out)) > 8<<10 {
+		return nil, invalid("claims are at most 8 KB")
+	}
+	return out, nil
 }
 
 type mandateBody struct {
@@ -171,6 +198,10 @@ func (g *registration) addMandate(ctx context.Context, tx pgx.Tx, by who, in man
 		return nil, invalid("services says which may be used; leave it out for all")
 	case len(in.Services) > 100:
 		return nil, invalid("at most 100 services")
+	}
+	var err error
+	if in.Claims, err = known(in.Claims); err != nil {
+		return nil, err
 	}
 	for _, key := range in.Services {
 		var there bool
@@ -260,7 +291,9 @@ func (g *registration) myMandates(r request) (any, error) {
 	}
 	held, given := []mandate{}, []mandate{}
 	for _, m := range all {
-		m.Client = ""
+		// What the mandate knows of the person is for their applications, not for the one who acts.
+		claims := m.Claims
+		m.Client, m.Claims = "", nil
 		if m.Person == p.id {
 			given = append(given, m)
 			continue
@@ -268,7 +301,9 @@ func (g *registration) myMandates(r request) (any, error) {
 		// Whoever gave it knew a number. The name is what the sign-in says.
 		if name := p.name(); name != "" && name != m.HolderName {
 			m.HolderName = name
-			if _, err := g.DB().Exec(r.Context(), `UPDATE mandates SET sealed = $2 WHERE id = $1`, m.ID, g.Seal(encode(m.pair), mandateAbout(m.ID))); err != nil {
+			whole := m.pair
+			whole.Claims = claims
+			if _, err := g.DB().Exec(r.Context(), `UPDATE mandates SET sealed = $2 WHERE id = $1`, m.ID, g.Seal(encode(whole), mandateAbout(m.ID))); err != nil {
 				return nil, err
 			}
 		}
@@ -280,10 +315,11 @@ func (g *registration) myMandates(r request) (any, error) {
 // giveMandate is a power of attorney.
 func (g *registration) giveMandate(r request) (any, error) {
 	var in struct {
-		Holder   string     `json:"holder"`
-		Name     string     `json:"name"` // the person's own, from a portal of others
-		Services []string   `json:"services"`
-		Until    *time.Time `json:"until"`
+		Holder   string         `json:"holder"`
+		Name     string         `json:"name"`   // the person's own, from a portal of others
+		Claims   map[string]any `json:"claims"` // and what that portal knows of them
+		Services []string       `json:"services"`
+		Until    *time.Time     `json:"until"`
 	}
 	if err := r.Read(&in); err != nil {
 		return nil, err
@@ -299,9 +335,13 @@ func (g *registration) giveMandate(r request) (any, error) {
 	if in.Until.After(now.AddDate(maxMandateYears, 0, 1)) {
 		return nil, invalid("a power of attorney is for three years at most")
 	}
-	name := p.name()
+	// What the person's own sign-in says of them goes with it: whoever acts for
+	// them types none of that.
+	name, claims := p.name(), p.claims
 	if p.client != "" {
-		name = cut(in.Name, 200)
+		name, claims = cut(in.Name, 200), in.Claims
+	} else if in.Claims != nil {
+		return nil, invalid("claims are for portals of others")
 	}
 	var m *mandate
 	err = g.InTx(r.Context(), func(tx pgx.Tx) (err error) {
@@ -316,13 +356,13 @@ func (g *registration) giveMandate(r request) (any, error) {
 		if n >= maxMandates {
 			return conflict("TOO_MANY", "take one back first")
 		}
-		m, err = g.addMandate(r.Context(), tx, applying(r), mandateBody{pair: pair{Holder: in.Holder, Person: p.id, PersonName: name}, Kind: kindRepresentative, Services: in.Services, Until: in.Until, Client: p.through()}, true)
+		m, err = g.addMandate(r.Context(), tx, applying(r), mandateBody{pair: pair{Holder: in.Holder, Person: p.id, PersonName: name, Claims: claims}, Kind: kindRepresentative, Services: in.Services, Until: in.Until, Client: p.through()}, true)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
-	m.Client = ""
+	m.Client, m.Claims = "", nil
 	return created(m), nil
 }
 
