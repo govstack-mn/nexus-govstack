@@ -105,6 +105,7 @@ var notices = map[string]map[string][2]string{
 		stateApproved: {"Өргөдөл шийдэгдлээ", "Таны {number} дугаартай өргөдлийг ({service}) зөвшөөрлөө."},
 		stateRejected: {"Өргөдөл шийдэгдлээ", "Таны {number} дугаартай өргөдлийг ({service}) зөвшөөрсөнгүй."},
 		"message":     {"Шинэ мессеж", "Таны {number} дугаартай өргөдөлд ({service}) шинэ мессеж ирлээ."},
+		"revoked":     {"Гэрчилгээ хүчингүй боллоо", "Таны {number} дугаартай өргөдлөөр ({service}) олгосон баримтыг хүчингүй болголоо. Шалтгааныг нь портал дээрээс уншина уу."},
 	},
 	"en": {
 		stateSentBack: {"Your application needs a correction", "Your application {number} ({service}) was sent back to you to correct."},
@@ -112,6 +113,7 @@ var notices = map[string]map[string][2]string{
 		stateApproved: {"Your application was decided", "Your application {number} ({service}) was approved."},
 		stateRejected: {"Your application was decided", "Your application {number} ({service}) was not approved."},
 		"message":     {"A new message", "There is a new message about your application {number} ({service})."},
+		"revoked":     {"A certificate was revoked", "What you were given on your application {number} ({service}) was revoked. Read why on the portal."},
 	},
 }
 

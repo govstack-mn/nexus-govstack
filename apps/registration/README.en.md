@@ -213,6 +213,12 @@ fee is paid. The QR code on it leads to `/verify`, which says whether it is vali
 and shows the file's SHA-256 and nothing personal. A `signed` result waits until the official
 has uploaded the signed file.
 
+Those in charge take a certificate back with the reason (`POST /v1/applications/{id}/results/{document}/revoke`,
+`{"reason": "…"}`), which cannot be undone. Its holder is told and reads the reason on the portal;
+whoever checks the certificate learns only that it does not count any more. An official who rejects
+says why, too. With the key of a service for complaints in the settings (`complaint`), the portal
+points whoever was refused, or lost a certificate, to it.
+
 ## Fees, notices and other systems
 
 - Other systems are called through a *connection*: an https address with the headers that carry

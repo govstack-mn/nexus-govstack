@@ -44,6 +44,7 @@ type document struct {
 	HandedAt   *time.Time `json:"handedAt"`
 	ValidUntil *time.Time `json:"validUntil"`
 	RevokedAt  *time.Time `json:"revokedAt"`
+	RevokedWhy string     `json:"revokedWhy,omitempty"`
 	Signed     bool       `json:"signed"`
 
 	application *string
@@ -56,6 +57,7 @@ type documentMeta struct {
 	Signed   bool   `json:"signed,omitempty"`   // an operator put it there
 	About    string `json:"about,omitempty"`    // what GovStack's API was told of it
 	Template string `json:"template,omitempty"` // from which an action made it
+	Why      string `json:"why,omitempty"`      // it was revoked
 }
 
 func metaAbout(id string) string { return "document:" + id }
@@ -77,7 +79,7 @@ func (g *registration) documents(ctx context.Context, db querier, where string, 
 		}
 		var m documentMeta
 		err := g.Unseal(sealed, metaAbout(d.ID), &m)
-		d.Name, d.Signed, d.template = m.Name, m.Signed, m.Template
+		d.Name, d.Signed, d.template, d.RevokedWhy = m.Name, m.Signed, m.Template, m.Why
 		return &d, err
 	})
 }

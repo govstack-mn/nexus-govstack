@@ -8219,7 +8219,7 @@
         "tags": [
           "manage"
         ],
-        "description": "Whoever checks it learns that it does not count any more. Permission: registration.manage.",
+        "description": "Its holder is told, and reads why. Whoever checks it learns that it does not count any more. Permission: registration.manage.",
         "security": [
           {
             "key": []
@@ -8260,6 +8260,26 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Why, for its holder to read"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -11029,6 +11049,10 @@
           },
           "signed": {
             "type": "boolean"
+          },
+          "revokedWhy": {
+            "type": "string",
+            "description": "Why it was revoked"
           }
         }
       },
@@ -12074,6 +12098,10 @@
                   "$ref": "#/components/schemas/Change"
                 },
                 "description": "Answers that an operator corrected"
+              },
+              "complain": {
+                "type": "string",
+                "description": "The key of the service where the applicant can complain, when they were refused or a certificate was revoked"
               }
             }
           }
@@ -13099,6 +13127,11 @@
           },
           "signIn": {
             "$ref": "#/components/schemas/SignIn"
+          },
+          "complaint": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "The key of the service that takes complaints: whoever was refused, or lost a certificate, is pointed to it"
           }
         }
       },

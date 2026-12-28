@@ -487,6 +487,15 @@ func (g *registration) whole(r request, a *application) (map[string]any, error) 
 	for _, o := range a.service.Roles {
 		each(o.Elements, func(e *Element) { delete(changed, e.ID) })
 	}
+	// Whoever was refused, or lost a certificate, is told where to complain.
+	if set, err := g.settings(ctx, g.DB()); err != nil {
+		return nil, err
+	} else if set.Complaint != "" && set.Complaint != a.service.Key && !a.Trial &&
+		(a.State == stateRejected || slices.ContainsFunc(documents, func(d *document) bool { return d.RevokedAt != nil })) {
+		if _, _, _, err := g.live(ctx, g.DB(), set.Complaint); err == nil {
+			out["complain"] = set.Complaint
+		}
+	}
 	out["application"], out["history"], out["form"], out["documents"], out["payments"], out["messages"], out["mayWrite"], out["marks"], out["open"], out["changed"] =
 		summary, history, form, documents, paid, written, may, marks, a.open(), changed
 	return out, nil

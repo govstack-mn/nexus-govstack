@@ -277,12 +277,13 @@ async function application(id) {
       h('strong', {}, names.get(d.document) || d.name),
       ' ',
       d.number && `№ ${d.number} `,
-      h('small', {}, d.revokedAt ? w.revoked : d.validUntil ? w.validUntil(day(d.validUntil)) : ''),
+      h('small', {}, d.revokedAt ? `${w.revoked} ${day(d.revokedAt)}${d.revokedWhy ? `: ${d.revokedWhy}` : ''}` : d.validUntil ? w.validUntil(day(d.validUntil)) : ''),
       ' ',
       button(w.download, () => get(d)),
     );
   show(
     head,
+    a.complain && h('p', { className: 'marked' }, w.disagree, ' ', link(`#/service/${a.complain}`, w.complain)),
     results.length > 0 && sheet(w.results, h('ul', { className: 'papers' }, results.map(row))),
     a.due.amount > 0 && sheet(
       w.fees,
@@ -365,7 +366,7 @@ async function documents() {
       h('strong', {}, inLang(d.title, lang)),
       ' ',
       d.number && `№ ${d.number} `,
-      h('small', {}, d.revokedAt ? w.revoked : d.validUntil ? w.validUntil(day(d.validUntil)) : ''),
+      h('small', {}, d.revokedAt ? `${w.revoked} ${day(d.revokedAt)}${d.revokedWhy ? `: ${d.revokedWhy}` : ''}` : d.validUntil ? w.validUntil(day(d.validUntil)) : ''),
       ' ',
       link(`#/application/${d.application}`, d.applicationNumber || w.states.draft),
       ' ',

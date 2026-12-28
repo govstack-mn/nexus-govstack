@@ -7,6 +7,9 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** Registration: taking a certificate back needs the reason (`{"reason": "…"}` in `POST …/results/{document}/revoke`; without it 400).
+  Its holder is told and reads why. With `complaint` in the settings, the portal points whoever was refused, or lost a certificate, to
+  the service that takes complaints.
 - **Added:** Registration: somebody applies for another, a parent or a guardian for a child, whoever leads an organisation for it, or whoever
   the person gave a power of attorney on the portal's new page (`/v1/mandates`, `/v1/my/mandates`, `"for"` in `POST /v1/my/applications`).
   The application is the other's, and says who filled it in and by what right. The block's database gets a migration.
