@@ -162,6 +162,13 @@ func (a *application) contact(channel string) string {
 	if found == "" {
 		found, _ = a.Claims[claim].(string)
 	}
+	// Whoever acts for the applicant hears of it in their place.
+	if found == "" && a.By != nil {
+		found = a.By.Email
+		if channel == "sms" {
+			found = a.By.Phone
+		}
+	}
 	return found
 }
 

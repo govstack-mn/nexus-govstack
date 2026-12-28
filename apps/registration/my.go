@@ -62,10 +62,20 @@ func (g *registration) mine(r request, db querier, lock string) (*application, a
 		return nil, p, err
 	}
 	_, trial := r.Context().Value(trialKey{}).(bool)
-	if a.Trial != trial || a.Applicant != p.id || p.client != "" && a.Client != p.client {
+	if a.Trial != trial || p.client != "" && a.Client != p.client {
 		return nil, p, missing("application")
 	}
-	if a.Client == ownPortal && a.open() {
+	if a.Applicant != p.id {
+		// Somebody else's, for whom they may act: as long as the mandate holds.
+		by, err := g.actsFor(r.Context(), db, p, a.Applicant, a.service.Key)
+		if err != nil {
+			return nil, p, err
+		}
+		if by == nil || trial {
+			return nil, p, missing("application")
+		}
+		a.By = by
+	} else if a.signsIn() && a.open() {
 		a.signedIn(p.claims)
 	}
 	return a, p, nil
@@ -182,11 +192,13 @@ func publicElements(all []*Element, catalogs map[string][]Option) []publicElemen
 }
 
 // fixClaims says of what comes from the sign-in that nobody fills it in.
-func fixClaims(all []publicElement) {
+// Of somebody that another acts for, it is only what is known of them.
+func fixClaims(all []publicElement, a *application) {
 	for i := range all {
-		all[i].Fixed = all[i].Fixed || all[i].Claim != ""
+		_, known := a.Claims[all[i].Claim]
+		all[i].Fixed = all[i].Fixed || all[i].Claim != "" && (a.By == nil || known)
 		if all[i].Type == typeBlock {
-			fixClaims(all[i].Elements)
+			fixClaims(all[i].Elements, a)
 		}
 	}
 }
@@ -262,6 +274,8 @@ type applicationAnswer struct {
 	EndedAt   *time.Time `json:"endedAt"`
 	At        []place    `json:"at"` // who has it now
 	Unread    int        `json:"unread"`
+	By        *behalf    `json:"by,omitempty"`  // who filled it in for the applicant
+	For       *string    `json:"for,omitempty"` // whose it is, when it is not the reader's own
 }
 
 // place is a role that has an application, or had it.
@@ -304,7 +318,7 @@ func (g *registration) places(ctx context.Context, a *application) ([]place, err
 
 func (g *registration) summary(ctx context.Context, a *application, applicant bool) (*applicationAnswer, []place, error) {
 	out := &applicationAnswer{ID: a.ID, Number: a.Number, Service: a.service.Key, Title: a.service.Name, Name: a.Name, State: a.State, Trial: a.Trial, CreatedAt: a.CreatedAt, ChangedAt: a.ChangedAt,
-		SentAt: a.SentAt, DueAt: a.DueAt, EndedAt: a.EndedAt, At: []place{}}
+		SentAt: a.SentAt, DueAt: a.DueAt, EndedAt: a.EndedAt, At: []place{}, By: a.behalf(!applicant)}
 	all, err := g.places(ctx, a)
 	if err != nil {
 		return nil, nil, err
@@ -323,11 +337,27 @@ func (g *registration) myApplications(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	found, err := g.applications(r.Context(), g.DB(), `WHERE a.applicant = $1 AND ($2 = '' OR a.client = $2) AND ($3 = '' OR a.state = $3) ORDER BY a.created_at DESC LIMIT 500`,
-		g.fingerprint(p.id), p.client, r.URL.Query().Get("state"))
+	// Their own, and those of whom they may act for.
+	held, err := g.held(r.Context(), g.DB(), p)
 	if err != nil {
 		return nil, err
 	}
+	whose := [][]byte{g.fingerprint(p.id)}
+	for _, m := range held {
+		whose = append(whose, g.fingerprint(m.Person))
+	}
+	found, err := g.applications(r.Context(), g.DB(), `WHERE a.applicant = ANY ($1) AND NOT a.trial AND ($2 = '' OR a.client = $2) AND ($3 = '' OR a.state = $3) ORDER BY a.created_at DESC LIMIT 500`,
+		whose, p.client, r.URL.Query().Get("state"))
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	found = slices.DeleteFunc(found, func(a *application) bool {
+		return a.Applicant != p.id && !slices.ContainsFunc(held, func(m mandate) bool {
+			names[m.Person] = m.PersonName
+			return m.Person == a.Applicant && m.covers(a.service.Key)
+		})
+	})
 	all := []*applicationAnswer{}
 	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
 	for _, a := range found {
@@ -342,6 +372,9 @@ func (g *registration) myApplications(r request) (any, error) {
 		one, _, err := g.summary(r.Context(), a, true)
 		if err != nil {
 			return nil, err
+		}
+		if a.Applicant != p.id {
+			one.For = new(names[a.Applicant])
 		}
 		all = append(all, one)
 	}
@@ -360,6 +393,7 @@ func (g *registration) beginMine(r request) (any, error) {
 		Service string         `json:"service"`
 		Name    string         `json:"name"`
 		Claims  map[string]any `json:"claims"` // what the calling portal knows of the person
+		For     string         `json:"for"`    // whom the person applies for, when not for themselves
 	}
 	if err := r.Read(&in); err != nil {
 		return nil, err
@@ -377,9 +411,29 @@ func (g *registration) beginMine(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	f := file{Applicant: p.id, Claims: p.claims, Name: cut(in.Name, 200)}
+	if in.For != "" && in.For != p.id {
+		if f.By, err = g.actsFor(r.Context(), g.DB(), p, in.For, in.Service); err != nil {
+			return nil, err
+		}
+		if f.By == nil {
+			return nil, problem{Status: http.StatusForbidden, Code: "NO_MANDATE", Message: "there is no mandate to apply for them"}
+		}
+		// What the sign-in says is of who acts. Of the other only the name is known.
+		f.Applicant, f.Claims = in.For, nil
+		held, err := g.held(r.Context(), g.DB(), p)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range held {
+			if m.ID == f.By.Mandate && m.PersonName != "" {
+				f.Claims = map[string]any{"name": m.PersonName}
+			}
+		}
+	}
 	var a *application
 	if err := g.InTx(r.Context(), func(tx pgx.Tx) error {
-		a, err = g.begin(r.Context(), tx, applying(r), service, version, false, file{Applicant: p.id, Claims: p.claims, Name: cut(in.Name, 200)})
+		a, err = g.begin(r.Context(), tx, applying(r), service, version, false, f)
 		return err
 	}); err != nil {
 		return nil, err
@@ -397,7 +451,7 @@ func (g *registration) whole(r request, a *application) (map[string]any, error) 
 	}
 	if a.Client == ownPortal {
 		for _, c := range form["screens"].([]map[string]any) {
-			fixClaims(c["elements"].([]publicElement))
+			fixClaims(c["elements"].([]publicElement), a)
 		}
 	}
 	out, err := g.judged(ctx, g.DB(), a, lang(r.Request))
@@ -769,7 +823,7 @@ func (g *registration) writeMine(r request) (any, error) {
 	if !may {
 		return nil, conflict("NO_MESSAGES", "this service takes no messages from applicants")
 	}
-	name, _ := p.claims["name"].(string)
+	name := p.name()
 	if err := g.InTx(r.Context(), func(tx pgx.Tx) error { return g.write(r.Context(), tx, a, true, name, in.Text, applying(r)) }); err != nil {
 		return nil, err
 	}

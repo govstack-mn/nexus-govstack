@@ -42,6 +42,7 @@ export async function desk(show, go, was = {}) {
   );
 }
 
+const byKinds = { parent: 'эцэг, эх', guardian: 'асран хамгаалагч', organisation: 'байгууллагыг төлөөлж', representative: 'итгэмжлэлээр' };
 const hows = { upload: 'файлаар', bring: 'эх хувийг үзүүлнэ', sign: 'энд гарын үсэг зурна' };
 
 export async function task(show, go, id) {
@@ -269,6 +270,7 @@ export async function task(show, go, id) {
 
   const facts = [
     ['Өргөдөл гаргагч', d.applicant],
+    ['Төлөөлөгч', d.by && `${d.by.name} · ${byKinds[d.by.kind] || d.by.kind}${d.by.basis ? ` · ${d.by.basis}` : ''}`],
     ['Алхам', d.task.roleName],
     ['Төлөв', open ? stateOf(d.application.state) : decisionOf(d.task.state)],
     ['Илгээсэн', when(d.application.sentAt)],

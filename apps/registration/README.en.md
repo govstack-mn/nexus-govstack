@@ -32,7 +32,7 @@ go run .
 | `registration.design` | Services, lists to choose from, institutions, connections: `/v1/services`, `/v1/catalogs`, `/v1/institutions`, `/v1/connections` |
 | `registration.apply` | Apply on behalf of people: `/v1/my`, `/services`, `/documents` |
 | `registration.process` | Process on behalf of officials: `/v1/work`, `/applications`, `/tasks` |
-| `registration.manage` | Look into any application, revoke a certificate, try a step again, settings, the log: `/v1/overview`, `/v1/applications`, `/v1/settings`, `/v1/log` |
+| `registration.manage` | Look into any application, revoke a certificate, try a step again, note who acts for whom, settings, the log: `/v1/overview`, `/v1/applications`, `/v1/mandates`, `/v1/settings`, `/v1/log` |
 | `registration.people` | Officials and their groups by SCIM 2.0: `/scim/v2` |
 | `registration.statistics` | Counts, which name nobody: `/data/statistics/1.0`, `/v1/statistics` |
 | `webhooks` | Events: `application.changed`, `task.created`, `message.created` |
@@ -159,6 +159,31 @@ curl https://registration.example.mn/v1/my/applications/$APPLICATION/send -H "Au
 
 An answer says what is still missing, what is to be paid and which screens there are. Sending is
 refused as long as something is missing. A table has at most 500 rows.
+
+### For somebody else
+
+Somebody can apply for another: a parent or a guardian for a child, whoever leads an organisation for it,
+or whoever was given a power of attorney. The application is the other's. They find it among theirs, and
+it says to them and to the officials who filled it in, and by what right.
+
+- A power of attorney people give themselves, on the portal's page *Төлөөлөл* or with `POST /v1/my/mandates`:
+  to whom (`holder`, the number that the portal knows them by, which that page shows to each),
+  for which `services`, and `until` when: a year when it is left out, three at most. Either of the
+  two ends it with `DELETE /v1/my/mandates/{id}`.
+- What a register knows, those in charge note with a key that has `registration.manage`. The two cannot
+  end that one themselves:
+
+```sh
+curl https://registration.example.mn/v1/mandates -H "Authorization: Bearer $KEY" \
+  -d '{"holder": "1002003004", "person": "1002003999", "personName": "B. Byamba", "kind": "parent", "basis": "Birth register 2019/114"}'
+```
+
+`kind` is `parent`, `guardian`, `organisation` or `representative`. With `"for": "1002003999"` in
+`POST /v1/my/applications` the holder applies for the other, and from then on opens their applications
+of the services that the mandate is for, as long as it holds. What the sign-in says is of who acts: of
+the other only the name is known, and fields with another `claim` are typed. Notices go to who acts when
+the application has no address of its own. An official decides neither their own application nor one of
+somebody that they act for.
 
 ## Process
 

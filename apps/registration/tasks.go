@@ -74,7 +74,7 @@ func (g *registration) listTasks(r request) (any, error) {
 	all, err := g.readTasks(r, g.DB(), `WHERE t.state = ANY ($1) AND ($2 OR NOT t.bot AND NOT t.trial AND (t.assignee = '' OR $7 OR lower(t.assignee) = lower($3)) AND t.groups && $4)
 		AND ($5 = '' OR t.role = $5) AND (NOT $6 OR lower(t.assignee) = lower($3))
 		AND (NOT $7 OR EXISTS (SELECT 1 FROM applications a WHERE a.id = t.application_id AND a.state = 'payment'))
-		AND ($8::bytea IS NULL OR NOT EXISTS (SELECT 1 FROM applications a WHERE a.id = t.application_id AND a.applicant = $8)) ORDER BY CASE WHEN t.state = 'open' THEN t.due_at END NULLS LAST, t.closed_at DESC NULLS LAST, t.created_at LIMIT 300`,
+		AND ($8::bytea IS NULL OR NOT EXISTS (SELECT 1 FROM applications a WHERE a.id = t.application_id AND (a.applicant = $8 OR a.applicant IN (SELECT person FROM mandates WHERE holder = $8)))) ORDER BY CASE WHEN t.state = 'open' THEN t.due_at END NULLS LAST, t.closed_at DESC NULLS LAST, t.created_at LIMIT 300`,
 		states, r.Admin, p.UserName, nonNil(p.Groups), q.Get("role"), q.Get("mine") == "true", unpaid, g.self(r))
 	if err != nil {
 		return nil, err
@@ -177,7 +177,7 @@ func (g *registration) anyDesk(r request, db querier, change, money bool) (*desk
 	}
 	if own := g.self(r); own != nil {
 		var theirs bool
-		if err := db.QueryRow(r.Context(), `SELECT applicant = $2 FROM applications WHERE id = $1`, d.Application, own).Scan(&theirs); err != nil {
+		if err := db.QueryRow(r.Context(), `SELECT applicant = $2 OR applicant IN (SELECT person FROM mandates WHERE holder = $2) FROM applications WHERE id = $1`, d.Application, own).Scan(&theirs); err != nil {
 			return nil, err
 		}
 		if theirs {
@@ -335,7 +335,7 @@ func (g *registration) showDesk(r request, d *desk) (map[string]any, error) {
 	if faults == nil {
 		faults = []FieldFault{}
 	}
-	return map[string]any{"task": d.task, "application": summary, "applicant": a.who(), "history": history, "parts": parts, "elements": mine, "values": values, "shown": shown,
+	return map[string]any{"task": d.task, "application": summary, "applicant": a.who(), "by": a.behalf(true), "history": history, "parts": parts, "elements": mine, "values": values, "shown": shown,
 		"texts": in.texts(st, slices.Concat(seen, d.role.Elements)), "faults": faults, "changed": changed, "documents": documents, "needs": needs, "fees": fees,
 		"registrations": registrations, "messages": said, "mayWrite": may, "decisions": decisions, "edits": d.role.Edits, "cash": d.role.Cash && (d.State == "open" || d.owing()), "mustClaim": d.role.Claim, "links": nonNil(a.Links),
 		"languages": s.languages()}, nil

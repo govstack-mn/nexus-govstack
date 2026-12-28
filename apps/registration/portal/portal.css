@@ -89,6 +89,16 @@ main > .sheet {
 main > form.sheet {
   max-width: 34rem;
 }
+/* Whom somebody applies for, and the power of attorney that they give. */
+.whom,
+.give p {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 26rem;
+}
+.give {
+  margin-top: 1.25rem;
+}
 main > .cards {
   grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
   gap: 1.25rem;

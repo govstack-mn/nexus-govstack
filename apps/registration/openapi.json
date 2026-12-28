@@ -2297,6 +2297,10 @@
                     "type": "object",
                     "description": "What the calling portal knows of the person; fields that take a claim are filled in and stay so",
                     "additionalProperties": true
+                  },
+                  "for": {
+                    "type": "string",
+                    "description": "Whom the person applies for, when not for themselves: they need a mandate"
                   }
                 }
               }
@@ -3397,6 +3401,10 @@
                     "type": "object",
                     "description": "What the calling portal knows of the person; fields that take a claim are filled in and stay so",
                     "additionalProperties": true
+                  },
+                  "for": {
+                    "type": "string",
+                    "description": "Whom the person applies for, when not for themselves: they need a mandate"
                   }
                 }
               }
@@ -9514,6 +9522,612 @@
           }
         }
       }
+    },
+    "/v1/my/mandates": {
+      "get": {
+        "summary": "List mandates: by which the person acts for others, and others for them",
+        "tags": [
+          "apply"
+        ],
+        "description": "Permission: registration.apply.",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-RegistrationBB-User",
+            "in": "header",
+            "required": false,
+            "description": "The person at the calling system: the applicant, or the operator by the user name that they were provisioned with",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "Information-Mediator-Client",
+            "in": "header",
+            "required": false,
+            "description": "The member that asks: INSTANCE/CLASS/MEMBER/SUBSYSTEM",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "held",
+                    "given"
+                  ],
+                  "properties": {
+                    "held": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Mandate"
+                      },
+                      "description": "By which the person acts for others"
+                    },
+                    "given": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Mandate"
+                      },
+                      "description": "By which others act for the person"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "summary": "Give a power of attorney",
+        "tags": [
+          "apply"
+        ],
+        "description": "The person lets another apply for them. Permission: registration.apply.",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-RegistrationBB-User",
+            "in": "header",
+            "required": false,
+            "description": "The person at the calling system: the applicant, or the operator by the user name that they were provisioned with",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "Information-Mediator-Client",
+            "in": "header",
+            "required": false,
+            "description": "The member that asks: INSTANCE/CLASS/MEMBER/SUBSYSTEM",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mandate"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "holder"
+                ],
+                "properties": {
+                  "holder": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Who may act, by the number that the portal knows them by"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "The person's own name, from a portal of others"
+                  },
+                  "services": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Leave it out for every service"
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "A year from now when it is left out, three at most"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/my/mandates/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "summary": "Take a power of attorney back, or give it up",
+        "tags": [
+          "apply"
+        ],
+        "description": "One that those in charge noted ends with them: 409 NOT_GIVEN. Permission: registration.apply.",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-RegistrationBB-User",
+            "in": "header",
+            "required": false,
+            "description": "The person at the calling system: the applicant, or the operator by the user name that they were provisioned with",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "Information-Mediator-Client",
+            "in": "header",
+            "required": false,
+            "description": "The member that asks: INSTANCE/CLASS/MEMBER/SUBSYSTEM",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Gone"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portal/api/mandates": {
+      "get": {
+        "summary": "List mandates: by which the person acts for others, and others for them",
+        "tags": [
+          "portal"
+        ],
+        "description": "For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "held",
+                    "given"
+                  ],
+                  "properties": {
+                    "held": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Mandate"
+                      },
+                      "description": "By which the person acts for others"
+                    },
+                    "given": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Mandate"
+                      },
+                      "description": "By which others act for the person"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "summary": "Give a power of attorney",
+        "tags": [
+          "portal"
+        ],
+        "description": "The person lets another apply for them. For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mandate"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "holder"
+                ],
+                "properties": {
+                  "holder": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Who may act, by the number that the portal knows them by"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "The person's own name, from a portal of others"
+                  },
+                  "services": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Leave it out for every service"
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "A year from now when it is left out, three at most"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/api/mandates/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "summary": "Take a power of attorney back, or give it up",
+        "tags": [
+          "portal"
+        ],
+        "description": "One that those in charge noted ends with them: 409 NOT_GIVEN. For whoever is signed in at the portal. Requests that change something have the header X-Registration-Portal.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Gone"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/mandates": {
+      "get": {
+        "summary": "List mandates",
+        "tags": [
+          "manage"
+        ],
+        "description": "The newest first, 500 at most. Permission: registration.manage.",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "holder",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "person",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-RegistrationBB-User",
+            "in": "header",
+            "required": false,
+            "description": "The person at the calling system: the applicant, or the operator by the user name that they were provisioned with",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "Information-Mediator-Client",
+            "in": "header",
+            "required": false,
+            "description": "The member that asks: INSTANCE/CLASS/MEMBER/SUBSYSTEM",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "mandates"
+                  ],
+                  "properties": {
+                    "mandates": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Mandate"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "summary": "Note that somebody acts for another",
+        "tags": [
+          "manage"
+        ],
+        "description": "A parent or a guardian for a child, whoever leads an organisation for it. Permission: registration.manage.",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-RegistrationBB-User",
+            "in": "header",
+            "required": false,
+            "description": "The person at the calling system: the applicant, or the operator by the user name that they were provisioned with",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "Information-Mediator-Client",
+            "in": "header",
+            "required": false,
+            "description": "The member that asks: INSTANCE/CLASS/MEMBER/SUBSYSTEM",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mandate"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "holder",
+                  "person",
+                  "kind",
+                  "basis"
+                ],
+                "properties": {
+                  "holder": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "holderName": {
+                    "type": "string"
+                  },
+                  "person": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "personName": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "parent",
+                      "guardian",
+                      "organisation",
+                      "representative"
+                    ]
+                  },
+                  "basis": {
+                    "type": "string",
+                    "maxLength": 400,
+                    "description": "By what right: an entry of a register, a court's decision"
+                  },
+                  "services": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "client": {
+                    "type": "string",
+                    "description": "Of which portal the two are people. The block's own, when it is left out"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mandates/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "summary": "End a mandate",
+        "tags": [
+          "manage"
+        ],
+        "description": "Permission: registration.manage.",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-RegistrationBB-User",
+            "in": "header",
+            "required": false,
+            "description": "The person at the calling system: the applicant, or the operator by the user name that they were provisioned with",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "Information-Mediator-Client",
+            "in": "header",
+            "required": false,
+            "description": "The member that asks: INSTANCE/CLASS/MEMBER/SUBSYSTEM",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Gone"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9626,6 +10240,14 @@
           },
           "unread": {
             "type": "integer"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Behalf",
+            "description": "Who filled it in for the applicant"
+          },
+          "for": {
+            "type": "string",
+            "description": "Whose it is, when it is not the reader's own"
           }
         }
       },
@@ -9956,6 +10578,17 @@
             "items": {
               "type": "string"
             }
+          },
+          "by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Behalf"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who applied for the applicant, and by what right"
           }
         }
       },
@@ -12870,6 +13503,108 @@
           },
           "decided": {
             "type": "integer"
+          }
+        }
+      },
+      "Behalf": {
+        "type": "object",
+        "description": "Who filled an application in for its applicant",
+        "required": [
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "parent",
+              "guardian",
+              "organisation",
+              "representative"
+            ]
+          },
+          "basis": {
+            "type": "string",
+            "description": "By what right; only officials see it"
+          }
+        }
+      },
+      "Mandate": {
+        "type": "object",
+        "description": "The right of holder to apply for person",
+        "required": [
+          "id",
+          "kind",
+          "given",
+          "services",
+          "until",
+          "createdAt",
+          "holder",
+          "holderName",
+          "person",
+          "personName",
+          "basis"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "parent",
+              "guardian",
+              "organisation",
+              "representative"
+            ]
+          },
+          "given": {
+            "type": "boolean",
+            "description": "By the person themselves, who can take it back"
+          },
+          "services": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Their keys; null is every service"
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "client": {
+            "type": "string",
+            "description": "Of which portal the two are people"
+          },
+          "holder": {
+            "type": "string"
+          },
+          "holderName": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          },
+          "personName": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
           }
         }
       }

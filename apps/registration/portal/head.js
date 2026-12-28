@@ -47,6 +47,7 @@ export function head({ w, lang, me, at, signOut }) {
       links: [
         { href: `${portal}#/applications`, text: w.mine },
         { href: `${portal}#/documents`, text: w.papers },
+        { href: `${portal}#/mandates`, text: w.mandates },
       ],
       leave: guard(signOut),
       leaveText: w.signOut,
