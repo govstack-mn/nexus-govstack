@@ -223,7 +223,7 @@ func (g *registration) begin(ctx context.Context, tx pgx.Tx, by who, service, ve
 
 // situation gathers what an application is judged by.
 func (g *registration) situation(ctx context.Context, db querier, a *application, lang string) (*situation, error) {
-	in := &situation{service: a.service, lang: lang, today: today(), values: a.Values, chosen: a.Chosen, claims: a.claims(), ownPortal: a.signsIn(), application: a.facts(),
+	in := &situation{service: a.service, lang: lang, today: today(), values: a.Values, chosen: a.Chosen, claims: a.claims(), ownPortal: a.Client == ownPortal, acting: a.By != nil, application: a.facts(),
 		documents: map[string]bool{}, paid: map[string]float64{}, been: map[string]bool{}}
 	var err error
 	if in.catalogs, err = g.catalogs(ctx, db, a.service); err != nil {
@@ -364,16 +364,12 @@ func (a *application) signedIn(claims map[string]any) {
 	})
 }
 
-// signsIn is whether the applicant is who signed in at the block's own portal,
-// so that what the sign-in says of them is nobody's to type.
-func (a *application) signsIn() bool { return a.Client == ownPortal && a.By == nil }
-
 // fillable are the fields that are the applicant's to fill in.
 func (a *application) fillable() map[string]bool {
 	may := map[string]bool{}
 	each(a.service.screenElements(), func(e *Element) {
 		_, claimed := a.Claims[e.Claim]
-		may[e.ID] = e.isField() && !e.ReadOnly && e.Formula == "" && (e.Claim == "" || !claimed && !a.signsIn())
+		may[e.ID] = e.isField() && !e.ReadOnly && e.Formula == "" && (e.Claim == "" || !claimed && a.Client != ownPortal)
 	})
 	return may
 }

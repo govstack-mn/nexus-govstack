@@ -180,9 +180,11 @@ curl https://registration.example.mn/v1/mandates -H "Authorization: Bearer $KEY"
 
 `kind` is `parent`, `guardian`, `organisation` or `representative`. With `"for": "1002003999"` in
 `POST /v1/my/applications` the holder applies for the other, and from then on opens their applications
-of the services that the mandate is for, as long as it holds. What the sign-in says is of who acts: of
-the other only the name is known, and fields with another `claim` are typed. Notices go to who acts when
-the application has no address of its own. An official decides neither their own application nor one of
+of the services that the mandate is for, as long as it holds. What the sign-in says is of who acts, so
+a field with a `claim` has what the mandate knows of the other, and nobody types it: a power of attorney
+keeps what the giver's own sign-in said, and a mandate from a register what was sent as `claims`
+(`{"birthdate": "2019-06-01", …}`). A required one that it does not know stops the application. Whoever
+acts does not get to read these. Notices go to who acts when the application has no address of its own. An official decides neither their own application nor one of
 somebody that they act for.
 
 ## Process

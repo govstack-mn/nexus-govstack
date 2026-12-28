@@ -67,7 +67,7 @@ func (g *registration) mine(r request, db querier, lock string) (*application, a
 	}
 	if a.Applicant != p.id {
 		// Somebody else's, for whom they may act: as long as the mandate holds.
-		by, err := g.actsFor(r.Context(), db, p, a.Applicant, a.service.Key)
+		by, _, err := g.actsFor(r.Context(), db, p, a.Applicant, a.service.Key)
 		if err != nil {
 			return nil, p, err
 		}
@@ -75,7 +75,7 @@ func (g *registration) mine(r request, db querier, lock string) (*application, a
 			return nil, p, missing("application")
 		}
 		a.By = by
-	} else if a.signsIn() && a.open() {
+	} else if a.Client == ownPortal && a.open() {
 		a.signedIn(p.claims)
 	}
 	return a, p, nil
@@ -192,13 +192,11 @@ func publicElements(all []*Element, catalogs map[string][]Option) []publicElemen
 }
 
 // fixClaims says of what comes from the sign-in that nobody fills it in.
-// Of somebody that another acts for, it is only what is known of them.
-func fixClaims(all []publicElement, a *application) {
+func fixClaims(all []publicElement) {
 	for i := range all {
-		_, known := a.Claims[all[i].Claim]
-		all[i].Fixed = all[i].Fixed || all[i].Claim != "" && (a.By == nil || known)
+		all[i].Fixed = all[i].Fixed || all[i].Claim != ""
 		if all[i].Type == typeBlock {
-			fixClaims(all[i].Elements, a)
+			fixClaims(all[i].Elements)
 		}
 	}
 }
@@ -413,22 +411,13 @@ func (g *registration) beginMine(r request) (any, error) {
 	}
 	f := file{Applicant: p.id, Claims: p.claims, Name: cut(in.Name, 200)}
 	if in.For != "" && in.For != p.id {
-		if f.By, err = g.actsFor(r.Context(), g.DB(), p, in.For, in.Service); err != nil {
+		// What the sign-in says is of who acts. Of the other, it is what the mandate knows.
+		f.Applicant = in.For
+		if f.By, f.Claims, err = g.actsFor(r.Context(), g.DB(), p, in.For, in.Service); err != nil {
 			return nil, err
 		}
 		if f.By == nil {
 			return nil, problem{Status: http.StatusForbidden, Code: "NO_MANDATE", Message: "there is no mandate to apply for them"}
-		}
-		// What the sign-in says is of who acts. Of the other only the name is known.
-		f.Applicant, f.Claims = in.For, nil
-		held, err := g.held(r.Context(), g.DB(), p)
-		if err != nil {
-			return nil, err
-		}
-		for _, m := range held {
-			if m.ID == f.By.Mandate && m.PersonName != "" {
-				f.Claims = map[string]any{"name": m.PersonName}
-			}
 		}
 	}
 	var a *application
@@ -451,7 +440,7 @@ func (g *registration) whole(r request, a *application) (map[string]any, error) 
 	}
 	if a.Client == ownPortal {
 		for _, c := range form["screens"].([]map[string]any) {
-			fixClaims(c["elements"].([]publicElement), a)
+			fixClaims(c["elements"].([]publicElement))
 		}
 	}
 	out, err := g.judged(ctx, g.DB(), a, lang(r.Request))

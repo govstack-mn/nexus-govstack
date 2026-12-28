@@ -9691,6 +9691,11 @@
                     "type": "string",
                     "format": "date-time",
                     "description": "A year from now when it is left out, three at most"
+                  },
+                  "claims": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "What the calling portal knows of the person. At the block's own portal it is what their sign-in said, and this is refused"
                   }
                 }
               }
@@ -10087,6 +10092,11 @@
                   "client": {
                     "type": "string",
                     "description": "Of which portal the two are people. The block's own, when it is left out"
+                  },
+                  "claims": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "What is known of the person, as a sign-in would say it: fields with a claim take it from here in applications made for them. Only those in charge read it"
                   }
                 }
               }
@@ -13638,6 +13648,11 @@
           },
           "basis": {
             "type": "string"
+          },
+          "claims": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "What is known of the person, as a sign-in would say it: fields with a claim take it from here in applications made for them. Only those in charge read it"
           }
         }
       }
