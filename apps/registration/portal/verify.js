@@ -1,6 +1,7 @@
 // Whether a certificate is real, for whoever holds one.
 import { day, h, inLang, whenWrong } from './dom.js';
 import { head } from './head.js';
+import { move, rings, scene } from './motion.js';
 import { readLanguage, words } from './words.js';
 
 const lang = readLanguage();
@@ -62,22 +63,19 @@ portal('/me', 'GET')
   .then((res) => (res.ok ? res.json() : { signedIn: false }))
   .catch(() => ({ signedIn: false }))
   .then(top);
-document.getElementById('view').replaceChildren(
-  h('div', { className: 'band' }, h('div', {}, h('h1', {}, w.verifyTitle), h('p', {}, w.verifyHint))),
-  h(
-    'form',
-    {
-      className: 'sheet',
-      onsubmit: async () => {
-        await check();
-      },
-    },
-    h('label', { htmlFor: 'code' }, w.code),
-    code,
-    h('button', { type: 'submit' }, w.verify),
-  ),
-  result,
-);
+document
+  .getElementById('view')
+  .replaceChildren(
+    h('div', { className: 'band' }, rings(), h('div', {}, h('h1', {}, w.verifyTitle), h('p', {}, w.verifyHint))),
+    h(
+      'section',
+      { className: 'sheet beside' },
+      scene('verify'),
+      h('form', { onsubmit: check }, h('label', { htmlFor: 'code' }, w.code), code, h('button', { type: 'submit' }, w.verify)),
+    ),
+    result,
+  );
+move(document.getElementById('view'));
 const given = location.pathname.split('/')[2];
 if (given) {
   code.value = decodeURIComponent(given);

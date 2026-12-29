@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** Registration's portal moves: every service and step has a small scene. One button stops all of it, and it starts stopped for
+  those whose device asks for less motion.
 - **Added:** Registration: an application can take two people. The applicant invites the other by a link or QR code, and each in turn reads,
   pays and signs with the e-ID on their phone (roles of the kind `party`, `signature` in the settings). The block's database gets one migration.
 - **Added:** Identity tells services a person's common number: `common_number`. A citizen of Mongolia has their civil number for it, a foreigner is given thirteen digits. Mailboxes and `/me/readers` go by it.
