@@ -292,3 +292,23 @@ main > button.danger {
   color: var(--on-now);
   background: var(--now);
 }
+
+/* Where the head has its places in words (/look/head.css), they stand in the
+   middle of the page: the name and what ends the head share what is left.
+   The staff's desk has this file too, and keeps its head: there no #status follows it. */
+@supports selector(::details-content) {
+  @media (min-width: 64rem) {
+    #top:has(+ #status) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+    }
+    #top:has(+ #status) > .site-name {
+      justify-self: start;
+      max-width: 100%;
+      margin-inline-end: 0;
+    }
+    #top:has(+ #status) > .site-end {
+      justify-self: end;
+    }
+  }
+}
