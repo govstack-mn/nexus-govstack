@@ -2,6 +2,7 @@
 import { button, day, fill, h, inLang, money, pill, when, whenWrong } from './dom.js';
 import { answered, fields, wizard } from './form.js';
 import { head, signInAt } from './head.js';
+import { move, rings, scene, sceneOf } from './motion.js';
 import { readLanguage, signInWith, words } from './words.js';
 
 const lang = readLanguage();
@@ -73,10 +74,19 @@ function top() {
     },
   });
 }
-const show = (...what) => fill($('view'), ...what);
+let arriving = false; // a page that is opened comes in; one that is only drawn anew does not
+function show(...what) {
+  const view = $('view');
+  fill(view, ...what);
+  move(view);
+  if (!arriving) return;
+  arriving = false;
+  view.classList.add('arrive');
+  setTimeout(() => view.classList.remove('arrive'), 1200);
+}
 
 // band is the head of a page: what it is, across the whole width.
-const band = (title, ...inside) => h('div', { className: 'band' }, h('div', {}, h('h1', {}, title), inside));
+const band = (title, ...inside) => h('div', { className: 'band' }, rings(), h('div', {}, h('h1', {}, title), inside));
 const sheet = (title, ...inside) => h('section', { className: 'sheet' }, h('h2', {}, title), inside);
 
 const tones = { pending: 'going', open: 'going', payment: 'paused', sentBack: 'paused', approved: 'good', rejected: 'bad' };
@@ -95,20 +105,22 @@ const serviceCard = (s) =>
   h(
     'li',
     {},
+    sceneOf(s.key),
     h('h2', {}, link(`#/service/${s.key}`, inLang(s.name, lang))),
-    h('p', {}, inLang(s.description, lang)),
+    h('p', { className: 'brief' }, inLang(s.description, lang)),
     h(
       'p',
-      { className: 'hint' },
-      [
-        s.registrations?.length > 1 && s.registrations.map((r) => inLang(r, lang)).join(', '),
-        s.documents > 0 && w.documentsOf(s.documents),
-        s.fees ? w.paid : w.free,
-      ]
+      { className: 'tags' },
+      [s.registrations?.length > 1 && s.registrations.map((r) => inLang(r, lang)).join(', '), s.documents > 0 && w.documentsOf(s.documents), s.fees ? w.paid : w.free]
         .filter(Boolean)
-        .join(' · '),
+        .map((t) => h('span', {}, t)),
     ),
   );
+// How it goes, for whoever has not begun.
+const way = () => [
+  h('h2', {}, w.how),
+  h('ol', { className: 'scenes way' }, ['find', 'signIn', 'fill', 'answer'].map((s, i) => h('li', {}, scene(s), h('h3', {}, w.steps[i][0]), h('p', {}, w.steps[i][1])))),
+];
 
 // home is where people begin: a search, what of theirs is under way, and what
 // they can apply for.
@@ -120,37 +132,36 @@ async function home() {
   const find = h('input', { type: 'search', 'aria-label': w.findService, placeholder: w.findService });
   const under = mine.filter((a) => waits(a) || a.state === 'pending').sort((a, b) => waits(b) - waits(a));
   show(
-    band(
-      w.hello,
-      h('p', {}, w.helloHint),
-      h(
-        'form',
-        { className: 'find', role: 'search', onsubmit: () => (location.hash = `#/services/${encodeURIComponent(find.value.trim())}`) },
-        find,
-        h('button', { type: 'submit' }, w.find),
-      ),
+    h('div', { className: 'band front' }, rings(true), h('div', {}, h('h1', {}, w.hello), h('p', {}, w.helloHint))),
+    h(
+      'form',
+      { className: 'find', role: 'search', onsubmit: () => (location.hash = `#/services/${encodeURIComponent(find.value.trim())}`) },
+      find,
+      h('button', { type: 'submit' }, w.find),
     ),
     under.length > 0 && [
       h('div', { className: 'row' }, h('h2', {}, w.mine), link('#/applications', w.allMine)),
       h('ul', { className: 'cards' }, under.slice(0, 3).map(applicationCard)),
     ],
     h('div', { className: 'row' }, h('h2', {}, w.services), all.length > 6 && link('#/services', w.allServices)),
-    all.length ? h('ul', { className: 'cards' }, all.slice(0, 6).map(serviceCard)) : h('p', { className: 'hint' }, w.nothing),
+    all.length ? h('ul', { className: 'scenes' }, all.slice(0, 6).map(serviceCard)) : h('p', { className: 'hint' }, w.nothing),
+    !mine.length && way(),
   );
 }
 
 async function services(asked = '') {
   const { services: all } = await api('GET', '/services');
-  const list = h('ul', { className: 'cards' });
+  const list = h('ul', { className: 'scenes' });
   const find = h('input', { type: 'search', value: asked, 'aria-label': w.findService, placeholder: w.findService, oninput: () => draw() });
   const draw = () => {
     const q = find.value.trim().toLowerCase();
     const some = all.filter((s) => [s.name, s.description, ...(s.registrations || [])].some((t) => inLang(t, lang).toLowerCase().includes(q)));
     list.replaceChildren(...some.map(serviceCard));
-    if (!some.length) list.replaceChildren(h('li', {}, w.nothing));
+    if (!some.length) list.replaceChildren(h('li', { className: 'none' }, w.nothing));
+    move($('view'));
   };
-  draw();
   show(band(w.services), find, list);
+  draw();
 }
 
 async function service(key) {
@@ -165,36 +176,45 @@ async function service(key) {
   );
   show(
     band(inLang(s.name, lang), h('p', {}, inLang(s.description, lang))),
-    h('h2', {}, w.about),
     h(
-      'ul',
-      { className: 'cards' },
-      s.registrations.map((r) =>
+      'section',
+      { className: 'sheet beside' },
+      sceneOf(key),
+      h(
+        'div',
+        {},
+        h('h2', {}, w.about),
         h(
-          'li',
-          {},
-          h('strong', {}, inLang(r.name, lang)),
-          h(
-            'p',
-            { className: 'hint' },
-            [inLang(r.entity, lang), inLang(r.description, lang), r.basis && `${w.basis}: ${inLang(r.basis, lang)}`].filter(Boolean).join('. '),
+          'ul',
+          { className: 'papers' },
+          s.registrations.map((r) =>
+            h(
+              'li',
+              {},
+              h('strong', {}, inLang(r.name, lang)),
+              h(
+                'p',
+                { className: 'hint' },
+                [inLang(r.entity, lang), inLang(r.description, lang), r.basis && `${w.basis}: ${inLang(r.basis, lang)}`].filter(Boolean).join('. '),
+              ),
+            ),
           ),
         ),
+        me.signedIn && others.length > 0 && h('p', { className: 'whom' }, h('label', { htmlFor: 'whom' }, w.forWhom), whom),
+        me.signedIn
+          ? button(
+              w.apply,
+              async () => {
+                const a = await api('POST', '/applications', { service: key, for: whom.value || undefined });
+                location.hash = `#/application/${a.application.id}`;
+              },
+              'main',
+            )
+          : me.signIn
+            ? button(signInWith(w.signInToApply), () => signIn(key), 'main')
+            : h('p', { className: 'hint' }, w.noSignIn),
       ),
     ),
-    me.signedIn && others.length > 0 && h('p', { className: 'whom' }, h('label', { htmlFor: 'whom' }, w.forWhom), whom),
-    me.signedIn
-      ? button(
-          w.apply,
-          async () => {
-            const a = await api('POST', '/applications', { service: key, for: whom.value || undefined });
-            location.hash = `#/application/${a.application.id}`;
-          },
-          'main',
-        )
-      : me.signIn
-        ? button(signInWith(w.signInToApply), () => signIn(key), 'main')
-        : h('p', { className: 'hint' }, w.noSignIn),
   );
 }
 
@@ -621,6 +641,7 @@ async function route() {
   leaving = null;
   say('');
   top();
+  arriving = true;
   if (!me.signedIn && ['applications', 'application', 'documents', 'mandates', 'invitation', 'part'].includes(where)) {
     const to = ['invitation', 'part'].includes(where) ? `${where}/${id}` : '';
     show(

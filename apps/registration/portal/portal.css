@@ -1,6 +1,7 @@
 /* What only the portal has. The rest is in /look/look.css, which the SDK
    serves, and form.css, which the desks use too. */
 @import url('form.css');
+@import url('motion.css');
 /* The logo of where people sign in, on the button that takes them there. */
 button > img {
   height: 0.875rem;
@@ -8,24 +9,27 @@ button > img {
   vertical-align: -0.0625rem;
 }
 main {
-  max-width: 75rem;
-  padding-bottom: 4rem;
+  max-width: 64rem;
+  padding-bottom: 6rem; /* the button that stops the motion covers nothing */
 }
 /* The head of a page, across the whole width. */
 .band {
+  position: relative;
+  overflow: hidden;
   margin: 0 calc(50% - 50vw) 1.75rem;
-  padding: 2.25rem calc(50vw - 50%);
+  padding: 2.5rem calc(50vw - 50%);
   color: #fff;
-  background: var(--panel) url('/look/rings.svg') no-repeat right bottom / auto 100%;
+  background: var(--panel);
 }
 #view > .band {
   margin-top: 0;
 }
 .band > div {
+  position: relative;
   max-width: 44rem;
 }
 .band h1 {
-  font-size: 2.25rem;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
   line-height: 1.2;
   margin: 0;
 }
@@ -46,24 +50,42 @@ main {
 .band .pill.paused {
   background: var(--now);
 }
-.band .find {
+/* The front page: more room, and the search lies over the edge of the blue. */
+.band.front {
+  margin-bottom: 0;
+  padding-block: 3.5rem 6.5rem;
+}
+.band.front > div {
+  max-width: 32rem;
+}
+.band.front h1 {
+  font-size: clamp(1.875rem, 6vw, 3rem);
+  line-height: 1.15;
+}
+.band.front p {
+  margin-top: 0.75rem;
+  max-width: 28rem;
+}
+#view > form.find {
+  position: relative;
   grid-template-columns: 1fr auto;
   gap: 0.75rem;
-  margin: 1.5rem 0 0;
+  max-width: none;
+  margin: -3rem 0 0;
+  padding: 1rem;
 }
-.band .find input {
+.find input:not([type='checkbox']) {
   min-height: 3.5rem;
-  color: #17181c;
-  background: #fff;
-  border-color: #fff;
+  font-size: 1.125rem;
 }
-.band .find ::placeholder {
-  color: #585c66;
+.find button {
+  padding-inline: 1.75rem;
+  color: var(--on-now);
+  background: var(--now);
+  border-color: var(--now);
 }
-.band .find button {
-  color: #17181c;
-  background: #ffc21a;
-  border-color: #ffc21a;
+.find button:hover {
+  background: #ffb300;
 }
 .band :focus-visible {
   outline-color: #fff;
@@ -139,7 +161,7 @@ main > .cards > .now {
 }
 #status {
   position: fixed;
-  inset: auto 1rem 1rem auto;
+  inset: auto 1rem 4.75rem auto; /* above the button that stops the motion */
   max-width: calc(100vw - 2rem);
   margin: 0;
   padding: 0.75rem 1.25rem;
@@ -207,22 +229,19 @@ main > button.danger {
 .wizard > form > h2 {
   margin: 0;
 }
-/* Where the words reach the drawing, it stands under them: white on its yellow cannot be read. */
-@media (max-width: 70rem) {
-  .band {
-    padding-bottom: 3.5rem;
-    background-size: auto 5.25rem;
-  }
-}
 @media (max-width: 40rem) {
   .band {
     padding-top: 1.75rem;
   }
-  .band h1 {
-    font-size: 1.75rem;
+  .band.front {
+    padding-block: 2.25rem 5rem;
   }
-  .band .find {
-    grid-template-columns: 1fr;
+  #view > form.find {
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+  .find button {
+    padding-inline: 1.125rem;
   }
   .wizard > form,
   main > .sheet,
@@ -267,4 +286,9 @@ main > button.danger {
 }
 .sheet + .stop {
   margin-block: 0 1.75rem;
+}
+/* What waits stands out on the yellow card too. */
+.cards > .now .pill.paused {
+  color: var(--on-now);
+  background: var(--now);
 }

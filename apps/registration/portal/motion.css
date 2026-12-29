@@ -1,0 +1,406 @@
+/* What moves on the portal (motion.js), and the cards it stands in. */
+:root {
+  --soft: light-dark(#b9ccff, #425a9c);
+  --middle: light-dark(#7d9ef5, #5f7fd0);
+}
+.rings {
+  position: absolute;
+  right: -4rem;
+  bottom: 0;
+  height: 18rem;
+  pointer-events: none;
+}
+.rings.front {
+  height: 26rem;
+}
+.rings .mark {
+  stroke: #0a43e0;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rings .done {
+  stroke: #17181c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* White words on the yellow ring cannot be read: they end before it, and where there is no room for both it goes. */
+@media (min-width: 60.01rem) {
+  .band > div {
+    max-width: min(44rem, 100vw - 26rem);
+  }
+  .band.front > div {
+    max-width: min(32rem, 100vw - 34rem);
+  }
+}
+@media (max-width: 60rem) {
+  .rings {
+    display: none;
+  }
+}
+
+/* A scene and its words. On a phone they lie side by side. */
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin: 1rem 0 2rem;
+  padding: 0;
+  list-style: none;
+}
+.scenes > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  transition: border-color 0.3s;
+}
+.scenes > li.none {
+  padding: 1.25rem 1.5rem;
+}
+.scenes > .playing,
+.scenes > li:has(h2 a):hover {
+  border-color: var(--primary);
+}
+.scenes h2,
+.scenes h3 {
+  margin: 1rem 1.25rem 0;
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+.scenes h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+/* The whole card leads to what it names. */
+.scenes h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+}
+.scenes h2 a:focus-visible {
+  outline: none;
+}
+.scenes h2 a:focus-visible::after {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.scenes p {
+  margin: 0.375rem 1.25rem 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.scenes > li > :last-child {
+  margin-bottom: 1.25rem;
+}
+/* All of it is on the page of the service. */
+.scenes .brief {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.scenes .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+.tags span {
+  padding: 0.125rem 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--tint);
+  border-radius: var(--round-pill);
+}
+/* The steps of one way: numbered, and one leads to the next. */
+.way {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.75rem;
+  counter-reset: way;
+}
+.way > li {
+  counter-increment: way;
+}
+.way h3::before {
+  content: counter(way) '. ';
+  color: var(--primary);
+}
+.way > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 4rem -1.25rem auto auto;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: solid var(--primary);
+  border-width: 3px 3px 0 0;
+  transform: rotate(45deg);
+}
+@media (max-width: 60rem) {
+  .way {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .way > li:not(:last-child)::after {
+    display: none;
+  }
+}
+/* A scene beside what is done there. */
+main > .sheet.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  padding: 0;
+  overflow: hidden;
+}
+.beside > .scene {
+  height: 100%;
+  border-radius: 0;
+}
+.beside > :last-child {
+  align-self: center;
+  margin: 0;
+  padding: 2rem;
+}
+.beside h2 {
+  margin-top: 0;
+}
+.beside .papers .hint {
+  margin: 0.25rem 0 0;
+}
+
+.scene {
+  display: block;
+  width: 100%;
+  background: var(--tint);
+  border-radius: 1.1875rem 1.1875rem 0 0;
+}
+@media (max-width: 40rem) {
+  .scenes,
+  .way {
+    grid-template-columns: 1fr;
+    gap: 0.625rem;
+  }
+  .scenes > li:not(.none) {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    min-height: 6rem;
+  }
+  .scenes > li > .scene {
+    grid-row: 1 / -1;
+    height: 100%;
+    margin: 0;
+    padding: 0.375rem;
+    border-radius: 1.1875rem 0 0 0.1875rem;
+  }
+  .scenes > li > :not(.scene) {
+    grid-column: 2;
+    margin-inline: 0.875rem;
+  }
+  .scenes h2,
+  .scenes h3 {
+    margin-top: 0.75rem;
+    font-size: 1.0625rem;
+  }
+  .scenes > li > :last-child {
+    margin-bottom: 0.875rem;
+  }
+  .scenes .brief {
+    -webkit-line-clamp: 2;
+  }
+  .scenes .tags {
+    padding-top: 0.5rem;
+  }
+  main > .sheet.beside {
+    grid-template-columns: 1fr;
+    padding: 0;
+  }
+  .beside > :last-child {
+    padding: 1.25rem;
+  }
+}
+
+/* What scenes are drawn with. */
+.scene .f {
+  fill: var(--card);
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+.scene .b {
+  fill: var(--primary);
+}
+.scene .e {
+  stroke: var(--tint);
+  stroke-width: 2;
+}
+.scene .s {
+  fill: var(--soft);
+}
+.scene .mid {
+  fill: var(--middle);
+}
+.scene .y {
+  fill: var(--now);
+}
+.scene .g {
+  fill: light-dark(#0a6b4a, #3fae83);
+}
+.scene .c {
+  fill: var(--card);
+}
+.scene .wheel {
+  fill: var(--ink);
+  stroke: var(--tint);
+  stroke-width: 2;
+}
+.scene .dash {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.scene :is(.l, .m, .n, .q, .w, .k, .d, .yl, .tube) {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scene .m {
+  stroke-width: 2;
+}
+.scene .n {
+  stroke: var(--ink);
+}
+.scene .lens {
+  fill: rgb(255 255 255 / 35%);
+}
+.scene .q {
+  stroke: var(--soft);
+}
+.scene .w {
+  stroke: #fff;
+  stroke-width: 3;
+}
+.scene .k {
+  stroke: #17181c;
+  stroke-width: 3;
+}
+.scene .yl {
+  stroke: #e5a800;
+}
+.scene .d {
+  stroke: var(--soft);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 6;
+}
+.scene .tube {
+  stroke: var(--soft);
+  stroke-width: 34;
+  opacity: 0.55;
+}
+.scene .t {
+  font-family: var(--head);
+  font-weight: 800;
+  text-anchor: middle;
+  fill: var(--ink);
+}
+.scene .y + .t {
+  fill: #17181c;
+}
+
+#motion {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem 0.5rem 0.625rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--round-small);
+  box-shadow: 0 3px 14px rgb(0 0 0 / 13%);
+}
+#motion:hover {
+  border-color: var(--primary);
+}
+#motion svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: var(--primary);
+}
+@media (max-width: 40rem) {
+  #motion {
+    padding: 0.5rem 0.6875rem;
+  }
+  #motion span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+@media print {
+  #motion {
+    display: none;
+  }
+}
+
+/* A page that is opened comes in, one card after another. A step that is being worked on beats. */
+:root:not(.still) .arrive > :is(.scenes, .cards) > li,
+:root:not(.still) .arrive > .sheet {
+  animation: arrive 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+:root:not(.still) .arrive > * > li:nth-child(2) {
+  animation-delay: 0.06s;
+}
+:root:not(.still) .arrive > * > li:nth-child(3) {
+  animation-delay: 0.12s;
+}
+:root:not(.still) .arrive > * > li:nth-child(n + 4) {
+  animation-delay: 0.18s;
+}
+:root:not(.still) .arrive .history li:not(:last-child)::after {
+  transform-origin: top;
+  animation: reach 0.8s 0.3s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+:root:not(.still) .history .open::before {
+  animation: beat 2s ease-out infinite;
+}
+:root:not(.still) .verdict {
+  animation: verdict 0.45s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.875rem);
+  }
+}
+@keyframes reach {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes beat {
+  from {
+    box-shadow: 0 0 0 0 rgb(255 194 26 / 63%);
+  }
+  to {
+    box-shadow: 0 0 0 0.875rem rgb(255 194 26 / 0%);
+  }
+}
+@keyframes verdict {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}

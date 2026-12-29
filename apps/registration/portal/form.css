@@ -226,6 +226,9 @@
   width: 2px;
   background: var(--line);
 }
+.history .approved:not(:last-child)::after {
+  background: var(--good);
+}
 .history .approved::before {
   background: var(--good);
   border-color: var(--good);
