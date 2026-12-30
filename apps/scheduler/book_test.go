@@ -255,7 +255,7 @@ func TestSigningIn(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	f.block.issuer = server.URL
+	f.issuer = server.URL
 
 	try := func(sub, aud string, change func(url.Values)) (*httptest.ResponseRecorder, []*http.Cookie) {
 		t.Helper()

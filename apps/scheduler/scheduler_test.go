@@ -59,7 +59,7 @@ func newFixture(t *testing.T) fixture {
 }
 
 func TestTheDocumentDescribesTheRoutes(t *testing.T) {
-	if err := newFixture(t).Block.CheckOpenAPI(); err != nil {
+	if err := newFixture(t).CheckOpenAPI(); err != nil {
 		t.Error(err)
 	}
 }
