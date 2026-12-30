@@ -114,6 +114,7 @@ export function Settings({ me }: { me: Me }) {
                     badge={s.id === 'connectors' && attention > 0 && <Badge tone="warn">{t('connectors.needsSignIn')}</Badge>}
                   />
                 ))}
+              {g === '' && <Way to="/account/received" icon="download" title={t('received.title')} text={t('settings.receivedText')} />}
               {g === '' && me.administers && <Way to="/admin" icon="shield" title={t('shell.admin')} text={t('settings.adminText')} />}
             </div>
           </nav>

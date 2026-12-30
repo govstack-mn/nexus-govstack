@@ -637,6 +637,22 @@ func TestAQuestionCarriesFiles(t *testing.T) {
 		t.Fatalf("asked again without its files: %q, %d pictures", again.Prompt, len(again.Pictures))
 	}
 
+	// Edited, the question keeps its files; only one's own conversation's are taken.
+	edited := decode[exchange](t, f.do(t, f.workspace, f.author, http.MethodPost, "/conversations/"+c.ID+"/messages",
+		`{"text":"and now?","parent_id":"`+chat.Root+`","files_of":"`+ex.Question.ID+`"}`), http.StatusCreated)
+	asked = f.assistant.asked[len(f.assistant.asked)-1]
+	if len(edited.Question.Files) != 2 || !strings.Contains(asked.Prompt, "Sell 40 tractors") || len(asked.Pictures) != 1 {
+		t.Fatalf("an edited question lost its files: %+v", edited.Question)
+	}
+	elsewhere := decode[chat.Conversation](t, f.do(t, f.workspace, f.author, http.MethodPost, "/conversations", ""), http.StatusCreated)
+	code(t, f.do(t, f.workspace, f.author, http.MethodPost, "/conversations/"+elsewhere.ID+"/messages", `{"files_of":"`+ex.Question.ID+`"}`),
+		http.StatusBadRequest, chat.CodeInvalid)
+
+	// A confirmation has no text to answer again.
+	yes := decode[exchange](t, f.do(t, f.workspace, f.author, http.MethodPost, "/conversations/"+c.ID+"/messages", `{"confirm":{"id":"x"}}`), http.StatusCreated)
+	code(t, f.do(t, f.workspace, f.author, http.MethodPost, "/conversations/"+c.ID+"/messages/"+yes.Question.ID+"/answers", ""),
+		http.StatusConflict, chat.CodeNotAQuestion)
+
 	for name, files := range map[string]string{
 		"a program":           upload("run.exe", "application/octet-stream", []byte("MZ")),
 		"a picture that lies": upload("cat.png", "image/png", []byte("not a picture")),

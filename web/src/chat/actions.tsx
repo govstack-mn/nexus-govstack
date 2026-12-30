@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Message } from '../lib/types';
 import { useT } from '../lib/i18n';
 import { request } from '../lib/api';
+import { stamp } from '../lib/date';
 import { Icon } from '../shell/icons';
 import { Failure } from '../ui';
 
@@ -29,9 +30,22 @@ export function Actions({ conversation, title, messages }: { conversation: strin
   const t = useT();
   const [open, setOpen] = useState<'share' | 'export' | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  // since is when a link made earlier was; its address is not kept anywhere.
+  const [since, setSince] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [copied, setCopied] = useState(false);
   const last = messages.at(-1);
+  const look = async () => {
+    setOpen(open === 'share' ? null : 'share');
+    if (open === 'share' || link) return;
+    setError(null);
+    try {
+      const now = await request<{ shared: boolean; created_at?: string }>('GET', `/conversations/${conversation}/share`);
+      setSince(now.shared ? (now.created_at ?? null) : null);
+    } catch (err) {
+      setError(err);
+    }
+  };
   const share = async () => {
     setError(null);
     try {
@@ -46,6 +60,7 @@ export function Actions({ conversation, title, messages }: { conversation: strin
     try {
       await request('DELETE', `/conversations/${conversation}/share`);
       setLink(null);
+      setSince(null);
       setOpen(null);
     } catch (err) {
       setError(err);
@@ -54,7 +69,7 @@ export function Actions({ conversation, title, messages }: { conversation: strin
   const pill = 'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-ink-muted hover:bg-muted hover:text-ink';
   return (
     <div className="relative flex justify-end gap-1">
-      <button type="button" className={pill} aria-expanded={open === 'share'} onClick={() => setOpen(open === 'share' ? null : 'share')}>
+      <button type="button" className={pill} aria-expanded={open === 'share'} onClick={() => void look()}>
         <Icon name="share" className="size-4" />
         {t('share.share')}
       </button>
@@ -92,14 +107,22 @@ export function Actions({ conversation, title, messages }: { conversation: strin
               </div>
             </>
           ) : (
-            <button
-              type="button"
-              className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-strong"
-              disabled={!last}
-              onClick={() => void share()}
-            >
-              {t('share.create')}
-            </button>
+            <>
+              {since && <p className="text-sm">{t('share.already', { date: stamp(since) })}</p>}
+              <button
+                type="button"
+                className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-strong"
+                disabled={!last}
+                onClick={() => void share()}
+              >
+                {t('share.create')}
+              </button>
+              {since && (
+                <button type="button" className="rounded-full px-3 py-1.5 text-sm text-danger hover:bg-muted" onClick={() => void revoke()}>
+                  {t('share.revoke')}
+                </button>
+              )}
+            </>
           )}
           <Failure error={error} />
         </div>

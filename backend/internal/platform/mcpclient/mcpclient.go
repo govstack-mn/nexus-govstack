@@ -181,23 +181,57 @@ func (c *Client) open(ctx context.Context) (string, error) {
 	return session, nil
 }
 
-// Tools lists what the server offers.
+// What a server may list: the tools past MaxTools, and one whose description
+// and schema are together larger than maxToolSize, are left out. The list is
+// remembered and put before the model, and its size is the server's to choose.
+const (
+	MaxTools     = 64
+	maxToolSize  = 32 << 10
+	maxToolPages = 10
+)
+
+// Tools lists what the server offers, page by page.
 func (c *Client) Tools(ctx context.Context) ([]Tool, error) {
 	session, err := c.open(ctx)
 	if err != nil {
 		return nil, err
 	}
-	raw, _, err := c.post(ctx, session, map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-	if err != nil {
-		return nil, err
+	tools := []Tool{}
+	cursor := ""
+	for page := range maxToolPages {
+		msg := map[string]any{"jsonrpc": "2.0", "id": 2 + page, "method": "tools/list"}
+		if cursor != "" {
+			msg["params"] = map[string]any{"cursor": cursor}
+		}
+		raw, _, err := c.post(ctx, session, msg)
+		if err != nil {
+			return nil, err
+		}
+		var out struct {
+			Tools      []json.RawMessage `json:"tools"`
+			NextCursor string            `json:"nextCursor"`
+		}
+		if err := json.Unmarshal(raw, &out); err != nil {
+			return nil, fmt.Errorf("mcp: read the tools: %w", err)
+		}
+		for _, one := range out.Tools {
+			if len(one) > maxToolSize {
+				continue
+			}
+			var tool Tool
+			if err := json.Unmarshal(one, &tool); err != nil {
+				return nil, fmt.Errorf("mcp: read the tools: %w", err)
+			}
+			if tools = append(tools, tool); len(tools) == MaxTools {
+				return tools, nil
+			}
+		}
+		if out.NextCursor == "" || out.NextCursor == cursor {
+			break
+		}
+		cursor = out.NextCursor
 	}
-	var out struct {
-		Tools []Tool `json:"tools"`
-	}
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, fmt.Errorf("mcp: read the tools: %w", err)
-	}
-	return out.Tools, nil
+	return tools, nil
 }
 
 // Call runs one tool and answers what it returned, as text where it can.

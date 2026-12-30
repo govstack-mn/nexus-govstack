@@ -107,10 +107,16 @@ type externalAppGate struct {
 	// personal answers the same question for an app a person installed for
 	// themselves from /me/apps. Nil means only workspaces install.
 	personal func(ctx context.Context, userID, appID string) (bool, error)
+	// moved is launchMoved; nil means never.
+	moved func(ctx context.Context, workspaceID string, app catalog.CatalogApp) (bool, error)
+	// clientApp is the app a client was registered for, "" for a client that is
+	// no app's. Asked when the catalogue in memory names none; nil means "".
+	clientApp func(ctx context.Context, clientID string) (string, error)
 }
 
 func (h *Handlers) NewExternalAppGate() externalAppGate {
-	return externalAppGate{catalog: h.installer.GetCatalog, installed: h.AppInstalled, personal: h.UserAppInstalled}
+	return externalAppGate{catalog: h.installer.GetCatalog, installed: h.AppInstalled, personal: h.UserAppInstalled,
+		moved: h.installer.launchMoved, clientApp: h.clientApp}
 }
 
 // AllowClient reports whether the client is reachable for the workspace.
@@ -135,9 +141,38 @@ func (g externalAppGate) AllowClient(ctx context.Context, workspaceID, userID, c
 		}
 	}
 	if app == nil {
-		return true, nil
+		// Not in the catalogue is not "nobody's": it may have been read without
+		// its external apps (a registry that did not answer), or the client
+		// have outlived its app.
+		if g.clientApp == nil {
+			return true, nil
+		}
+		appID, err := g.clientApp(ctx, clientID)
+		if err != nil || appID == "" {
+			return err == nil, err
+		}
+		if workspaceID != "" {
+			if allowed, err := g.installed(ctx, workspaceID, appID); err != nil || allowed {
+				return allowed, err
+			}
+		}
+		if g.personal == nil {
+			return false, nil
+		}
+		return g.personal(ctx, userID, appID)
 	}
 	return g.allowApp(ctx, workspaceID, userID, *app)
+}
+
+// clientApp is externalAppGate.clientApp.
+func (h *Handlers) clientApp(ctx context.Context, clientID string) (string, error) {
+	var appID string
+	err := h.db.QueryRow(nexus.WithoutWorkspace(ctx),
+		`SELECT COALESCE(app_id, '') FROM workspace.oauth2_clients WHERE client_id = $1`, clientID).Scan(&appID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return appID, err
 }
 
 // allowApp is the installation half of AllowClient, for a caller that already
@@ -145,8 +180,15 @@ func (g externalAppGate) AllowClient(ctx context.Context, workspaceID, userID, c
 func (g externalAppGate) allowApp(ctx context.Context, workspaceID, userID string, app catalog.CatalogApp) (bool, error) {
 	if workspaceID != "" {
 		allowed, err := g.installed(ctx, workspaceID, app.ID)
-		if err != nil || allowed {
-			return allowed, err
+		if err != nil {
+			return false, err
+		}
+		if allowed {
+			if g.moved == nil {
+				return true, nil
+			}
+			moved, err := g.moved(ctx, workspaceID, app)
+			return err == nil && !moved, err
 		}
 	}
 	if g.personal == nil || !app.Manifest.HasSurface(catalog.SurfaceUser) {

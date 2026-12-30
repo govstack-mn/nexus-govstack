@@ -295,4 +295,135 @@ describe('Chat', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('textbox')).toHaveValue('Асуулт');
   });
+
+  const asked = { id: 'q1', parent_id: null, role: 'user', content: 'Сайн уу', tools: [], created_at: '' };
+  const confirmation = (left: number) => ({
+    id: 'p1',
+    tool: 'c_mail__send',
+    connector: 'Mail',
+    args: { to: 'a@example.mn', copies: 2 },
+    expires_at: new Date(Date.parse('2020-01-01T00:00:00Z') + left).toISOString(),
+  });
+  const waiting = (left: number) =>
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (init?.method !== 'POST') return json({ ...kept, messages: [] });
+      if (url.endsWith('/conversations')) return json(kept, 201);
+      return sse(
+        ['question', { question: asked, title: 'x' }],
+        ['answer', { answer: { ...answer, parent_id: 'q1', created_at: '2020-01-01T00:00:00Z' }, title: 'x', confirm: confirmation(left) }],
+      );
+    });
+
+  it('shows all a connector’s call would send before it is allowed', async () => {
+    const fetch = waiting(120_000);
+    renderWith(<Chat id={null} onStarted={() => undefined} />);
+    await userEvent.type(screen.getByRole('textbox'), 'илгээ{Enter}');
+    expect(await screen.findByText('a@example.mn')).toBeInTheDocument();
+    expect(screen.getByText('copies')).toBeInTheDocument();
+    expect(screen.getByText(/Mail: send/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Зөвшөөрөх' }));
+    await waitFor(() =>
+      expect(JSON.parse(String(fetch.mock.calls.filter(([, i]) => i?.method === 'POST').at(-1)?.[1]?.body)).confirm).toEqual(confirmation(120_000)),
+    );
+  });
+
+  it('takes the button away when the time to allow has passed', async () => {
+    waiting(0);
+    renderWith(<Chat id={null} onStarted={() => undefined} />);
+    await userEvent.type(screen.getByRole('textbox'), 'илгээ{Enter}');
+    expect(await screen.findByText(/хугацаа дууссан/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Зөвшөөрөх' })).not.toBeInTheDocument();
+  });
+
+  it('follows an answer whose stream was cut off', async () => {
+    let done = false;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('/live')) {
+        done = true;
+        return sse(['delta', { text: 'байна' }], ['answer', {}]);
+      }
+      if (url.endsWith('/conversations')) return json(kept, 201);
+      if (init?.method === 'POST') return sse(['question', { question: asked, title: 'x' }], ['delta', { text: 'бай' }]);
+      return json({ ...kept, messages: done ? [asked, { ...answer, parent_id: 'q1' }] : [asked] });
+    });
+    renderWith(<Chat id={null} onStarted={() => undefined} />);
+    await userEvent.type(screen.getByRole('textbox'), 'Сайн уу{Enter}');
+    expect(await screen.findByRole('button', { name: 'Дахин хариулах' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps an answer that was stopped out of sight until it is whole', async () => {
+    let done = false;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('/live')) {
+        done = true;
+        return sse(['delta', { text: 'байна' }], ['answer', {}]);
+      }
+      if (url.endsWith('/conversations')) return json(kept, 201);
+      if (init?.method !== 'POST') return json({ ...kept, messages: done ? [asked, { ...answer, parent_id: 'q1' }] : [asked] });
+      const body = new ReadableStream<Uint8Array>({
+        start(c) {
+          c.enqueue(new TextEncoder().encode(`event: question\ndata: ${JSON.stringify({ question: asked, title: 'x' })}\n\n`));
+          init.signal?.addEventListener('abort', () => c.error(new DOMException('stopped', 'AbortError')));
+        },
+      });
+      return new Response(body, { status: 200 });
+    });
+    renderWith(<Chat id={null} onStarted={() => undefined} />);
+    await userEvent.type(screen.getByRole('textbox'), 'Сайн уу{Enter}');
+    await screen.findByText('Сайн уу');
+    await userEvent.click(screen.getByRole('button', { name: 'Зогсоох' }));
+    expect(await screen.findByRole('button', { name: 'Дахин хариулах' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('offers to ask again a question that was left without an answer', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).endsWith('/live') ? new Response(null, { status: 204 }) : json({ ...kept, messages: [asked] }),
+    );
+    renderWith(<Chat id="c1" onStarted={() => undefined} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Хариулт хараахан ирээгүй');
+    expect(screen.getByRole('button', { name: 'Дахин оролдох' })).toBeInTheDocument();
+  });
+
+  it('keeps a question’s files when it is edited', async () => {
+    const files = [{ id: 'f1', name: 'plan.md', mime: 'text/markdown', size: 6 }];
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) =>
+      init?.method === 'POST'
+        ? json({}, 503)
+        : json({
+            ...kept,
+            messages: [
+              { ...asked, files },
+              { ...answer, parent_id: 'q1' },
+            ],
+          }),
+    );
+    renderWith(<Chat id="c1" onStarted={() => undefined} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Засах' }));
+    expect(screen.getByRole('link', { name: 'plan.md' })).toBeInTheDocument();
+    await userEvent.type(screen.getAllByRole('textbox')[0], '!{Enter}');
+    await waitFor(() => expect(fetch.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true));
+    const body = JSON.parse(String(fetch.mock.calls.find(([, i]) => i?.method === 'POST')?.[1]?.body));
+    expect(body).toMatchObject({ text: 'Сайн уу!', files_of: 'q1' });
+  });
+
+  it('does not offer to answer a confirmation again', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      json({
+        ...kept,
+        messages: [
+          { ...asked, content: '' },
+          { ...answer, parent_id: 'q1' },
+        ],
+      }),
+    );
+    renderWith(<Chat id="c1" onStarted={() => undefined} />);
+    expect(await screen.findByText('✓')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Дахин хариулах' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Засах' })).not.toBeInTheDocument();
+  });
 });

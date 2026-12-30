@@ -89,6 +89,9 @@ func (h *Handlers) HandleSwitchWorkspace(w http.ResponseWriter, r *http.Request)
 		// Not 404: whether that workspace exists is not this caller's business.
 		httpx.Error(w, http.StatusForbidden, "no membership in that workspace")
 		return
+	case errors.Is(err, ErrWorkspaceSuspended):
+		httpx.ErrorCode(w, http.StatusForbidden, "workspace_suspended", ErrWorkspaceSuspended.Error())
+		return
 	case errors.Is(err, ErrSessionInvalid):
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized")
 		return

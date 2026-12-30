@@ -107,4 +107,17 @@ func TestARefreshTokenIsSpentOnce(t *testing.T) {
 	if n != 3 {
 		t.Errorf("%d token exchanges, want 3: the sign-in and two refreshes", n)
 	}
+	// Switched off while a question that has its tools is being answered: the
+	// refresh does not switch it on again.
+	if _, err := pool.Exec(context.Background(), `UPDATE registry.user_connectors SET token_expires_at = NOW(), enabled = false WHERE user_id = $1`, userID); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = tools[0].Call(ctx, map[string]any{"text": "x"})
+	var enabled bool
+	if err := pool.QueryRow(context.Background(), `SELECT enabled FROM registry.user_connectors WHERE user_id = $1`, userID).Scan(&enabled); err != nil {
+		t.Fatal(err)
+	}
+	if enabled || n != 4 {
+		t.Errorf("after a refresh (%d exchanges) a connector switched off is enabled = %v", n, enabled)
+	}
 }

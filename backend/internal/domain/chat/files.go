@@ -168,10 +168,12 @@ func keepFiles(ctx context.Context, tx pgx.Tx, message, workspaceID, userID stri
 }
 
 // filesOf are a question's kept files, to ask about it again.
-func (h *Handlers) filesOf(ctx context.Context, message, workspaceID, userID string) ([]File, error) {
+func (h *Handlers) filesOf(ctx context.Context, conversation, message, workspaceID, userID string) ([]File, error) {
 	rows, err := h.db.Query(ctx,
-		`SELECT name, mime, data FROM workspace.message_files
-		  WHERE message_id = $1 AND workspace_id = $2 AND user_id = $3 ORDER BY created_at, id`, message, workspaceID, userID)
+		`SELECT f.name, f.mime, f.data FROM workspace.message_files f
+		   JOIN workspace.messages m ON m.id = f.message_id
+		  WHERE f.message_id = $1 AND f.workspace_id = $2 AND f.user_id = $3 AND m.conversation_id = $4
+		  ORDER BY f.created_at, f.id`, message, workspaceID, userID, conversation)
 	if err != nil {
 		return nil, err
 	}

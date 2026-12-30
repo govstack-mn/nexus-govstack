@@ -31,6 +31,10 @@ import (
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/security"
 )
 
+// MaxPackageBody is what one request to a package may carry.
+// ponytail: 64 MB for all; a package that takes larger uploads says so in its manifest then.
+const MaxPackageBody = 64 << 20
+
 // PackageTokens signs the token a forwarded request carries. The SSO provider
 // is the one implementation.
 type PackageTokens interface {
@@ -234,13 +238,22 @@ func (h *Handlers) forward(w http.ResponseWriter, r *http.Request, appID, path, 
 		return
 	}
 
-	// ponytail: 64 MB per request; a package that takes larger uploads says so in its manifest then.
-	r.Body = http.MaxBytesReader(w, r.Body, 64<<20)
+	r.Body = http.MaxBytesReader(w, r.Body, MaxPackageBody)
+	// The router matched the escaped path when the request had one of its own
+	// (%40, %2F): sent on as it came, not escaped a second time.
+	plain, escaped := path, ""
+	if r.URL.RawPath != "" {
+		if plain, err = url.PathUnescape(path); err != nil {
+			httpx.Error(w, http.StatusNotFound, "not found")
+			return
+		}
+		escaped = path
+	}
 	proxy := &httputil.ReverseProxy{
 		Transport: finalOnly{ctx},
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(target)
-			pr.Out.URL.Path, pr.Out.URL.RawPath = path, ""
+			pr.Out.URL.Path, pr.Out.URL.RawPath = plain, escaped
 			pr.Out.Header.Del("Cookie")
 			pr.Out.Header.Del("Authorization")
 			if token != "" {

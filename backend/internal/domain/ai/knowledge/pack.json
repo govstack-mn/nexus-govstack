@@ -1290,6 +1290,21 @@
   "source": "docs/SECURITY.en.md"
  },
  {
+  "title": "Security: threat model › Code audit (2026-12-30)",
+  "content": "The backend and the web interface were read whole, in four parts. The blocks under `apps/` were not read this time (last on 2026-12-25).\n44 faults (1 high, 15 medium, 28 low) were found and fixed. None let anybody in without signing in, injected SQL or\nleaked data between workspaces. The audit was made by an AI assistant, not by an outside organisation.",
+  "source": "docs/SECURITY.en.md"
+ },
+ {
+  "title": "Security: threat model › Code audit (2026-12-30)",
+  "content": "| Where | Protection | Test |\n| --- | --- | --- |\n| Maintenance | `/api/v1/admin/` and the ways of ending a session stay open. The administrator who switched it on could not switch it off | `maintenance_exit_test.go` |\n| OAuth client | Its owner sees and ends the tokens and consents of people signed in elsewhere too. Switching a client off ends its tokens at once | `grants_db_test.go` |\n| Consent | Every refresh asks for it again. A person sees and takes back a grant to another workspace's client, an AI assistant among them | `refresh_revocation_db_test.go` |\n| Closed workspace | Nobody switches into it, no application gets a token in it, and the refresh tokens it has stop | `session_switch_test.go` |\n| Replayed code or token | Every token that came from it ends, the refreshed ones too | `refresh_revocation_db_test.go` |\n| SSO account | An address the provider has given to somebody new does not open the account of who had it before | `sso_email_db_test.go` |\n| Unlinked e-ID | The Gerege number and the address made from it are forgotten with it. The number still opened the account | `sso_eid_db_test.go` |\n| Log | The error of a request that did not reach e-ID leaves out its address, which carries the registration number | `transport_test.go` |\n| First password, change of e-mail | An account with a factor needs a session signed in with it. Wrong passwords are counted as at sign-in | `password_db_test.go` |\n| App updates | A pinned or held app is not moved as another's dependency. An app that has moved to another host does not open until an administrator agrees | `upgrade_choices_db_test.go` |\n| Connector's action | What it would send is shown in full before it is allowed, and the approval holds for that connector alone | `confirm_test.go` |\n| Outside AI model | Under `pub",
+  "source": "docs/SECURITY.en.md"
+ },
+ {
+  "title": "Security: threat model › Code audit (2026-12-30)",
+  "content": "lic` the personal data in lists a tool answers with is masked too | `policy_test.go` |\n\nKnown and left: a session opened with an account that was then unlinked lives until it ends; under `blind` and `public` a document\nattached to a question goes to the model (the person attached it).",
+  "source": "docs/SECURITY.en.md"
+ },
+ {
   "title": "Security: threat model › Not done",
   "content": "- **No penetration test by people has been done.** All of the above is code and automatic tests.\n  Before production, an outside team should test the OAuth flows, the tab bridge, RLS and\n  e-ID.\n- **No usability test with users has been done.** That a 375 px screen does not scroll sideways\n  was checked automatically. Real people have not tried it.\n- The load test ran on one machine with one session. Calls to a model provider and a real mix\n  of many users have not been measured.\n- The whole way of an app's tools was checked over local HTTPS (2026-12-19), with Notes on\n  `https://localhost:8443` under its own CA and a stand-in server instead of the Gemini API:\n  an administrator offers the app, a person installs it and agrees from the tab, the tab's API\n  works with the launch token (a forged one gets 401), the assistant calls `list_notes` and\n  reads a real note, `add_note` asks first and writes after approval, repeating the same\n  approval is refused, and once access is withdrawn the assistant no longer sees the tools. It\n  has not been checked with a real model or on a real domain.",
   "source": "docs/SECURITY.en.md"
@@ -1382,6 +1397,21 @@
  {
   "title": "Аюулгүй байдал: threat model › Бүх блокийн шалгалт (2026-12-25)",
   "content": "Мэдсээр үлдээсэн: Workflow-ийн скриптийн нэг дотоод алхам (асар том жагсаалт, маш гүн бүтэц) их\nсанах ой хэрэглэж чадсаар байгаа тул контейнерт нь хязгаар тавина; бүртгэл хоорондын нийтлэгдсэн\nхолбоос цаад эрхийг нь хассаны дараа ч ажилласаар байна.",
+  "source": "docs/SECURITY.md"
+ },
+ {
+  "title": "Аюулгүй байдал: threat model › Кодын аудит (2026-12-30)",
+  "content": "Backend, вэб интерфейсийг дөрвөн хэсэгт хувааж бүтнээр нь уншив. `apps/` дахь блокуудыг энэ удаа уншаагүй (өмнөх нь 2026-12-25).\n44 алдаа (1 өндөр, 15 дунд, 28 бага) олдож, засагдсан. Нэвтрэлгүй хандах, SQL оруулах, workspace хооронд өгөгдөл\nалдагдах алдаа олдоогүй. Аудитыг хөндлөнгийн байгууллага биш, AI туслах хийсэн.",
+  "source": "docs/SECURITY.md"
+ },
+ {
+  "title": "Аюулгүй байдал: threat model › Кодын аудит (2026-12-30)",
+  "content": "| Хаана | Хамгаалалт | Тест |\n| --- | --- | --- |\n| Засварын горим | `/api/v1/admin/`, session-оо дуусгах зам үргэлж нээлттэй. Өмнө нь горимыг асаасан админ өөрөө унтрааж чаддаггүй байсан | `maintenance_exit_test.go` |\n| OAuth client | Эзэн workspace нь өөр workspace-аас нэвтэрсэн хүний токен, зөвшөөрлийг ч харж, цуцална. Унтраасан client-ийн токен тэр дороо дуусна | `grants_db_test.go` |\n| Зөвшөөрөл | Refresh бүр зөвшөөрлийг дахин шалгана. Хүн өөр workspace-ийн client, AI туслахад өгсөн зөвшөөрлөө хараад буцааж авна | `refresh_revocation_db_test.go` |\n| Хаагдсан workspace | Түүн рүү шилжихгүй, апп түүгээр токен авахгүй, байгаа refresh токен нь ажиллахгүй | `session_switch_test.go` |\n| Давтагдсан код, токен | Түүнээс гарсан бүх токен дуусна, шинэчилсэн нь ч мөн | `refresh_revocation_db_test.go` |\n| SSO данс | Provider өөр хүнд шилжүүлсэн и-мэйл хаяг өмнөх эзнийх нь дансыг нээхгүй | `sso_email_db_test.go` |\n| Салгасан e-ID | Gerege дугаар, түүнээс зохиосон хаягийг хамт мартана. Өмнө нь дугаараар нь дансыг дахин нээдэг байсан | `sso_eid_db_test.go` |\n| Лог | e-ID рүү очоогүй хүсэлтийн алдаанд регистрийн дугаартай хаяг нь орохгүй | `transport_test.go` |\n| Эхний нууц үг, и-мэйл солих | Factor-той дансанд түүгээр нэвтэрсэн session шаардана. Буруу нууц үг нэвтрэлтийнхтэй адил тоологдоно | `password_db_test.go` |\n| Апп шинэчлэл | Түгжсэн, хүлээлгэсэн апп өөр аппын хамааралд дагаж шинэчлэгдэхгүй. Хаяг нь өөр host руу шилжсэн апп админ зөвшөөртөл нээгдэхгүй | `upgrade_choices_db_test.go` |\n| Коннекторын үйлдэл | Зөвшөөрөхийн өмнө юу илгээхийг бүтнээр харуулна. Зөвшөөрөл яг тэр коннекторт л хүчинтэй | `confirm_test.go` |\n| Гадаад AI загвар | `public` үед хэрэгслийн хариун дахь жагсаалтын хувийн мэдээллийг ч далдална | `policy_test.go` |",
+  "source": "docs/SECURITY.md"
+ },
+ {
+  "title": "Аюулгүй байдал: threat model › Кодын аудит (2026-12-30)",
+  "content": "Мэдсээр үлдээсэн: салгасан дансаар нээсэн session хугацаандаа хүртэл амьд; `blind`, `public` үед асуултад хавсаргасан баримт\nзагвар руу очно (хүн өөрөө хавсаргасан).",
   "source": "docs/SECURITY.md"
  },
  {

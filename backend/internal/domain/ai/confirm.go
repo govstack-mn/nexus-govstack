@@ -62,11 +62,12 @@ type confirmer struct {
 }
 
 type pendingCall struct {
-	who     confirmer
-	tool    string
-	digest  string
-	args    map[string]any
-	expires time.Time
+	who       confirmer
+	connector string
+	tool      string
+	digest    string
+	args      map[string]any
+	expires   time.Time
 }
 
 // confirmations are the pending calls of one CopilotService.
@@ -113,7 +114,7 @@ func (c *confirmations) hold(who confirmer, connector, tool string, args map[str
 	if len(c.pending) >= maxPending {
 		return PendingCall{}, errTooManyPending
 	}
-	c.pending[id] = pendingCall{who: who, tool: tool, digest: digest, args: args, expires: expires}
+	c.pending[id] = pendingCall{who: who, connector: connector, tool: tool, digest: digest, args: args, expires: expires}
 	return PendingCall{ID: id, Connector: connector, Tool: tool, Args: args, ExpiresAt: expires}, nil
 }
 
@@ -129,7 +130,7 @@ func (c *confirmations) take(who confirmer, got PendingCall, now time.Time) (map
 	delete(c.pending, got.ID)
 	c.mu.Unlock()
 
-	if err != nil || !ok || !now.Before(p.expires) || p.who != who || p.tool != got.Tool ||
+	if err != nil || !ok || !now.Before(p.expires) || p.who != who || p.connector != got.Connector || p.tool != got.Tool ||
 		subtle.ConstantTimeCompare([]byte(p.digest), []byte(digest)) != 1 {
 		return nil, errNotConfirmed
 	}
@@ -162,7 +163,7 @@ func (s *CopilotService) askToConfirm(ctx context.Context, req CopilotRequest, t
 // goes to the person, not back to the model: what another service answered
 // does not get to ask for the next change.
 func (s *CopilotService) runConfirmed(ctx context.Context, req CopilotRequest) (*CopilotResponse, error) {
-	refused := BadRequest("this confirmation has expired or does not match the call; ask the assistant again")
+	refused := requestError{code: CodeConfirmExpired, msg: "this confirmation has expired or does not match the call; ask the assistant again"}
 	claims, err := nexus.UserFromContext(ctx)
 	if err != nil || req.Session == "" {
 		return nil, refused
@@ -172,8 +173,10 @@ func (s *CopilotService) runConfirmed(ctx context.Context, req CopilotRequest) (
 		return nil, refused
 	}
 	_, connectors := connectorDeclarations(callerConnectors(ctx))
+	// The connector as well as the name: the arguments were approved for that
+	// service, and may not go to another one that now answers to the name.
 	tool, ok := connectors[req.Confirm.Tool]
-	if !ok {
+	if !ok || tool.Connector != req.Confirm.Connector {
 		return nil, BadRequest("that connector is not connected any more")
 	}
 	result := callConnector(ctx, tool, gemini.FunctionCall{Name: req.Confirm.Tool, Args: args})

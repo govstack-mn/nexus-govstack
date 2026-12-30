@@ -9,14 +9,17 @@ package apps
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/url"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/dbguard"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/catalog"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -153,6 +156,14 @@ func (ai *AppInstaller) AutoUpdate(ctx context.Context) (AutoUpdateResult, error
 		case len(added) > 0:
 			entry.Added = added
 			entry.Reason = "the new version asks for more than the installed one"
+		default:
+			// What it stands on moves with it (installOrUpgradeWith), so a
+			// dependency held where it is holds this one too.
+			if entry.Reason, err = ai.heldDependency(ctx, c.workspaceID, app); err != nil {
+				slog.Error("auto-update: could not check what an app depends on",
+					"error", err, "app_id", c.appID, "workspace_id", c.workspaceID)
+				continue
+			}
 		}
 
 		if entry.Reason != "" {
@@ -185,6 +196,74 @@ func (ai *AppInstaller) AutoUpdate(ctx context.Context) (AutoUpdateResult, error
 	}
 
 	return result, nil
+}
+
+// heldDependency says which of the app's dependencies may not be moved on its
+// behalf, "" when all may: one that is pinned, does not follow the catalogue,
+// or whose new version asks for more than the installed one. Updating the app
+// by hand still moves them; that is an administrator's decision.
+func (ai *AppInstaller) heldDependency(ctx context.Context, workspaceID string, app catalog.CatalogApp) (string, error) {
+	order, err := ai.installOrder(app.ID)
+	if err != nil {
+		return "", err
+	}
+	for _, id := range order {
+		dep, known := ai.GetAppByID(id)
+		if id == app.ID || !known {
+			continue
+		}
+		var installed string
+		var auto, pinned bool
+		err := ai.db.QueryRow(ctx,
+			`SELECT installed_version, auto_update, pinned_version IS NOT NULL
+			   FROM workspace.app_installations WHERE workspace_id = $1 AND app_id = $2`,
+			workspaceID, id).Scan(&installed, &auto, &pinned)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if installed == dep.Version {
+			continue
+		}
+		if pinned || !auto {
+			return "it needs a newer " + dep.Slug + ", which this workspace keeps where it is", nil
+		}
+		if added, err := ai.widenedGrant(ctx, dep, installed); err != nil || len(added) > 0 {
+			return "it needs a newer " + dep.Slug + ", which asks for more than the installed one", nil //nolint:nilerr // what cannot be compared is held, as the sweep holds it
+		}
+	}
+	return "", nil
+}
+
+// launchMoved reports whether the catalogue's version of an app opens at
+// another host than the version the workspace has. The tab, the tools and the
+// sign-in all read the catalogue's manifest, so until an administrator takes
+// the update nobody is sent, with a token, to where nobody agreed to.
+//
+// A version whose manifest is not on record cannot be compared, and passes: the
+// sweep holds it, but an app that has worked until now does not stop.
+func (ai *AppInstaller) launchMoved(ctx context.Context, workspaceID string, app catalog.CatalogApp) (bool, error) {
+	if workspaceID == "" || app.Manifest.External == nil {
+		return false, nil
+	}
+	var installed string
+	err := ai.db.QueryRow(nexus.WithoutWorkspace(ctx),
+		`SELECT installed_version FROM workspace.app_installations WHERE workspace_id = $1 AND app_id = $2`,
+		workspaceID, app.ID).Scan(&installed)
+	if errors.Is(err, pgx.ErrNoRows) || installed == app.Version {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read the installed version of %s: %w", app.ID, err)
+	}
+	added, err := ai.widenedGrant(nexus.WithoutWorkspace(ctx), app, installed)
+	if err != nil {
+		slog.Warn("could not compare an app with its installed version", "app_id", app.ID, "error", err)
+		return false, nil
+	}
+	return slices.ContainsFunc(added, func(s string) bool { return strings.HasPrefix(s, "launch_url:") }), nil
 }
 
 // widenedGrant reports what the catalogue version asks for that the installed

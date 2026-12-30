@@ -76,7 +76,13 @@ func (u *usecase) startV3Sign(ctx context.Context, etsi, digestB64, displayName,
 
 	resp, err := u.client.Do(req)
 	if err != nil {
-		return "", "", err
+		// Less its address, which carries the citizen's registration number:
+		// the error is logged.
+		var failed *url.Error
+		if errors.As(err, &failed) {
+			err = failed.Err
+		}
+		return "", "", fmt.Errorf("eidsign: http: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 

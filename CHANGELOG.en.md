@@ -7,6 +7,14 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Security:** fixes from the audit of the backend and the web interface ([docs/SECURITY.en.md](docs/SECURITY.en.md)). A refresh token answers
+  `invalid_grant` as soon as the consent is taken back or the workspace is closed. A first password or a change of e-mail may answer
+  `second_factor_required` on an account that has a factor.
+- **Added:** a page of what an outside assistant has sent: `/account/received`.
+- **Fixed:** the administrator who switched Maintenance on can switch it off. A long question and attached documents reach the model whole. A
+  package app takes files up to 64 MB and gets addresses with `%40` or `%2F` as they were sent. `deploy/restore.sh` restores a package
+  app's schema with its owner.
+- **Removed:** the microphone and "Read aloud" buttons, which never worked.
 - **Added:** Payments: organisations that people pay register as merchants, and the treasury lets them in (`/v1/merchants`). QR codes follow the
   Bank of Mongolia's order A-1, and a merchant has one to print. `PAYMENTS_ACCOUNT` has to be the treasury's (bank 0090), or of the bank 0000 in a trial. One migration.
 - **Added:** Payments: payments are matched with the treasury's ISO 20022 statement, and a transfer from any bank pays its bill (`payments.settle`,

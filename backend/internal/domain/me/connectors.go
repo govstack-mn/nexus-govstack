@@ -190,7 +190,7 @@ const ownConnectors = 20
 // toolsPerConnector and toolsInAll bound what the assistant is offered: a
 // server's tool list is its own word, and every tool is sent with every question.
 const (
-	toolsPerConnector = 64
+	toolsPerConnector = mcpclient.MaxTools
 	toolsInAll        = 160
 )
 

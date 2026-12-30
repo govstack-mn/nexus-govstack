@@ -16,6 +16,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -35,7 +36,10 @@ const maxListedGrants = 200
 
 // Grants lists the person's own grants in a workspace, newest first.
 func (s *Store) Grants(ctx context.Context, workspaceID, userID string) ([]Grant, error) {
-	rows, err := s.db.Query(ctx, `
+	// Not as the workspace: the client may be another's (an assistant that
+	// registered itself is the root workspace's), and one the person cannot see
+	// is one they cannot take back. The WHERE holds it to their own.
+	rows, err := s.db.Query(nexus.WithoutWorkspace(ctx), `
 		SELECT oc.client_id, c.client_name, c.client_uri, c.logo_uri, oc.scopes, oc.granted_at
 		  FROM workspace.oauth2_consents oc
 		  JOIN workspace.oauth2_clients c ON c.client_id = oc.client_id
@@ -62,7 +66,8 @@ func (s *Store) Grants(ctx context.Context, workspaceID, userID string) ([]Grant
 // outlives it. ErrNotFound when there was nothing to take back.
 func (s *Store) Withdraw(ctx context.Context, workspaceID, userID, clientID string) error {
 	var withdrawn int
-	err := s.db.QueryRow(ctx, `
+	err := s.asPerson(ctx, userID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
 		WITH withdrawn AS (
 			DELETE FROM workspace.oauth2_consents
 			 WHERE workspace_id = $1 AND user_id = $2 AND client_id = $3
@@ -73,6 +78,7 @@ func (s *Store) Withdraw(ctx context.Context, workspaceID, userID, clientID stri
 			   AND EXISTS (SELECT 1 FROM withdrawn)
 		)
 		SELECT count(*) FROM withdrawn`, workspaceID, userID, clientID).Scan(&withdrawn)
+	})
 	if err != nil {
 		return fmt.Errorf("withdraw a grant: %w", err)
 	}

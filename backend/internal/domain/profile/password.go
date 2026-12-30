@@ -28,6 +28,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/audit"
@@ -50,12 +51,14 @@ const FirstPasswordSignInWindow = 10 * time.Minute
 // again with e-ID", in the reader's language, instead of the English error.
 const FreshSignInRequiredCode = "fresh_sign_in_required"
 
-// firstPasswordSignInMethods are the sign-ins that prove who somebody is well
+// firstPasswordSignInMethods are the sign-ins (auth.FreshSignInMethods) that prove who somebody is well
 // enough to give their account a first password: the ways such an account is
 // opened and entered at all (auth_method, as auth.IssueSession records it).
 // Not "password" — an account that signed in with one has one, and login marks
 // it so — and not "staff-pin", which proves a device and a short PIN.
-var firstPasswordSignInMethods = []string{"eid", "eid-app", "bind-eid", "sso", auth.MethodSSOWithEID, "google", "apple", "facebook", "x", "github", "passkey"}
+func firstPasswordSignInMethods() []string {
+	return slices.DeleteFunc(auth.FreshSignInMethods(), func(m string) bool { return m == "password" })
+}
 
 // HandleChangePassword changes the caller's own password, and only the
 // caller's own.
@@ -117,7 +120,7 @@ func (h *Handlers) HandleChangePassword(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 		fresh, err := h.sessions.SignedInRecently(ctx, auth.TokenFromRequest(r),
-			FirstPasswordSignInWindow, firstPasswordSignInMethods)
+			FirstPasswordSignInWindow, firstPasswordSignInMethods())
 		if err != nil {
 			slog.Error("could not check how recently the caller signed in", "user_id", claims.UserID, "error", err)
 			httpx.Error(w, http.StatusInternalServerError, "could not save the password")
@@ -130,12 +133,29 @@ func (h *Handlers) HandleChangePassword(w http.ResponseWriter, r *http.Request) 
 			})
 			return
 		}
+		// A password is a way in: a hijacked Google account must not leave one
+		// behind on an account its owner opens with e-ID.
+		if !MayAddFactor(w, r, h.sessions, claims.UserID) {
+			return
+		}
 	} else {
 		if body.Current == body.Next {
 			httpx.Error(w, http.StatusBadRequest, "the new password is the one it already was")
 			return
 		}
+		// A stolen session guessing the password is held to what the sign-in
+		// page is.
+		if locked, err := auth.GuessesSpent(ctx, h.db, claims.UserID); err != nil {
+			httpx.ServerError(w, r, err, "could not read the account")
+			return
+		} else if locked {
+			httpx.JSON(w, http.StatusTooManyRequests, map[string]string{
+				"error": "too many wrong passwords; try again later", "code": "too_many_attempts",
+			})
+			return
+		}
 		if !security.CheckPasswordHash(body.Current, hash) {
+			auth.RecordWrongCode(ctx, h.db, claims.UserID)
 			httpx.Error(w, http.StatusUnauthorized, "that is not the current password")
 			return
 		}

@@ -314,8 +314,17 @@ func (r *Runner) deploy(ctx context.Context, p row) error {
 		_ = r.Engine.Remove(ctx, name)
 		return err
 	}
-	r.record(ctx, p.appID, `status = 'RUNNING', running_version = $3, running_image = $4, endpoint = $5,
-		failed_version = '', last_error = $2`, "", p.desiredVersion, spec.Image, endpoint)
+	// Written, or not switched over: with the old address still on record the
+	// old container is the one that answers.
+	if err := r.save(ctx, p.appID, `status = 'RUNNING', running_version = $3, running_image = $4, endpoint = $5,
+		failed_version = '', last_error = $2`, "", p.desiredVersion, spec.Image, endpoint); err != nil {
+		if p.runningName != name {
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+			defer cancel()
+			_ = r.Engine.Remove(cleanup, name)
+		}
+		return fmt.Errorf("record that %s runs: %w", p.appID, err)
+	}
 	if p.runningName != "" && p.runningName != name {
 		if err := r.Engine.Remove(ctx, p.runningName); err != nil {
 			slog.Warn("the previous version could not be removed", "app_id", p.appID, "error", err)
@@ -324,9 +333,15 @@ func (r *Runner) deploy(ctx context.Context, p row) error {
 	return nil
 }
 
+func (r *Runner) save(ctx context.Context, appID, set string, args ...any) error {
+	_, err := r.DB.Exec(ctx, `UPDATE platform.packages SET `+set+`, updated_at = NOW() WHERE app_id = $1`,
+		append([]any{appID}, args...)...)
+	return err
+}
+
+// record is save for a state whose loss the next pass repairs.
 func (r *Runner) record(ctx context.Context, appID, set string, args ...any) {
-	if _, err := r.DB.Exec(ctx, `UPDATE platform.packages SET `+set+`, updated_at = NOW() WHERE app_id = $1`,
-		append([]any{appID}, args...)...); err != nil {
+	if err := r.save(ctx, appID, set, args...); err != nil {
 		slog.Error("could not record a package's state", "app_id", appID, "error", err)
 	}
 }

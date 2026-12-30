@@ -75,9 +75,25 @@ func externalClients(apps []catalog.CatalogApp) []externalClient {
 // app installed, so a client existing here lets nobody in by itself.
 func (h *Handlers) provisionExternalClients(ctx context.Context) {
 	apps := h.installer.GetCatalog()
-	keep := []string{}
-	for _, c := range externalClients(apps) {
-		keep = append(keep, c.ClientID)
+	declared := externalClients(apps)
+	// The departed go first, so that an app renamed in the catalogue finds its
+	// client id free. An empty catalogue is far likelier a registry that
+	// answered nothing than a store that withdrew every app; a lingering client
+	// admits only who has its app installed (externalAppGate.AllowClient).
+	if len(apps) > 0 {
+		clients, owners := make([]string, 0, len(declared)), make([]string, 0, len(declared))
+		for _, c := range declared {
+			clients, owners = append(clients, c.ClientID), append(owners, c.AppID)
+		}
+		if _, err := h.db.Exec(ctx, `
+			DELETE FROM workspace.oauth2_clients c
+			 WHERE c.app_id IS NOT NULL
+			   AND NOT EXISTS (SELECT 1 FROM unnest($1::text[], $2::text[]) AS d(client_id, app_id)
+			                    WHERE d.client_id = c.client_id AND d.app_id = c.app_id)`, clients, owners); err != nil {
+			slog.Error("catalog: could not remove the clients of departed external apps", "error", err)
+		}
+	}
+	for _, c := range declared {
 		tag, err := h.db.Exec(ctx, `
 			INSERT INTO workspace.oauth2_clients
 				(workspace_id, app_id, client_id, client_name, client_uri, client_type,
@@ -96,15 +112,6 @@ func (h *Handlers) provisionExternalClients(ctx context.Context) {
 			slog.Warn("catalog: an external app's client id is registered here by somebody else; left as it is",
 				"client_id", c.ClientID, "app_id", c.AppID)
 		}
-	}
-	// An empty catalogue is far likelier a registry that answered nothing than
-	// a store that withdrew every app; a lingering client admits nobody.
-	if len(apps) == 0 {
-		return
-	}
-	if _, err := h.db.Exec(ctx,
-		`DELETE FROM workspace.oauth2_clients WHERE app_id IS NOT NULL AND NOT (client_id = ANY($1))`, keep); err != nil {
-		slog.Error("catalog: could not remove the clients of departed external apps", "error", err)
 	}
 }
 

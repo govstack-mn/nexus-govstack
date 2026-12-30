@@ -253,15 +253,7 @@ func (ai *AppInstaller) installOrUpgradeWith(ctx context.Context, workspaceID, a
 		return fmt.Errorf("%w: %s", ErrAppNotFound, appSlug)
 	}
 
-	// Build dependency graph from catalog
-	available := ai.GetCatalog()
-	manifests := make([]catalog.Manifest, 0, len(available))
-	for _, app := range available {
-		manifests = append(manifests, app.Manifest)
-	}
-	graph := NewDependencyGraph(manifests)
-
-	installOrderIDs, err := graph.ResolveInstallOrder(targetApp.ID)
+	installOrderIDs, err := ai.installOrder(targetApp.ID)
 	if err != nil {
 		return fmt.Errorf("dependency resolution failed: %w", err)
 	}
@@ -484,4 +476,15 @@ func (ai *AppInstaller) installOrUpgradeWith(ctx context.Context, workspaceID, a
 	}
 
 	return nil
+}
+
+// installOrder is the app and everything it stands on, dependencies first, by
+// the catalogue as it is now.
+func (ai *AppInstaller) installOrder(appID string) ([]string, error) {
+	available := ai.GetCatalog()
+	manifests := make([]catalog.Manifest, 0, len(available))
+	for _, app := range available {
+		manifests = append(manifests, app.Manifest)
+	}
+	return NewDependencyGraph(manifests).ResolveInstallOrder(appID)
 }

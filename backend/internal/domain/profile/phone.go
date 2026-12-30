@@ -148,9 +148,19 @@ func (h *Handlers) HandleStartPhone(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	tx, err := h.db.Begin(ctx)
+	if err != nil {
+		httpx.ServerError(w, r, err, "could not start the verification")
+		return
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := codeTurn(ctx, tx, claims.UserID, phone); err != nil {
+		httpx.ServerError(w, r, err, "could not start the verification")
+		return
+	}
 	var lastAt *time.Time
 	var byUser, byNumber int
-	if err := h.db.QueryRow(ctx, `
+	if err := tx.QueryRow(ctx, `
 		SELECT COUNT(*) FILTER (WHERE user_id = $1), COUNT(*) FILTER (WHERE phone = $2),
 		       MAX(created_at) FILTER (WHERE user_id = $1)
 		  FROM registry.phone_codes
@@ -177,12 +187,6 @@ func (h *Handlers) HandleStartPhone(w http.ResponseWriter, r *http.Request) {
 	}
 	id := uuid.NewString()
 	var expires time.Time
-	tx, err := h.db.Begin(ctx)
-	if err != nil {
-		httpx.ServerError(w, r, err, "could not start the verification")
-		return
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
 	// One code at a time: asking again retires the one before. Codes nobody
 	// can use any more go too, so the table stays the size of the last week.
 	if _, err := tx.Exec(ctx, `

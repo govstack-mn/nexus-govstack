@@ -122,6 +122,10 @@ func (l RedisLive) Follow(ctx context.Context, conversation string, each func(ev
 	} else if err != nil {
 		return false, err
 	}
+	// The name outlives the recording: nothing is waited for on one that is gone.
+	if n, err := l.client.Exists(ctx, key).Result(); err != nil || n == 0 {
+		return false, err
+	}
 	last := "0"
 	for {
 		streams, err := l.client.XRead(ctx, &redis.XReadArgs{Streams: []string{key, last}, Count: 500, Block: 10 * time.Second}).Result()

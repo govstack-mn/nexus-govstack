@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import type { Grant, Me, StoreApp } from '../lib/types';
-import { errorText, langAtom, scopeTitle, useT } from '../lib/i18n';
+import { langAtom, scopeTitle, useT } from '../lib/i18n';
 import { Failure, Loading, pill, risky, useAct } from '../ui';
 import { request } from '../lib/api';
 
@@ -173,15 +173,17 @@ export function ForEverybody({ client, scopes }: { client: string; scopes: strin
     onSuccess: () => void queries.invalidateQueries({ queryKey: ['workspace-consents'] }),
   });
   return (
-    <button
-      type="button"
-      className={pill}
-      disabled={allow.isPending || allow.isSuccess}
-      title={allow.error ? errorText(t, allow.error) : undefined}
-      onClick={() => window.confirm(t('apps.everybodyConfirm', { scopes: scopes.join(', ') })) && allow.mutate()}
-    >
-      {allow.isSuccess ? t('apps.everybodyDone') : t('apps.everybody')}
-    </button>
+    <>
+      <button
+        type="button"
+        className={pill}
+        disabled={allow.isPending || allow.isSuccess}
+        onClick={() => window.confirm(t('apps.everybodyConfirm', { scopes: scopes.join(', ') })) && allow.mutate()}
+      >
+        {allow.isSuccess ? t('apps.everybodyDone') : t('apps.everybody')}
+      </button>
+      <Failure error={allow.error} />
+    </>
   );
 }
 

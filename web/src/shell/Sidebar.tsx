@@ -131,9 +131,15 @@ function Item(props: { conversation: Conversation; active: boolean; onOpen: () =
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState(c.title);
   const [menu, setMenu] = useState(false);
-  const patch = async (body: object) => {
-    await request('PATCH', `/conversations/${c.id}`, body);
-    props.onChanged(false);
+  const [error, setError] = useState<unknown>(null);
+  const act = async (method: string, body?: object, gone = false) => {
+    setError(null);
+    try {
+      await request(method, `/conversations/${c.id}`, body);
+      props.onChanged(gone);
+    } catch (err) {
+      setError(err);
+    }
   };
   if (renaming) {
     return (
@@ -142,7 +148,7 @@ function Item(props: { conversation: Conversation; active: boolean; onOpen: () =
           onSubmit={(e) => {
             e.preventDefault();
             setRenaming(false);
-            void patch({ title });
+            void act('PATCH', { title });
           }}
         >
           <input
@@ -180,24 +186,11 @@ function Item(props: { conversation: Conversation; active: boolean; onOpen: () =
       {menu && (
         <div role="menu" className="absolute right-0 z-10 mt-1 w-44 rounded-2xl border border-line bg-card p-1.5 shadow-xl">
           {[
-            [t('chat.rename'), () => setRenaming(true)],
-            [c.pinned ? t('chat.unpin') : t('chat.pin'), () => void patch({ pinned: !c.pinned })],
-            [
-              t('chat.archive'),
-              async () => {
-                await request('PATCH', `/conversations/${c.id}`, { archived: true });
-                props.onChanged(true);
-              },
-            ],
-            [
-              t('chat.delete'),
-              async () => {
-                if (!window.confirm(t('chat.delete_confirm'))) return;
-                await request('DELETE', `/conversations/${c.id}`);
-                props.onChanged(true);
-              },
-            ],
-          ].map(([label, act]) => (
+            [t('chat.rename'), () => (setTitle(c.title), setRenaming(true))],
+            [c.pinned ? t('chat.unpin') : t('chat.pin'), () => void act('PATCH', { pinned: !c.pinned })],
+            [t('chat.archive'), () => void act('PATCH', { archived: true }, true)],
+            [t('chat.delete'), () => void (window.confirm(t('chat.delete_confirm')) && act('DELETE', undefined, true))],
+          ].map(([label, choose]) => (
             <button
               key={label as string}
               type="button"
@@ -205,12 +198,17 @@ function Item(props: { conversation: Conversation; active: boolean; onOpen: () =
               className="block w-full rounded-lg px-3 py-1.5 text-left hover:bg-muted"
               onClick={() => {
                 setMenu(false);
-                void (act as () => void)();
+                (choose as () => void)();
               }}
             >
               {label as string}
             </button>
           ))}
+        </div>
+      )}
+      {error !== null && (
+        <div className="px-3 pb-2">
+          <Failure error={error} />
         </div>
       )}
     </li>
@@ -232,6 +230,7 @@ export function WorkspaceSwitcher({ me }: { me: Me }) {
   const t = useT();
   const client = useQueryClient();
   const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<unknown>(null);
   const { data } = useQuery({
     queryKey: ['workspaces'],
     queryFn: () => request<{ current: string; workspaces: Workspace[] }>('GET', '/me/workspaces'),
@@ -239,21 +238,33 @@ export function WorkspaceSwitcher({ me }: { me: Me }) {
   const workspaces = data?.workspaces ?? [];
   const name = (w: Workspace) => (w.type === 'personal' ? t('shell.personal') : w.name);
   if (creating) return <NewTeam onClose={() => setCreating(false)} onCreated={(id) => switchTo(id, () => client.clear())} />;
+  const change = (id: string) => {
+    setError(null);
+    if (id === NEW) setCreating(true);
+    else switchTo(id, () => client.clear()).catch(setError);
+  };
   return (
-    <select
-      aria-label={t('shell.workspace')}
-      value={me.workspace_id}
-      onChange={(e) => (e.target.value === NEW ? setCreating(true) : void switchTo(e.target.value, () => client.clear()))}
-      className="min-w-0 flex-1 rounded-xl bg-transparent px-1 py-1.5 text-ellipsis font-semibold hover:bg-muted"
-    >
-      {workspaces.length === 0 && <option value={me.workspace_id}>{me.workspace_type === 'personal' ? t('shell.personal') : me.workspace_name}</option>}
-      {workspaces.map((w) => (
-        <option key={w.id} value={w.id}>
-          {name(w)}
-        </option>
-      ))}
-      <option value={NEW}>+ {t('shell.newTeam')}</option>
-    </select>
+    <div className="relative min-w-0 flex-1">
+      <select
+        aria-label={t('shell.workspace')}
+        value={me.workspace_id}
+        onChange={(e) => change(e.target.value)}
+        className="w-full rounded-xl bg-transparent px-1 py-1.5 text-ellipsis font-semibold hover:bg-muted"
+      >
+        {workspaces.length === 0 && <option value={me.workspace_id}>{me.workspace_type === 'personal' ? t('shell.personal') : me.workspace_name}</option>}
+        {workspaces.map((w) => (
+          <option key={w.id} value={w.id}>
+            {name(w)}
+          </option>
+        ))}
+        <option value={NEW}>+ {t('shell.newTeam')}</option>
+      </select>
+      {error !== null && (
+        <div className="absolute top-full right-0 z-30 mt-1 w-72 max-w-full rounded-xl border border-line bg-card p-3 shadow-xl">
+          <Failure error={error} />
+        </div>
+      )}
+    </div>
   );
 }
 

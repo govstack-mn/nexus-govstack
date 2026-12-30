@@ -237,6 +237,10 @@ func (s *Service) Send(ctx context.Context, workspaceID string, req Request) (*V
 	}
 
 	sent, err := s.requestSend(ctx, address)
+	// What follows holds even when the caller has gone away meanwhile: a
+	// refused send left counted would use up the quota.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
 	if err != nil {
 		if delErr := s.store.deleteVerification(ctx, verification.ID); delErr != nil {
 			slog.Error("emailverify: could not withdraw a request the provider refused",

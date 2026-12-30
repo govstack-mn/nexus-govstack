@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/chat"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/cache"
 )
@@ -104,5 +106,28 @@ func TestAnAnswerBeingWrittenCanBePickedUp(t *testing.T) {
 	<-asked
 	if got := strings.Join(seen, ","); got != "tool,delta,delta,delta,answer" {
 		t.Errorf("played %s", got)
+	}
+}
+
+// A recording that is gone is not waited for, though its name is still there.
+func TestAGoneRecordingIsNotWaitedFor(t *testing.T) {
+	recordings := live(t)
+	if recordings == nil {
+		t.Skip("no Redis")
+	}
+	ctx := context.Background()
+	conversation := uuid.NewString()
+	recordings.Record(ctx, conversation).End()
+	client := cache.Dial(os.Getenv("TEST_REDIS_URL"))
+	defer client.Close()
+	key := "chat:live:" + conversation
+	defer client.Del(ctx, key)
+	if err := client.Del(ctx, client.Get(ctx, key).Val()).Err(); err != nil {
+		t.Fatal(err)
+	}
+	began := time.Now()
+	found, err := recordings.Follow(ctx, conversation, func(string, []byte) {})
+	if found || err != nil || time.Since(began) > 2*time.Second {
+		t.Errorf("found %v, %v after %s", found, err, time.Since(began))
 	}
 }

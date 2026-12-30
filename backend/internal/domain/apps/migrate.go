@@ -60,6 +60,16 @@ func (ai *AppInstaller) runModuleMigrations(ctx context.Context, appID string) e
 	if err != nil {
 		return err
 	}
+	// Two modules whose ids end alike would share one history, and what one
+	// has applied be taken for the other's.
+	for _, m := range nexus.List() {
+		if other, err := versionTable(m.ID()); m.ID() == appID || err != nil || other != table {
+			continue
+		}
+		if _, has := nexus.MigrationsOf(m.ID()); has {
+			return fmt.Errorf("%s and %s would both keep their migrations in %s: rename one", appID, m.ID(), table)
+		}
+	}
 
 	// A dedicated *sql.DB, closed when this returns, rather than one borrowed
 	// from the request pool: goose speaks database/sql, and the pool's

@@ -209,6 +209,21 @@ export function SignIn({ onSignedIn, next = '/' }: { onSignedIn: () => void; nex
               >
                 {t('signin.submit')}
               </button>
+              {challenge && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="w-full rounded-xl px-4 py-2 text-ink-muted hover:bg-muted"
+                  onClick={() => {
+                    setChallenge('');
+                    setCode('');
+                    setPassword('');
+                    setError('');
+                  }}
+                >
+                  {t('signin.cancel')}
+                </button>
+              )}
             </form>
           </>
         )}

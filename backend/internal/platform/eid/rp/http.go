@@ -15,9 +15,11 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -54,7 +56,7 @@ func (c *client) do(req *http.Request) ([]byte, int, error) {
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, 0, fmt.Errorf("eid: http: %w", err)
+		return nil, 0, fmt.Errorf("eid: http: %w", withoutURL(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxRespBytes+1))
@@ -65,6 +67,16 @@ func (c *client) do(req *http.Request) ([]byte, int, error) {
 		return nil, resp.StatusCode, fmt.Errorf("eid: response exceeds %d bytes", maxRespBytes)
 	}
 	return raw, resp.StatusCode, nil
+}
+
+// withoutURL is a failed request's reason less its address: ours carry the
+// citizen's registration number, and the error is logged.
+func withoutURL(err error) error {
+	var failed *url.Error
+	if errors.As(err, &failed) {
+		return failed.Err
+	}
+	return err
 }
 
 // checkInitiateStatus separates the citizen's mistake from this platform's.

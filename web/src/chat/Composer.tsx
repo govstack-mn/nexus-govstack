@@ -4,7 +4,6 @@ import type { Upload } from './attach';
 import { errorText, useT } from '../lib/i18n';
 import { matching } from '../prompts/prompts';
 import { Icon } from '../shell/icons';
-import { canRecord, useDictation } from './speech';
 import { ACCEPT, MAX_FILES, check, read } from './attach';
 
 /** Composer is where a question is written: Enter sends, Shift+Enter breaks the line. */
@@ -33,7 +32,6 @@ export function Composer(props: {
     setText(p.body);
     setActive(0);
   };
-  const dictation = useDictation((heard) => setText((t) => (t ? `${t} ${heard}` : heard)));
   const submit = () => {
     const value = text.trim();
     if ((!value && files.length === 0) || props.busy) return;
@@ -180,25 +178,6 @@ export function Composer(props: {
           }
         }}
       />
-      {!props.initial && canRecord() && (
-        <button
-          type="button"
-          aria-label={dictation.state === 'recording' ? t('chat.dictateStop') : t('chat.dictate')}
-          title={dictation.error ? errorText(t, dictation.error) : dictation.state === 'recording' ? t('chat.dictateStop') : t('chat.dictate')}
-          aria-pressed={dictation.state === 'recording'}
-          disabled={dictation.state === 'working' || props.busy}
-          onClick={() => (dictation.state === 'recording' ? dictation.stop() : void dictation.start())}
-          className={`grid size-10 shrink-0 place-items-center rounded-full ${
-            dictation.state === 'recording'
-              ? 'animate-pulse bg-danger text-card'
-              : dictation.error
-                ? 'text-danger hover:bg-muted'
-                : 'text-ink-muted hover:bg-muted'
-          } disabled:opacity-40`}
-        >
-          <Icon name="mic" />
-        </button>
-      )}
       {props.onCancel && (
         <button type="button" className="h-10 shrink-0 rounded-full px-4 text-ink-muted hover:bg-muted" onClick={props.onCancel}>
           {t('common.cancel')}

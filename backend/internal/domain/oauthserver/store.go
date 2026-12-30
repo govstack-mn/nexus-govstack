@@ -137,11 +137,15 @@ func (s *Store) UserIsActive(ctx context.Context, userID, workspaceID string) (b
 	var active bool
 	// The account, and its membership of the workspace the grant was issued
 	// in: a member switched off there (directory.SetActive) no longer acts
-	// in it through an app either.
+	// in it through an app either. Nor does anybody in a workspace that is
+	// suspended or being deleted.
 	err := s.db.QueryRow(ctx,
 		`SELECT u.active AND NOT EXISTS (
 		          SELECT 1 FROM workspace.members m
 		           WHERE m.user_id = u.id AND m.workspace_id::text = $2 AND NOT m.active)
+		        AND NOT EXISTS (
+		          SELECT 1 FROM registry.workspaces t
+		           WHERE t.id::text = $2 AND (t.suspended_at IS NOT NULL OR t.deletion_scheduled_at IS NOT NULL))
 		   FROM registry.users u WHERE u.id = $1`, userID, workspaceID).Scan(&active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil

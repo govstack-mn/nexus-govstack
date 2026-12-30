@@ -14,6 +14,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/config"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
@@ -151,8 +152,8 @@ func (h *Handlers) Maintenance(ctx context.Context, workspaceID string) maintena
 
 // refuseIfReadOnly answers 503 to a write while Maintenance is on.
 //
-// Safe methods pass, and so do the two ways out: signing out, and moving to
-// another workspace. Somebody who wants to leave should always be able to,
+// Safe methods pass, and so do the ways out (signing out, ending a session,
+// moving to another workspace) and the deployment's administration. Somebody who wants to leave should always be able to,
 // and a Maintenance mode that traps people in a session is one nobody will
 // turn on again.
 //
@@ -171,7 +172,14 @@ func refuseIfReadOnly(w http.ResponseWriter, r *http.Request, notice maintenance
 		return false
 	}
 	switch r.URL.Path {
-	case "/api/v1/auth/logout", "/api/v1/auth/workspace":
+	case "/api/v1/auth/logout", "/api/v1/auth/workspace", "/api/v1/auth/logout-all":
+		return false
+	}
+	// The deployment's administration, which is where Maintenance is switched
+	// off again (admin.Require stands in front of it), and ending one's own
+	// session: neither writes anything of a workspace.
+	if strings.HasPrefix(r.URL.Path, "/api/v1/admin/") ||
+		(strings.HasPrefix(r.URL.Path, "/api/v1/me/sessions/") && strings.HasSuffix(r.URL.Path, "/revoke")) {
 		return false
 	}
 

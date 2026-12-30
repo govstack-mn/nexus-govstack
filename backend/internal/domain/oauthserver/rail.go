@@ -98,6 +98,12 @@ func (r clientRegistry) UpdateClient(ctx context.Context, workspaceID string, c 
 	if err != nil {
 		return nexus.SSOClient{}, absent(err)
 	}
+	// Switched off is off now, not when the access tokens run out.
+	if updated.Disabled {
+		if _, err := r.RevokeClientTokens(ctx, workspaceID, updated.ClientID); err != nil {
+			return nexus.SSOClient{}, err
+		}
+	}
 	record(ctx, workspaceID, "oauth2.client_updated", map[string]any{"client_id": updated.ClientID, "disabled": updated.Disabled})
 	return nexus.SSOClient(*updated), nil
 }

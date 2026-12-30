@@ -15,7 +15,6 @@ import { Actions } from './actions';
 import { usePrompts } from '../prompts/prompts';
 import { stamp } from '../lib/date';
 import { ModelPicker, RetryWith, label, useModels, usePicked } from './models';
-import { speak } from './speech';
 import { Icon } from '../shell/icons';
 import { Mark } from '../shell/Mark';
 import { Loading } from '../ui';
@@ -26,7 +25,11 @@ type Pending = {
   error?: unknown;
   retry?: string;
 };
-type Confirm = { id: string; tool: string; connector: string };
+/** Confirm is a connector's call that waits for the person; it goes back as it came. */
+type Confirm = { id: string; tool: string; connector: string; args?: Record<string, unknown>; expires_at?: string };
+
+/** Adrift is a question whose answer this page stopped reading: at the person's word (quiet), or because the line was cut. */
+type Adrift = { question: string; quiet: boolean };
 
 /**
  * Chat is one conversation: its branch on screen, the answer as it is written,
@@ -38,10 +41,13 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
   const client = useQueryClient();
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<Pending | null>(null);
-  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [confirm, setConfirm] = useState<{ call: Confirm; left: number } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [adrift, setAdrift] = useState<Adrift | null>(null);
   const [temporary, setTemporary] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  // The question whose failure was told here: there is nothing to pick up.
+  const told = useRef<string | undefined>(undefined);
   // How many times another conversation was opened here.
   const [visit, setVisit] = useState(0);
   const bottom = useRef<HTMLDivElement>(null);
@@ -57,6 +63,7 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
       setPending(null);
       setConfirm(null);
       setEditing(null);
+      setAdrift(null);
       setVisit((n) => n + 1);
     }
   }
@@ -88,36 +95,49 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
   }, [steps.length, pending?.draft]);
 
   // An answer still being written when the conversation is opened (a reload,
-  // another device) is picked up where it is, then read back once kept.
+  // another device), and one this page stopped reading, is picked up where it
+  // is, then read back once kept. A question left without an answer says so.
   const last = steps.at(-1)?.message;
   const orphan = current !== null && last?.role === 'user' ? last.id : null;
+  const awaited = adrift?.question ?? orphan;
+  const quiet = adrift?.quiet ?? false;
   useEffect(() => {
-    if (!orphan || !current || abort.current) return;
+    if (!awaited || !current || abort.current || (!adrift && told.current === awaited)) return;
     const controller = new AbortController();
+    const answers = () => client.getQueryData<Conversation>(conversationKey(current))?.messages?.filter((m) => m.parent_id === awaited).length ?? 0;
+    const before = answers();
     let draft = '';
     let failed = false;
+    let heard = false;
     void follow(
       `/conversations/${current}/live`,
       ({ event, data }) => {
         const value = JSON.parse(data);
+        heard = true;
+        if (quiet) return;
         if (event === 'delta') draft += value.text;
         if (event === 'delta' || event === 'tool') {
           setPending((p) => ({ draft, tools: event === 'tool' ? [...(p?.tools ?? []), value.tool] : (p?.tools ?? []) }));
         } else if (event === 'error') {
           failed = true;
-          setPending({ draft: '', tools: [], error: new ApiError(502, value.code, value.message), retry: orphan });
+          setPending({ draft: '', tools: [], error: new ApiError(502, value.code, value.message), retry: awaited });
         }
       },
       controller.signal,
     )
       .catch(() => undefined)
-      .finally(() => {
+      .then(async () => {
+        // Nothing was recorded: what was just being written may be kept shortly.
+        if (adrift && !heard) await new Promise((done) => setTimeout(done, 1500));
         if (controller.signal.aborted || failed) return;
         setPending((p) => (p && !p.error ? null : p));
-        void client.invalidateQueries({ queryKey: conversationKey(current) });
+        await client.invalidateQueries({ queryKey: conversationKey(current) });
+        if (controller.signal.aborted) return;
+        if (answers() > before) setChosen(({ [awaited]: _, ...rest }) => rest);
+        else setPending({ draft: '', tools: [], error: new ApiError(502, 'no_answer', ''), retry: awaited });
       });
     return () => controller.abort();
-  }, [orphan, current, client]);
+  }, [awaited, quiet, adrift, current, client]);
 
   const add = (conversation: string, m: Message) => {
     client.setQueryData<Conversation>(conversationKey(conversation), (c) => (c ? { ...c, messages: [...(c.messages ?? []), m] } : c));
@@ -129,8 +149,11 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
     abort.current = controller;
     setPending({ draft: '', tools: [] });
     setConfirm(null);
+    setAdrift(null);
     const here = () => abort.current === controller;
     let question = retry;
+    let ended = false;
+    let left: Adrift | null = null;
     try {
       await stream(
         url,
@@ -150,11 +173,14 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
               setPending((p) => (p ? { ...p, tools: [...p.tools, value.tool] } : p));
               break;
             case 'answer':
+              ended = true;
               add(conversation, value.answer);
-              if (value.confirm) setConfirm(value.confirm);
+              // By the server's clock: this one may be wrong.
+              if (value.confirm) setConfirm({ call: value.confirm, left: Date.parse(value.confirm.expires_at) - Date.parse(value.answer.created_at) });
               setPending(null);
               break;
             case 'error':
+              ended = true;
               setPending({
                 draft: '',
                 tools: [],
@@ -166,24 +192,29 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
         },
         controller.signal,
       );
+      if (here() && !ended) throw new TypeError('the answer was cut off');
     } catch (err) {
-      if ((err as Error).name === 'AbortError') {
-        // The server keeps writing and keeps the answer; read it back shortly.
-        if (here()) setPending(null);
-        setTimeout(
-          () =>
-            void client.invalidateQueries({
-              queryKey: conversationKey(conversation),
-            }),
-          1500,
-        );
-      } else if (here()) {
+      const stopped = (err as Error).name === 'AbortError';
+      const reread = () => setTimeout(() => void client.invalidateQueries({ queryKey: conversationKey(conversation) }), 1500);
+      if (!here()) return void reread();
+      setPending(null);
+      if (question && !(err instanceof ApiError)) {
+        // The server keeps writing and keeps the answer: follow it again.
+        left = { question, quiet: stopped };
+      } else if (question) {
+        setPending({ draft: '', tools: [], error: err, retry: question });
+      } else if (stopped) {
+        reread();
+      } else {
         // What was not taken goes back to where it was written.
-        setPending(question ? { draft: '', tools: [], error: err, retry: question } : null);
-        if (!question) throw err;
+        throw err;
       }
     } finally {
-      if (here()) abort.current = null;
+      if (here()) {
+        abort.current = null;
+        told.current = question;
+        if (left) setAdrift(left);
+      }
       void client.invalidateQueries({ queryKey: conversationsKey });
     }
   };
@@ -218,6 +249,19 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
   };
 
   const busy = pending !== null && !pending.error;
+  const stop = () => {
+    if (abort.current) abort.current.abort();
+    else if (awaited) {
+      setPending(null);
+      setAdrift({ question: awaited, quiet: true });
+    }
+  };
+  // A confirmation is kept as a question with nothing in it: it was allowed
+  // once, and there is nothing to edit or ask again.
+  const asks = (id: string | null | undefined) => {
+    const m = messages.find((q) => q.id === id);
+    return !m || !!m.content || !!m.files?.length;
+  };
 
   if (current && isLoading) {
     return <Loading className="p-6" />;
@@ -234,7 +278,9 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
     <div className="flex h-full flex-col">
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-          {current && steps.length > 0 && <Actions conversation={current} title={data?.title ?? ''} messages={steps.map((step) => step.message)} />}
+          {current && steps.length > 0 && (
+            <Actions key={current} conversation={current} title={data?.title ?? ''} messages={steps.map((step) => step.message)} />
+          )}
           {data?.expires_at && (
             <p className="flex items-center justify-center gap-1.5 text-sm text-ink-muted">
               <Icon name="clock" className="size-4" />
@@ -265,15 +311,18 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
           {steps.map(({ message, index, count }) => (
             <article key={message.id} className={message.role === 'user' ? 'flex flex-col items-end' : ''}>
               {editing === message.id ? (
-                <Composer
-                  initial={message.content}
-                  label={t('chat.save')}
-                  onCancel={() => setEditing(null)}
-                  onSend={(text) => {
-                    setEditing(null);
-                    send(text, message.parent_id ?? ROOT).catch(failed);
-                  }}
-                />
+                <>
+                  {message.files && current && <Attachments conversation={current} files={message.files} />}
+                  <Composer
+                    initial={message.content}
+                    label={t('chat.save')}
+                    onCancel={() => setEditing(null)}
+                    onSend={(text) => {
+                      setEditing(null);
+                      send(text, message.parent_id ?? ROOT, message.files?.length ? { files_of: message.id } : undefined).catch(failed);
+                    }}
+                  />
+                </>
               ) : message.role === 'user' ? (
                 <>
                   {message.files && current && <Attachments conversation={current} files={message.files} />}
@@ -301,6 +350,7 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
                   index={index}
                   count={count}
                   busy={busy}
+                  again={asks(message.role === 'user' ? message.id : message.parent_id)}
                   onPick={(delta) => {
                     const siblings = messages.filter((m) => (m.parent_id ?? '') === (message.parent_id ?? ''));
                     const next = siblings[index + delta];
@@ -324,7 +374,7 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
                 {pending.error ? (
                   <div role="alert" className="rounded-xl border border-danger/40 p-3 text-sm text-danger">
                     {errorText(t, pending.error)}
-                    {pending.retry && (
+                    {pending.retry && asks(pending.retry) && (
                       <button type="button" className="ml-2 underline" onClick={() => regenerate(pending.retry!)}>
                         {t('chat.retry')}
                       </button>
@@ -339,20 +389,12 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
             </article>
           )}
           {confirm && !busy && (
-            <div className="rounded-card border border-highlight bg-warn-soft p-5">
-              <p>
-                {t('chat.confirm', {
-                  tool: `${confirm.connector}: ${confirm.tool}`,
-                })}
-              </p>
-              <button
-                type="button"
-                className="mt-3 rounded-xl bg-primary px-5 py-2 font-semibold text-white hover:bg-primary-strong"
-                onClick={() => void send('', last?.id, { confirm }).catch(failed)}
-              >
-                {t('chat.confirm_yes')}
-              </button>
-            </div>
+            <Allow
+              key={confirm.call.id}
+              call={confirm.call}
+              left={confirm.left}
+              onAllow={() => void send('', last?.id, { confirm: confirm.call }).catch(failed)}
+            />
           )}
           <div ref={bottom} />
         </div>
@@ -364,7 +406,7 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
             prompts={prompts.data}
             label={t('chat.send')}
             busy={busy}
-            onStop={() => abort.current?.abort()}
+            onStop={stop}
             onSend={(text, files) => send(text, last?.id, files.length ? { files: files.map(({ name, mime, data }) => ({ name, mime, data })) } : undefined)}
           />
           <div className="flex items-center justify-between gap-3 pt-2">
@@ -373,6 +415,34 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Allow asks the person to let a connector's call through, showing all it would send, until the server forgets it. */
+function Allow({ call, left, onAllow }: { call: Confirm; left: number; onAllow: () => void }) {
+  const t = useT();
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    if (Number.isNaN(left)) return;
+    const timer = setTimeout(() => setExpired(true), Math.max(left, 0));
+    return () => clearTimeout(timer);
+  }, [left]);
+  if (expired) return <p className="text-sm text-ink-muted">{t('error.confirm_expired')}</p>;
+  return (
+    <div className="rounded-card border border-highlight bg-warn-soft p-5">
+      <p>{t('chat.confirm', { tool: `${call.connector}: ${call.tool.replace(/^c_.*?__/, '')}` })}</p>
+      <dl className="mt-3 max-h-72 space-y-2 overflow-y-auto text-sm">
+        {Object.entries(call.args ?? {}).map(([name, value]) => (
+          <div key={name}>
+            <dt className="text-ink-muted">{name}</dt>
+            <dd className="whitespace-pre-wrap wrap-anywhere">{typeof value === 'string' ? value : JSON.stringify(value, null, 2)}</dd>
+          </div>
+        ))}
+      </dl>
+      <button type="button" className="mt-3 rounded-xl bg-primary px-5 py-2 font-semibold text-white hover:bg-primary-strong" onClick={onAllow}>
+        {t('chat.confirm_yes')}
+      </button>
     </div>
   );
 }
@@ -393,6 +463,8 @@ function Controls(props: {
   index: number;
   count: number;
   busy: boolean;
+  /** again is whether the question can be edited, or answered again. */
+  again: boolean;
   onPick: (delta: number) => void;
   onEdit: () => void;
   models: Model[];
@@ -428,49 +500,27 @@ function Controls(props: {
       >
         {copied ? t('chat.copied') : t('chat.copy')}
       </button>
-      {message.role !== 'user' && <ReadAloud text={message.content} className={button} />}
       {message.role !== 'user' && props.conversation && <Rate conversation={props.conversation} message={message} className={button} />}
       {message.role === 'user' ? (
-        <button type="button" className={button} disabled={busy} onClick={props.onEdit}>
-          {t('chat.edit')}
-        </button>
+        props.again && (
+          <button type="button" className={button} disabled={busy} onClick={props.onEdit}>
+            {t('chat.edit')}
+          </button>
+        )
       ) : (
         <>
-          <button type="button" className={button} disabled={busy} onClick={() => props.onRegenerate()}>
-            {t('chat.regenerate')}
-          </button>
-          <RetryWith models={props.models} disabled={busy} onPick={(id) => props.onRegenerate(id)} />
+          {props.again && (
+            <>
+              <button type="button" className={button} disabled={busy} onClick={() => props.onRegenerate()}>
+                {t('chat.regenerate')}
+              </button>
+              <RetryWith models={props.models} disabled={busy} onPick={(id) => props.onRegenerate(id)} />
+            </>
+          )}
           {message.model && props.models.length > 1 && <span className="px-1 text-ink-subtle">{label(props.models, message.model)}</span>}
         </>
       )}
     </div>
-  );
-}
-
-/** ReadAloud plays an answer as speech; the deployment's provider may not speak, and then it says so. */
-function ReadAloud({ text, className }: { text: string; className: string }) {
-  const t = useT();
-  const [state, setState] = useState<'idle' | 'loading' | 'playing' | 'failed'>('idle');
-  return (
-    <button
-      type="button"
-      className={className}
-      disabled={state === 'loading'}
-      title={state === 'failed' ? t('chat.speakFailed') : undefined}
-      onClick={async () => {
-        setState('loading');
-        try {
-          const audio = await speak(text);
-          setState('playing');
-          audio.onended = () => setState('idle');
-          audio.onpause = () => setState('idle');
-        } catch {
-          setState('failed');
-        }
-      }}
-    >
-      {state === 'loading' ? t('common.loading') : state === 'failed' ? t('chat.speakFailed') : t('chat.speak')}
-    </button>
   );
 }
 

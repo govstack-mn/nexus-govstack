@@ -7,6 +7,7 @@
 package llm
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -110,6 +111,9 @@ func (g *Guarded) GenerateContent(ctx context.Context, req gemini.Request) (gemi
 	return r.restore(out), nil
 }
 
+// LocalModel names the deployment's own model.
+func LocalModel() string { return cmp.Or(os.Getenv("AI_LOCAL_MODEL"), "qwen3") }
+
 // localClient is the deployment's own model, OpenAI-compatible (vLLM, Ollama,
 // llama.cpp). Its address is a deployment variable, not a setting (/admin): a
 // screen that can change it can point every conversation somewhere else.
@@ -118,16 +122,12 @@ var localClient = sync.OnceValue(func() Generator {
 	if base == "" {
 		return NewOpenAI("", "", "") // every call ErrNotConfigured
 	}
-	model := os.Getenv("AI_LOCAL_MODEL")
-	if model == "" {
-		model = "qwen3"
-	}
 	// A local server usually takes no key; the client wants one to send.
 	key := os.Getenv("AI_LOCAL_KEY")
 	if key == "" {
 		key = "local"
 	}
-	return NewOpenAI(base, key, model)
+	return NewOpenAI(base, key, LocalModel())
 })
 
 func hasAudio(req gemini.Request) bool {
@@ -312,6 +312,18 @@ func mapValue(v any, f func(string) string) any {
 		out := make([]any, len(v))
 		for i, e := range v {
 			out[i] = mapValue(e, f)
+		}
+		return out
+	case []map[string]any:
+		out := make([]map[string]any, len(v))
+		for i, e := range v {
+			out[i] = mapStrings(e, f)
+		}
+		return out
+	case []string:
+		out := make([]string, len(v))
+		for i, e := range v {
+			out[i] = f(e)
 		}
 		return out
 	}

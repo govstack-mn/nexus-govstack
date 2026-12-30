@@ -9,6 +9,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -114,8 +115,54 @@ func TestAStateChangeWaitsForTheUserAndRunsOnce(t *testing.T) {
 		t.Errorf("the confirmed call ran %d times and answered %q", ran["send"], done.Answer)
 	}
 
-	if _, err := s.Query(ctx, confirm); err == nil || ran["send"] != 1 {
+	_, err = s.Query(ctx, confirm)
+	if err == nil || ran["send"] != 1 {
 		t.Errorf("a replayed confirmation was accepted (ran %d times)", ran["send"])
+	}
+	var refused requestError
+	if !errors.As(err, &refused) || refused.code != CodeConfirmExpired {
+		t.Errorf("a spent confirmation is refused with %v", err)
+	}
+}
+
+// What was approved for one service is not sent to another that answers to
+// the same name.
+func TestAConfirmationStaysWithItsConnector(t *testing.T) {
+	ran := withConnectors(t)
+	s := blindService(t, &scripted{call: gemini.FunctionCall{Name: "c_mail__send", Args: map[string]any{"to": "a"}}})
+	ctx := asMember(false)
+	resp, err := s.Query(ctx, CopilotRequest{Prompt: "Илгээ", WorkspaceID: "workspace-1", Session: "session-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	UseConnectors(func(context.Context, string) []ConnectorTool {
+		return []ConnectorTool{{Connector: "MAIL", Name: "send", Call: func(context.Context, map[string]any) (map[string]any, error) {
+			ran["other"]++
+			return nil, nil
+		}}}
+	})
+	if _, err := s.Query(ctx, CopilotRequest{Confirm: roundTrip(t, resp.Confirm), WorkspaceID: "workspace-1", Session: "session-1"}); err == nil || ran["other"] != 0 {
+		t.Errorf("another connector ran the approved call (%v)", err)
+	}
+}
+
+// Names in Cyrillic stay apart; a plain Latin one is as it was.
+func TestToolNamesStayApart(t *testing.T) {
+	seen := map[string]string{}
+	for _, c := range []string{"Архив", "Бүртгэл", "Mail", "Mail+", "Docs Архив"} {
+		name := toolName(ConnectorTool{Connector: c, Name: "search"})
+		if other, taken := seen[name]; taken {
+			t.Errorf("%s and %s are both %s", c, other, name)
+		}
+		seen[name] = c
+	}
+	if seen["c_mail__search"] != "Mail" {
+		t.Errorf("a Latin name changed: %v", seen)
+	}
+	long := strings.Repeat("a", 70)
+	one, two := toolName(ConnectorTool{Connector: "Mail", Name: long + "1"}), toolName(ConnectorTool{Connector: "Mail", Name: long + "2"})
+	if one == two || len(one) > 64 {
+		t.Errorf("long names: %s, %s", one, two)
 	}
 }
 

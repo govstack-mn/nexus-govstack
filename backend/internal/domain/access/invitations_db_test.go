@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -191,6 +192,13 @@ func TestAnAdministratorInvitesOnlyIntoTheirOwnWorkspace(t *testing.T) {
 		t.Fatalf("inviting again gave %v, want %v renewed", again, first)
 	}
 	expect(call(asAdminA, http.MethodGet, "/workspace/members", ""), http.StatusOK, `"role":"member"`)
+	// And sends no second letter while the first is fresh (mailMu is held here,
+	// so a send would be waiting for it).
+	waiting, done := context.WithTimeout(ctx, 300*time.Millisecond)
+	defer done()
+	if err := async.Wait(waiting); err != nil {
+		t.Fatal("inviting again sent another letter")
+	}
 	if rec := call(asAdminB, http.MethodGet, "/workspace/members", ""); strings.Contains(rec.Body.String(), first[0]) {
 		t.Fatal("workspace B lists A's invitation")
 	}

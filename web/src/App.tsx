@@ -26,6 +26,7 @@ const Admin = lazy(() => import('./admin/Admin').then((m) => ({ default: m.Admin
 const Apps = lazy(() => import('./apps/Apps').then((m) => ({ default: m.Apps })));
 const Chat = lazy(() => import('./chat/Chat').then((m) => ({ default: m.Chat })));
 const Developer = lazy(() => import('./apps/Developer').then((m) => ({ default: m.Developer })));
+const ReceivedPage = lazy(() => import('./received/Received').then((m) => ({ default: m.ReceivedPage })));
 const Settings = lazy(() => import('./settings/Settings').then((m) => ({ default: m.Settings })));
 const Shared = lazy(() => import('./share/Shared').then((m) => ({ default: m.Shared })));
 const Setup = lazy(() => import('./auth/Setup').then((m) => ({ default: m.Setup })));
@@ -111,6 +112,14 @@ export function App() {
         element={
           <Shell me={me.data} onSignOut={signOut}>
             <Settings me={me.data} />
+          </Shell>
+        }
+      />
+      <Route
+        path="/account/received/:id?"
+        element={
+          <Shell me={me.data} onSignOut={signOut}>
+            <ReceivedPage />
           </Shell>
         }
       />

@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import type { Me, Scope } from '../lib/types';
-import { errorText, langAtom, useT } from '../lib/i18n';
+import { langAtom, useT } from '../lib/i18n';
 import { ApiError, request } from '../lib/api';
 import { ForEverybody, Grants } from './Apps';
+import { Failure } from '../ui';
 
 type Client = {
   client_id: string;
@@ -102,11 +103,7 @@ export function Developer({ me }: { me: Me }) {
           </button>
         </div>
       )}
-      {act.error && (
-        <p role="alert" className="text-sm text-danger">
-          {act.error instanceof ApiError ? act.error.message : errorText(t, act.error)}
-        </p>
-      )}
+      <Failure error={act.error} />
 
       <section className="rounded-card border border-line bg-card p-5" aria-labelledby="dev-list">
         <h2 id="dev-list" className="text-lg font-extrabold tracking-tight">

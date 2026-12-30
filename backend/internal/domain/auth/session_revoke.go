@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -171,7 +172,7 @@ func (s *SessionStore) SignedInWithin(ctx context.Context, token string, within 
 		        AND created_at > NOW() - make_interval(secs => $3::float8)
 		   FROM workspace.sessions
 		  WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > NOW()`,
-		secrethash.Hex(token), StrongSignInMethods, within.Seconds()).Scan(&at, &fresh)
+		secrethash.Hex(token), FreshSignInMethods(), within.Seconds()).Scan(&at, &fresh)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return time.Time{}, false, nil
 	}
@@ -179,6 +180,19 @@ func (s *SessionStore) SignedInWithin(ctx context.Context, token string, within 
 		return time.Time{}, false, fmt.Errorf("read when the session signed in: %w", err)
 	}
 	return at, fresh, nil
+}
+
+// moreSignInMethods are the sign-in buttons this package cannot know: the
+// peers and a distribution's own (internal/domain/identity).
+var moreSignInMethods = func() []string { return nil }
+
+// UseSignInMethods is how identity says what they are.
+func UseSignInMethods(more func() []string) { moreSignInMethods = more }
+
+// FreshSignInMethods are StrongSignInMethods and those. Somebody whose only way
+// in is one of them would otherwise be told to sign in again for ever.
+func FreshSignInMethods() []string {
+	return append(slices.Clone(StrongSignInMethods), moreSignInMethods()...)
 }
 
 // AsFreshSignInChecker presents the session store as nexus.FreshSignInChecker.

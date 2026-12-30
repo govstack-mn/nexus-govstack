@@ -145,3 +145,41 @@ func TestAToolsInterfaceIsCarriedApart(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+// The list is read page by page, and only as much of it as is worth keeping.
+func TestTheToolListIsPagedAndBounded(t *testing.T) {
+	pages := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var msg struct {
+			ID     any    `json:"id"`
+			Method string `json:"method"`
+			Params struct {
+				Cursor string `json:"cursor"`
+			} `json:"params"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&msg)
+		if msg.Method == "notifications/initialized" {
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		result := map[string]any{"protocolVersion": ProtocolVersion}
+		if msg.Method == "tools/list" {
+			pages++
+			tools := []map[string]any{{"name": "huge", "description": strings.Repeat("x", maxToolSize)}}
+			for i := range 40 {
+				tools = append(tools, map[string]any{"name": fmt.Sprint("t", msg.Params.Cursor, "-", i)})
+			}
+			result = map[string]any{"tools": tools, "nextCursor": msg.Params.Cursor + "n"}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": msg.ID, "result": result})
+	}))
+	defer srv.Close()
+	tools, err := (&Client{HTTP: srv.Client(), URL: srv.URL}).Tools(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tools) != MaxTools || pages != 2 || tools[0].Name != "t-0" || tools[40].Name != "tn-0" {
+		t.Errorf("%d tools of %d pages, the first %q", len(tools), pages, tools[0].Name)
+	}
+}

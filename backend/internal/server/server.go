@@ -30,6 +30,7 @@ import (
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/access"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/admin"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/ai"
+	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/apps"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/chat"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/files"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/link"
@@ -402,6 +403,12 @@ func (discardResponse) WriteHeader(int)             {}
 // is a 404 whatever its size, and every route under it is behind the
 // workspace's session middleware.
 func requestBodyLimit(r *http.Request) int64 {
+	// A package's own API, whatever the method: the proxy caps it.
+	if rest, ok := strings.CutPrefix(r.URL.Path, "/api/v1/apps/"); ok {
+		if _, inner, _ := strings.Cut(rest, "/"); strings.HasPrefix(inner, "api/") {
+			return apps.MaxPackageBody
+		}
+	}
 	if r.Method != http.MethodPost {
 		return httpx.DefaultMaxBody
 	}

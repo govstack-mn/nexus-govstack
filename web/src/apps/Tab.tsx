@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { useT } from '../lib/i18n';
+import { useQuery } from '@tanstack/react-query';
+import { useAtomValue } from 'jotai';
+import type { Scope } from '../lib/types';
+import { request } from '../lib/api';
+import { errorText, langAtom, scopeTitle, useT } from '../lib/i18n';
 import { dark, look } from '../lib/theme';
 import { event, frameURL, ownSite, parse, reply, safeLink } from './protocol';
 
 type Launch = { app_id: string; name: string; launch_url: string; origin: string; block?: boolean; token?: string; isolation?: 'warn' | 'enforce' };
 
-type State = { kind: 'loading' } | { kind: 'consent'; name: string; scopes: string[] } | { kind: 'open'; launch: Launch } | { kind: 'failed'; status: number };
+type State =
+  | { kind: 'loading' }
+  | { kind: 'consent'; name: string; scopes: string[] }
+  | { kind: 'open'; launch: Launch }
+  | { kind: 'failed'; status: number; code?: string };
 
 /**
  * launch asks the server to open an app. A 403 consent_required is an answer
@@ -20,9 +28,9 @@ async function launch(slug: string, approve: boolean): Promise<State> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ approve }),
   });
-  const body = (await res.json().catch(() => ({}))) as Partial<Launch> & { error?: string; client_name?: string; scopes?: string[] };
+  const body = (await res.json().catch(() => ({}))) as Partial<Launch> & { error?: string; code?: string; client_name?: string; scopes?: string[] };
   if (res.status === 403 && body.error === 'consent_required') return { kind: 'consent', name: body.client_name ?? '', scopes: body.scopes ?? [] };
-  if (!res.ok || !body.launch_url || !body.origin) return { kind: 'failed', status: res.status };
+  if (!res.ok || !body.launch_url || !body.origin) return { kind: 'failed', status: res.status, code: body.code ?? body.error };
   if (body.isolation !== 'warn' && ownSite(body.launch_url, location.hostname)) return { kind: 'failed', status: 403 };
   return { kind: 'open', launch: body as Launch };
 }
@@ -38,8 +46,14 @@ const REFRESH_EVERY = 30_000;
  * in the fragment, so it reaches the app's script and no server's log.
  */
 export function Tab() {
-  const t = useT();
   const { slug = '' } = useParams();
+  // Another app is another tab: nothing of the one before stays.
+  return <Opened key={slug} slug={slug} />;
+}
+
+function Opened({ slug }: { slug: string }) {
+  const t = useT();
+  const lang = useAtomValue(langAtom);
   const navigate = useNavigate();
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<State>({ kind: 'loading' });
@@ -54,6 +68,21 @@ export function Tab() {
     [slug],
   );
   useEffect(() => open(false), [open]);
+  const scopes = useQuery({
+    queryKey: ['scopes'],
+    queryFn: () => request<{ scopes: Scope[] }>('GET', '/oauth-clients/scopes'),
+    enabled: state.kind === 'consent',
+    retry: false,
+  });
+  const scopeName = (name: string) => {
+    const known = scopes.data?.scopes?.find((s) => s.name === name);
+    return known ? scopeTitle(known, lang) : name;
+  };
+  const why = (status: number, code = '') => {
+    const said = errorText(t, { code });
+    if (said !== t('common.error')) return said;
+    return status === 404 ? t('apps.notInstalled') : t('apps.cannotOpen');
+  };
 
   const current = state.kind === 'open' ? state.launch : null;
   const list = current?.block ? '/blocks' : '/apps';
@@ -142,7 +171,7 @@ export function Tab() {
       )}
       {state.kind === 'failed' && (
         <p role="alert" className="p-6 text-danger">
-          {state.status === 404 ? t('apps.notInstalled') : t('apps.cannotOpen')}
+          {why(state.status, state.code)}
         </p>
       )}
       {state.kind === 'consent' && (
@@ -150,7 +179,7 @@ export function Tab() {
           <h2 className="text-xl font-extrabold tracking-tight">{t('consent.ask', { name: state.name })}</h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-muted">
             {state.scopes.map((s) => (
-              <li key={s}>{s}</li>
+              <li key={s}>{scopeName(s)}</li>
             ))}
           </ul>
           <div className="mt-5 flex gap-2">
