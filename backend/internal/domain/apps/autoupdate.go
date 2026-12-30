@@ -231,7 +231,7 @@ func (ai *AppInstaller) heldDependency(ctx context.Context, workspaceID string, 
 			return "it needs a newer " + dep.Slug + ", which this workspace keeps where it is", nil
 		}
 		if added, err := ai.widenedGrant(ctx, dep, installed); err != nil || len(added) > 0 {
-			return "it needs a newer " + dep.Slug + ", which asks for more than the installed one", nil
+			return "it needs a newer " + dep.Slug + ", which asks for more than the installed one", nil //nolint:nilerr // what cannot be compared is held, as the sweep holds it
 		}
 	}
 	return "", nil
