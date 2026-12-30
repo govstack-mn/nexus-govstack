@@ -1,0 +1,469 @@
+/* What only the booking page has. The rest is in /look/look.css, which the SDK serves. */
+main {
+  max-width: 68rem;
+  min-height: 70vh;
+  padding-bottom: 4rem;
+}
+main:focus {
+  outline: 0;
+}
+main > h1 {
+  margin: 1.75rem 0 0.25rem;
+}
+main > h2 {
+  margin-top: 2.25rem;
+  scroll-margin-top: 5rem;
+}
+.sheet {
+  padding: 1.375rem 1.625rem;
+}
+.back {
+  margin: 1.5rem 0 -1.25rem;
+}
+.back a {
+  display: inline-block;
+  padding: 0.5rem 0;
+  text-decoration: none;
+}
+.go,
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  font-weight: 600;
+  color: var(--on-button);
+  text-decoration: none;
+  background: var(--button);
+  border: 2px solid var(--button);
+  border-radius: 0.75rem;
+}
+.button:hover {
+  background: var(--button-strong);
+}
+.trial,
+.moving {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1.125rem;
+  background: var(--now-tint);
+  border-radius: var(--round-small);
+}
+
+/* The front. */
+.band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2rem 4rem;
+  align-items: center;
+  margin: 0 calc(50% - 50vw);
+  padding: 3.5rem max(1.5rem, calc(50vw - 50% + 0px));
+  color: #fff;
+  background: var(--panel);
+}
+.band h1 {
+  max-width: 15ch;
+  margin: 0;
+  font-size: clamp(1.875rem, 6vw, 3.25rem);
+  line-height: 1.1;
+}
+.band p {
+  max-width: 34rem;
+  margin: 1rem 0 1.5rem;
+  font-size: 1.125rem;
+}
+.band .go {
+  min-height: 3.25rem;
+  padding-inline: 1.75rem;
+  color: var(--on-now);
+  background: var(--now);
+  border-color: var(--now);
+}
+.band .go:hover {
+  background: #ffb300;
+}
+.band :focus-visible {
+  outline-color: #fff;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(5, 3.25rem);
+  gap: 0.5rem;
+  padding: 1.25rem;
+  background: rgb(255 255 255 / 12%);
+  border-radius: 1.5rem 1.5rem 1.5rem 0.375rem;
+}
+.week b {
+  font-size: 0.875rem;
+  text-align: center;
+}
+.week i {
+  height: 2.25rem;
+  background: rgb(255 255 255 / 92%);
+  border-radius: 0.625rem 0.625rem 0.625rem 0.1875rem;
+}
+.week .taken {
+  background: rgb(255 255 255 / 22%);
+}
+.week .yours {
+  background: var(--now);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .week i {
+    animation: come 0.45s both cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .week .yours {
+    animation: yours 0.7s both cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  .ticket {
+    animation: come 0.35s both ease-out;
+  }
+  @keyframes come {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+  @keyframes yours {
+    from {
+      background: #fff;
+      scale: 0.6;
+    }
+  }
+}
+.office {
+  margin: 1rem 0 1.25rem;
+}
+.office h3 {
+  margin: 0;
+}
+.office ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.office li {
+  border-top: 1px solid var(--line);
+}
+.office li a {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.5rem;
+  padding: 0.75rem 0.5rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 0.5rem;
+}
+.office li a:hover {
+  background: var(--tint);
+}
+.office li b {
+  color: var(--primary);
+}
+.office li small {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.office li em {
+  flex: none;
+  font-style: normal;
+  color: var(--muted);
+}
+.how ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.how li {
+  counter-increment: step;
+  padding-top: 0.75rem;
+  border-top: 3px solid var(--primary);
+}
+.how h3 {
+  margin: 0;
+}
+.how h3::before {
+  content: counter(step) '. ';
+}
+.how p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+/* A day and a time. */
+.choose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: 1.5rem 3rem;
+  align-items: start;
+  margin-top: 1.5rem;
+}
+.choose aside h2 {
+  margin-top: 1rem;
+  font-size: 1.125rem;
+}
+.choose aside p {
+  margin-top: 0;
+}
+.choose aside ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+.month {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.month h2 {
+  margin: 0 auto 0 0;
+}
+.month span {
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.turn {
+  width: 2.75rem;
+  padding: 0;
+  font-size: 1.375rem;
+  border-color: var(--line);
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.day,
+.clock {
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--field);
+}
+.day {
+  display: grid;
+  gap: 0.125rem;
+  justify-items: center;
+  padding: 0.5rem 0;
+  line-height: 1.25;
+}
+.day b {
+  font-size: 1.25rem;
+}
+.day small {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.day:hover:enabled,
+.clock:hover {
+  background: var(--tint);
+}
+.day:disabled {
+  background: transparent;
+  border-color: transparent;
+}
+.day[aria-pressed='true'],
+.clock[aria-pressed='true'] {
+  color: var(--on-button);
+  background: var(--button);
+  border-color: var(--button);
+}
+.clocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+  gap: 0.5rem;
+}
+.clock {
+  padding-inline: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.check {
+  display: block;
+  margin-top: 1.5rem;
+}
+.check h2 {
+  margin: 0;
+}
+.check h2:focus {
+  outline: 0;
+}
+.check .field {
+  max-width: 26rem;
+  margin-bottom: 1rem;
+}
+.none p {
+  margin: 0 0 1rem;
+}
+p.none {
+  margin: 0;
+}
+
+/* A booking looks like the ticket that it is. */
+.ticket {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  margin: 1rem 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  overflow: hidden;
+}
+.stub {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 1rem;
+  color: #fff;
+  background: var(--panel);
+  border-inline-end: 2px dashed var(--card);
+}
+.stub b {
+  font: 800 2.125rem/1.2 var(--head);
+}
+.what {
+  padding: 1.125rem 1.5rem 1.25rem;
+}
+.what h3 {
+  margin: 0.375rem 0 0.125rem;
+}
+.what p {
+  margin: 0 0 0.5rem;
+}
+.ticket .code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+}
+.ticket .code b {
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+}
+.ticket small {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+.acts p {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 600;
+}
+.past .stub {
+  color: var(--muted);
+  background: var(--quiet);
+}
+.past .stub b {
+  font-size: 1.5rem;
+}
+#status {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  z-index: 5;
+  max-width: min(28rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.875rem 1.25rem;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--round-small);
+  box-shadow: 0 0.5rem 1.5rem rgb(23 24 28 / 18%);
+}
+#status:empty {
+  visibility: hidden;
+}
+#status.failed {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+#foot {
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+#foot div {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 2.5rem;
+}
+#main .field .hint {
+  margin-top: 0.375rem;
+}
+#foot p {
+  margin: 0.25rem 0;
+  font-size: 0.9375rem;
+}
+@media (max-width: 52rem) {
+  .choose {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .choose aside {
+    order: -1;
+  }
+  .band {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 2.25rem;
+  }
+}
+@media (max-width: 40rem) {
+  #foot div {
+    padding-inline: 1rem;
+  }
+  main {
+    padding-inline: 1rem;
+  }
+  .band {
+    padding-inline: 1rem;
+  }
+  .week {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .week i {
+    height: 1.75rem;
+  }
+  .sheet {
+    padding: 1.125rem;
+  }
+  .month h2 {
+    display: none;
+  }
+  .month span {
+    order: -1;
+    margin-inline-end: auto;
+  }
+  .days {
+    gap: 0.25rem;
+  }
+  .ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stub {
+    grid-auto-flow: column;
+    gap: 0.75rem;
+    align-items: baseline;
+    justify-content: start;
+    padding: 0.625rem 1.125rem;
+    border-inline-end: 0;
+  }
+  .stub b,
+  .past .stub b {
+    font-size: 1.5rem;
+  }
+  .what {
+    padding: 1rem 1.125rem;
+  }
+  .acts > * {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+}

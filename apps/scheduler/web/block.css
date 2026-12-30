@@ -1,0 +1,79 @@
+/* What only the block's own page has. The rest is in /look/look.css, which the
+   SDK serves. */
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.why {
+  display: flex;
+  gap: 0.5rem;
+  min-width: 18rem;
+  margin: 0;
+}
+#view > form.office {
+  max-width: none;
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 0.875rem;
+}
+.cells.hours {
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+}
+.many {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+.many fieldset {
+  display: grid;
+  gap: 1rem;
+  background: var(--page);
+}
+.many fieldset > button {
+  justify-self: start;
+}
+.key p {
+  margin: 0 0 0.75rem;
+}
+.tick {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+/* On a phone the window sees everything of a booking without moving sideways. */
+@media (max-width: 48rem) {
+  .daily thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .daily tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.125rem 1rem;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .daily tr:last-child {
+    border-bottom: 0;
+  }
+  .daily td {
+    padding: 0;
+    border: 0;
+  }
+  .daily td:nth-child(-n + 2) {
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .daily td:nth-child(even) {
+    text-align: end;
+  }
+  .daily td:last-child {
+    grid-column: 1 / -1;
+  }
+  .why {
+    min-width: 0;
+  }
+}

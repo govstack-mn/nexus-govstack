@@ -248,6 +248,27 @@ const seeds = {
       if (n === 0) await decide(registrar, application.id, false);
     }
   },
+
+  // An office with two windows. People sign in to book once SCHEDULER_SIGNIN_* are given.
+  async scheduler() {
+    const api = at('scheduler');
+    await api('PUT', '/v1/connections/messaging', {
+      description: 'Messaging блок',
+      url: address('messaging'),
+      headers: { Authorization: `Bearer ${key('messaging')}` },
+    });
+    const day = (n, ...hours) => hours.map(([from, to]) => ({ day: n, from, to }));
+    const week = [1, 2, 3, 4, 5].flatMap((n) => day(n, ['09:00', '13:00'], ['14:00', '18:00']));
+    await api('PUT', '/v1/offices/jishee', {
+      name: 'Жишээ үйлчилгээний төв', nameEn: 'Example service centre', address: 'Улаанбаатар (зохиомол)', addressEn: 'Ulaanbaatar (made up)', open: true,
+      organizer: { name: 'Туршилтын ахлах', email: 'office@example.mn' },
+      windows: [{ key: 'w1', name: '1-р цонх', nameEn: 'Window 1', hours: week }, { key: 'w2', name: '2-р цонх', nameEn: 'Window 2', hours: [...week, ...day(6, ['10:00', '14:00'])] }],
+      services: [
+        { key: 'passport', name: 'Гадаад паспорт захиалах', nameEn: 'Order a passport', bring: ['Иргэний үнэмлэх'], bringEn: ['Identity card'], minutes: 20, noticeHours: 2, daysAhead: 30 },
+        { key: 'address', name: 'Хаягийн бүртгэл өөрчлөх', nameEn: 'Change your address', minutes: 15, noticeHours: 2, daysAhead: 14, windows: ['w1'] },
+      ],
+    }); // prettier-ignore
+  },
 };
 
 // The lists of the blocks come as an array or under one name.
