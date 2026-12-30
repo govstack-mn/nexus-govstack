@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/apps"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/files"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
@@ -21,6 +22,9 @@ func TestRequestBodyLimit(t *testing.T) {
 	}{
 		{http.MethodPost, "/api/v1/auth/login", httpx.DefaultMaxBody},
 		{http.MethodPost, "/oauth2/token", httpx.DefaultMaxBody},
+		{http.MethodPost, "/api/v1/apps/contracts/api/files", apps.MaxPackageBody},
+		{http.MethodPut, "/api/v1/apps/contracts/api/files/1", apps.MaxPackageBody},
+		{http.MethodPost, "/api/v1/apps/contracts/install", httpx.DefaultMaxBody},
 		{http.MethodPost, "/api/platform/v1/auth/login", httpx.DefaultMaxBody},
 	} {
 		if got := requestBodyLimit(httptest.NewRequest(tc.method, tc.path, nil)); got != tc.want {

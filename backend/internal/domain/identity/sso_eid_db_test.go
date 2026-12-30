@@ -165,3 +165,33 @@ func TestAStepThatWantsTheSignInAgainAsksTheProviderForIt(t *testing.T) {
 		}
 	}
 }
+
+// An e-ID taken off an account does not lead back to it, by the citizen's
+// number or by the address made from it.
+func TestAnUnlinkedEIDNoLongerOpensTheAccount(t *testing.T) {
+	t.Setenv("EID_ACCOUNT_KEY", "a key of the test")
+	server, _, pool := ssoModeServer(t, settings.AccessPublic)
+	ctx := context.Background()
+	for i, geID := range []int64{0, time.Now().UnixNano() % 1_000_000_000} {
+		who := &kerneleid.EIDIdentity{CivilID: fmt.Sprintf("%012d", (time.Now().UnixNano()+int64(i))%1_000_000_000_000), GeID: geID, FirstName: "Иргэн"}
+		open := func() string {
+			id, _, err := server.accounts.ResolveOrProvisionEIDUser(ctx, who)
+			if err != nil {
+				t.Fatal(err)
+			}
+			server.accounts.LinkEIDIdentity(ctx, id, who)
+			t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM registry.users WHERE id = $1::uuid`, id) })
+			return id
+		}
+		first := open()
+		if _, err := pool.Exec(ctx, `INSERT INTO registry.user_sso_identities (user_id, issuer, subject) VALUES ($1::uuid, 'https://other.example', $1::uuid::text)`, first); err != nil {
+			t.Fatal(err)
+		}
+		if err := server.unlinkIdentity(ctx, first, unlinkRequest{Kind: "eid", Subject: kerneleid.UserEtsi(who.CivilID)}); err != nil {
+			t.Fatal(err)
+		}
+		if again := open(); again == first {
+			t.Errorf("number %d: the unlinked e-ID opened the account it was taken off", geID)
+		}
+	}
+}

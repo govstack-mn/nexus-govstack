@@ -753,3 +753,47 @@ func TestAnUpgradeBringsTheRolesAnAppStartsToSuggest(t *testing.T) {
 	}
 	f.wantHolders(t, read, "admin", "manager", clerk, "user")
 }
+
+// The sweep does not move an app at the expense of one it stands on that may
+// not move: pinned, not following the catalogue, or asking for more.
+func TestTheSweepLeavesAHeldDependencyWhereItIs(t *testing.T) {
+	for name, hold := range map[string]string{
+		"pinned":          `UPDATE workspace.app_installations SET pinned_version = installed_version WHERE workspace_id = $1 AND app_id = $2`,
+		"not following":   `UPDATE workspace.app_installations SET auto_update = false WHERE workspace_id = $1 AND app_id = $2`,
+		"asking for more": ``,
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newChoiceFixture(t)
+			read, more := f.code("base.read"), f.code("base.more")
+			base := f.external("base", "1.0.0", []string{read})
+			top := f.external("top", "1.0.0", nil, base.ID)
+			installer := apps.NewAppInstaller(f.app, nil, "1.0.0")
+			f.publish(t, installer, base, top)
+			if err := installer.InstallApp(f.workspaceCtx(), f.workspaceID, top.Slug, ""); err != nil {
+				t.Fatal(err)
+			}
+			if hold != "" {
+				if _, err := f.owner.Exec(context.Background(), hold, f.workspaceID, base.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+			f.publish(t, installer, f.external("base", "1.1.0", []string{read, more}), f.external("top", "1.1.0", nil, base.ID))
+			if _, err := installer.AutoUpdate(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			for _, id := range []string{base.ID, top.ID} {
+				if got := f.installation(t, id); got.version != "1.0.0" {
+					t.Errorf("%s went to %s", id, got.version)
+				}
+			}
+			f.wantHolders(t, more)
+			// By hand is an administrator's decision, and moves both.
+			if _, _, err := installer.UpgradeApp(f.workspaceCtx(), f.workspaceID, top.Slug, ""); err != nil {
+				t.Fatal(err)
+			}
+			if got := f.installation(t, base.ID); got.version != "1.1.0" {
+				t.Errorf("an update by hand left the dependency at %s", got.version)
+			}
+		})
+	}
+}

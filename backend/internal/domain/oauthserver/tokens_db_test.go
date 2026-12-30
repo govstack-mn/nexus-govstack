@@ -38,6 +38,7 @@ func TestTheSweepLeavesTheLiveEndOfARefreshChain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	f.consent(t)
 	access, live := f.row(tokenTypeAccess, &old.ID), f.row(tokenTypeRefresh, &old.ID)
 	if ok, err := s.RotateRefreshToken(ctx, old.ID, access, live); err != nil || !ok {
 		t.Fatalf("rotated=%v err=%v", ok, err)

@@ -439,3 +439,30 @@ func TestTheAddressHeldIsVerifiedByItsCodeThenRefused(t *testing.T) {
 	res = f.doWithSession(t, token, http.MethodPost, "/api/v1/me/email/start", fmt.Sprintf(`{"email":%q}`, held))
 	wantCode(t, res, http.StatusBadRequest, "email_unchanged", "the proven held address")
 }
+
+// An address is sent only so many codes an hour, whoever asks; and an app's
+// proof of the same address is not the person's.
+func TestAnAddressIsNotFloodedNorProvedByAnApp(t *testing.T) {
+	f := newProfileFixture(t)
+	ctx := context.Background()
+	row := func(n int, purpose, status, email string) {
+		if _, err := f.pool.Exec(ctx, `INSERT INTO workspace.email_verifications
+			(id, workspace_id, source, purpose, email, token_hash, redirect_url, requested_ip, expires_at, status)
+			SELECT gen_random_uuid(), $1, 'test', $2, $3, encode(sha256(gen_random_uuid()::text::bytea), 'hex'), '', '', NOW() + interval '5 minutes', $4
+			  FROM generate_series(1, $5::int)`, f.workspaceID, purpose, email, status, n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var own string
+	if err := f.pool.QueryRow(ctx, `SELECT email FROM registry.users WHERE id = $1`, f.userID).Scan(&own); err != nil {
+		t.Fatal(err)
+	}
+	row(1, "signup", "VERIFIED", own)
+	f.startChange(t, f.freshSession(t), own)
+
+	g := newProfileFixture(t)
+	target := "target-" + f.userID[:8] + "@example.com"
+	row(codesPerAddress, emailChangePurpose, "EXPIRED", target)
+	res := g.doWithSession(t, g.freshSession(t), http.MethodPost, "/api/v1/me/email/start", fmt.Sprintf(`{"email":%q}`, target))
+	wantCode(t, res, http.StatusTooManyRequests, "rate_limited", "one more code to an address that had its share")
+}

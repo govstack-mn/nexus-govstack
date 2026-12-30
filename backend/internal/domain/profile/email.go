@@ -55,6 +55,7 @@ import (
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/pgerr"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/secrethash"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/security"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 )
 
 const (
@@ -69,6 +70,9 @@ const (
 	codeResendAfter = time.Minute
 	// codesPerHour caps the codes one person may ask for in an hour.
 	codesPerHour = 5
+	// codesPerAddress caps the codes one address is sent in an hour, whoever
+	// asks: the address is the asker's choice, and may be somebody else's.
+	codesPerAddress = 10
 	// EmailSignInWindow is how recent the sign-in behind a session must be
 	// for it to change the address — the window a first password and a second
 	// factor are held to.
@@ -117,6 +121,17 @@ func refusedTarget(email string) bool {
 // codeHash is what the row keeps of a code: SHA-256 over the row's id and the
 // code. The id makes it unique (token_hash is), and the code is worth nothing
 // without the session that asked for it, so no key is needed to keep it.
+// codeTurn makes the codes asked for by one person, and those to one address or
+// number, wait for each other until tx ends. Always the person first.
+func codeTurn(ctx context.Context, tx pgx.Tx, userID, target string) error {
+	for _, key := range []string{"profile.codes:" + userID, "profile.codes:" + strings.ToLower(target)} {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, key); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func codeHash(id, code string) string { return secrethash.Hex(id + ":" + code) }
 
 func newCode() (string, error) {
@@ -140,11 +155,12 @@ func (h *Handlers) emailAccount(ctx context.Context, userID string) (emailAccoun
 }
 
 // isAddressVerified reports whether a code has ever come back from email.
-func (h *Handlers) isAddressVerified(ctx context.Context, email string) (bool, error) {
+// The caller's own code: an app's, for the same address, proves it to the app.
+func (h *Handlers) isAddressVerified(ctx context.Context, userID, email string) (bool, error) {
 	var verified bool
 	err := h.db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM workspace.email_verifications
-		                WHERE lower(email) = lower($1) AND status = 'VERIFIED')`, email).Scan(&verified)
+		                WHERE user_id = $1 AND lower(email) = lower($2) AND status = 'VERIFIED')`, userID, email).Scan(&verified)
 	return verified, err
 }
 
@@ -165,8 +181,8 @@ func (h *Handlers) ssoVouched(ctx context.Context, userID, email string) bool {
 
 // addressVerified is isAddressVerified that answers "verified" when it cannot
 // tell, so a failed read refuses a needless code rather than sending one.
-func (h *Handlers) addressVerified(ctx context.Context, email string) bool {
-	verified, err := h.isAddressVerified(ctx, email)
+func (h *Handlers) addressVerified(ctx context.Context, userID, email string) bool {
+	verified, err := h.isAddressVerified(ctx, userID, email)
 	return err != nil || verified
 }
 
@@ -201,7 +217,7 @@ func (h *Handlers) HandleGetEmail(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "could not read the account")
 		return
 	}
-	verified, err := h.isAddressVerified(ctx, account.email)
+	verified, err := h.isAddressVerified(ctx, claims.UserID, account.email)
 	if err != nil {
 		slog.Error("could not read whether the caller's address is verified", "user_id", claims.UserID, "error", err)
 		httpx.Error(w, http.StatusInternalServerError, "could not read the account")
@@ -289,7 +305,7 @@ func (h *Handlers) HandleStartEmailChange(w http.ResponseWriter, r *http.Request
 	}
 	// The address the account already has is asked again only to prove it.
 	same := strings.EqualFold(account.email, email)
-	if same && (inventedAddress(account.email, account.geID) || h.addressVerified(ctx, email)) {
+	if same && (inventedAddress(account.email, account.geID) || h.addressVerified(ctx, claims.UserID, email)) {
 		httpx.JSON(w, http.StatusBadRequest, map[string]string{"error": "that is the address the account already has", "code": "email_unchanged"})
 		return
 	}
@@ -299,23 +315,41 @@ func (h *Handlers) HandleStartEmailChange(w http.ResponseWriter, r *http.Request
 		})
 		return
 	}
-	if !h.signedInWithin(w, r, claims.UserID, EmailSignInWindow, "changing the e-mail address needs a fresh sign-in") {
+	if !h.signedInWithin(w, r, claims.UserID, EmailSignInWindow, "changing the e-mail address needs a fresh sign-in") ||
+		!MayAddFactor(w, r, h.sessions, claims.UserID) {
 		return
 	}
 
+	// Counted, retired and written in one transaction, in turn for the person
+	// and for the address, and not as the workspace: row security would hide
+	// the codes asked for from another one, and a switch would be a new budget.
+	platform := nexus.WithoutWorkspace(ctx)
+	tx, err := h.db.Begin(platform)
+	if err != nil {
+		httpx.ServerError(w, r, err, "could not start the change")
+		return
+	}
+	defer func() { _ = tx.Rollback(platform) }()
+	if err := codeTurn(platform, tx, claims.UserID, email); err != nil {
+		httpx.ServerError(w, r, err, "could not start the change")
+		return
+	}
 	var lastAt *time.Time
-	var lastHour int
-	if err := h.db.QueryRow(ctx, `
-		SELECT max(created_at), count(*) FILTER (WHERE created_at > NOW() - INTERVAL '1 hour')
-		  FROM workspace.email_verifications WHERE user_id = $1 AND purpose = $2`,
-		claims.UserID, emailChangePurpose).Scan(&lastAt, &lastHour); err != nil {
+	var lastHour, toAddress int
+	if err := tx.QueryRow(platform, `
+		SELECT max(created_at) FILTER (WHERE user_id = $1),
+		       count(*) FILTER (WHERE user_id = $1 AND created_at > NOW() - INTERVAL '1 hour'),
+		       count(*) FILTER (WHERE lower(email) = lower($3) AND created_at > NOW() - INTERVAL '1 hour')
+		  FROM workspace.email_verifications WHERE purpose = $2 AND (user_id = $1 OR lower(email) = lower($3))`,
+		claims.UserID, emailChangePurpose, email).Scan(&lastAt, &lastHour, &toAddress); err != nil {
 		slog.Error("could not count the caller's codes", "user_id", claims.UserID, "error", err)
 		httpx.Error(w, http.StatusInternalServerError, "could not start the change")
 		return
 	}
-	if lastHour >= codesPerHour || (lastAt != nil && time.Since(*lastAt) < codeResendAfter) {
+	spent := lastHour >= codesPerHour || toAddress >= codesPerAddress
+	if spent || (lastAt != nil && time.Since(*lastAt) < codeResendAfter) {
 		retry := int(codeResendAfter.Seconds())
-		if lastHour >= codesPerHour {
+		if spent {
 			retry = int(time.Hour.Seconds())
 		} else if lastAt != nil {
 			retry = int((codeResendAfter - time.Since(*lastAt)).Seconds()) + 1
@@ -332,14 +366,8 @@ func (h *Handlers) HandleStartEmailChange(w http.ResponseWriter, r *http.Request
 	}
 	id := uuid.NewString()
 	var expires time.Time
-	tx, err := h.db.Begin(ctx)
-	if err != nil {
-		httpx.ServerError(w, r, err, "could not start the change")
-		return
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
 	// One code at a time: asking again retires the one before.
-	if _, err := tx.Exec(ctx, `
+	if _, err := tx.Exec(platform, `
 		UPDATE workspace.email_verifications SET status = 'EXPIRED'
 		 WHERE user_id = $1 AND purpose = $2 AND status = 'PENDING'`, claims.UserID, emailChangePurpose); err != nil {
 		slog.Error("could not retire the caller's previous code", "user_id", claims.UserID, "error", err)
@@ -348,7 +376,7 @@ func (h *Handlers) HandleStartEmailChange(w http.ResponseWriter, r *http.Request
 	}
 	// The expiry is the database's clock plus the lifetime: confirming compares
 	// it with the database's NOW(), not with this process's clock.
-	if err := tx.QueryRow(ctx, `
+	if err := tx.QueryRow(platform, `
 		INSERT INTO workspace.email_verifications
 		       (id, workspace_id, user_id, source, purpose, email, token_hash, redirect_url, requested_ip, expires_at)
 		VALUES ($1, $2, $3, 'portal', $4, $5, $6, '', $7, NOW() + $8::interval) RETURNING expires_at`,
@@ -367,7 +395,7 @@ func (h *Handlers) HandleStartEmailChange(w http.ResponseWriter, r *http.Request
 		httpx.JSON(w, http.StatusBadGateway, map[string]string{"error": "the code could not be sent; try again", "code": "mail_failed"})
 		return
 	}
-	if err := tx.Commit(ctx); err != nil {
+	if err := tx.Commit(platform); err != nil {
 		slog.Error("could not record an address change", "user_id", claims.UserID, "error", err)
 		httpx.Error(w, http.StatusInternalServerError, "could not start the change")
 		return
@@ -506,7 +534,7 @@ func (h *Handlers) signedInWithin(w http.ResponseWriter, r *http.Request, userID
 		httpx.Error(w, http.StatusInternalServerError, "could not check the session")
 		return false
 	}
-	fresh, err := h.sessions.SignedInRecently(r.Context(), auth.TokenFromRequest(r), within, auth.StrongSignInMethods)
+	fresh, err := h.sessions.SignedInRecently(r.Context(), auth.TokenFromRequest(r), within, auth.FreshSignInMethods())
 	if err != nil {
 		slog.Error("could not check how recently the caller signed in", "user_id", userID, "error", err)
 		httpx.Error(w, http.StatusInternalServerError, "could not check the session")

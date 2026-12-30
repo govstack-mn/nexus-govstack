@@ -115,3 +115,22 @@ func TestIdentifiersAreKeptBackAndPutBack(t *testing.T) {
 		t.Errorf("argument = %q", got)
 	}
 }
+
+// Lists of maps and of strings, as Go code writes a tool result, are redacted
+// like decoded JSON.
+func TestTypedListsAreRedacted(t *testing.T) {
+	t.Setenv("AI_DATA_POLICY", "public")
+	inner := &sent{}
+	part := result("search_knowledge")
+	part.FunctionResponse.Response = map[string]any{
+		"items": []map[string]any{{"content": "УБ99112233"}},
+		"mail":  []string{"a@b.mn"},
+	}
+	if _, err := Guard(inner).GenerateContent(context.Background(), gemini.Request{Contents: []gemini.Content{user(part)}}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(inner.got)
+	if strings.Contains(string(raw), "99112233") || strings.Contains(string(raw), "a@b.mn") || !strings.Contains(string(raw), "РД_") {
+		t.Errorf("it left as it was: %s", raw)
+	}
+}

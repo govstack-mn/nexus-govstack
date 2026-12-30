@@ -24,6 +24,7 @@ import (
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/waysin"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 )
 
 // unlinkRequest names one identity to detach. Deliberately not an id: the
@@ -106,6 +107,7 @@ func (h *Handlers) unlinkIdentity(ctx context.Context, userID string, req unlink
 	if req.Kind != "eid" && req.Kind != "sso" {
 		return errUnknownIdentityKind
 	}
+	ctx = nexus.WithoutWorkspace(ctx)
 	tx, err := h.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("unlink identity: %w", err)

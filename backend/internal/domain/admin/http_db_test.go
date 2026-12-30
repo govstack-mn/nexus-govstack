@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -543,6 +544,34 @@ func TestTheSettingsHistoryCannotBeRewritten(t *testing.T) {
 	} {
 		if _, err := app.Exec(ctx, q); err == nil || !strings.Contains(err.Error(), "permission denied") {
 			t.Fatalf("%s: err=%v, want permission denied", q, err)
+		}
+	}
+}
+
+// Two administrators locking each other at the same moment leave one of them.
+func TestTwoAdministratorsCannotLockEachOther(t *testing.T) {
+	f := newFixture(t)
+	second := f.idOf(t, user(t, f.owner))
+	ctx := context.Background()
+	for range 5 {
+		if _, err := f.owner.Exec(ctx, `UPDATE registry.users SET is_admin = true, active = true WHERE id::text = ANY($1)`,
+			[]string{f.admin, second}); err != nil {
+			t.Fatal(err)
+		}
+		var wg sync.WaitGroup
+		for by, whom := range map[string]string{f.admin: second, second: f.admin} {
+			wg.Go(func() {
+				f.do(t, by, staleToken, http.MethodPost, "/api/v1/admin/users/"+whom+"/lock", `{"reason":"x"}`)
+			})
+		}
+		wg.Wait()
+		var left int
+		if err := f.owner.QueryRow(ctx, `SELECT count(*) FROM registry.users WHERE is_admin AND active AND id::text = ANY($1)`,
+			[]string{f.admin, second}).Scan(&left); err != nil {
+			t.Fatal(err)
+		}
+		if left != 1 {
+			t.Fatalf("%d administrators are left, want 1", left)
 		}
 	}
 }

@@ -79,3 +79,28 @@ func TestAVouchedAddressReplacesAnInventedOne(t *testing.T) {
 		t.Fatalf("an address the provider did not vouch for was taken: %q", got)
 	}
 }
+
+// An address the provider has given to somebody new does not hand them the
+// account of the person who had it before.
+func TestAReassignedAddressOpensItsOwnAccount(t *testing.T) {
+	server, _, pool := ssoModeServer(t, settings.AccessPublic)
+	ctx := context.Background()
+	stamp := time.Now().UnixNano()
+	cfg := federation.Config{Issuer: fmt.Sprintf("https://sso-%d.example", stamp)}
+	resolve := func(subject string) string {
+		id, _, err := server.resolveOrProvisionSSOUser(ctx, cfg, &federation.Identity{
+			Subject: subject, Email: fmt.Sprintf("desk-%d@example.mn", stamp), EmailVerified: true, Name: subject})
+		if err != nil {
+			t.Fatalf("%s: %v", subject, err)
+		}
+		t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM registry.users WHERE id = $1::uuid`, id) })
+		return id
+	}
+	before, after := resolve("before"), resolve("after")
+	if before == after {
+		t.Fatal("the new holder of the address was signed in to the old one's account")
+	}
+	if again := resolve("before"); again != before {
+		t.Fatalf("the first person now resolves to %s, want %s", again, before)
+	}
+}

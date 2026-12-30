@@ -52,8 +52,11 @@ type ConsentRecord = nexus.SSOConsent
 // Scoped by which workspace *owns the client*, not by the workspace on the token: a
 // client owned here can sign in a user from elsewhere, and its owner is the
 // one who needs to see that it did.
+// Which is why none of these four runs as the workspace: its row security would
+// leave out the tokens and consents of people signed in elsewhere. Each asks
+// for the client's owner itself.
 func (s *Store) ClientActivityByWorkspace(ctx context.Context, workspaceID string) ([]ClientActivity, error) {
-	rows, err := s.db.Query(ctx, `
+	rows, err := s.db.Query(nexus.WithoutWorkspace(ctx), `
 		SELECT c.client_id, c.client_name, c.client_type, c.disabled, c.last_used_at,
 		       count(*) FILTER (WHERE t.token_type = 'access'  AND t.revoked_at IS NULL AND t.expires_at > NOW()),
 		       count(*) FILTER (WHERE t.token_type = 'refresh' AND t.revoked_at IS NULL AND t.expires_at > NOW()),
@@ -77,7 +80,7 @@ func (s *Store) ClientActivityByWorkspace(ctx context.Context, workspaceID strin
 
 // ConsentsByWorkspace lists the standing grants against this workspace's clients.
 func (s *Store) ConsentsByWorkspace(ctx context.Context, workspaceID string, limit int) ([]ConsentRecord, error) {
-	rows, err := s.db.Query(ctx, `
+	rows, err := s.db.Query(nexus.WithoutWorkspace(ctx), `
 		SELECT c.client_id, c.client_name, u.id::text, u.email, u.name, oc.scopes, oc.granted_at
 		  FROM workspace.oauth2_consents oc
 		  JOIN workspace.oauth2_clients c ON c.client_id = oc.client_id
@@ -95,16 +98,26 @@ func (s *Store) ConsentsByWorkspace(ctx context.Context, workspaceID string, lim
 // switch to pull when a credential is suspected leaked but the integration
 // itself should survive.
 func (s *Store) RevokeClientTokens(ctx context.Context, workspaceID, clientID string) (int64, error) {
-	tag, err := s.db.Exec(ctx, `
-		UPDATE workspace.oauth2_tokens t SET revoked_at = NOW()
-		  FROM workspace.oauth2_clients c
-		 WHERE t.client_id = c.client_id
-		   AND c.workspace_id = $1 AND c.client_id = $2
-		   AND t.revoked_at IS NULL`, workspaceID, clientID)
-	if err != nil {
-		return 0, err
-	}
-	return tag.RowsAffected(), nil
+	ctx = nexus.WithoutWorkspace(ctx)
+	var revoked int64
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		// Waits for a refresh under way (RotateRefreshToken), whose new tokens
+		// the UPDATE would otherwise not see.
+		if _, err := tx.Exec(ctx, `
+			SELECT 1 FROM workspace.oauth2_clients WHERE workspace_id = $1 AND client_id = $2 FOR UPDATE`,
+			workspaceID, clientID); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `
+			UPDATE workspace.oauth2_tokens t SET revoked_at = NOW()
+			  FROM workspace.oauth2_clients c
+			 WHERE t.client_id = c.client_id
+			   AND c.workspace_id = $1 AND c.client_id = $2
+			   AND t.revoked_at IS NULL`, workspaceID, clientID)
+		revoked = tag.RowsAffected()
+		return err
+	})
+	return revoked, err
 }
 
 // WithdrawConsent removes one user's grant to a workspace's client, and the tokens
@@ -115,7 +128,9 @@ func (s *Store) WithdrawConsent(ctx context.Context, workspaceID, clientID, user
 	// The UPDATE only touches tokens when the DELETE matched: withdrawing
 	// nothing (or somebody else's client) must not revoke anything either.
 	var withdrawn int
-	err := s.db.QueryRow(ctx, `
+	ctx = nexus.WithoutWorkspace(ctx)
+	err := s.asPerson(ctx, userID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
 		WITH withdrawn AS (
 			DELETE FROM workspace.oauth2_consents oc
 			 WHERE oc.client_id = $2 AND oc.user_id = $3
@@ -128,7 +143,8 @@ func (s *Store) WithdrawConsent(ctx context.Context, workspaceID, clientID, user
 			   AND EXISTS (SELECT 1 FROM withdrawn)
 		)
 		SELECT count(*) FROM withdrawn`,
-		workspaceID, clientID, userID).Scan(&withdrawn)
+			workspaceID, clientID, userID).Scan(&withdrawn)
+	})
 	if err != nil {
 		return fmt.Errorf("withdraw consent: %w", err)
 	}

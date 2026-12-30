@@ -14,7 +14,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"slices"
 	"time"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
@@ -46,7 +45,7 @@ func (h *Handlers) waysInRefusal(r *http.Request, userID string) (string, error)
 		return "", errors.New("identity: no session store is configured")
 	}
 	token := auth.TokenFromRequest(r)
-	fresh, err := h.signIns.SignedInRecently(r.Context(), token, auth.PasskeySignInWindow, signInMethods())
+	fresh, err := h.signIns.SignedInRecently(r.Context(), token, auth.PasskeySignInWindow, auth.FreshSignInMethods())
 	if err != nil {
 		return "", err
 	}
@@ -63,11 +62,12 @@ func (h *Handlers) waysInRefusal(r *http.Request, userID string) (string, error)
 	return "", nil
 }
 
-// signInMethods are auth.StrongSignInMethods and the buttons it cannot know:
-// the peers and a distribution's own. Somebody whose only way in is one of
-// those would otherwise be told to sign in again for ever.
-func signInMethods() []string {
-	methods := slices.Clone(auth.StrongSignInMethods)
+func init() { auth.UseSignInMethods(ownSignInMethods) }
+
+// ownSignInMethods are the buttons auth cannot know: the peers and a
+// distribution's own (auth.FreshSignInMethods).
+func ownSignInMethods() []string {
+	var methods []string
 	for _, s := range federation.Peers() {
 		methods = append(methods, s.Key)
 	}

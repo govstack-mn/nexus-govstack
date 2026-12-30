@@ -36,7 +36,8 @@ var (
 // and the account was left with no way in. The lock is an advisory one keyed
 // on the person rather than FOR UPDATE on their user row: it serialises
 // exactly these two statements and needs no write privilege on registry.users
-// from the role the request runs as.
+// from the role the request runs as. The transaction is on the platform path:
+// the workspace role may not write the citizen's number (users.ge_id).
 func Unlink(ctx context.Context, tx pgx.Tx, userID, kind, issuer, subject string) error {
 	var remove string
 	var args []any
@@ -71,6 +72,21 @@ func Unlink(ctx context.Context, tx pgx.Tx, userID, kind, issuer, subject string
 	}
 	if tag.RowsAffected() == 0 {
 		return ErrNoSuch
+	}
+	if kind == "eid" {
+		// The Gerege number finds the account at the next e-ID sign-in as the
+		// row did, and so does an address made up from the citizen's identity
+		// (accounts.resolveOrProvision): left behind, an e-ID linked by mistake
+		// would still open the account it was taken off.
+		if _, err := tx.Exec(ctx, `
+			UPDATE registry.users
+			   SET email = CASE WHEN lower(email) = ge_id::text || '@gemail.com' OR lower(email) LIKE 'eid+%@identity.invalid'
+			                    THEN 'unlinked+' || replace(gen_random_uuid()::text, '-', '') || '@identity.invalid'
+			                    ELSE email END,
+			       ge_id = NULL
+			 WHERE id = $1::uuid`, userID); err != nil {
+			return fmt.Errorf("unlink identity: forget the citizen's number: %w", err)
+		}
 	}
 	return nil
 }

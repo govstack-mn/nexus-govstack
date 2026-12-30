@@ -130,7 +130,8 @@ func (h *Handlers) resolveOrProvisionSSOUser(ctx context.Context, cfg federation
 	// typing its address into their profile. And it has to be the account's own:
 	// one this platform made up for it (identity.invalid, the Gerege number at
 	// gemail.com, a real domain) names whoever holds that mailbox, not the
-	// person.
+	// person. Nor may the account be another subject's of this issuer already:
+	// the provider has given a departed colleague's address to somebody new.
 	//
 	// The lookup does not join memberships. It did, and the join answered "who
 	// is this" with "where do they work": an account belonging to no
@@ -142,10 +143,12 @@ func (h *Handlers) resolveOrProvisionSSOUser(ctx context.Context, cfg federation
 	email := strings.ToLower(strings.TrimSpace(identity.Email))
 	if email != "" && identity.EmailVerified {
 		if err = h.db.QueryRow(ctx,
-			`SELECT id::text FROM registry.users
-			  WHERE lower(email) = $1 AND lower(email) NOT LIKE '%.invalid'
-			    AND (ge_id IS NULL OR lower(email) <> ge_id::text || '@gemail.com')
-			  ORDER BY created_at LIMIT 1`, email).Scan(&userID); err == nil {
+			`SELECT u.id::text FROM registry.users u
+			  WHERE lower(u.email) = $1 AND lower(u.email) NOT LIKE '%.invalid'
+			    AND (u.ge_id IS NULL OR lower(u.email) <> u.ge_id::text || '@gemail.com')
+			    AND NOT EXISTS (SELECT 1 FROM registry.user_sso_identities i
+			                     WHERE i.user_id = u.id AND i.issuer = $2)
+			  ORDER BY u.created_at LIMIT 1`, email, issuer).Scan(&userID); err == nil {
 			h.linkSSOIdentity(ctx, userID, issuer, identity)
 			workspaceID, err = h.authn.LandingWorkspaceFor(ctx, userID)
 			if err != nil {

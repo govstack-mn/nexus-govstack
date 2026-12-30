@@ -45,3 +45,14 @@ func TestSessionResponseSizeLimit(t *testing.T) {
 		})
 	}
 }
+
+// A request that fails says why, and not whom it was about.
+func TestAFailedRequestDoesNotNameTheCitizen(t *testing.T) {
+	server := httptest.NewServer(http.NotFoundHandler())
+	c := NewClient(server.URL, "", "", "", "")
+	server.Close()
+	_, _, err := c.(*client).get(context.Background(), "/authentication/notification/etsi/PNOMN-AA00112233")
+	if err == nil || strings.Contains(err.Error(), "AA00112233") {
+		t.Fatalf("error = %v", err)
+	}
+}

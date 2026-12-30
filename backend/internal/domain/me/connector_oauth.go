@@ -385,8 +385,10 @@ type execer interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
-// keepTokens seals and stores tokens.
-func (s *Store) keepTokens(ctx context.Context, db execer, id string, t tokenAnswer, previousRefresh []byte) error {
+// keepTokens seals and stores tokens. A sign-in switches the connector on; a
+// refresh leaves it as the person has it, who may have switched it off since
+// the question that refreshes was asked.
+func (s *Store) keepTokens(ctx context.Context, db execer, id string, t tokenAnswer, previousRefresh []byte, signIn bool) error {
 	access, err := security.Seal([]byte(t.Access))
 	if err != nil {
 		return err
@@ -405,8 +407,8 @@ func (s *Store) keepTokens(ctx context.Context, db execer, id string, t tokenAns
 	connectorTools.Forget(id)
 	_, err = db.Exec(ctx,
 		`UPDATE registry.user_connectors SET token = $2, refresh_token = $3, token_expires_at = $4,
-		        oauth_state = NULL, oauth_verifier = NULL, enabled = true
-		  WHERE id = $1`, id, access, refresh, expires)
+		        oauth_state = NULL, oauth_verifier = NULL, enabled = enabled OR $5
+		  WHERE id = $1`, id, access, refresh, expires, signIn)
 	return err
 }
 
@@ -460,7 +462,7 @@ func (s *Store) finishOAuth(ctx context.Context, userID, state, code string) (st
 			}
 		}
 	}
-	return name, s.keepTokens(ctx, s.db, id, answer, nil)
+	return name, s.keepTokens(ctx, s.db, id, answer, nil, true)
 }
 
 // authenticate adds to a token request who is asking and for what: a
@@ -534,7 +536,7 @@ func (s *Store) refreshToken(ctx context.Context, userID string, c connectorRow)
 	answer, refused := exchange(ctx, c.tokenEndpoint, form)
 	switch {
 	case refused == nil:
-		err = s.keepTokens(ctx, tx, c.id, answer, c.refresh)
+		err = s.keepTokens(ctx, tx, c.id, answer, c.refresh, false)
 	case errors.Is(refused, errGrantEnded):
 		// Without its token the connector asks to be signed in to again
 		// (connectorRow.connected), which is the only thing that helps.

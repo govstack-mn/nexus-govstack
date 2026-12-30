@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/credentials"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/textcut"
@@ -26,14 +27,31 @@ import (
 
 const maxToolRounds = 4
 
-// maxHistory and maxEntryRunes bound what a client's history can put in front
-// of the model. The history arrives from the browser, so its length is the
-// caller's to choose, and every entry is paid for in tokens on every round.
-// The last maxHistory entries are what a conversation needs; the rest is cost.
+// maxPromptRunes holds a question with the documents attached to it, up to
+// what chat accepts: 100,000 characters of text and four files of 256 KB.
+//
+// maxHistory and maxHistoryRunes bound what the turns before it can put in
+// front of the model: at most the last maxHistory entries, and together at
+// most maxHistoryRunes, the newest first. The history may arrive from the
+// browser, so its length is the caller's to choose, and every entry is paid
+// for in tokens on every round.
 const (
-	maxHistory    = 20
-	maxEntryRunes = 4000
+	maxPromptRunes  = 1_160_000
+	maxHistory      = 20
+	maxHistoryRunes = 100_000
 )
+
+// cut is text of at most limit characters. What was left out is said in the
+// text itself: a model shown part of a document must not answer as if it had
+// read the whole.
+func cut(text string, limit int) string {
+	kept := textcut.Runes(text, limit)
+	if len(kept) == len(text) {
+		return text
+	}
+	return fmt.Sprintf("%s\n\n[%d more characters were left out here because the text is too long. Say so if the answer depends on them.]",
+		kept, utf8.RuneCountInString(text)-utf8.RuneCountInString(kept))
+}
 
 type CopilotRequest struct {
 	Prompt      string        `json:"prompt"`
@@ -215,8 +233,12 @@ func (s *CopilotService) clientFor(ctx context.Context, workspaceID string) gene
 }
 
 // clientForModel is clientFor with the person's pick of model, and the model
-// that will answer.
+// that will answer: under the local policy the deployment's own, whatever was
+// picked (llm.Guard).
 func (s *CopilotService) clientForModel(_ context.Context, _ string, model string) (generator, string) {
+	if llm.Policy() == llm.PolicyLocal {
+		return s.chatClient(), "local:" + llm.LocalModel()
+	}
 	if m, ok := offered(model); ok {
 		return s.modelClient(m), m.ID
 	}
@@ -279,7 +301,7 @@ func (s *CopilotService) Query(ctx context.Context, req CopilotRequest) (*Copilo
 	contents := historyContents(req.History, sees)
 	parts := []gemini.Part{}
 	if req.Prompt != "" {
-		parts = append(parts, gemini.Part{Text: textcut.Runes(req.Prompt, maxEntryRunes)})
+		parts = append(parts, gemini.Part{Text: cut(req.Prompt, maxPromptRunes)})
 	}
 	if req.Audio != nil {
 		parts = append(parts, gemini.Part{InlineData: &gemini.Blob{MimeType: req.Audio.Mime, Data: req.Audio.Data}})
@@ -622,19 +644,23 @@ func (s *CopilotService) executeTool(ctx context.Context, workspaceID string, ca
 }
 
 // historyContents turns the client's history into model turns: only user and
-// model roles, no empty entries, each cut to maxEntryRunes, and only the last
-// maxHistory of them. Model turns only when the model may see data: under
+// model roles, no empty entries, only the last maxHistory of them, and of
+// those as much as maxHistoryRunes holds, the newest first. Model turns only when the model may see data: under
 // blind and public an earlier answer is what the platform showed the person.
 func historyContents(history []ChatMessage, models bool) []gemini.Content {
 	contents := make([]gemini.Content, 0, min(len(history), maxHistory)+1)
-	for _, h := range history {
-		if (h.Role == "user" || (models && h.Role == "model")) && strings.TrimSpace(h.Text) != "" {
-			contents = append(contents, gemini.Content{Role: h.Role, Parts: []gemini.Part{{Text: textcut.Runes(h.Text, maxEntryRunes)}}})
+	left := maxHistoryRunes
+	for _, h := range slices.Backward(history) {
+		if (h.Role != "user" && (!models || h.Role != "model")) || strings.TrimSpace(h.Text) == "" {
+			continue
 		}
+		if len(contents) == maxHistory || left <= 0 {
+			break
+		}
+		contents = append(contents, gemini.Content{Role: h.Role, Parts: []gemini.Part{{Text: cut(h.Text, left)}}})
+		left -= utf8.RuneCountInString(h.Text)
 	}
-	if len(contents) > maxHistory {
-		contents = contents[len(contents)-maxHistory:]
-	}
+	slices.Reverse(contents)
 	return contents
 }
 
@@ -677,9 +703,10 @@ func (s *CopilotService) searchKnowledge(ctx context.Context, workspaceID string
 // degraded path give a confident number on a deployment that has no inventory
 // at all. There is nothing the platform can answer on its own about an
 // workspace's data, and saying so is the honest degraded answer.
-func (s *CopilotService) localFallback(_ context.Context, _ CopilotRequest) *CopilotResponse {
+func (s *CopilotService) localFallback(_ context.Context, req CopilotRequest) *CopilotResponse {
 	res := &CopilotResponse{Intent: "general", Data: map[string]any{}, Degraded: true}
-	res.Answer = "AI үйлчилгээ түр боломжгүй байна. AI үйлчилгээ үзүүлэгч, түүний түлхүүрийн тохиргоог шалгана уу."
+	res.Answer = pick(req.Lang != "en", "AI үйлчилгээ түр боломжгүй байна. AI үйлчилгээ үзүүлэгч, түүний түлхүүрийн тохиргоог шалгана уу.",
+		"The AI service is not available right now. Check the AI provider and its key in the settings.")
 	res.Reply = res.Answer
 	return res
 }

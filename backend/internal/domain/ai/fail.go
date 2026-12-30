@@ -36,6 +36,9 @@ func BadRequest(msg string) error { return requestError{msg: msg} }
 // CodeImagesOff refuses a picture the AI data policy keeps on the platform.
 const CodeImagesOff = "ai_images_off"
 
+// CodeConfirmExpired refuses a confirmation that came too late, or twice.
+const CodeConfirmExpired = "confirm_expired"
+
 // ErrImagesOff is a picture asked about where only the deployment's own model
 // may be shown one (llm.PolicyLocal) and the policy is another.
 var ErrImagesOff error = requestError{code: CodeImagesOff, msg: "this deployment's AI data policy keeps pictures on the platform"}

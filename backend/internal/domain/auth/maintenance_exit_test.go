@@ -51,7 +51,13 @@ func TestMaintenanceLetsSomebodyLeave(t *testing.T) {
 	}{
 		{"/api/v1/auth/workspace", false},
 		{"/api/v1/auth/logout", false},
+		{"/api/v1/auth/logout-all", false},
+		{"/api/v1/me/sessions/7c0f/revoke", false},
+		// Where Maintenance itself is switched off again.
+		{"/api/v1/admin/settings/platform.maintenance", false},
 		{"/api/v1/workspace", true},
+		{"/api/v1/administration", true},
+		{"/api/v1/me/sessions/7c0f", true},
 	} {
 		recorder := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodPost, probe.path, nil)

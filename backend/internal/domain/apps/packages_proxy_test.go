@@ -86,6 +86,15 @@ func TestThePackageProxyForwardsWithoutTheSession(t *testing.T) {
 	if code != http.StatusOK || got["path"] != "/api/contracts" || got["query"] != "page=2" {
 		t.Fatalf("api call: %d %v", code, got)
 	}
+	// An escaped character arrives as it was sent, not escaped once more.
+	for sent, want := range map[string]string{
+		"u/bat%40x.mn": "/api/u/bat@x.mn", "10%3A00": "/api/10:00", "a%2Fb": "/api/a/b",
+		"%D0%B0%20(1).pdf": "/api/а (1).pdf",
+	} {
+		if code, got := call("/apps/"+slug+"/api/"+sent, userID, workspaceID); code != http.StatusOK || got["path"] != want {
+			t.Errorf("%s arrived as %q (%d), want %q", sent, got["path"], code, want)
+		}
+	}
 	if got["cookie"] != "" {
 		t.Error("the session cookie reached the package")
 	}

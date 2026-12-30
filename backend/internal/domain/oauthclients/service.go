@@ -120,7 +120,7 @@ func (s *Service) Normalise(request Registration) (Registration, error) {
 		if raw == "" {
 			continue
 		}
-		if parsed, err := url.Parse(raw); err != nil || !parsed.IsAbs() {
+		if parsed, err := url.Parse(raw); err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" {
 			return Registration{}, ErrAbsoluteURIs
 		}
 	}

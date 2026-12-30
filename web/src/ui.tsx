@@ -52,7 +52,7 @@ export function Page({ title, hint, children }: { title: string; hint?: string; 
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-5xl space-y-6 px-4 pt-1 pb-8 md:px-8">
         <header>
-          <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight wrap-anywhere">{title}</h1>
           {hint && <p className="mt-1 text-ink-muted">{hint}</p>}
         </header>
         {children}

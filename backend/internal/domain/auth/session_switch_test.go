@@ -169,3 +169,32 @@ func TestSwitchingWithADeadSessionFails(t *testing.T) {
 		t.Fatalf("err=%v want=%v", err, auth.ErrSessionInvalid)
 	}
 }
+
+// A workspace that is suspended or being deleted is neither offered nor
+// switched into: the sign-in refuses it, and a switch would be the way around.
+func TestSwitchingToAClosedWorkspaceIsRefused(t *testing.T) {
+	pool := openPool(t)
+	userID, first := seedMember(t, pool)
+	store := auth.NewSessionStore(pool, time.Hour*12)
+	ctx := context.Background()
+	token, _, err := store.Create(ctx, userID, first, "password", "test", "127.0.0.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, column := range []string{"suspended_at", "deletion_scheduled_at"} {
+		closed := seedWorkspace(t, pool, userID, true)
+		if _, err := pool.Exec(ctx, `UPDATE registry.workspaces SET `+column+` = NOW() WHERE id = $1`, closed); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := store.SwitchWorkspace(ctx, token, closed); !errors.Is(err, auth.ErrWorkspaceSuspended) {
+			t.Errorf("%s: err=%v want=%v", column, err, auth.ErrWorkspaceSuspended)
+		}
+		options, err := store.WorkspacesForUser(ctx, userID)
+		if err != nil || len(options) != 1 || options[0].ID != first {
+			t.Errorf("%s: offered %v, %v", column, options, err)
+		}
+	}
+	if _, err := store.Resolve(ctx, token); err != nil {
+		t.Fatalf("the refusal ended the session: %v", err)
+	}
+}

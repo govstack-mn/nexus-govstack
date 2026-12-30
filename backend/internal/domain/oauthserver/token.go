@@ -262,8 +262,15 @@ func (s *SSOProvider) grantRefreshToken(w http.ResponseWriter, r *http.Request) 
 	// replay it is — which means a client must not refresh the same token from
 	// two places at once (two tabs), or the family is revoked.
 	now := time.Now()
-	minted := s.newTokenSet(client, token.WorkspaceID, token.UserID, scopes, nil, &token.ID, token.AuthTime, now)
+	minted := s.newTokenSet(client, token.WorkspaceID, token.UserID, scopes, token.AuthCodeHash, &token.ID, token.AuthTime, now)
 	retired, err := s.store.RotateRefreshToken(ctx, token.ID, minted.accessRow, minted.refreshRow)
+	if errors.Is(err, ErrConsentWithdrawn) {
+		if revokeErr := s.store.RevokeFamily(ctx, token.ID); revokeErr != nil {
+			slog.Error("failed to revoke a refresh token family", "error", revokeErr)
+		}
+		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", ErrConsentWithdrawn.Error())
+		return
+	}
 	if err != nil {
 		slog.Error("failed to rotate a refresh token", "error", err)
 		writeOAuthError(w, http.StatusInternalServerError, "server_error", "could not issue a token")
@@ -377,6 +384,9 @@ func (s *SSOProvider) issueTokenSet(w http.ResponseWriter, r *http.Request, clie
 	case errors.Is(err, ErrNotFound):
 		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "the person signed out everywhere")
 		return
+	case errors.Is(err, ErrConsentWithdrawn):
+		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", ErrConsentWithdrawn.Error())
+		return
 	case err != nil:
 		slog.Error("failed to store a token", "error", err)
 		writeOAuthError(w, http.StatusInternalServerError, "server_error", "could not issue a token")
@@ -404,7 +414,7 @@ func (s *SSOProvider) respondTokenSet(w http.ResponseWriter, r *http.Request, cl
 		idToken, err := s.mintIDToken(r.Context(), client, workspaceID, *userID, scopes, nonce, now, authTime)
 		if err != nil {
 			// A refresh may do without one (OIDC Core §12.2); a sign-in is nothing without it.
-			if minted.accessRow.AuthCodeHash == nil {
+			if minted.accessRow.ParentID != nil {
 				slog.Warn("failed to mint an id_token for a refresh", "error", err)
 			} else {
 				slog.Error("failed to mint an id_token", "error", err)

@@ -204,6 +204,30 @@ Known and left: one native step of a script in Workflow (a huge list, very deep 
 use much memory, so give its container a limit; a link between registries that is published keeps
 working after the grant behind it is taken away.
 
+## Code audit (2026-12-30)
+
+The backend and the web interface were read whole, in four parts. The blocks under `apps/` were not read this time (last on 2026-12-25).
+44 faults (1 high, 15 medium, 28 low) were found and fixed. None let anybody in without signing in, injected SQL or
+leaked data between workspaces. The audit was made by an AI assistant, not by an outside organisation.
+
+| Where | Protection | Test |
+| --- | --- | --- |
+| Maintenance | `/api/v1/admin/` and the ways of ending a session stay open. The administrator who switched it on could not switch it off | `maintenance_exit_test.go` |
+| OAuth client | Its owner sees and ends the tokens and consents of people signed in elsewhere too. Switching a client off ends its tokens at once | `grants_db_test.go` |
+| Consent | Every refresh asks for it again. A person sees and takes back a grant to another workspace's client, an AI assistant among them | `refresh_revocation_db_test.go` |
+| Closed workspace | Nobody switches into it, no application gets a token in it, and the refresh tokens it has stop | `session_switch_test.go` |
+| Replayed code or token | Every token that came from it ends, the refreshed ones too | `refresh_revocation_db_test.go` |
+| SSO account | An address the provider has given to somebody new does not open the account of who had it before | `sso_email_db_test.go` |
+| Unlinked e-ID | The Gerege number and the address made from it are forgotten with it. The number still opened the account | `sso_eid_db_test.go` |
+| Log | The error of a request that did not reach e-ID leaves out its address, which carries the registration number | `transport_test.go` |
+| First password, change of e-mail | An account with a factor needs a session signed in with it. Wrong passwords are counted as at sign-in | `password_db_test.go` |
+| App updates | A pinned or held app is not moved as another's dependency. An app that has moved to another host does not open until an administrator agrees | `upgrade_choices_db_test.go` |
+| Connector's action | What it would send is shown in full before it is allowed, and the approval holds for that connector alone | `confirm_test.go` |
+| Outside AI model | Under `public` the personal data in lists a tool answers with is masked too | `policy_test.go` |
+
+Known and left: a session opened with an account that was then unlinked lives until it ends; under `blind` and `public` a document
+attached to a question goes to the model (the person attached it).
+
 ## Not done
 
 - **No penetration test by people has been done.** All of the above is code and automatic tests.

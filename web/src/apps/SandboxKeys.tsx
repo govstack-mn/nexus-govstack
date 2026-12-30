@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorText, useT } from '../lib/i18n';
 import { ApiError, request } from '../lib/api';
+import { Failure, Loading } from '../ui';
 
 type Key = { id: string; name: string; expires_at: string; key?: string };
 type Block = { id: string; available: boolean; keys: Key[] };
@@ -12,7 +13,7 @@ const field = 'w-full rounded-xl border border-line-strong bg-card px-3 py-2 out
 const small = 'rounded-lg border border-line-strong px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-40';
 const day = (iso: string) => iso.slice(0, 10).replaceAll('-', '.');
 
-/** SandboxKeys is where a developer takes a trial key without asking anybody. A deployment without a sandbox shows nothing. */
+/** SandboxKeys is where a developer takes a trial key without asking anybody. A deployment without a sandbox says so. */
 export function SandboxKeys() {
   const t = useT();
   const client = useQueryClient();
@@ -35,7 +36,9 @@ export function SandboxKeys() {
   });
 
   const blocks = sandbox.data?.blocks ?? [];
-  if (!sandbox.data || blocks.length === 0) return null;
+  if (sandbox.isPending) return <Loading />;
+  if (sandbox.error && !(sandbox.error instanceof ApiError && sandbox.error.status === 404)) return <Failure error={sandbox.error} />;
+  if (!sandbox.data || blocks.length === 0) return <p className="text-ink-muted">{t('sandbox.nowhere')}</p>;
   const label = (id: string) => {
     const known = names.find((n) => n === id);
     return known ? t(`sandbox.${known}`) : id;

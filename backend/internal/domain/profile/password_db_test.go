@@ -307,3 +307,54 @@ func TestChangePasswordRevokesTheCallersOAuthTokens(t *testing.T) {
 		t.Error("somebody else's refresh token was revoked by this person's password change")
 	}
 }
+
+// Guessing the current password from a signed-in session is held to what the
+// sign-in page is: the account locks, and then the right one is not tried.
+func TestGuessingTheCurrentPasswordIsBounded(t *testing.T) {
+	f := newProfileFixture(t)
+	hash, err := security.HashPassword("first-password-1234")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(context.Background(),
+		`UPDATE registry.users SET password_hash = $2, password_set_at = NOW() WHERE id = $1`, f.userID, hash); err != nil {
+		t.Fatal(err)
+	}
+	ask := func(current string) int {
+		return f.do(t, http.MethodPost, "/api/v1/me/authentication/password",
+			`{"current":"`+current+`","next":"second-password-5678"}`).Code
+	}
+	for i := range 20 {
+		if code := ask("not-it-at-all"); code == http.StatusTooManyRequests {
+			break
+		} else if code != http.StatusUnauthorized || i == 19 {
+			t.Fatalf("guess %d answered %d", i+1, code)
+		}
+	}
+	if code := ask("first-password-1234"); code != http.StatusTooManyRequests {
+		t.Fatalf("the right password on a locked account answered %d, want 429", code)
+	}
+}
+
+// An account its owner opens with e-ID does not get a password, or another
+// address, from a session a linked Google account opened.
+func TestAWeakerSignInLeavesNoWayIn(t *testing.T) {
+	f := newProfileFixture(t)
+	ctx := context.Background()
+	if _, err := f.pool.Exec(ctx, `INSERT INTO registry.user_eid_identities (user_id, user_etsi) VALUES ($1::uuid, 'PNOMN-' || $1::uuid::text)`, f.userID); err != nil {
+		t.Fatal(err)
+	}
+	google, _, err := f.sessions.Create(ctx, f.userID, f.workspaceID, "google", "test-agent", "127.0.0.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, body := range map[string]string{
+		"/api/v1/me/authentication/password": `{"next":"attackers-password-1"}`,
+		"/api/v1/me/email/start":             `{"email":"attacker@example.com"}`,
+	} {
+		res := f.doWithSession(t, google, http.MethodPost, path, body)
+		if res.Code != http.StatusForbidden || !strings.Contains(res.Body.String(), SecondFactorRequiredCode) {
+			t.Errorf("%s answered %d %s, want 403 %s", path, res.Code, res.Body.String(), SecondFactorRequiredCode)
+		}
+	}
+}

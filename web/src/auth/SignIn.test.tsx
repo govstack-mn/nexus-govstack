@@ -114,4 +114,15 @@ describe('SignIn', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Нэвтрэх' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Нэвтрэх нэр эсвэл нууц үг буруу байна.');
   });
+
+  it('goes back from the code to the name and password', async () => {
+    serve(allOn, json({ second_factor_required: true, challenge: 'c' }), json({ code: 'too_many_attempts' }, 429));
+    renderWith(<SignIn onSignedIn={() => undefined} />);
+    await userEvent.type(await screen.findByLabelText('Нууц үг'), 'x{Enter}');
+    await userEvent.type(await screen.findByPlaceholderText(/6 оронтой/), '000000{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Буруу код олон удаа');
+    await userEvent.click(screen.getByRole('button', { name: 'Болих' }));
+    expect(screen.getByLabelText('Нууц үг')).toHaveValue('');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

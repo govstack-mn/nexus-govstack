@@ -8,6 +8,8 @@ package ai
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"regexp"
 	"strings"
 
@@ -57,13 +59,26 @@ var notAName = regexp.MustCompile(`[^a-zA-Z0-9_]+`)
 
 // toolName is a connector tool's name as the model may call it: letters,
 // digits and underscores, at most 64, the connector first so two services'
-// "search" stay two tools.
+// "search" stay two tools. A name that loses something on the way («Архив» and
+// «Бүртгэл» lose every letter) carries a digest of the whole, or two services
+// would share it.
 func toolName(t ConnectorTool) string {
-	name := connectorPrefix + strings.Trim(notAName.ReplaceAllString(strings.ToLower(t.Connector), "_"), "_") + "__" + notAName.ReplaceAllString(t.Name, "_")
+	connector := strings.ToLower(t.Connector)
+	slug := strings.Trim(notAName.ReplaceAllString(connector, "_"), "_")
+	if strings.ReplaceAll(slug, "_", " ") != connector {
+		slug = strings.TrimPrefix(slug+"_"+digest(connector), "_")
+	}
+	name := connectorPrefix + slug + "__" + notAName.ReplaceAllString(t.Name, "_")
 	if len(name) > 64 {
-		name = name[:64]
+		name = name[:55] + "_" + digest(name)
 	}
 	return name
+}
+
+// digest is eight letters and digits that stand for s.
+func digest(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:4])
 }
 
 // schemaKeys are the parts of a JSON Schema the model's function declarations

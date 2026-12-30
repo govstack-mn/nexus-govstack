@@ -38,12 +38,14 @@ func (s *SessionStore) WorkspacesForUser(ctx context.Context, userID string) ([]
 	// flag: a deactivated one is a workspace the workspace has taken back.
 	// Listing it would offer a switch that is then refused with "not a
 	// member", which to the person reads as a broken switcher rather than a
-	// door that was closed on purpose.
+	// door that was closed on purpose. A workspace that is suspended or being
+	// deleted is left out for the same reason.
 	rows, err := s.db.Query(ctx,
 		`SELECT t.id::text, t.name, t.slug, t.type
 		   FROM workspace.members m
 		   JOIN registry.workspaces t ON t.id = m.workspace_id
 		  WHERE m.user_id = $1 AND m.active
+		    AND t.suspended_at IS NULL AND t.deletion_scheduled_at IS NULL
 		  ORDER BY (t.type <> 'personal'), t.name, t.id`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("list workspaces for user: %w", err)
@@ -118,6 +120,19 @@ func (s *SessionStore) SwitchWorkspace(ctx context.Context, token, workspaceID s
 	}
 	if !member {
 		return "", time.Time{}, ErrNotAMember
+	}
+
+	// Nor into one that is closed: IssueSession refuses it at sign-in, and a
+	// switch would be the way around that.
+	var closed bool
+	var reason string
+	if err := tx.QueryRow(ctx,
+		`SELECT suspended_at IS NOT NULL OR deletion_scheduled_at IS NOT NULL, COALESCE(suspension_reason, '')
+		   FROM registry.workspaces WHERE id = $1`, workspaceID).Scan(&closed, &reason); err != nil {
+		return "", time.Time{}, fmt.Errorf("switch workspace: %w", err)
+	}
+	if closed {
+		return "", time.Time{}, suspendedError(reason)
 	}
 
 	next := newToken()

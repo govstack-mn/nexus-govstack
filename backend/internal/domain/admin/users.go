@@ -98,8 +98,21 @@ func (h *Handlers) HandleLockUser(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := dbguard.OnPlatformPath(r.Context())
 	err := pgx.BeginFunc(ctx, h.db, func(tx pgx.Tx) error {
+		// In turn with every grant and revocation (set), so that two
+		// administrators locking each other do not leave nobody.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, int64(lockKey)); err != nil {
+			return err
+		}
 		if err := setActive(ctx, tx, id, false); err != nil {
 			return err
+		}
+		var left bool
+		if err := tx.QueryRow(ctx,
+			`SELECT EXISTS (SELECT 1 FROM registry.users WHERE is_admin AND active)`).Scan(&left); err != nil {
+			return err
+		}
+		if !left {
+			return errRefused{http.StatusConflict, CodeLastAdmin, "the last administrator cannot be locked"}
 		}
 		if err := auth.RevokeAllForUserIn(ctx, tx, id); err != nil {
 			return err

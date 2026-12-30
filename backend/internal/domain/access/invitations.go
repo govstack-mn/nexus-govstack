@@ -47,6 +47,11 @@ const invitationLifetimeDays = 14
 // mailing hundreds of strangers is the thing to slow down.
 const maxInvitationsPerHour = 30
 
+// remailAfter is how long a letter counts as fresh: inviting the same address
+// again before that renews the invitation without another letter. The budget
+// above counts invitations, and one renewed is still one.
+const remailAfter = 10 * time.Minute
+
 // inviteLockSQL serialises one workspace's invitations until the
 // transaction ends, so that two requests cannot both count 29.
 const inviteLockSQL = `SELECT pg_advisory_xact_lock(hashtextextended('access.invitations:' || $1::uuid::text, 0))`
@@ -152,6 +157,7 @@ func (h *Handlers) HandleInvite(w http.ResponseWriter, r *http.Request) {
 	var id, team, inviter string
 	var expiresAt time.Time
 	var retryAfter int
+	var mailed bool
 	err = h.inAccessChange(r, func(tx pgx.Tx) error {
 		ctx := r.Context()
 		// A personal workspace is one person by construction; only a team
@@ -190,6 +196,15 @@ func (h *Handlers) HandleInvite(w http.ResponseWriter, r *http.Request) {
 		if member {
 			return refusal{http.StatusConflict, "already_member", "that person is already a member"}
 		}
+		// Asked again for the same address while its letter is fresh: the
+		// invitation is renewed, the letter does not go out a second time.
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM workspace.member_invitations
+			                WHERE workspace_id = $1 AND email = $2 AND created_at > now() - $3::interval
+			                  AND revoked_at IS NULL AND accepted_at IS NULL AND declined_at IS NULL)`,
+			workspaceID, email, remailAfter.String()).Scan(&mailed); err != nil {
+			return err
+		}
 		var role *string
 		if req.Role == roleAdmin {
 			var adminID string
@@ -205,9 +220,10 @@ func (h *Handlers) HandleInvite(w http.ResponseWriter, r *http.Request) {
 			VALUES ($1, $2, $3::uuid, $4::uuid, now() + make_interval(days => $5::int))
 			ON CONFLICT (workspace_id, email) WHERE revoked_at IS NULL AND accepted_at IS NULL AND declined_at IS NULL
 			DO UPDATE SET role_id = EXCLUDED.role_id, invited_by = EXCLUDED.invited_by,
-			              created_at = now(), expires_at = EXCLUDED.expires_at
+			              created_at = CASE WHEN $6::boolean THEN member_invitations.created_at ELSE now() END,
+			              expires_at = EXCLUDED.expires_at
 			RETURNING id::text, expires_at`,
-			workspaceID, email, role, claims.UserID, invitationLifetimeDays).Scan(&id, &expiresAt); err != nil {
+			workspaceID, email, role, claims.UserID, invitationLifetimeDays, mailed).Scan(&id, &expiresAt); err != nil {
 			return err
 		}
 		// The address stays out of the trail: the audit details reach the log.
@@ -223,8 +239,10 @@ func (h *Handlers) HandleInvite(w http.ResponseWriter, r *http.Request) {
 	}
 	// The letter leaves after the answer: a slow relay must not hold the
 	// administrator's request for its whole timeout.
-	ctx := context.WithoutCancel(r.Context())
-	async.Go("access-invitation-mail", func() { h.mailInvitation(ctx, email, team, inviter) })
+	if !mailed {
+		ctx := context.WithoutCancel(r.Context())
+		async.Go("access-invitation-mail", func() { h.mailInvitation(ctx, email, team, inviter) })
+	}
 	httpx.JSON(w, http.StatusCreated, map[string]any{"id": id, "expires_at": expiresAt})
 }
 

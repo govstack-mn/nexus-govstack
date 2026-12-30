@@ -93,11 +93,48 @@ func (s *Store) SaveTokens(ctx context.Context, codeHash string, access, refresh
 		if !there {
 			return ErrNotFound
 		}
+		if err := stillGranted(ctx, tx, access); err != nil {
+			return err
+		}
 		if err := insertToken(ctx, tx, access); err != nil || refresh == nil {
 			return err
 		}
 		return insertToken(ctx, tx, refresh)
 	})
+}
+
+// asPerson runs fn in a transaction that takes its turn with the person's
+// sign-outs, exchanges and refreshes (auth.LockPerson): a consent withdrawn
+// while a refresh stores its tokens would otherwise miss them.
+func (s *Store) asPerson(ctx context.Context, userID string, fn func(tx pgx.Tx) error) error {
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if err := auth.LockPerson(ctx, tx, userID); err != nil {
+			return err
+		}
+		return fn(tx)
+	})
+}
+
+// ErrConsentWithdrawn is a token refused because what the person, and the
+// workspace for them, still allow no longer covers its scopes.
+var ErrConsentWithdrawn = errors.New("the consent this grant rests on was withdrawn")
+
+// stillGranted answers ErrConsentWithdrawn unless t's scopes are allowed now.
+func stillGranted(ctx context.Context, tx pgx.Tx, t *Token) error {
+	var covered bool
+	if err := tx.QueryRow(ctx, `
+		SELECT $4::text[] <@ (
+		         COALESCE((SELECT scopes FROM workspace.oauth2_consents
+		                    WHERE workspace_id = $1 AND user_id = $2 AND client_id = $3), '{}')
+		      || COALESCE((SELECT scopes FROM workspace.oauth2_workspace_consents
+		                    WHERE workspace_id = $1 AND client_id = $3), '{}'))`,
+		t.WorkspaceID, *t.UserID, t.ClientID, list(t.Scopes)).Scan(&covered); err != nil {
+		return fmt.Errorf("read the consent behind a token: %w", err)
+	}
+	if !covered {
+		return ErrConsentWithdrawn
+	}
+	return nil
 }
 
 type rowQuerier interface {
@@ -138,6 +175,15 @@ func (s *Store) RotateRefreshToken(ctx context.Context, oldTokenID string, acces
 		if err := auth.LockPerson(ctx, tx, *access.UserID); err != nil {
 			return false, fmt.Errorf("rotate refresh token: %w", err)
 		}
+		// The consent as it is now: a chain lives for as long as it is used,
+		// and must not outlive what the person allowed.
+		if err := stillGranted(ctx, tx, access); err != nil {
+			return false, err
+		}
+	}
+	// Taken before the old token's row, so that RevokeClientTokens waits here.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM workspace.oauth2_clients WHERE client_id = $1 FOR KEY SHARE`, access.ClientID); err != nil {
+		return false, fmt.Errorf("rotate refresh token: %w", err)
 	}
 	tag, err := tx.Exec(ctx, `
 		UPDATE workspace.oauth2_tokens SET revoked_at = NOW()
@@ -195,17 +241,34 @@ func (s *Store) RevokeToken(ctx context.Context, token string) error {
 // Refresh rotation makes each new token a child of the one it replaced, so when
 // a rotated token is presented again — the signature of a stolen token being
 // replayed — this cuts off the whole lineage rather than just the copy that was
-// replayed, which is the behaviour RFC 6819 §5.2.2.3 asks for.
+// replayed, which is the behaviour RFC 6819 §5.2.2.3 asks for. The access
+// tokens issued beside it are of the same authorization code and go too.
 func (s *Store) RevokeFamily(ctx context.Context, tokenID string) error {
-	_, err := s.db.Exec(ctx, `
-		WITH RECURSIVE family AS (
-			SELECT id FROM workspace.oauth2_tokens WHERE id = $1
-			UNION ALL
-			SELECT t.id FROM workspace.oauth2_tokens t JOIN family f ON t.parent_id = f.id
-		)
-		UPDATE workspace.oauth2_tokens SET revoked_at = NOW()
-		 WHERE id IN (SELECT id FROM family) AND revoked_at IS NULL`, tokenID)
-	return err
+	var userID *string
+	err := s.db.QueryRow(ctx, `SELECT user_id::text FROM workspace.oauth2_tokens WHERE id = $1`, tokenID).Scan(&userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	revoke := func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `
+			WITH RECURSIVE family AS (
+				SELECT id FROM workspace.oauth2_tokens WHERE id = $1
+				UNION ALL
+				SELECT t.id FROM workspace.oauth2_tokens t JOIN family f ON t.parent_id = f.id
+			)
+			UPDATE workspace.oauth2_tokens SET revoked_at = NOW()
+			 WHERE revoked_at IS NULL
+			   AND (id IN (SELECT id FROM family)
+			        OR auth_code_hash = (SELECT auth_code_hash FROM workspace.oauth2_tokens WHERE id = $1))`, tokenID)
+		return err
+	}
+	if userID == nil {
+		return pgx.BeginFunc(ctx, s.db, revoke)
+	}
+	return s.asPerson(ctx, *userID, revoke)
 }
 
 // RevokeByAuthCode kills every token minted from one authorization code, which

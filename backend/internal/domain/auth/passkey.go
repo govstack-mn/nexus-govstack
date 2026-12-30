@@ -71,6 +71,8 @@ const (
 // StrongSignInMethods are the sign-ins that count as recent proof of the
 // person for adding a way in: everything but a device PIN. Session
 // auth_method values, as IssueSession records them.
+//
+// A caller asks FreshSignInMethods, which knows the deployment's own too.
 var StrongSignInMethods = []string{"password", "passkey", "eid", "eid-app", "bind-eid", "sso", MethodSSOWithEID, "google", "apple", "facebook", "x", "github"}
 
 // relyingParty is the WebAuthn configuration for this deployment.
@@ -321,7 +323,7 @@ func (h *Handlers) HandlePasskeyRegisterBegin(w http.ResponseWriter, r *http.Req
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	fresh, err := h.sessions.SignedInRecently(r.Context(), TokenFromRequest(r), PasskeySignInWindow, StrongSignInMethods)
+	fresh, err := h.sessions.SignedInRecently(r.Context(), TokenFromRequest(r), PasskeySignInWindow, FreshSignInMethods())
 	if err != nil {
 		httpx.ServerError(w, r, err, "could not check the session")
 		return
@@ -479,7 +481,7 @@ func (h *Handlers) HandlePasskeyDelete(w http.ResponseWriter, r *http.Request) {
 	// Removing a way in asks what adding one asks: a recent sign-in, made
 	// with a way in the account has. A stolen session cookie alone cannot
 	// lock the owner out.
-	fresh, err := h.sessions.SignedInRecently(r.Context(), TokenFromRequest(r), PasskeySignInWindow, StrongSignInMethods)
+	fresh, err := h.sessions.SignedInRecently(r.Context(), TokenFromRequest(r), PasskeySignInWindow, FreshSignInMethods())
 	if err != nil {
 		httpx.ServerError(w, r, err, "could not check the session")
 		return

@@ -90,3 +90,55 @@ func TestAPersonTakesAnApplicationsAccessBack(t *testing.T) {
 		t.Errorf("somebody else's grant went too: %d, %d", c, tk)
 	}
 }
+
+// The owner of a client sees and ends what it holds for people signed in
+// anywhere, and a person sees and takes back a grant to a client that is
+// another workspace's. Both run as a request does: bound to one workspace.
+func TestGrantsAcrossWorkspacesAreSeenAndEnded(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	home := makeWorkspace(t, f.pool)
+	app := NewStore(testutil.AppPool(t))
+	give := func() {
+		if err := f.provider.store.SaveConsent(ctx, home, f.userID, f.client.ClientID, []string{"openid"}); err != nil {
+			t.Fatal(err)
+		}
+		row := f.row(tokenTypeRefresh, nil)
+		row.WorkspaceID = home
+		if _, err := f.provider.store.SaveToken(ctx, row); err != nil {
+			t.Fatal(err)
+		}
+	}
+	live := func() (n int) {
+		if err := f.pool.QueryRow(ctx, `SELECT count(*) FROM workspace.oauth2_tokens
+			WHERE client_id = $1 AND revoked_at IS NULL`, f.client.ClientID).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	owner := testutil.WorkspaceContext(f.workspaceID, "")
+	person := testutil.WorkspaceContext(home, f.userID)
+
+	give()
+	if grants, err := app.Grants(person, home, f.userID); err != nil || len(grants) != 1 {
+		t.Fatalf("the person's grant to another workspace's client: %v, %v", grants, err)
+	}
+	if list, err := app.ConsentsByWorkspace(owner, f.workspaceID, 10); err != nil || len(list) != 1 {
+		t.Fatalf("the owner's list of consents: %v, %v", list, err)
+	}
+	if list, err := app.ClientActivityByWorkspace(owner, f.workspaceID); err != nil || len(list) != 1 || list[0].ActiveRefresh != 1 {
+		t.Fatalf("the owner's list of clients: %+v, %v", list, err)
+	}
+	// Nobody else's client, whoever asks.
+	if n, err := app.RevokeClientTokens(person, home, f.client.ClientID); err != nil || n != 0 || live() != 1 {
+		t.Fatalf("a workspace ended %d tokens of a client that is not its own (%v)", n, err)
+	}
+	if n, err := app.RevokeClientTokens(owner, f.workspaceID, f.client.ClientID); err != nil || n != 1 || live() != 0 {
+		t.Fatalf("ending every token of the client ended %d, %v", n, err)
+	}
+
+	give()
+	if err := app.WithdrawConsent(owner, f.workspaceID, f.client.ClientID, f.userID); err != nil || live() != 0 {
+		t.Fatalf("the owner withdrew a person's consent: %v, %d tokens left", err, live())
+	}
+}

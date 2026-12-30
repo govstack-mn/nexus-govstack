@@ -64,7 +64,8 @@ func (s *Store) Granted(ctx context.Context, workspaceID, userID, clientID strin
 
 // WorkspaceConsents lists what the workspace let in for everybody, newest first.
 func (s *Store) WorkspaceConsents(ctx context.Context, workspaceID string) ([]WorkspaceConsent, error) {
-	rows, err := s.db.Query(ctx, `
+	// Not as the workspace, as Grants: the client may be another's.
+	rows, err := s.db.Query(nexus.WithoutWorkspace(ctx), `
 		SELECT wc.client_id, c.client_name, wc.scopes, wc.granted_at
 		  FROM workspace.oauth2_workspace_consents wc
 		  JOIN workspace.oauth2_clients c ON c.client_id = wc.client_id
@@ -178,7 +179,7 @@ func (s *SSOProvider) HandleConsentForWorkspace(w http.ResponseWriter, r *http.R
 		return
 	}
 	id := chi.URLParam(r, "client")
-	client, err := s.store.GetClient(r.Context(), id)
+	client, err := s.store.GetClient(nexus.WithoutWorkspace(r.Context()), id)
 	if err != nil || client == nil || client.Disabled || !s.allowedForWorkspace(r.Context(), claims.WorkspaceID, claims.UserID, id) {
 		httpx.ErrorCode(w, http.StatusNotFound, "no_such_application", "no such application")
 		return

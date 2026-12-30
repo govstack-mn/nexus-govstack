@@ -19,7 +19,13 @@ type Phase = 'checking' | 'closed' | 'no_code' | 'scan' | 'claiming' | 'expired'
 /** The setup link's code travels in the fragment, so no server or proxy log ever sees it. */
 const stored = 'nexus.setup';
 function takeCode(): string {
-  const fromLink = decodeURIComponent(window.location.hash.replace(/^#/, '')).trim();
+  const raw = window.location.hash.replace(/^#/, '');
+  let fromLink = raw.trim();
+  try {
+    fromLink = decodeURIComponent(raw).trim();
+  } catch {
+    // Not encoded as an address is: taken as it stands, for the server to refuse.
+  }
   if (fromLink) {
     sessionStorage.setItem(stored, fromLink);
     window.history.replaceState(null, '', window.location.pathname);

@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 )
 
 // refreshTokenFor runs the code flow and returns the refresh token it issued.
@@ -217,5 +218,68 @@ func TestAClientWithoutTheRefreshGrantGetsNoRefreshToken(t *testing.T) {
 	})
 	if status != http.StatusBadRequest || body["error"] != "unauthorized_client" {
 		t.Errorf("the refresh grant answered %d %v, want unauthorized_client", status, body["error"])
+	}
+}
+
+// A refresh asks whether what it rests on is still allowed, whichever way the
+// consent went.
+func TestARefreshEndsWithTheConsent(t *testing.T) {
+	f := newFixture(t)
+	refresh := f.refreshTokenFor(t)
+	if _, err := f.pool.Exec(context.Background(),
+		`DELETE FROM workspace.oauth2_consents WHERE user_id = $1`, f.userID); err != nil {
+		t.Fatal(err)
+	}
+	f.refreshIsRefused(t, refresh, "the consent was withdrawn")
+}
+
+// A workspace that is suspended, or that its founder is deleting, is one nobody
+// acts in: not through an application either.
+func TestAClosedWorkspaceEndsTheRefreshChain(t *testing.T) {
+	for _, column := range []string{"suspended_at", "deletion_scheduled_at"} {
+		f := newFixture(t)
+		refresh := f.refreshTokenFor(t)
+		if _, err := f.pool.Exec(context.Background(),
+			`UPDATE registry.workspaces SET `+column+` = NOW() WHERE id = $1`, f.workspaceID); err != nil {
+			t.Fatal(err)
+		}
+		f.refreshIsRefused(t, refresh, column)
+	}
+}
+
+// A code offered twice ends what was refreshed from it, not only the first set.
+func TestAReplayedCodeEndsTheRefreshedTokensToo(t *testing.T) {
+	f := newFixture(t)
+	exchange := url.Values{
+		"grant_type":    {"authorization_code"},
+		"code":          {f.codeFromRedirect(t)},
+		"redirect_uri":  {f.client.RedirectURIs[0]},
+		"code_verifier": {f.verifier},
+	}
+	_, first := f.token(t, exchange)
+	_, second := f.token(t, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {first["refresh_token"].(string)}})
+	refresh, _ := second["refresh_token"].(string)
+	if refresh == "" || second["id_token"] == nil {
+		t.Fatalf("the refresh answered %v", second)
+	}
+	if status, _ := f.token(t, exchange); status == http.StatusOK {
+		t.Fatal("the code was taken twice")
+	}
+	f.refreshIsRefused(t, refresh, "its code was replayed")
+}
+
+// Switching an application off ends the access tokens it holds.
+func TestADisabledClientHoldsNoTokens(t *testing.T) {
+	f := newFixture(t)
+	f.refreshTokenFor(t)
+	c := *f.client
+	c.Disabled = true
+	if _, err := (clientRegistry{p: f.provider}).UpdateClient(context.Background(), f.workspaceID, nexus.SSOClient(c)); err != nil {
+		t.Fatal(err)
+	}
+	var live int
+	if err := f.pool.QueryRow(context.Background(),
+		`SELECT count(*) FROM workspace.oauth2_tokens WHERE client_id = $1 AND revoked_at IS NULL`, f.client.ClientID).Scan(&live); err != nil || live != 0 {
+		t.Fatalf("%d tokens are left, %v", live, err)
 	}
 }

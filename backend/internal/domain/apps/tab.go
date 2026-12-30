@@ -106,6 +106,10 @@ func (h *Handlers) HandleOpenTab(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !allowed {
+		if installed, _ := h.AppInstalled(ctx, claims.WorkspaceID, app.ID); installed && claims.WorkspaceID != "" {
+			httpx.ErrorCode(w, http.StatusConflict, "launch_held", "the app has moved to another address; an administrator has to accept its update first")
+			return
+		}
 		httpx.Error(w, http.StatusNotFound, "app not found")
 		return
 	}

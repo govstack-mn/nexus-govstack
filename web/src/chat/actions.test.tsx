@@ -16,15 +16,32 @@ describe('Actions', () => {
     const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async (_input, init) =>
-        init?.method === 'DELETE' ? new Response(null, { status: 204 }) : json({ token: 't'.repeat(43), path: `/s#${'t'.repeat(43)}` }, 201),
+        init?.method === 'DELETE'
+          ? new Response(null, { status: 204 })
+          : init?.method === 'GET'
+            ? json({ shared: false })
+            : json({ token: 't'.repeat(43), path: `/s#${'t'.repeat(43)}` }, 201),
       );
     renderWith(<Actions conversation="c1" title="Төлөвлөгөө" messages={messages} />);
     await userEvent.click(screen.getByRole('button', { name: 'Хуваалцах' }));
     await userEvent.click(screen.getByRole('button', { name: 'Линк үүсгэх' }));
     expect(await screen.findByRole('textbox', { name: 'Хуваалцах линк' })).toHaveValue(`${window.location.origin}/s#${'t'.repeat(43)}`);
-    const [url, init] = fetch.mock.calls[0];
+    const [url, init] = fetch.mock.calls[1];
     expect(String(url)).toBe('/api/v1/conversations/c1/share');
     expect(JSON.parse(String(init?.body))).toEqual({ message_id: 'a1' });
+    await userEvent.click(screen.getByRole('button', { name: 'Линкийг цуцлах' }));
+    expect(fetch.mock.calls.at(-1)?.[1]?.method).toBe('DELETE');
+  });
+
+  it('says a link made earlier is open, and revokes it', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (_input, init) =>
+        init?.method === 'DELETE' ? new Response(null, { status: 204 }) : json({ shared: true, created_at: '2026-12-20T10:00:00Z' }),
+      );
+    renderWith(<Actions conversation="c1" title="" messages={messages} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Хуваалцах' }));
+    expect(await screen.findByText(/2026\.12\.20 18:00/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Линкийг цуцлах' }));
     expect(fetch.mock.calls.at(-1)?.[1]?.method).toBe('DELETE');
   });

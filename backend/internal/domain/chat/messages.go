@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -221,7 +222,8 @@ func (h *Handlers) path(ctx context.Context, conversationID, id string) ([]Turn,
 // parent_id is the message the question follows; without it the question
 // follows the newest message, or starts the tree, and Root starts a new tree
 // beside the first. Sending from an earlier message is how a question is
-// edited: a new branch, the old one kept.
+// edited: a new branch, the old one kept. files_of is then the question
+// edited, whose files the new one carries too.
 func (h *Handlers) HandleSend(w http.ResponseWriter, r *http.Request) {
 	workspaceID, userID, ok := caller(w, r)
 	if !ok {
@@ -237,13 +239,14 @@ func (h *Handlers) HandleSend(w http.ResponseWriter, r *http.Request) {
 		Confirm  json.RawMessage `json:"confirm"`
 		Model    string          `json:"model"`
 		Files    []Upload        `json:"files"`
+		FilesOf  string          `json:"files_of"`
 	}
 	if err := httpx.DecodeLimited(r, &body, MaxSendBody); err != nil {
 		httpx.ErrorCode(w, http.StatusBadRequest, CodeInvalid, "invalid request body")
 		return
 	}
 	text := strings.TrimSpace(body.Text)
-	if (text == "" && len(body.Confirm) == 0 && len(body.Files) == 0) || utf8.RuneCountInString(text) > maxText {
+	if (text == "" && len(body.Confirm) == 0 && len(body.Files) == 0 && body.FilesOf == "") || utf8.RuneCountInString(text) > maxText {
 		httpx.ErrorCode(w, http.StatusBadRequest, CodeInvalid, "a message needs text")
 		return
 	}
@@ -266,6 +269,26 @@ func (h *Handlers) HandleSend(w http.ResponseWriter, r *http.Request) {
 	} else if err != nil {
 		httpx.ServerError(w, r, err, "failed to read the conversation")
 		return
+	}
+
+	if body.FilesOf != "" {
+		if uuid.Validate(body.FilesOf) != nil {
+			httpx.ErrorCode(w, http.StatusNotFound, CodeNoParent, "no such message in this conversation")
+			return
+		}
+		earlier, err := h.filesOf(ctx, id, body.FilesOf, workspaceID, userID)
+		if err != nil {
+			httpx.ServerError(w, r, err, "failed to read the conversation")
+			return
+		}
+		if files = append(earlier, files...); len(files) > MaxFiles {
+			httpx.ErrorCode(w, http.StatusBadRequest, CodeBadFile, "at most "+strconv.Itoa(MaxFiles)+" files")
+			return
+		}
+		if text == "" && len(files) == 0 && len(body.Confirm) == 0 {
+			httpx.ErrorCode(w, http.StatusBadRequest, CodeInvalid, "a message needs text")
+			return
+		}
 	}
 
 	var parent *string
@@ -358,9 +381,15 @@ func (h *Handlers) HandleRegenerate(w http.ResponseWriter, r *http.Request) {
 		httpx.ErrorCode(w, http.StatusConflict, CodeNotAQuestion, "only a question can be answered")
 		return
 	}
-	files, err := h.filesOf(ctx, messageID, workspaceID, userID)
+	files, err := h.filesOf(ctx, id, messageID, workspaceID, userID)
 	if err != nil {
 		httpx.ServerError(w, r, err, "failed to read the conversation")
+		return
+	}
+	// A confirmation is kept as a question with nothing in it: what it allowed
+	// ran once, and there is nothing to answer again.
+	if strings.TrimSpace(last.Text) == "" && len(files) == 0 {
+		httpx.ErrorCode(w, http.StatusConflict, CodeNotAQuestion, "only a question can be answered")
 		return
 	}
 	h.respond(w, r, turn{conversation: id, workspace: workspaceID, user: userID, title: title, follows: messageID,
