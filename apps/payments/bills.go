@@ -38,21 +38,24 @@ type bill struct {
 	ClosedAt    *time.Time `json:"closedAt"`
 	PayURL      string     `json:"payUrl"`
 
-	client, biller, returnURL, notifyURL string
-	code                                 int
+	client, biller, account, returnURL, notifyURL string
+	code                                          int
 }
 
 const billFrom = `SELECT b.id::text, b.number, b.reference, b.amount, b.currency, b.description, b.state, b.created_at, b.expires_at, b.closed_at,
-	b.client_id::text, c.name, b.return_url, b.notify_url, i.code
+	b.client_id::text, c.name, b.return_url, b.notify_url, i.code, i.account
 	FROM bills b JOIN block_clients c ON c.id = b.client_id JOIN billers i ON i.client_id = b.client_id WHERE `
 
 // billBy is the one bill that where, a condition, finds.
 func (p *block) billBy(ctx context.Context, db blockapi.Querier, where string, args ...any) (*bill, error) {
 	var b bill
 	err := db.QueryRow(ctx, billFrom+where, args...).Scan(&b.ID, &b.Number, &b.Reference, &b.Amount, &b.Currency, &b.Description, &b.State, &b.CreatedAt, &b.ExpiresAt, &b.ClosedAt,
-		&b.client, &b.biller, &b.returnURL, &b.notifyURL, &b.code)
+		&b.client, &b.biller, &b.returnURL, &b.notifyURL, &b.code, &b.account)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, blockapi.Missing("bill")
+	}
+	if b.account == "" {
+		b.account = p.account
 	}
 	b.PayURL = p.address + "/pay/" + b.ID
 	return &b, err
@@ -103,19 +106,28 @@ func (p *block) create(r request, c blocksdk.Client) (any, error) {
 	if err := in.check(); err != nil {
 		return nil, err
 	}
-	var made *bill
-	fresh := false
-	err := p.InTx(r.Context(), func(tx pgx.Tx) error {
+	made, fresh, err := p.make(r.Context(), c, in)
+	if err != nil {
+		return nil, err
+	}
+	if fresh {
+		return blockapi.Created(made), nil
+	}
+	return made, nil
+}
+
+func (p *block) make(ctx context.Context, c blocksdk.Client, in order) (made *bill, fresh bool, err error) {
+	err = p.InTx(ctx, func(tx pgx.Tx) error {
 		// The biller's row also makes two of the same order at once wait for each other.
 		var code int
-		if err := tx.QueryRow(r.Context(), `INSERT INTO billers (client_id) SELECT $1 WHERE NOT EXISTS (SELECT 1 FROM billers WHERE client_id = $1)
+		if err := tx.QueryRow(ctx, `INSERT INTO billers (client_id) SELECT $1 WHERE NOT EXISTS (SELECT 1 FROM billers WHERE client_id = $1)
 			ON CONFLICT (client_id) DO NOTHING RETURNING code`, c.ID).Scan(&code); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if err := tx.QueryRow(r.Context(), `SELECT code FROM billers WHERE client_id = $1 FOR UPDATE`, c.ID).Scan(&code); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT code FROM billers WHERE client_id = $1 FOR UPDATE`, c.ID).Scan(&code); err != nil {
 			return err
 		}
-		before, err := p.billBy(r.Context(), tx, `b.client_id = $1 AND b.reference = $2`, c.ID, in.Reference)
+		before, err := p.billBy(ctx, tx, `b.client_id = $1 AND b.reference = $2`, c.ID, in.Reference)
 		var none blockapi.Problem
 		switch {
 		case err == nil:
@@ -128,34 +140,32 @@ func (p *block) create(r request, c blocksdk.Client) (any, error) {
 			return err
 		}
 		var serial int64
-		if err := tx.QueryRow(r.Context(), `SELECT nextval('bill_serial')`).Scan(&serial); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT nextval('bill_serial')`).Scan(&serial); err != nil {
 			return err
 		}
 		var id string
-		if err := tx.QueryRow(r.Context(), `INSERT INTO bills (number, client_id, reference, amount, currency, description, return_url, notify_url, expires_at)
+		if err := tx.QueryRow(ctx, `INSERT INTO bills (number, client_id, reference, amount, currency, description, return_url, notify_url, expires_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $9 > 0 THEN now() + make_interval(mins => $9) END) RETURNING id::text`,
 			billNumber(code, serial), c.ID, in.Reference, in.Amount, in.Currency, in.Description, in.ReturnURL, in.NotifyURL, in.ValidMinutes).Scan(&id); err != nil {
 			return err
 		}
 		fresh = true
-		if made, err = p.billBy(r.Context(), tx, `b.id = $1`, id); err != nil {
+		if made, err = p.billBy(ctx, tx, `b.id = $1`, id); err != nil {
 			return err
 		}
-		return note(r.Context(), tx, c.Actor(), "bill.created", made, nil)
+		return note(ctx, tx, c.Actor(), "bill.created", made, nil)
 	})
-	if err != nil {
-		return nil, err
-	}
-	if fresh {
-		return blockapi.Created(made), nil
-	}
-	return made, nil
+	return made, fresh, err
 }
 
 // billNumber is the biller's code, a serial number and a digit that shows a
 // mistyped one (Luhn, as on bank cards).
 func billNumber(code int, serial int64) string {
-	digits := fmt.Sprintf("%04d%09d", code, serial)
+	number := fmt.Sprintf("%04d%09d", code, serial)
+	return number + string(checkDigit(number))
+}
+
+func checkDigit(digits string) byte {
 	sum := 0
 	for i := range digits {
 		n := int(digits[len(digits)-1-i] - '0')
@@ -166,7 +176,7 @@ func billNumber(code int, serial int64) string {
 		}
 		sum += n
 	}
-	return fmt.Sprintf("%s%d", digits, (10-sum%10)%10)
+	return byte('0' + (10-sum%10)%10)
 }
 
 func note(ctx context.Context, tx pgx.Tx, actor, action string, b *bill, more map[string]any) error {

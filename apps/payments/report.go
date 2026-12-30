@@ -30,6 +30,8 @@ type receipt struct {
 	ChannelRef string    `json:"channelReference"`
 	State      string    `json:"state"` // paid, or surplus: to be given back
 	ReceivedAt time.Time `json:"receivedAt"`
+	// SettledAt is when the treasury had it; nil is that it has not said so yet.
+	SettledAt *time.Time `json:"settledAt"`
 }
 
 const receipts = 1000
@@ -40,8 +42,8 @@ func (p *block) received(r request, c blocksdk.Client) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := p.DB().Query(r.Context(), `SELECT y.id::text, b.id::text, b.number, b.reference, b.amount, b.currency, y.channel, y.reference, y.state, y.received_at
-		FROM payments y JOIN bills b ON b.id = y.bill_id WHERE b.client_id = $1 AND y.received_at >= $2 AND y.received_at < $3
+	rows, err := p.DB().Query(r.Context(), `SELECT y.id::text, b.id::text, b.number, b.reference, b.amount, b.currency, y.channel, y.reference, y.state, y.received_at, t.booked_at
+		FROM payments y JOIN bills b ON b.id = y.bill_id LEFT JOIN treasury_entries t ON t.payment_id = y.id WHERE b.client_id = $1 AND y.received_at >= $2 AND y.received_at < $3
 		AND ($4 = '' OR (y.received_at, y.id) > (SELECT received_at, id FROM payments WHERE id = $5)) ORDER BY y.received_at, y.id LIMIT $6`,
 		c.ID, from, to, r.URL.Query().Get("after"), blocksdk.ID(r.URL.Query().Get("after")), receipts)
 	if err != nil {

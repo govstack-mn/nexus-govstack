@@ -8,8 +8,8 @@ const say = (what) => {
   if (el('status').textContent !== bill.dataset[what]) el('status').textContent = bill.dataset[what];
 };
 
-async function call(what) {
-  const response = await fetch(`/pay/${bill.dataset.id}/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+async function call(what, body = {}, id = bill.dataset.id) {
+  const response = await fetch(`/pay/${id}/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!response.ok) throw new Error(response.status);
   return response.json();
 }
@@ -66,5 +66,33 @@ if (bill) {
       say('broken'); // the next look puts it right
     }
   });
+  el('by-card')?.addEventListener('click', async () => {
+    el('by-card').disabled = true;
+    try {
+      const to = new URL((await call('card')).url);
+      if (to.origin === location.origin) to.searchParams.set('lang', document.documentElement.lang);
+      location.assign(to);
+    } catch {
+      say('broken');
+    }
+    el('by-card').disabled = false;
+  });
   look();
+}
+
+// The page of the trial's acquirer: it says yes or no, and leads back.
+const card = el('card');
+if (card) {
+  const back = () => location.replace(`/pay/${card.dataset.id}?lang=${card.dataset.lang}`);
+  el('no').addEventListener('click', back);
+  el('yes').addEventListener('click', async () => {
+    el('yes').disabled = true;
+    try {
+      await call('simulate', { way: 'card' }, card.dataset.id);
+      back();
+    } catch {
+      el('status').textContent = el('status').dataset.broken;
+      el('yes').disabled = false;
+    }
+  });
 }

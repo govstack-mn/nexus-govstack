@@ -112,7 +112,7 @@ for entry in $blocks; do
       settings+=(IDENTITY_URL=$identity IDENTITY_KEY="$(cat "$dev/keys/identity")" REGISTRIES_URL=http://127.0.0.1:$port) ;;
     workflow) can=workflow.design,workflow.run,workflow.tasks,workflow.manage,workflow.people,webhooks
       settings+=(WORKFLOW_TIME_ZONE=Asia/Ulaanbaatar) ;;
-    payments) can=bills.manage,bills.collect,payments.report,webhooks
+    payments) can=bills.manage,bills.collect,payments.report,payments.settle,webhooks
       settings+=(PAYMENTS_PROVIDER=simulated PAYMENTS_TIME_ZONE=Asia/Ulaanbaatar PAYMENTS_ADDRESS=http://127.0.0.1:$port) ;;
     registration) can=registration.design,registration.apply,registration.process,registration.manage,registration.people,registration.statistics,webhooks
       settings+=(REGISTRATION_TIME_ZONE=Asia/Ulaanbaatar REGISTRATION_ADDRESS=http://127.0.0.1:$port) ;;

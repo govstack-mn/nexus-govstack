@@ -560,6 +560,25 @@
           "default": {
             "$ref": "#/components/responses/Error"
           }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "way": {
+                    "type": "string",
+                    "enum": [
+                      "simulated",
+                      "card"
+                    ]
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -585,6 +604,426 @@
         "responses": {
           "200": {
             "description": "Heard"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/treasury/entries": {
+      "post": {
+        "summary": "What came into the treasury's accounts",
+        "tags": [
+          "treasury"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: payments.settle. An ISO 20022 camt.054 notification or camt.053 statement. The same entry again changes nothing. Each is held against the bills by EndToEndId, or by the bill's number in the remittance information; a transfer that nobody told of pays its bill.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "All of it is taken. skipped are the entries that are not booked money that came in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "entries",
+                    "new",
+                    "skipped"
+                  ],
+                  "properties": {
+                    "entries": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "new": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "skipped": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/settlement": {
+      "get": {
+        "summary": "A day held against the treasury",
+        "tags": [
+          "treasury"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: payments.settle. unsettled was said to be paid and is not at the treasury yet; unmatched came to the treasury and belongs to no bill. Up to 1000 of each.",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": true,
+            "description": "By the clock of PAYMENTS_TIME_ZONE",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "received",
+                    "settled",
+                    "unsettled",
+                    "unmatched"
+                  ],
+                  "properties": {
+                    "received": {
+                      "type": "object",
+                      "required": [
+                        "count",
+                        "amount"
+                      ],
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    },
+                    "settled": {
+                      "type": "object",
+                      "required": [
+                        "count",
+                        "amount"
+                      ],
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    },
+                    "unsettled": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "number",
+                          "amount",
+                          "channel",
+                          "channelReference",
+                          "receivedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "channel": {
+                            "type": "string"
+                          },
+                          "channelReference": {
+                            "type": "string"
+                          },
+                          "receivedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "unmatched": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "account",
+                          "reference",
+                          "endToEndId",
+                          "amount",
+                          "remittance",
+                          "bookedAt",
+                          "problem"
+                        ],
+                        "properties": {
+                          "account": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "endToEndId": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "remittance": {
+                            "type": "string"
+                          },
+                          "bookedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "problem": {
+                            "type": "string",
+                            "enum": [
+                              "",
+                              "no-number",
+                              "no-bill",
+                              "amount",
+                              "account"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/billers": {
+      "get": {
+        "summary": "Who sends bills, and the account of each",
+        "tags": [
+          "treasury"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: payments.settle",
+        "responses": {
+          "200": {
+            "description": "The billers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "billers"
+                  ],
+                  "properties": {
+                    "billers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Biller"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/billers/{code}/account": {
+      "parameters": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Say which of the treasury's accounts a biller's money goes to",
+        "tags": [
+          "treasury"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: payments.settle. A biller cannot do it itself.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "account"
+                ],
+                "properties": {
+                  "account": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The biller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Biller"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/pay/{id}/card": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "summary": "For the page: begin to pay by card",
+        "tags": [
+          "page"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The page of the bank that takes the card",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "url"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "get": {
+        "summary": "The page of the trial's acquirer",
+        "tags": [
+          "page"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "text/html": {}
+            }
+          },
+          "303": {
+            "description": "To the bill's page, when there is nothing to pay by card"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/pay/trial": {
+      "post": {
+        "summary": "A bill to try, of nobody's",
+        "tags": [
+          "page"
+        ],
+        "security": [],
+        "description": "Only with PAYMENTS_PROVIDER=simulated; otherwise 404.",
+        "responses": {
+          "201": {
+            "description": "The bill's page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "payUrl"
+                  ],
+                  "properties": {
+                    "payUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -722,7 +1161,8 @@
           "channel",
           "channelReference",
           "state",
-          "receivedAt"
+          "receivedAt",
+          "settledAt"
         ],
         "properties": {
           "id": {
@@ -746,7 +1186,7 @@
           },
           "channel": {
             "type": "string",
-            "description": "bank, qpay or simulated"
+            "description": "bank, transfer, card, qpay or simulated"
           },
           "channelReference": {
             "type": "string"
@@ -762,6 +1202,14 @@
           "receivedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "settledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the treasury had it; null is that it has not said so yet"
           }
         }
       },
@@ -883,6 +1331,26 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "Biller": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "account"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string",
+            "description": "A Mongolian IBAN, or empty when none is set"
           }
         }
       }

@@ -43,19 +43,42 @@
       <p class="key">{{.T.simulated}}</p>
       {{- end}}
       <div data-while-open>
+        {{- with .QR}}
+        <figure>
+          <figcaption>{{$.T.scan}}</figcaption>
+          <img class="qr" alt="QR" width="240" height="240" src="{{.}}" />
+        </figure>
+        {{- end}}
         {{- if eq .Way "simulated"}}
         <button id="press" type="button" disabled>{{.T.press}}</button>
         {{- else if .Way}}
         <figure id="scan" hidden>
           <figcaption>{{.T.scan}}</figcaption>
-          <img id="qr" alt="QR" width="240" height="240" />
+          <img id="qr" class="qr" alt="QR" width="240" height="240" />
         </figure>
         <nav id="banks" aria-label="{{.T.banks}}" hidden>
           <p>{{.T.banks}}</p>
           <ul></ul>
         </nav>
-        {{- else}}
+        {{- else if not .QR}}
         <p class="key">{{.T.bank}}</p>
+        {{- end}}
+        {{- if .Card}}
+        <section>
+          <button id="by-card" type="button" class="quiet">{{.T.card}}</button>
+          <p class="small">{{.T.cardFee}}</p>
+        </section>
+        {{- end}}
+        {{- with .Account}}
+        <details>
+          <summary>{{$.T.transfer}}</summary>
+          <p class="small">{{$.T.transferHow}}</p>
+          <dl>
+            <div><dt>{{$.T.account}}</dt><dd>{{.}}</dd></div>
+            <div><dt>{{$.T.remittance}}</dt><dd>{{$.Bill.Number}}</dd></div>
+            <div><dt>{{$.T.amount}}</dt><dd>{{$.Sum}}</dd></div>
+          </dl>
+        </details>
         {{- end}}
       </div>
       <p id="status" role="status"></p>
