@@ -89,7 +89,7 @@ OpenAPI тодорхойлолт ([openapi.json](openapi.json): зам, пара
 
 ## Building block-ууд
 
-Identity, Messaging, Consent, E-Signature, Registries, Workflow, Registration долоо бэлэн, Payments хэсэгчлэн бий. Блок бүр өөрийн шаардлагатай бөгөөд нэг суурь
+Identity, Messaging, Consent, E-Signature, Registries, Workflow, Registration, Scheduler найм бэлэн, Payments хэсэгчлэн бий. Блок бүр өөрийн шаардлагатай бөгөөд нэг суурь
 дээр, нэг нэгээр нь үйлчилгээ болгож хийнэ: [BLOCKS.md](BLOCKS.md).
 
 GovStack зарим блокийн API тестийг нийтэлсэн. CI тэдгээрийг өөрчлөлгүй ажиллуулдаг бөгөөд
@@ -104,6 +104,7 @@ GovStack зарим блокийн API тестийг нийтэлсэн. CI т�
 | Registries | 57 тестээс 48 | Бүртгэл, хувилбар, эрх, харилцаа, түүх, солилцоо ажиллаж байна. Хадгалалт үргэлж PostgreSQL: [apps/registries](../apps/registries/README.md), [шаардлага тус бүрээр, мөн ес яагаад давахгүй нь](#registries) |
 | Workflow | 18 тестээс 6 | Процессыг BPMN-ээр зурж, хүн, өөр систем, мессеж, цагтай нь ажиллуулна. BPMN-ийн ховор зарим элемент байхгүй: [apps/workflow](../apps/workflow/README.md), [шаардлага тус бүрээр, мөн 12 яагаад давах боломжгүй нь](#workflow) |
 | Payments | Энэ хэсэгт нийтлээгүй | Хүнээс төрд төлөх нэхэмжлэх, төлөх хуудас, банкны API, өдрийн тооцоо. Бодит төлбөрийн системд хараахан холбоогүй, олголт байхгүй: [apps/payments](../apps/payments/README.md), [шаардлага тус бүрээр](#payments) |
+| Scheduler | Нийтлээгүй | Арга хэмжээ, цаг захиалга, сануулга, ирц ажиллаж байна. Иргэн үйлчилгээний цонхны цагаа хуудсаар авна. SMS, Pub/Sub байхгүй: [apps/scheduler](../apps/scheduler/README.md), [шаардлага тус бүрээр](#scheduler) |
 | Registration | 49 тестээс 43 | Үйлчилгээг кодгүй зохион бүтээж, порталаар өргөдөл авч, шийдвэрлэж, шалгаж болох гэрчилгээ олгоно: [apps/registration](../apps/registration/README.md), [шаардлага тус бүрээр, мөн зургаа нь яагаад давдаггүй нь](#registration) |
 
 ### Identity
@@ -343,6 +344,38 @@ GovStack-ийн 18 тестээс 12 нь юу хариулснаас үл ха�
 | Нэхэмжлэхийг хүлээн авагчийн системээс тухай бүр асуух | Өөрөөр | Систем нэхэмжлэхээ урьдчилж өгнө, блок хадгална |
 | Төлөх хүсэлтийг банк руу илгээх (`rtpRequest`) | Хангаагүй | Холбогдсон банк байхгүй |
 | Төрөөс хүнд олгох, данс холбох бүртгэл, ваучер | Хангаагүй | Энэ блокт байхгүй |
+
+### Scheduler
+
+[Scheduler тодорхойлолтын](https://github.com/GovStackWorkingGroup/bb-scheduler/blob/main/spec/6-functional-requirements.md) шаардлага ба нотолгоо. GovStack API-г нь
+нийтэлсэн ч тест нь нийтлээгүй. Тестүүд `apps/scheduler`-т бий.
+
+| Шаардлага | Байдал | Нотолгоо |
+| --- | --- | --- |
+| 6.1 Арга хэмжээг товлох, засах, хайх, жагсаах | Хангасан | `TestAnEventFromBeginningToEnd` |
+| 6.1 Болж өнгөрснийг өөрчлөхгүй | Хангасан | `TestWhatIsOverIsNotChanged` |
+| 6.1 Ижил нэртэй нь цаг, газраараа давхцахгүй | Хангасан | `TestAnEventFromBeginningToEnd` |
+| 6.1 Устгахад цаг, мэдэгдэл нь дагаж, зохион байгуулагч мэдэх | Хангасан | `TestAnEventFromBeginningToEnd` |
+| 6.2 Байгууллага: давхардахгүй бүртгэл, заавал зохион байгуулагчтай | Хангасан | `TestEntitiesAndWhoWorksForThem` |
+| 6.3 Мэдэгдлийг товлох: хэзээ, хэнд, нэг удаа | Хангасан | `TestAnAlertGoesOutOnceAndComesBack` |
+| 6.4 Байгууллага бүрийн мэдэгдлийн загвар, устгахад дагах зүйлс | Хангасан | `TestAnAlertGoesOutOnceAndComesBack` |
+| 6.4, 6.12 Мэдэгдлийг Messaging блокоор эсвэл шууд API руу | Хэсэгчлэн | `TestAnAlertGoesOutOnceAndComesBack`. Имэйлээр. Мессежийг Messaging-д өгнө, харин SMS илгээгч холбоогүй |
+| 6.5 Нөөц: ангилал, холбоо барих, сул цаг, устгах | Хангасан | `TestEntitiesAndWhoWorksForThem`, `TestAnEventFromBeginningToEnd` |
+| 6.6 Оролцогчийг бүртгэх, дугаарыг нь мэдэгдэх | Хангасан | `TestEntitiesAndWhoWorksForThem` |
+| 6.7 Ажлын цагтай харьяалал, цаг нь давхцахгүй | Хангасан | `TestEntitiesAndWhoWorksForThem` |
+| 6.8 Цаг олгох: давхардалгүй, зэрэг хоёр газар байхгүй | Хангасан | `TestAnEventFromBeginningToEnd`, `TestATimeIsGivenOnce` |
+| 6.8 Хариуны толгойд арга хэмжээ, цагийн дугаар | Хэсэгчлэн | `TestAnAlertGoesOutOnceAndComesBack`. Мэдэгдлийн нууц тэмдэг хэнийх болохыг хэлдэг тул толгой заавал биш, ирвэл тулгана |
+| 6.9 Ирц: илгээх, асуух, хугацаа дуусахад ирээгүйд тооцох | Хангасан | `TestWhoCame` |
+| 6.9, 6.13 Үзүүлэлт, хэвийн бусыг админд мэдэгдэх, тайлан | Хэсэгчлэн | `TestAnAlertGoesOutOnceAndComesBack`. Дараалал, хоцролт, алдаа. Процессор, санах ойг блок өөрөө хэмжихгүй |
+| 6.10 Солилцооны давхаргаар нээх, алдаанд дахин оролдох | Хэсэгчлэн | `TestAnAlertGoesOutOnceAndComesBack`. Энгийн HTTPS API тул X-Road-д бүртгэж болно. Хараахан бүртгээгүй |
+| 6.11 Pub/Sub өрөөнүүд | Өөрөөр | Оронд нь webhook: `appointment.booked`, `alert.sent` зэрэг |
+
+GovStack-ийн API-аас ялгаатай нь:
+
+- Түлхүүрийг `Authorization` толгойд өгнө. `request_token`-ыг тооцохгүй.
+- Хайлтын `qry`-г их биеэр ч авна. Хүний мэдээлэл хаягт үлдэх ёсгүй.
+- Бүртгэлийг засах, устгах хүсэлтэд 409 хариулна: аудитын мөр өөрчлөгдөхгүй.
+- Холбоо барих мэдээлэл шифрлэгдсэн тул утас, имэйлийг зөвхөн бүтнээр нь хайна.
 
 ### Registration
 

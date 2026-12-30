@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** Scheduler: a new block for events, appointments, reminders and attendance ([apps/scheduler](apps/scheduler/README.en.md)), with GovStack's
+  API and a page where people book a time at a service window. Alerts go by e-mail through Messaging. There is no SMS yet.
 - **Security:** fixes from the audit of the backend and the web interface ([docs/SECURITY.en.md](docs/SECURITY.en.md)). A refresh token answers
   `invalid_grant` as soon as the consent is taken back or the workspace is closed. A first password or a change of e-mail may answer
   `second_factor_required` on an account that has a factor.

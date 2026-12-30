@@ -1,0 +1,44 @@
+{
+  "id": "mn.gerege.scheduler",
+  "type": "external",
+  "block": true,
+  "name": "Scheduler",
+  "version": "0.1.0",
+  "platform": ">=0.1.0",
+  "dependencies": [],
+  "surfaces": [
+    "workspace"
+  ],
+  "external": {
+    "launch_url": "https://scheduler.example.mn/",
+    "sso_client_id": "app_gerege_scheduler",
+    "scopes": [
+      "openid",
+      "roles"
+    ],
+    "redirect_uris": [
+      "https://scheduler.example.mn/callback"
+    ],
+    "embed": "iframe",
+    "health_url": "https://scheduler.example.mn/healthz"
+  },
+  "permissions": [
+    {
+      "code": "scheduler.manage",
+      "name": "Manage Scheduler",
+      "description": "Allows opening the block's administration"
+    }
+  ],
+  "menus": [
+    {
+      "id": "scheduler_home",
+      "label": "Scheduler",
+      "labels": {
+        "mn": "Цаг захиалга"
+      },
+      "external_url": "https://scheduler.example.mn/",
+      "icon": "blocks",
+      "order": 50
+    }
+  ]
+}

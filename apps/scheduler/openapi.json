@@ -1,0 +1,5711 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Scheduler",
+    "version": "0.1.0",
+    "description": "Events, who takes part in them and the alerts about them, after GovStack's Scheduler building block; and offices where people book a time themselves. Times without a zone are in the block's own (Asia/Ulaanbaatar, unless it is set).",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    }
+  },
+  "paths": {
+    "/event/new": {
+      "post": {
+        "summary": "Make an event",
+        "tags": [
+          "event"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. A new event takes slots, each of which becomes an event of its own; the entity needs an affiliated organizer",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Event"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "examples": [
+                    "event_id:0199…"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Event"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/event/modifications": {
+      "put": {
+        "summary": "Change an event",
+        "tags": [
+          "event"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. Only the details that are given change",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "event_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Event"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "event_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Event"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/event": {
+      "delete": {
+        "summary": "Delete an event",
+        "tags": [
+          "event"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. What depends on it ahead is cancelled, and those whom it concerns are told",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "event_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "event_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/event/list_details": {
+      "get": {
+        "summary": "Find events",
+        "tags": [
+          "event"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "event_filter": {
+                      "$ref": "#/components/schemas/EventFilter"
+                    },
+                    "event_details_required": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to leave out",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 500 at a time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "event_id": {
+                        "type": "string"
+                      },
+                      "details": {
+                        "$ref": "#/components/schemas/Event"
+                      }
+                    },
+                    "required": [
+                      "event_id",
+                      "details"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/appointment/new": {
+      "post": {
+        "summary": "Make an appointment",
+        "tags": [
+          "appointment"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. qry has details or appointment_details",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Appointment"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "examples": [
+                    "appointment_id:0199…"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Appointment"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointment/modifications": {
+      "put": {
+        "summary": "Change an appointment",
+        "tags": [
+          "appointment"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. Only the details that are given change",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "appointment_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Appointment"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appointment_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Appointment"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointment": {
+      "delete": {
+        "summary": "Delete an appointment",
+        "tags": [
+          "appointment"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. What depends on it ahead is cancelled, and those whom it concerns are told",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "appointment_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appointment_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/appointment/list_details": {
+      "get": {
+        "summary": "Find appointments",
+        "tags": [
+          "appointment"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appointment_filter": {
+                      "$ref": "#/components/schemas/AppointmentFilter"
+                    },
+                    "appointment_details_required": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to leave out",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 500 at a time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "appointment_id": {
+                        "type": "string"
+                      },
+                      "details": {
+                        "$ref": "#/components/schemas/Appointment"
+                      }
+                    },
+                    "required": [
+                      "appointment_id",
+                      "details"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/entity/new": {
+      "post": {
+        "summary": "Make an entity",
+        "tags": [
+          "entity"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. qry has details or entity_details",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Entity"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "examples": [
+                    "entity_id:0199…"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Entity"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/entity/modifications": {
+      "put": {
+        "summary": "Change an entity",
+        "tags": [
+          "entity"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. Only the details that are given change",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Entity"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entity_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Entity"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/entity": {
+      "delete": {
+        "summary": "Delete an entity",
+        "tags": [
+          "entity"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. What depends on it ahead is cancelled, and those whom it concerns are told",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entity_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/entity/list_details": {
+      "get": {
+        "summary": "Find entities",
+        "tags": [
+          "entity"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entity_filter": {
+                      "$ref": "#/components/schemas/EntityFilter"
+                    },
+                    "entity_details_required": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to leave out",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 500 at a time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "entity_id": {
+                        "type": "string"
+                      },
+                      "details": {
+                        "$ref": "#/components/schemas/Entity"
+                      }
+                    },
+                    "required": [
+                      "entity_id",
+                      "details"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/resource/new": {
+      "post": {
+        "summary": "Make a resource",
+        "tags": [
+          "resource"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. qry has details or resource_details",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Resource"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "examples": [
+                    "resource_id:0199…"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Resource"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/resource/modifications": {
+      "put": {
+        "summary": "Change a resource",
+        "tags": [
+          "resource"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. Only the details that are given change",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resource_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Resource"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resource_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Resource"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/resource": {
+      "delete": {
+        "summary": "Delete a resource",
+        "tags": [
+          "resource"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. What depends on it ahead is cancelled, and those whom it concerns are told",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resource_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resource_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/resource/list_details": {
+      "get": {
+        "summary": "Find resources",
+        "tags": [
+          "resource"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resource_filter": {
+                      "$ref": "#/components/schemas/ResourceFilter"
+                    },
+                    "resource_details_required": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to leave out",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 500 at a time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "resource_id": {
+                        "type": "string"
+                      },
+                      "details": {
+                        "$ref": "#/components/schemas/Resource"
+                      }
+                    },
+                    "required": [
+                      "resource_id",
+                      "details"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/subscriber/new": {
+      "post": {
+        "summary": "Make a subscriber",
+        "tags": [
+          "subscriber"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. qry has details or subscriber_details",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Subscriber"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "examples": [
+                    "subscriber_id:0199…"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Subscriber"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/subscriber/modifications": {
+      "put": {
+        "summary": "Change a subscriber",
+        "tags": [
+          "subscriber"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. Only the details that are given change",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subscriber_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Subscriber"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subscriber_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Subscriber"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/subscriber": {
+      "delete": {
+        "summary": "Delete a subscriber",
+        "tags": [
+          "subscriber"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. What depends on it ahead is cancelled, and those whom it concerns are told",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subscriber_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subscriber_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/subscriber/list_details": {
+      "get": {
+        "summary": "Find subscribers",
+        "tags": [
+          "subscriber"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subscriber_filter": {
+                      "$ref": "#/components/schemas/SubscriberFilter"
+                    },
+                    "subscriber_details_required": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to leave out",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 500 at a time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "subscriber_id": {
+                        "type": "string"
+                      },
+                      "details": {
+                        "$ref": "#/components/schemas/Subscriber"
+                      }
+                    },
+                    "required": [
+                      "subscriber_id",
+                      "details"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/message/new": {
+      "post": {
+        "summary": "Make a message",
+        "tags": [
+          "message"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. qry has details or message_details",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Message"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "examples": [
+                    "message_id:0199…"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Message"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/message/modifications": {
+      "put": {
+        "summary": "Change a message",
+        "tags": [
+          "message"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. Only the details that are given change",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Message"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Message"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/message": {
+      "delete": {
+        "summary": "Delete a message",
+        "tags": [
+          "message"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. What depends on it ahead is cancelled, and those whom it concerns are told",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/message/list_details": {
+      "get": {
+        "summary": "Find messages",
+        "tags": [
+          "message"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message_filter": {
+                      "$ref": "#/components/schemas/MessageFilter"
+                    },
+                    "message_details_required": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to leave out",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 500 at a time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "message_id": {
+                        "type": "string"
+                      },
+                      "details": {
+                        "$ref": "#/components/schemas/Message"
+                      }
+                    },
+                    "required": [
+                      "message_id",
+                      "details"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/affiliation/new": {
+      "post": {
+        "summary": "Make an affiliation",
+        "tags": [
+          "affiliation"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. qry has details or affiliation_details",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Affiliation"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "examples": [
+                    "affiliation_id:0199…"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Affiliation"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/affiliation/modifications": {
+      "put": {
+        "summary": "Change an affiliation",
+        "tags": [
+          "affiliation"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. Only the details that are given change",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "affiliation_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Affiliation"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "affiliation_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Affiliation"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/affiliation": {
+      "delete": {
+        "summary": "Delete an affiliation",
+        "tags": [
+          "affiliation"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. What depends on it ahead is cancelled, and those whom it concerns are told",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "affiliation_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "affiliation_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/affiliation/list_details": {
+      "get": {
+        "summary": "Find affiliations",
+        "tags": [
+          "affiliation"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "affiliation_filter": {
+                      "$ref": "#/components/schemas/AffiliationFilter"
+                    },
+                    "affiliation_details_required": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to leave out",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 500 at a time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "affiliation_id": {
+                        "type": "string"
+                      },
+                      "details": {
+                        "$ref": "#/components/schemas/Affiliation"
+                      }
+                    },
+                    "required": [
+                      "affiliation_id",
+                      "details"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/alert_schedule/new": {
+      "post": {
+        "summary": "Make an alert schedule",
+        "tags": [
+          "alert schedule"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. qry has details or alert_schedule_details",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/AlertSchedule"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "examples": [
+                    "alert_schedule_id:0199…"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/AlertSchedule"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alert_schedule/modifications": {
+      "put": {
+        "summary": "Change an alert schedule",
+        "tags": [
+          "alert schedule"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. Only the details that are given change",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alert_schedule_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/AlertSchedule"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alert_schedule_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/AlertSchedule"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alert_schedule": {
+      "delete": {
+        "summary": "Delete an alert schedule",
+        "tags": [
+          "alert schedule"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. What depends on it ahead is cancelled, and those whom it concerns are told",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alert_schedule_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alert_schedule_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/alert_schedule/list_details": {
+      "get": {
+        "summary": "Find alert schedules",
+        "tags": [
+          "alert schedule"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alert_schedule_filter": {
+                      "$ref": "#/components/schemas/AlertScheduleFilter"
+                    },
+                    "alert_schedule_details_required": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to leave out",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 500 at a time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "alert_schedule_id": {
+                        "type": "string"
+                      },
+                      "details": {
+                        "$ref": "#/components/schemas/AlertSchedule"
+                      }
+                    },
+                    "required": [
+                      "alert_schedule_id",
+                      "details"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/log/new": {
+      "post": {
+        "summary": "Make a log",
+        "tags": [
+          "log"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. An attendance log (event_id:…,appointment_id:…,status:attended) also changes the appointment",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Log"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "examples": [
+                    "log_id:0199…"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Log"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/log/modifications": {
+      "put": {
+        "summary": "Change a log",
+        "tags": [
+          "log"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. This always answers 409: what was logged stays",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "log_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "details": {
+                      "$ref": "#/components/schemas/Log"
+                    }
+                  },
+                  "required": [
+                    "details"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "log_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "details": {
+                    "$ref": "#/components/schemas/Log"
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/log": {
+      "delete": {
+        "summary": "Delete a log",
+        "tags": [
+          "log"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. This always answers 409: what was logged stays",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "log_id",
+            "in": "query",
+            "required": true,
+            "description": "Which one",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "log_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/log/list_details": {
+      "get": {
+        "summary": "Find logs",
+        "tags": [
+          "log"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "log_filter": {
+                      "$ref": "#/components/schemas/LogFilter"
+                    },
+                    "log_details_required": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many to leave out",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 500 at a time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "log_id": {
+                        "type": "string"
+                      },
+                      "details": {
+                        "$ref": "#/components/schemas/Log"
+                      }
+                    },
+                    "required": [
+                      "log_id",
+                      "details"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/resource/availability": {
+      "get": {
+        "summary": "When resources are free",
+        "tags": [
+          "resource"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestor_id",
+            "in": "query",
+            "required": true,
+            "description": "Who at the calling system asks. It goes into the audit log",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request_token",
+            "in": "query",
+            "required": false,
+            "description": "In GovStack's document; not looked at. The key goes into the Authorization header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qry",
+            "in": "query",
+            "required": false,
+            "description": "JSON. A request that changes something may have it as the body instead, which keeps contacts out of addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "free_resource_filter": {
+                      "type": "object",
+                      "properties": {
+                        "category": {
+                          "type": "string"
+                        },
+                        "entity_id": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          ]
+                        },
+                        "resource_id": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          ]
+                        },
+                        "from": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "to": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The free hours, inside those in which each works for the entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "resource_id": {
+                        "type": "string"
+                      },
+                      "resource_name": {
+                        "type": "string"
+                      },
+                      "free_slots": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/offices": {
+      "get": {
+        "summary": "The offices",
+        "tags": [
+          "offices"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "With their windows, services and closures",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "offices": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Office"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/offices/{key}": {
+      "parameters": [
+        {
+          "name": "key",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "One office",
+        "tags": [
+          "offices"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The office",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Office"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "summary": "Make or change an office, as a whole",
+        "tags": [
+          "offices"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all. A window or a service that is left out is gone",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Office"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The office",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Office"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/offices/{key}/bookings": {
+      "parameters": [
+        {
+          "name": "key",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Who comes",
+        "tags": [
+          "offices"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "A day like 2027-03-01",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "The last day",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bookings, today without from and to",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bookings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Booking"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/bookings/{id}/attendance": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Note whether somebody came",
+        "tags": [
+          "offices"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "attended",
+                      "no-show"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/bookings/{id}/cancel": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Cancel for the office",
+        "tags": [
+          "offices"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "description": "The person reads it"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/report": {
+      "get": {
+        "summary": "How it went",
+        "tags": [
+          "operation"
+        ],
+        "description": "Permission: scheduler.manage or scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "A day like 2027-03-01",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "The last day",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events, who came and the alerts between two days; how the block is now, with scheduler.all",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/acknowledgements": {
+      "post": {
+        "summary": "Say that an alert was read, or that one is there",
+        "tags": [
+          "alerts"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "Event-ID",
+            "in": "header",
+            "required": false,
+            "description": "Has to be the one of the alert, when it is sent",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Appointment-ID",
+            "in": "header",
+            "required": false,
+            "description": "Has to be the one of the alert, when it is sent",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "description": "From the alert"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "read",
+                      "attended"
+                    ]
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the alert was about",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "from": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "to": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/settings": {
+      "get": {
+        "summary": "When the block raises an alarm",
+        "tags": [
+          "operation"
+        ],
+        "description": "Permission: scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "summary": "Change when the block raises an alarm",
+        "tags": [
+          "operation"
+        ],
+        "description": "Permission: scheduler.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/connections": {
+      "get": {
+        "summary": "List the systems that services call",
+        "tags": [
+          "design"
+        ],
+        "description": "Permission: scheduler.all.",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-RegistrationBB-User",
+            "in": "header",
+            "required": false,
+            "description": "The person at the calling system: the applicant, or the operator by the user name that they were provisioned with",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "Information-Mediator-Client",
+            "in": "header",
+            "required": false,
+            "description": "The member that asks: INSTANCE/CLASS/MEMBER/SUBSYSTEM",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "connections"
+                  ],
+                  "properties": {
+                    "connections": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Connection"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/connections/{name}": {
+      "parameters": [
+        {
+          "name": "name",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Save a connection",
+        "tags": [
+          "design"
+        ],
+        "description": "Permission: scheduler.all.",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-RegistrationBB-User",
+            "in": "header",
+            "required": false,
+            "description": "The person at the calling system: the applicant, or the operator by the user name that they were provisioned with",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "Information-Mediator-Client",
+            "in": "header",
+            "required": false,
+            "description": "The member that asks: INSTANCE/CLASS/MEMBER/SUBSYSTEM",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "An https address, which the paths of calls come after"
+                  },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Sent with each call, such as Authorization. Those from before stay, when it is left out"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a connection",
+        "tags": [
+          "design"
+        ],
+        "description": "Permission: scheduler.all.",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-RegistrationBB-User",
+            "in": "header",
+            "required": false,
+            "description": "The person at the calling system: the applicant, or the operator by the user name that they were provisioned with",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "Information-Mediator-Client",
+            "in": "header",
+            "required": false,
+            "description": "The member that asks: INSTANCE/CLASS/MEMBER/SUBSYSTEM",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book": {
+      "get": {
+        "summary": "The booking page",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book/files/{file}": {
+      "parameters": [
+        {
+          "name": "file",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "The page's scripts and styles",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The file"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book/sign-in": {
+      "get": {
+        "summary": "Go to sign in",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Where on the page to come back to",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "To the sign-in provider"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book/callback": {
+      "get": {
+        "summary": "Back from signing in",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "responses": {
+          "303": {
+            "description": "To the page"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book/sign-out": {
+      "post": {
+        "summary": "Sign out",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Scheduler-Page",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where to end the session of the provider too",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "goto": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book/me": {
+      "get": {
+        "summary": "Who is signed in",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedIn": {
+                      "type": "boolean"
+                    },
+                    "canSignIn": {
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book/offices": {
+      "get": {
+        "summary": "The offices that take bookings",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The offices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "offices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "nameEn": {
+                            "type": "string"
+                          },
+                          "address": {
+                            "type": "string"
+                          },
+                          "addressEn": {
+                            "type": "string"
+                          },
+                          "phone": {
+                            "type": "string"
+                          },
+                          "services": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/Service"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book/offices/{key}/{service}/times": {
+      "parameters": [
+        {
+          "name": "key",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "service",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "The free times",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "A day like 2027-03-01",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every day that can be booked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minutes": {
+                      "type": "integer"
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "times": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book/bookings": {
+      "get": {
+        "summary": "The person's bookings",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bookings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OwnBooking"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "summary": "Book a time",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Scheduler-Page",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "office": {
+                    "type": "string"
+                  },
+                  "service": {
+                    "type": "string"
+                  },
+                  "start": {
+                    "type": "string",
+                    "examples": [
+                      "2027-03-01T09:00"
+                    ]
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "office",
+                  "service",
+                  "start"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnBooking"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book/bookings/{id}/move": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Take another time",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Scheduler-Page",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "start"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnBooking"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book/bookings/{id}/cancel": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Give the time up",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Scheduler-Page",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnBooking"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/book/bookings/{id}/calendar.ics": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "For the person's own calendar",
+        "tags": [
+          "booking page"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Event": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "host_entity_id": {
+            "type": "string"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "to": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subscriber_limit": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "venue": {
+            "type": "object",
+            "properties": {
+              "building": {
+                "type": "string"
+              },
+              "street": {
+                "type": "string"
+              },
+              "area": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string"
+              },
+              "lat": {
+                "type": "string"
+              },
+              "long": {
+                "type": "string"
+              }
+            }
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "EventFilter": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "host_entity_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "subscriber_limit": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "venue": {
+            "type": "object",
+            "properties": {
+              "building": {
+                "type": "string"
+              },
+              "street": {
+                "type": "string"
+              },
+              "area": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string"
+              },
+              "lat": {
+                "type": "string"
+              },
+              "long": {
+                "type": "string"
+              }
+            }
+          },
+          "resource_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Appointment": {
+        "type": "object",
+        "properties": {
+          "exclusive": {
+            "type": "boolean"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "event_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "participant_type": {
+            "type": "string",
+            "enum": [
+              "resource",
+              "subscriber"
+            ]
+          },
+          "participant_id": {
+            "type": "string"
+          },
+          "participant_entity_id": {
+            "type": "string"
+          },
+          "status_id": {
+            "type": "string"
+          }
+        }
+      },
+      "AppointmentFilter": {
+        "type": "object",
+        "properties": {
+          "appointment_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "event_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "exclusive": {
+            "type": "boolean"
+          },
+          "participant_type": {
+            "type": "string"
+          },
+          "participant_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "participant_entity_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Entity": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          }
+        }
+      },
+      "EntityFilter": {
+        "type": "object",
+        "properties": {
+          "entity_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "category": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          }
+        }
+      },
+      "Resource": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "alert_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "alert_preference": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "email",
+              "url"
+            ]
+          },
+          "status_poll_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "ResourceFilter": {
+        "type": "object",
+        "properties": {
+          "resource_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "Subscriber": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "alert_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "alert_preference": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "email",
+              "url"
+            ]
+          },
+          "status_poll_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "SubscriberFilter": {
+        "type": "object",
+        "properties": {
+          "subscriber_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "properties": {
+          "entity_id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "message_body": {
+            "type": "string"
+          }
+        }
+      },
+      "MessageFilter": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "entity_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "category": {
+            "type": "string"
+          },
+          "message_body": {
+            "type": "string"
+          }
+        }
+      },
+      "Affiliation": {
+        "type": "object",
+        "properties": {
+          "resource_id": {
+            "type": "string"
+          },
+          "entity_id": {
+            "type": "string"
+          },
+          "resource_category": {
+            "type": "string"
+          },
+          "work_days_hours": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day_of_week": {
+                  "type": "string",
+                  "enum": [
+                    "monday",
+                    "tuesday",
+                    "wednesday",
+                    "thursday",
+                    "friday",
+                    "saturday",
+                    "sunday"
+                  ]
+                },
+                "start_time": {
+                  "type": "string"
+                },
+                "end_time": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "AffiliationFilter": {
+        "type": "object",
+        "properties": {
+          "affiliation_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "resource_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "entity_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "category": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AlertSchedule": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string"
+          },
+          "target_category": {
+            "type": "string",
+            "enum": [
+              "subscriber",
+              "resource",
+              "both"
+            ]
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "alert_datetime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AlertScheduleFilter": {
+        "type": "object",
+        "properties": {
+          "alert_schedule_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "event_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "entity_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "target_category": {
+            "type": "string"
+          },
+          "message_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Log": {
+        "type": "object",
+        "properties": {
+          "logger_role": {
+            "type": "string"
+          },
+          "logger_id": {
+            "type": "string"
+          },
+          "entity_id": {
+            "type": "string"
+          },
+          "log_category": {
+            "type": "string"
+          },
+          "datetime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "log_data": {
+            "type": "string"
+          }
+        }
+      },
+      "LogFilter": {
+        "type": "object",
+        "properties": {
+          "log_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "logger_role": {
+            "type": "string"
+          },
+          "logger_id": {
+            "type": "string"
+          },
+          "entity_id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "category": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Service": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string"
+          },
+          "aboutEn": {
+            "type": "string"
+          },
+          "bring": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bringEn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "noticeHours": {
+            "type": "integer"
+          },
+          "daysAhead": {
+            "type": "integer"
+          },
+          "perPerson": {
+            "type": "integer"
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "minutes"
+        ]
+      },
+      "Office": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "addressEn": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "People see it and can book"
+          },
+          "organizer": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "email"
+            ]
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "nameEn": {
+                  "type": "string"
+                },
+                "hours": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "day": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 7,
+                        "description": "Monday is 1"
+                      },
+                      "from": {
+                        "type": "string",
+                        "examples": [
+                          "09:00"
+                        ]
+                      },
+                      "to": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "day",
+                      "from",
+                      "to"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "hours"
+              ]
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Service"
+            }
+          },
+          "closures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "day"
+              ]
+            }
+          },
+          "cancelAffected": {
+            "type": "boolean",
+            "description": "Cancel the bookings that the office can no longer keep. Without it nothing is saved and the answer is 409 AFFECTED"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "organizer",
+          "windows",
+          "services"
+        ]
+      },
+      "Booking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "window": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "started",
+              "completed",
+              "attended",
+              "no-show",
+              "cancelled"
+            ]
+          }
+        }
+      },
+      "OwnBooking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "window": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "started",
+              "completed",
+              "attended",
+              "no-show",
+              "cancelled"
+            ]
+          },
+          "office": {
+            "type": "string"
+          },
+          "officeEn": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "addressEn": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "officeKey": {
+            "type": "string"
+          },
+          "serviceKey": {
+            "type": "string"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bring": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bringEn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Settings": {
+        "type": "object",
+        "properties": {
+          "alarmEmail": {
+            "type": "string"
+          },
+          "mostWaiting": {
+            "type": "integer"
+          },
+          "mostLate": {
+            "type": "integer"
+          },
+          "mostFailed": {
+            "type": "integer"
+          },
+          "attempts": {
+            "type": "integer"
+          }
+        }
+      },
+      "Connection": {
+        "type": "object",
+        "required": [
+          "name",
+          "url",
+          "headers"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "headers": {
+            "type": "array",
+            "description": "Only their names",
+            "items": {
+              "type": "string"
+            }
+          },
+          "changedBy": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

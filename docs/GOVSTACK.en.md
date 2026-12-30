@@ -96,7 +96,7 @@ materials with every release.
 
 ## Building blocks
 
-Identity, Messaging, Consent, E-Signature, Registries, Workflow and Registration are there, and Payments in part. Each has requirements of its own, and they come one at a time, as
+Identity, Messaging, Consent, E-Signature, Registries, Workflow, Registration and Scheduler are there, and Payments in part. Each has requirements of its own, and they come one at a time, as
 services made on one base: [BLOCKS.en.md](BLOCKS.en.md).
 
 GovStack publishes API tests for some blocks. CI runs them unchanged, and
@@ -111,6 +111,7 @@ GovStack publishes API tests for some blocks. CI runs them unchanged, and
 | Registries | 48 of 57 scenarios | Databases, versions, rights, relations, history and exchange work. Storage is always PostgreSQL: [apps/registries](../apps/registries/README.en.md), [requirement by requirement, and why nine do not pass](#registries) |
 | Workflow | 6 of 18 scenarios | Processes are drawn in BPMN and run, with people, other systems, messages and timers. Some of BPMN's rarer elements are not there: [apps/workflow](../apps/workflow/README.en.md), [requirement by requirement, and why twelve cannot pass](#workflow) |
 | Payments | None published for this part | Bills from people to government, the page where they are paid, an API for banks and daily totals. No real payment provider is connected yet, and there are no disbursements: [apps/payments](../apps/payments/README.en.md), [requirement by requirement](#payments) |
+| Scheduler | None published | Events, appointments, reminders and attendance work, and people book a time at a service window on its page. No SMS and no Pub/Sub: [apps/scheduler](../apps/scheduler/README.en.md), [requirement by requirement](#scheduler) |
 | Registration | 43 of 49 scenarios | Services are put together without code, applied for on a portal, processed, and end in a certificate that can be checked: [apps/registration](../apps/registration/README.en.md), [requirement by requirement, and why six do not pass](#registration) |
 
 ### Identity
@@ -357,6 +358,38 @@ given. Whether the specification is split in two is still open at GovStack. The 
 | Bills are asked of the biller's system each time | Otherwise | Systems send their bills beforehand and the block keeps them |
 | Asking a bank to request a payment (`rtpRequest`) | Not met | No bank is connected |
 | Government to person, the account mapper, vouchers | Not met | Not in this block |
+
+### Scheduler
+
+The requirements of the [Scheduler specification](https://github.com/GovStackWorkingGroup/bb-scheduler/blob/main/spec/6-functional-requirements.md) and the evidence.
+GovStack publishes its API, but no tests. Ours are in `apps/scheduler`.
+
+| Requirement | State | Evidence |
+| --- | --- | --- |
+| 6.1 Schedule, change, find and list events | Met | `TestAnEventFromBeginningToEnd` |
+| 6.1 Nothing about an event changes once it is over | Met | `TestWhatIsOverIsNotChanged` |
+| 6.1 Events of one name do not overlap | Met | `TestAnEventFromBeginningToEnd` |
+| 6.1 Deleting one ends its appointments and alerts, and the organizer hears | Met | `TestAnEventFromBeginningToEnd` |
+| 6.2 Entities: one registration each, with an organizer | Met | `TestEntitiesAndWhoWorksForThem` |
+| 6.3 Alert schedules: when, to whom, used once | Met | `TestAnAlertGoesOutOnceAndComesBack` |
+| 6.4 Message templates of each entity, and what goes with one that is deleted | Met | `TestAnAlertGoesOutOnceAndComesBack` |
+| 6.4, 6.12 Alerts through Messaging or straight to an API | Partly | `TestAnAlertGoesOutOnceAndComesBack`. By e-mail. Texts are handed to Messaging, but no SMS provider is connected |
+| 6.5 Resources: category, contacts, free time, deletion | Met | `TestEntitiesAndWhoWorksForThem`, `TestAnEventFromBeginningToEnd` |
+| 6.6 Subscribers are registered and told their id | Met | `TestEntitiesAndWhoWorksForThem` |
+| 6.7 Affiliations with working hours that do not overlap | Met | `TestEntitiesAndWhoWorksForThem` |
+| 6.8 Appointments: none twice, nobody at two places | Met | `TestAnEventFromBeginningToEnd`, `TestATimeIsGivenOnce` |
+| 6.8 Responses carry the ids of the event and appointment in headers | Partly | `TestAnAlertGoesOutOnceAndComesBack`. The token of the alert already says whose it is, so the headers are not required, and are checked when sent |
+| 6.9 Attendance: sent, polled, and a no-show after the deadline | Met | `TestWhoCame` |
+| 6.9, 6.13 Metrics, telling the administrator, reports | Partly | `TestAnAlertGoesOutOnceAndComesBack`. Queue, delay and errors. The block does not measure processor and memory |
+| 6.10 Offered through the Information Mediator, with retries | Partly | `TestAnAlertGoesOutOnceAndComesBack`. A plain HTTPS API that X-Road can publish. It is not registered there yet |
+| 6.11 Pub/Sub rooms | Otherwise | Webhooks in their place: `appointment.booked`, `alert.sent` and others |
+
+What differs from GovStack's API:
+
+- The key goes in the `Authorization` header. `request_token` is ignored.
+- A search's `qry` is taken in the body too: what identifies a person does not belong in an address.
+- Changing or deleting a log entry answers 409: the record stays as written.
+- Contacts are encrypted, so a phone number or an e-mail is found only whole.
 
 ### Registration
 

@@ -7,6 +7,8 @@
 
 ## [Гараагүй]
 
+- **Нэмсэн:** Scheduler: арга хэмжээ, цаг захиалга, сануулга, ирцийн шинэ блок ([apps/scheduler](apps/scheduler/README.md)). GovStack-ийн API, мөн
+  иргэн үйлчилгээний цонхны цагаа өөрөө авах хуудастай. Мэдэгдэл Messaging блокоор имэйлээр явна, SMS хараахан байхгүй.
 - **Аюулгүй байдал:** backend, вэбийн аудитын засварууд ([docs/SECURITY.md](docs/SECURITY.md)). Refresh токен зөвшөөрөл буцаагдмагц, workspace
   хаагдмагц `invalid_grant` болно. Factor-той дансны эхний нууц үг, и-мэйл солиход `second_factor_required` гарч болно.
 - **Нэмсэн:** гадны туслахын илгээсэн зүйлсийн хуудас: `/account/received`.
