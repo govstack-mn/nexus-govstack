@@ -3,7 +3,7 @@ import { button, day, fill, h, inLang, money, pill, when, whenWrong } from './do
 import { answered, fields, wizard } from './form.js';
 import { head, signInAt } from './head.js';
 import { move, rings, scene, sceneOf } from './motion.js';
-import { readLanguage, signInWith, words } from './words.js';
+import { links, readLanguage, signInWith, words } from './words.js';
 
 const lang = readLanguage();
 const w = words(lang);
@@ -77,6 +77,7 @@ function top() {
 let arriving = false; // a page that is opened comes in; one that is only drawn anew does not
 function show(...what) {
   const view = $('view');
+  document.querySelector('.foot')?.remove(); // only the front page has one
   fill(view, ...what);
   move(view);
   if (!arriving) return;
@@ -147,7 +148,22 @@ async function home() {
     all.length ? h('ul', { className: 'scenes' }, all.slice(0, 6).map(serviceCard)) : h('p', { className: 'hint' }, w.nothing),
     !mine.length && way(),
   );
+  if (!me.signedIn) $('view').after(foot());
 }
+
+// foot is the foot of the front page, for whoever is not signed in.
+const foot = () =>
+  h(
+    'footer',
+    { className: 'foot' },
+    h('i', { className: 'sun', ariaHidden: 'true' }),
+    h(
+      'div',
+      {},
+      h('p', {}, h('b', {}, w.foot), h('span', {}, w.footHint)),
+      h('nav', { ariaLabel: w.menu }, link('#/services', w.services), link('/verify', w.check), links(lang).map((l) => link(l.href, l.text))),
+    ),
+  );
 
 async function services(asked = '') {
   const { services: all } = await api('GET', '/services');

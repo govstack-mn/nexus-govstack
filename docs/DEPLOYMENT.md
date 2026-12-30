@@ -86,6 +86,7 @@
 | `PLATFORM_PLACES` | Вэбд харагдах хэсэг: `assistant`, `apps`, `developer` (апп бүртгэх, туршилтын түлхүүр). Эхний хоёр нь зөвхөн харагдах байдал, эрхэд нөлөөлөхгүй. `developer` байхгүй бол түүний API ч байхгүй | assistant,apps |
 | `BRAND_LOOK` | Платформын загвар: `bold` эсвэл `soft`. `/admin` → Тохиргоо (`brand.look`) дээр сольж болно. Хүн бүр өөртөө өөрийг сонгож чадна | bold |
 | `DOCS_URL` | «Баримт» цэсний холбоос: https хаяг, эсвэл `/docs/` гэх мэт зам | — |
+| `FRONT_LINKS` | Нэвтрээгүй хүний нүүр хуудасны доод талын холбоос: `Заавар\|Guide\|https://…`, хооронд нь `;` | — |
 | `PLATFORM_TIMEZONE` | Аль өдөр болохыг тогтоох IANA бүс. Цагийн тэмдэглэгээ ямагт UTC | Asia/Ulaanbaatar |
 | `EID_RP_UUID`, `EID_RP_SECRET`, `EID_RP_NAME` | e-ID Mongolia-гийн relying party. Secret нь **нууц** | e-ID унтраалттай |
 | `EID_CLIENT_CERT_FILE`, `EID_CLIENT_KEY_FILE` | e-ID-ээс олгосон mTLS гэрчилгээ, түүний түлхүүр (**нууц**), PEM. Хоёуланг нь хамт тавина. [Доор](#e-id-ийн-mtls) тайлбарласан | гэрчилгээгүй холбогдоно |

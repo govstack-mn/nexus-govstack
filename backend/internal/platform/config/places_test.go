@@ -35,3 +35,15 @@ func TestTheDocumentsAreAnAddressOrAPath(t *testing.T) {
 		}
 	}
 }
+
+func TestFrontLinks(t *testing.T) {
+	t.Setenv("FRONT_LINKS", " Заавар | Guide | https://docs.example.mn/ ;;Тал|Half; Муу|Bad|javascript:alert(1);Өөр|Other|//example.mn;Дүрэм|Rules|/docs/rules;")
+	want := []Link{{"Заавар", "Guide", "https://docs.example.mn/"}, {"Дүрэм", "Rules", "/docs/rules"}}
+	if got := FrontLinks(); !slices.Equal(got, want) {
+		t.Errorf("FrontLinks() = %v, want %v", got, want)
+	}
+	t.Setenv("FRONT_LINKS", "")
+	if got := FrontLinks(); got == nil || len(got) != 0 {
+		t.Errorf("unset: %v, want an empty list", got)
+	}
+}

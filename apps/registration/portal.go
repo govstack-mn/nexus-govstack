@@ -514,6 +514,10 @@ const (
 	envIcon = "REGISTRATION_ICON"
 
 	envSignInLogo = "REGISTRATION_SIGNIN_LOGO"
+
+	// envLinks are the links at the foot of the front page besides the portal's
+	// own, "Тусламж|Help|https://…" each and a semicolon between them.
+	envLinks = "REGISTRATION_LINKS"
 )
 
 // portalPage serves one page of the portal, which is told what the portal is
@@ -531,6 +535,9 @@ func portalPage(files fs.FS, name, logoOf string) http.HandlerFunc {
 	}
 	if logo := strings.TrimSpace(os.Getenv(envSignInLogo)); logo != "" {
 		page = bytes.Replace(page, []byte("<html "), []byte(`<html data-sign-in="`+html.EscapeString(logo)+`" `), 1)
+	}
+	if links := strings.TrimSpace(os.Getenv(envLinks)); links != "" {
+		page = bytes.Replace(page, []byte("<html "), []byte(`<html data-links="`+html.EscapeString(links)+`" `), 1)
 	}
 	if icon := strings.TrimSpace(os.Getenv(envIcon)); icon != "" {
 		page = bytes.Replace(page, []byte("</head>"), []byte(`<link rel="icon" href="`+html.EscapeString(icon)+`" /></head>`), 1)

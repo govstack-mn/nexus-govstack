@@ -6,7 +6,7 @@ import { json, renderWith } from '../test/render';
 afterEach(() => vi.restoreAllMocks());
 
 /** A fetch that answers the sign-in methods from `methods`, and everything else from `rest` in turn. */
-function serve(methods: Record<string, boolean | string>, ...rest: Response[]) {
+function serve(methods: Record<string, unknown>, ...rest: Response[]) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     if (String(input).endsWith('/auth/sso/config')) return Promise.resolve(json(methods));
     const next = rest.length > 1 ? rest.shift() : rest[0];
@@ -44,6 +44,18 @@ describe('SignIn', () => {
     expect(link).toHaveAttribute('href', '/api/v1/auth/sso/start?next=%2Fsettings');
     expect(screen.getByRole('heading', { name: 'Тавтай морил' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Нэвтрэх/ })).not.toBeInTheDocument();
+  });
+
+  it('has the links of the platform at the foot of its front page only', async () => {
+    const front_links = [{ mn: 'Заавар', en: 'Guide', href: 'https://docs.example.mn/' }];
+    serve({ enabled: true, provider_name: 'sso.example.mn', start_url: '/start', local_login: false, front_links });
+    const { unmount } = renderWith(<SignIn onSignedIn={() => undefined} />);
+    expect(await screen.findByRole('link', { name: 'Заавар' })).toHaveAttribute('href', 'https://docs.example.mn/');
+    unmount();
+    serve({ eid_login: true, front_links });
+    renderWith(<SignIn onSignedIn={() => undefined} />);
+    expect(await screen.findByTestId('eid-button')).toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
   });
 
   it('shows the logo of the provider in place of its name', async () => {

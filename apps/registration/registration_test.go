@@ -425,6 +425,16 @@ func TestThePortalSaysWhereItSignsIn(t *testing.T) {
 	}
 }
 
+func TestThePortalHasLinksOfItsOwn(t *testing.T) {
+	t.Setenv(envLinks, `Тусламж|Help|https://docs.example.mn/?a="b"`)
+	files, _ := fs.Sub(portal, "portal")
+	rec := httptest.NewRecorder()
+	portalPage(files, "portal.html", envLogo)(rec, httptest.NewRequest("GET", "/portal", nil))
+	if !strings.Contains(rec.Body.String(), `data-links="Тусламж|Help|https://docs.example.mn/?a=&#34;b&#34;"`) {
+		t.Error("the page does not have the links, or has them unescaped")
+	}
+}
+
 func TestThePortalHasAName(t *testing.T) {
 	open := func(name string) string {
 		t.Setenv(envName, name)

@@ -154,6 +154,7 @@ func (h *Handlers) HandleSSOConfig(w http.ResponseWriter, r *http.Request) {
 	answer["name"] = config.BrandShortName()
 	answer["places"] = config.Places()
 	answer["docs_url"] = config.DocsURL()
+	answer["front_links"] = config.FrontLinks()
 	answer["look"] = settings.Get(settings.BrandLook)
 
 	answer["google"] = map[string]any{"enabled": false}
