@@ -43,6 +43,7 @@ go run .
 | `REGISTRATION_LOGO` | Порталын лого: порталын өөрийн хаяг дээрх зам, жишээ нь `/logo.svg` |
 | `REGISTRATION_ICON` | Хөтчийн tab дээрх дүрс (favicon), мөн тийм зам |
 | `REGISTRATION_SIGNIN_LOGO` | Нэвтрэх товчны эхэнд гарах нэвтрэлтийн системийн лого (цагаан), мөн тийм зам |
+| `REGISTRATION_LINKS` | Нүүр хуудасны доод талын нэмэлт холбоос: `Тусламж\|Help\|https://…`, хооронд нь `;` |
 | `REGISTRATION_DESK_ADDRESS` | Ажилтны өөрийнх нь дэлгэцийн https хаяг, жишээ нь `https://desk.example.mn`. Заагаагүй бол ийм дэлгэц байхгүй |
 | `REGISTRATION_DESK_CLAIM` | Нэвтрэлтийн аль мэдээлэл ажилтны `userName` болох. Заагаагүй бол `email` |
 | `REGISTRATION_DESK_LOGO` | Тэр дэлгэцийн лого, өөрийнх нь хаяг дээрх зам |

@@ -19,6 +19,8 @@ export type Methods = {
   places?: string[];
   /** Where its documents are; empty when it has none. */
   docs_url?: string;
+  /** What the foot of its front page leads to. */
+  front_links?: { mn: string; en: string; href: string }[];
   /** What it wears (lib/theme.ts) until a person chooses. */
   look?: string;
 };
@@ -45,6 +47,7 @@ export function usePlatform() {
     own: name !== 'Nexus',
     isPending,
     docs: data?.docs_url || '',
+    links: data?.front_links ?? [],
     look: data?.look,
     has: (place: Place) => places.includes(place),
     home: homes[places[0]!],

@@ -47,8 +47,36 @@ func Places() []string {
 
 // DocsURL is where this platform's documents are (DOCS_URL), an https address
 // or a path here; empty, or anything else, is a platform without that link.
-func DocsURL() string {
-	at := strings.TrimSpace(os.Getenv("DOCS_URL"))
+func DocsURL() string { return safeAddress(os.Getenv("DOCS_URL")) }
+
+// Link is a link in the two languages of the web.
+type Link struct {
+	MN   string `json:"mn"`
+	EN   string `json:"en"`
+	Href string `json:"href"`
+}
+
+// FrontLinks are the links at the foot of the front page (FRONT_LINKS), each
+// "Заавар|Guide|https://…" and a semicolon between them. One that is not whole,
+// or leads anywhere but to an https address or a path here, is left out.
+func FrontLinks() []Link {
+	links := []Link{}
+	for one := range strings.SplitSeq(os.Getenv("FRONT_LINKS"), ";") {
+		part := strings.Split(one, "|")
+		if len(part) != 3 {
+			continue
+		}
+		l := Link{strings.TrimSpace(part[0]), strings.TrimSpace(part[1]), safeAddress(part[2])}
+		if l.MN != "" && l.EN != "" && l.Href != "" {
+			links = append(links, l)
+		}
+	}
+	return links
+}
+
+// safeAddress is an https address or a path here, and nothing for anything else.
+func safeAddress(at string) string {
+	at = strings.TrimSpace(at)
 	if strings.HasPrefix(at, "https://") || strings.HasPrefix(at, "/") && !strings.HasPrefix(at, "//") {
 		return at
 	}

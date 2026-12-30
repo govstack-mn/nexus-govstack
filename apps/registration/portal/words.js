@@ -5,6 +5,8 @@ const all = {
   mn: {
     title: 'Үйлчилгээний портал',
     home: 'Нүүр',
+    foot: 'Төрийн үйлчилгээ, дугааргүй',
+    footHint: 'Өргөдлөө хаанаас ч, хэзээ ч гаргана.',
     hello: 'Юу хийх гэж байна вэ?',
     helloHint: 'Үйлчилгээгээ хайж, өргөдлөө онлайнаар гаргаад, явцыг нь эндээс харна.',
     allServices: 'Бүх үйлчилгээ',
@@ -213,6 +215,8 @@ const all = {
   en: {
     title: 'Services portal',
     home: 'Home',
+    foot: 'Public services, without the queue',
+    footHint: 'Apply from anywhere, at any time.',
     hello: 'What would you like to do?',
     helloHint: 'Find a service, apply for it online, and see here how it is going.',
     allServices: 'All services',
@@ -444,6 +448,15 @@ export const signInWith = (text) => {
   const logo = document.documentElement.dataset.signIn;
   return logo ? [h('img', { src: logo, alt: '' }), text] : text;
 };
+
+// links are what the installation adds to the foot of the front page
+// (REGISTRATION_LINKS); only a safe address is made a link.
+export const links = (lang) =>
+  (document.documentElement.dataset.links || '')
+    .split(';')
+    .map((l) => l.split('|').map((x) => x.trim()))
+    .filter(([mn, en, href]) => mn && en && /^(https:\/\/|\/(?!\/))/.test(href || ''))
+    .map(([mn, en, href]) => ({ href, text: lang === 'en' ? en : mn }));
 
 const stored = 'registration-language';
 export const readLanguage = () => {

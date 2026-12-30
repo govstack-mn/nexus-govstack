@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
-import { errorText, useT } from '../lib/i18n';
+import { useAtomValue } from 'jotai';
+import { errorText, langAtom, useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { useMethods, usePlatform } from '../lib/platform';
 import { Language } from '../shell/Language';
@@ -23,6 +24,7 @@ export function SignIn({ onSignedIn, next = '/' }: { onSignedIn: () => void; nex
   const [busy, setBusy] = useState(false);
   const methods = useMethods();
   const platform = usePlatform();
+  const lang = useAtomValue(langAtom);
   // Until it answers, e-ID alone: the one way in every deployment keeps.
   const provider = methods.data?.enabled ? methods.data.start_url : undefined;
   const local = methods.data?.local_login ?? true;
@@ -88,7 +90,7 @@ export function SignIn({ onSignedIn, next = '/' }: { onSignedIn: () => void; nex
   const field = 'w-full rounded-xl border border-line-strong bg-card px-3.5 py-3 outline-none focus:border-link focus:ring-1 focus:ring-link';
 
   return (
-    <main className="relative flex min-h-full flex-col bg-card lg:grid lg:grid-cols-2">
+    <main className="relative flex min-h-full flex-col bg-card lg:grid lg:grid-cols-2 lg:grid-rows-[1fr_auto]">
       {/* On a phone a row of the blue band; on a wide screen the corner over the white half. */}
       <div className="look-band-top flex items-center justify-end gap-2 bg-brand px-3 pt-3 lg:absolute lg:top-8 lg:right-10 lg:bg-transparent lg:p-0">
         {platform.docs && (
@@ -98,7 +100,7 @@ export function SignIn({ onSignedIn, next = '/' }: { onSignedIn: () => void; nex
         )}
         <Language />
       </div>
-      <div className="look-band bg-brand bg-[url(/rings.svg)] bg-[length:auto_110%] bg-[position:right_-15rem_bottom] bg-no-repeat px-6 pt-3 pb-6 text-white lg:flex lg:flex-col lg:bg-[length:auto_52%] lg:bg-right-bottom lg:px-16 lg:py-14">
+      <div className="look-band bg-brand bg-[url(/rings.svg)] bg-[length:auto_110%] bg-[position:right_-15rem_bottom] bg-no-repeat px-6 pt-3 pb-6 text-white lg:row-span-2 lg:flex lg:flex-col lg:bg-[length:auto_52%] lg:bg-right-bottom lg:px-16 lg:py-14">
         <a href="/" className="flex items-center gap-3 self-start font-head text-xl font-extrabold">
           <Mark className="size-10" />
           {platform.name}
@@ -228,6 +230,21 @@ export function SignIn({ onSignedIn, next = '/' }: { onSignedIn: () => void; nex
           </p>
         )}
       </div>
+      {front && platform.links.length > 0 && (
+        <footer className="mt-auto px-6 pb-12 lg:mt-0 lg:px-16 lg:pb-8">
+          {/* A line that begins in the yellow of the rings. */}
+          <nav
+            aria-label={platform.name}
+            className="relative flex flex-wrap justify-center gap-x-6 border-t border-line pt-3 text-sm font-semibold before:absolute before:-top-px before:left-1/2 before:h-[3px] before:w-12 before:-translate-x-1/2 before:rounded-full before:bg-[#ffc21a]"
+          >
+            {platform.links.map((l) => (
+              <a key={l.href} href={l.href} className="py-1.5 text-ink-muted hover:text-link hover:underline hover:underline-offset-4">
+                {l[lang]}
+              </a>
+            ))}
+          </nav>
+        </footer>
+      )}
     </main>
   );
 }

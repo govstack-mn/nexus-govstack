@@ -44,6 +44,7 @@ go run .
 | `REGISTRATION_LOGO` | The logo of the portal: a path on the portal's own address, such as `/logo.svg` |
 | `REGISTRATION_ICON` | The icon in the browser's tab, a path like that too |
 | `REGISTRATION_SIGNIN_LOGO` | The logo, in white, of where people sign in, at the start of the sign-in buttons, a path like that too |
+| `REGISTRATION_LINKS` | More links at the foot of the front page: `Тусламж\|Help\|https://…`, with `;` between them |
 | `REGISTRATION_DESK_ADDRESS` | The https address of a page of the staff's own, such as `https://desk.example.mn`. There is none when it is left out |
 | `REGISTRATION_DESK_CLAIM` | Which claim of the sign-in is an official's `userName`. `email`, when it is left out |
 | `REGISTRATION_DESK_LOGO` | The logo of that page, a path on its own address |

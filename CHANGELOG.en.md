@@ -7,6 +7,7 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** the front page of who is not signed in has links of its own at its foot (`FRONT_LINKS`, for Registration `REGISTRATION_LINKS`). Nobody signed in sees them.
 - **Changed:** Registration's portal moves: every service and step has a small scene. One button stops all of it, and it starts stopped for
   those whose device asks for less motion.
 - **Added:** Registration: an application can take two people. The applicant invites the other by a link or QR code, and each in turn reads,
