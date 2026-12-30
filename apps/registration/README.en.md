@@ -233,6 +233,20 @@ curl https://registration.example.mn/v1/work/tasks/$TASK/decision -H "Authorizat
   -d '{"decision": "approved"}'
 ```
 
+An official who answers for what they approve signs it, such as an expert who checks the material:
+
+```json
+{"id": "expert", "kind": "human", "groups": ["experts"], "sign": "report", "template": "report", "approved": {"to": ["entitled"]}, …},
+{"id": "officer", "kind": "human", "groups": ["officers"], "apart": ["expert"], "approved": {"to": ["end"]}, …}
+```
+
+- `sign` and `template` are the document that approving signs. It is approved when they have signed with the e-ID on their
+  phone; until then nobody changes the task. It is done at the desk or by `/v1/work/…/decision`, and not by GovStack's
+  `/tasks/{taskId}/complete`. When an application comes back, a new document is made and signed.
+- `apart` keeps the step from whoever decided at the roles that it names.
+- Formulas and templates know who decided as `officials.expert.name` and `officials.expert.id`, their `userName`. So the next
+  bot can ask a register whether they are entitled.
+
 Officials come in through the platform's tab, or at `/desk`. There they sign in as applicants do and decide under their own
 name: the claim `REGISTRATION_DESK_CLAIM` has to be the `userName` that they were provisioned with by SCIM. Whoever was not
 provisioned sees nothing. What an official applied for themselves is not in their list; somebody else decides it. Register the

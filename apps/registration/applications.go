@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strconv"
@@ -43,7 +44,8 @@ type application struct {
 
 	service *Service
 	version int
-	acting  bool // whoever has it open now acts for the applicant
+	acting  bool           // whoever has it open now acts for the applicant
+	signer  map[string]any // the official who reads what they are about to sign
 }
 
 // represented is whether somebody else speaks for the applicant in it: what a
@@ -254,6 +256,10 @@ func (g *registration) situation(ctx context.Context, db querier, a *application
 	if in.catalogs, err = g.catalogs(ctx, db, a.service); err != nil {
 		return nil, err
 	}
+	if in.officials, err = g.officials(ctx, db, a.ID); err != nil {
+		return nil, err
+	}
+	maps.Copy(in.officials, a.signer)
 	rows, err := db.Query(ctx, `SELECT document FROM documents WHERE application_id = $1 AND document <> '' AND NOT result`, a.ID)
 	if err != nil {
 		return nil, err

@@ -566,8 +566,12 @@ func (g *registration) toSign(ctx context.Context, db querier, a *application, r
 	if err != nil {
 		return nil, err
 	}
+	anew, err := g.signedBefore(ctx, db, a, role)
+	if err != nil {
+		return nil, err
+	}
 	for _, d := range all {
-		if d.Signed {
+		if d.Signed && !anew {
 			return g.body(ctx, db, d)
 		}
 	}
@@ -695,6 +699,16 @@ func (g *registration) askToSign(ctx context.Context, id, task string) error {
 		signer, _ = a.partyFacts()[t.Party].(map[string]any)
 	}
 	number := asText(formula(set.Signature.Person, scope{today: today(), values: map[string]any{"signer": signer}}))
+	if t.Party == "" {
+		o, err := g.officialOf(ctx, g.DB(), id, task)
+		if err != nil {
+			return err
+		}
+		if o == nil {
+			return g.notSigned(ctx, id, "FAILED")
+		}
+		number = o.Number
+	}
 	if number == "" {
 		return g.notSigned(ctx, id, "NO_NUMBER")
 	}
@@ -773,7 +787,14 @@ func (g *registration) lookSigned(ctx context.Context, id, task, reference strin
 		if _, err := tx.Exec(ctx, `DELETE FROM documents WHERE application_id = $1 AND document = $2 AND given AND NOT result`, a.ID, role.Sign); err != nil {
 			return err
 		}
+		var o *official
 		by := acts(t.Party)
+		if t.Party == "" {
+			if o, err = g.officialOf(ctx, tx, id, task); err != nil || o == nil {
+				return err
+			}
+			by = o.By
+		}
 		name := a.service.title(a.service.document(role.Sign).Name) + ".pdf"
 		if _, err := g.keep(ctx, tx, &a.ID, incoming{Document: role.Sign, Name: name, Type: "application/pdf", Content: file}, documentMeta{Signed: true}, true, false, by); err != nil {
 			return err
@@ -783,6 +804,9 @@ func (g *registration) lookSigned(ctx context.Context, id, task, reference strin
 			a.Signed = map[string]string{}
 		}
 		a.Signed[role.Sign] = hex.EncodeToString(hash[:])
+		if o != nil {
+			return g.officialSigned(ctx, tx, a, t, role, o)
+		}
 		return g.endTurn(ctx, tx, a, t, role, approved, "", by)
 	})
 }
@@ -801,7 +825,7 @@ func (c *checker) party(r *Role) {
 	if r.Approved == nil || r.Rejected == nil || r.SentBack != nil {
 		c.bad(r.ID, "a party agrees or refuses, and sends nothing back")
 	}
-	if len(r.Groups)+len(r.Documents)+len(r.Gives) > 0 || r.Edits || r.Cash || r.Claim {
+	if len(r.Groups)+len(r.Documents)+len(r.Gives)+len(r.Apart) > 0 || r.Edits || r.Cash || r.Claim {
 		c.bad(r.ID, "a party has nothing of what officials do")
 	}
 	if r.Sign != "" && s.document(r.Sign) == nil {

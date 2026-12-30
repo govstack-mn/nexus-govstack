@@ -193,6 +193,9 @@ export function rolesView(view, d) {
         human && [
           h('h3', {}, 'Юу хийж болох'),
           results.length > 0 && b.many('Олгох баримт', 'gives', results),
+          b.pick('Зөвшөөрөхдөө гарын үсэг зурах баримт', 'sign', [['', 'Гарын үсэггүй'], ...(s.documents || []).map((x) => [x.id, mn(x.name) || x.id])], 'Ажилтан утсан дээрх e-ID-ээрээ зурна. Зурж дуусмагц зөвшөөрсөнд тооцно.'), // prettier-ignore
+          r.sign && b.pick('Тэр баримтын загвар', 'template', [['', 'Сонгоно уу'], ...(s.templates || []).map((x) => [x.id, mn(x.name) || x.id])]),
+          b.many('Эдгээр алхмыг шийдсэн хүн энд шийдэхгүй', 'apart', s.roles.filter((o) => o.kind === 'human' && o.id !== r.id).map((o) => [o.id, mn(o.name) || o.id])), // prettier-ignore
           b.tick('Өөр дээрээ авсны дараа шийдвэрлэнэ', 'claim'),
           b.tick('Иргэний бичсэнийг засаж болно', 'edits', 'Юу байсныг иргэнд харуулна.'),
           b.tick('Бэлэн мөнгө авна', 'cash'),

@@ -33,6 +33,7 @@ type situation struct {
 	acting      bool            // or somebody else, who acts for them
 	application map[string]any  // its number and dates
 	parties     map[string]any  // who joined
+	officials   map[string]any  // who decided at which role
 	documents   map[string]bool // that are there; false is that it has to be given again
 	paid        map[string]float64
 	been        map[string]bool // the roles that have had it
@@ -167,7 +168,7 @@ func (in *situation) judge() *State {
 }
 
 func (in *situation) scope(values map[string]any, registrations []string) scope {
-	all := make(map[string]any, len(values)+3)
+	all := make(map[string]any, len(values)+5)
 	for k, v := range values {
 		all[k] = v
 	}
@@ -175,7 +176,7 @@ func (in *situation) scope(values map[string]any, registrations []string) scope 
 	for i, id := range registrations {
 		list[i] = id
 	}
-	all["registrations"], all["applicant"], all["application"], all["parties"] = list, in.claims, in.application, in.parties
+	all["registrations"], all["applicant"], all["application"], all["parties"], all["officials"] = list, in.claims, in.application, in.parties, in.officials
 	return scope{values: all, today: in.today, holds: map[string]bool{}}
 }
 

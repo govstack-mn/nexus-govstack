@@ -43,12 +43,17 @@ export async function desk(show, go, was = {}) {
 }
 
 const byKinds = { parent: 'эцэг, эх', guardian: 'асран хамгаалагч', organisation: 'байгууллагыг төлөөлж', representative: 'итгэмжлэлээр' };
+const notSigned = {
+  FAILED: 'Гарын үсэг зуруулж чадсангүй. Дахин оролдоно уу.',
+  REFUSED: 'Гарын үсэг зураагүй, эсвэл хугацаа нь дууссан. Дахин оролдож болно.',
+};
+const signingNow = (d) => ['asking', 'waiting'].includes(d.signing?.state);
 const hows = { upload: 'файлаар', bring: 'эх хувийг үзүүлнэ', sign: 'энд гарын үсэг зурна' };
 
 export async function task(show, go, id) {
   let d = await api(at(id, '?lang=mn'));
   const typed = {}; // as it was written, also when it is not right yet
-  const open = d.task.state === 'open' && !d.task.bot;
+  const open = d.task.state === 'open' && !d.task.bot && !signingNow(d);
   const lang = 'mn';
 
   const parts = h('div', {});
@@ -190,7 +195,7 @@ export async function task(show, go, id) {
   }
 
   function decide(decision, text) {
-    const words = { approved: 'Зөвшөөрөх', rejected: 'Татгалзах', sentBack: 'Буцаах' };
+    const words = { approved: d.sign ? 'Гарын үсэг зурж батлах' : 'Зөвшөөрөх', rejected: 'Татгалзах', sentBack: 'Буцаах' };
     return button(
       text || words[decision],
       async () => {
@@ -199,13 +204,14 @@ export async function task(show, go, id) {
         if (decision === 'sentBack') drawMarks(box);
         dialog(
           words[decision],
-          [labelled(decision === 'approved' ? 'Тэмдэглэл (заавал биш)' : 'Шалтгаан', note, 'Өргөдөл гаргагч харна.'), box],
+          [labelled(decision === 'approved' ? 'Тэмдэглэл (заавал биш)' : 'Шалтгаан', note, 'Өргөдөл гаргагч харна.'), box, decision === 'approved' && d.sign && paper()],
           async () => {
             await api(`${at(id, '/decision')}?lang=mn`, 'POST', {
               decision,
               note: note.value,
               marks: decision === 'sentBack' ? marks.map((m) => ({ [m.where.split(':')[0]]: m.where.split(':')[1], note: m.note })) : [],
             });
+            if (decision === 'approved' && d.sign) return go.task(id);
             await go.desk();
             say(`${d.application.number || 'Өргөдөл'}: ${decisions[decision]}.`);
           },
@@ -215,6 +221,31 @@ export async function task(show, go, id) {
       decision === 'approved' ? 'main' : 'outline',
     );
   }
+
+  const paper = () => h('p', {}, button('Гарын үсэг зурах баримтыг унших', () => save(at(id, '/paper'), 'баримт.pdf'), 'link'));
+
+  // The phone is asked. The page looks until it has answered.
+  const onPhone = () => [
+    h('h3', {}, 'Утсаа шалгана уу'),
+    h('p', {}, 'e-ID апп дээр гарын үсэг зурах хүсэлт очно.'),
+    d.signing.code && h('p', { className: 'code' }, d.signing.code),
+    d.signing.code && h('p', { className: 'hint' }, 'Утсан дээр яг энэ код байгаа эсэхийг тулгана уу.'),
+  ];
+  const look = async () => {
+    if (!side.isConnected) return;
+    const next = await api(at(id, '?lang=mn'));
+    if (!side.isConnected) return;
+    if (signingNow(next)) {
+      if (next.signing.code !== d.signing.code) take(next);
+      setTimeout(looking, 2000);
+      return;
+    }
+    if (next.task.state === 'open') return go.task(id);
+    await go.desk();
+    say(`${d.application.number || 'Өргөдөл'}: гарын үсэг зурж баталлаа.`);
+  };
+  const looking = () => look().catch((e) => say(e.message, true));
+  if (signingNow(d)) setTimeout(looking, 2000);
 
   const called = (id) => {
     const look = (all) => all.map((e) => (id === e.id || id.startsWith(`${e.id}.`) ? mn(e.label) : look(e.elements || []))).find(Boolean) || '';
@@ -228,6 +259,8 @@ export async function task(show, go, id) {
     const text = area('', { rows: 3, 'aria-label': 'Мессеж бичих', required: true });
     fill(
       side,
+      signingNow(d) && onPhone(),
+      open && d.signing?.state === 'refused' && h('p', { className: 'failed' }, notSigned[d.signing.why] || notSigned.FAILED),
       open && [
         d.mustClaim && !t.assignee
           ? h(
