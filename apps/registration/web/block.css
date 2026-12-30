@@ -348,3 +348,10 @@ input[type='color'] {
 .desk > div:last-child button {
   padding-inline: 1rem;
 }
+
+/* The code that the phone shows too. */
+.code {
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}

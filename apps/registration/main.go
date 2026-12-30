@@ -187,6 +187,7 @@ func setup(b *blocksdk.Block) *registration {
 	work("GET", task, g.readTask)
 	work("POST", task+"/claim", g.claim(true))
 	work("POST", task+"/release", g.claim(false))
+	work("GET", task+"/paper", g.deskPaper)
 	work("PATCH", task, g.changeTask)
 	work("POST", task+"/actions/{element}", g.actTask)
 	work("POST", task+"/documents", g.addToTask)

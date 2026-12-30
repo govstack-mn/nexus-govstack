@@ -854,6 +854,12 @@ func (g *registration) govComplete(r request) (any, error) {
 			}
 		}
 		d.role = d.a.service.role(d.Role)
+		if err := g.free(r.Context(), tx, d); err != nil {
+			return err
+		}
+		if d.role.Sign != "" && want.Decision == approved && !d.Trial {
+			return conflict("SIGNED_AT_THE_DESK", "whoever approves signs it, at their own desk")
+		}
 		each(d.role.Elements, func(e *Element) {
 			if v, there := in.Data[e.ID]; there && e.isField() {
 				want.Values[e.ID] = v

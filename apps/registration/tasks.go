@@ -209,6 +209,11 @@ func (g *registration) anyDesk(r request, db querier, change, money bool) (*desk
 		}
 	}
 	d.role = d.a.service.role(d.Role)
+	if change && d.State == "open" {
+		if err := g.free(r.Context(), db, d); err != nil {
+			return nil, err
+		}
+	}
 	return d, nil
 }
 
@@ -344,7 +349,13 @@ func (g *registration) showDesk(r request, d *desk) (map[string]any, error) {
 	if faults == nil {
 		faults = []FieldFault{}
 	}
-	return map[string]any{"task": d.task, "application": summary, "applicant": a.who(), "by": a.behalf(true), "history": history, "parts": parts, "elements": mine, "values": values, "shown": shown,
+	var signed *signing
+	if d.role.Sign != "" {
+		if signed, err = signingOf(ctx, g.DB(), d.ID); err != nil {
+			return nil, err
+		}
+	}
+	return map[string]any{"task": d.task, "sign": d.role.Sign != "" && !d.Trial, "signing": signed, "application": summary, "applicant": a.who(), "by": a.behalf(true), "history": history, "parts": parts, "elements": mine, "values": values, "shown": shown,
 		"texts": in.texts(st, slices.Concat(seen, d.role.Elements)), "faults": faults, "changed": changed, "documents": documents, "needs": needs, "fees": fees,
 		"registrations": registrations, "messages": said, "mayWrite": may, "decisions": decisions, "edits": d.role.Edits, "cash": d.role.Cash && (d.State == "open" || d.owing()), "mustClaim": d.role.Claim, "links": nonNil(a.Links),
 		"languages": s.languages()}, nil
@@ -812,6 +823,9 @@ func (g *registration) decideTask(r request, tx pgx.Tx, d *desk, in decision) er
 	if in.Decision == approved {
 		if err := g.complete(r, tx, d); err != nil {
 			return err
+		}
+		if d.role.Sign != "" && !d.Trial {
+			return g.askOfficial(r, tx, d, in.Note)
 		}
 	}
 	if in.Decision == sentBack && len(o.To) == 0 {

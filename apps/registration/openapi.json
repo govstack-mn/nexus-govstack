@@ -5564,6 +5564,71 @@
         }
       }
     },
+    "/v1/work/tasks/{id}/paper": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "The paper that approving signs",
+        "tags": [
+          "process"
+        ],
+        "description": "What an official reads before they sign. Permission: registration.process.",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "desk": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-RegistrationBB-User",
+            "in": "header",
+            "required": false,
+            "description": "The person at the calling system: the applicant, or the operator by the user name that they were provisioned with",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "Information-Mediator-Client",
+            "in": "header",
+            "required": false,
+            "description": "The member that asks: INSTANCE/CLASS/MEMBER/SUBSYSTEM",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/v1/work/tasks/{id}/actions/{element}": {
       "parameters": [
         {
@@ -11184,6 +11249,35 @@
               }
             ],
             "description": "Who applied for the applicant, and by what right"
+          },
+          "sign": {
+            "type": "boolean",
+            "description": "Approving asks for a signature"
+          },
+          "signing": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "What the phone was last asked",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "asking",
+                  "waiting",
+                  "signed",
+                  "refused"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "description": "The phone shows it too"
+              },
+              "why": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -13213,11 +13307,18 @@
           },
           "sign": {
             "type": "string",
-            "description": "The document that the party signs to agree"
+            "description": "The document that the party, or the official who approves, signs on their phone"
           },
           "template": {
             "type": "string",
             "description": "From which it is made"
+          },
+          "apart": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Whoever decided at one of these roles does not decide here"
           }
         }
       },

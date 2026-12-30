@@ -368,16 +368,17 @@ type Role struct {
 	Edits     bool       `json:"edits,omitempty"`     // may correct what the applicant wrote
 	Cash      bool       `json:"cash,omitempty"`      // takes money at the desk
 	Claim     bool       `json:"claim,omitempty"`     // has to take the task before deciding
+	Apart     []string   `json:"apart,omitempty"`     // the roles whose deciders do not decide here
 
 	// Of a bot: what it does. It approves when every step succeeds.
 	Action string `json:"action,omitempty"`
 
 	// Of a party: whose turn it is, "applicant" or a name for whoever is invited,
-	// how long they have, and the document that they sign to agree, which is made
-	// from the template when nobody signed it before. When the time is over it is
-	// as if they refused.
-	Party    string `json:"party,omitempty"`
-	Hours    int    `json:"hours,omitempty"`
+	// and how long they have. When the time is over it is as if they refused.
+	Party string `json:"party,omitempty"`
+	Hours int    `json:"hours,omitempty"`
+	// Of a party or of people: the document that they sign to approve, which is
+	// made from the template when nobody signed it before.
 	Sign     string `json:"sign,omitempty"`
 	Template string `json:"template,omitempty"`
 }
@@ -427,7 +428,7 @@ var (
 	color      = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 	comparison = []string{"=", "!=", "<", "<=", ">", ">=", "contains", "empty", "filled"}
 	// What formulas can read besides the fields.
-	given = []string{"application", "applicant", "registrations", "answer", "certificate", "number", "decision", "parties"}
+	given = []string{"application", "applicant", "registrations", "answer", "certificate", "number", "decision", "parties", "officials"}
 )
 
 // Fault is what is wrong with a definition, and at which part of it.
@@ -900,6 +901,7 @@ func (c *checker) role(r *Role) {
 		if len(r.Elements) > 0 {
 			c.elements(r.Elements, 0, false)
 		}
+		c.signs(r)
 	case "bot":
 		if s.action(r.Action) == nil {
 			c.bad(r.ID, "the bot has nothing to do")
