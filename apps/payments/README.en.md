@@ -23,8 +23,7 @@ go run .
 | --- | --- |
 | `PAYMENTS_ADDRESS` | The block's https address. The page and the provider's notices need it |
 | `PAYMENTS_PROVIDER` | How the page is paid: `qpay`, `simulated` or `none`. There is no default |
-| `PAYMENTS_ACCOUNT` | The treasury's IBAN. With it the page offers a transfer |
-| `PAYMENTS_QR_SCHEME` | The scheme's name in a national QR code. With an account the page has a QR code of its own |
+| `PAYMENTS_ACCOUNT` | The treasury's IBAN (bank 0090). With it the page offers a transfer and a QR code. With `simulated` only an account of the bank 0000 is taken |
 | `PAYMENTS_CARD` | Paying by card: only `simulated` so far, together with `PAYMENTS_PROVIDER=simulated` |
 | `PAYMENTS_TIME_ZONE` | By whose clock a day is added up |
 | `QPAY_URL`, `QPAY_USER`, `QPAY_PASSWORD`, `QPAY_INVOICE_CODE` | The four values that come with a QPay contract |
@@ -60,6 +59,29 @@ curl https://pay.example.mn/v1/bills -H "Authorization: Bearer $KEY" -H 'Content
 | `cancelled` | Taken back by the system |
 
 Money that comes for a bill already paid or cancelled is kept apart as `surplus`. **The block does not refund**: people do.
+
+## Merchants
+
+A merchant is an organisation that people pay. A system that sends bills has one or more of them.
+
+```sh
+curl https://pay.example.mn/v1/merchants -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{
+  "register": "1234567", "name": "The name", "latinName": "THE NAME", "category": "9399", "city": "ULAANBAATAR", "contact": "The finance office"
+}'
+```
+
+1. The system (`bills.manage`) applies. `GET /merchants/lists.json` says what `category` and `city` may be.
+2. The treasury (a key with `payments.settle`, or the block's window) lets it in, refuses or suspends it by
+   `POST /v1/treasury/merchants/{number}/decision`. Whoever applied does not decide, except in a trial. Webhook: `merchant.decided`.
+3. Once it is active, bills name its number in `merchant`. `GET /v1/merchants/{number}/qr` and `pageUrl` have the QR code to print.
+
+Money that comes by a printed code is known by the merchant's number, and becomes a paid bill whose `reference` begins with `qr-`.
+
+The QR code follows the Bank of Mongolia's [instruction](https://www.mongolbank.mn/mn/r/3245) (order A-1 of 2022, changed by A-147), its
+[category codes](https://www.mongolbank.mn/mn/p/1307) and the [participants' BICs](https://www.mongolbank.mn/mn/p/1306), all in Mongolian.
+`POST /merchants/read` holds any code against it. A trial's code names a bank that is not there (`TESTMNUB`). No code has been tried with
+banks' apps or a real account. The instruction's table gives 42 as the length of field 26, which is the sum of the three values inside. The
+block writes 54, with the numbers and lengths inside as EMVCo has it. The Bank of Mongolia has to confirm this.
 
 ## Banks
 
@@ -107,7 +129,6 @@ curl https://pay.example.mn/v1/treasury/entries -H "Authorization: Bearer $KEY" 
   `GET /v1/settlement?day=2026-12-31` for a person to decide. What was said to be paid and is not at the treasury is in `unsettled`.
 - `PUT /v1/billers/{code}/account` says which account a biller's money goes to. Billers cannot change it, and each change is audited.
 
-The QR code has EMVCo's layout. We do not have the instruction approved by the Bank of Mongolia yet, so banks' apps do not read it.
 None of this has been tried with a real statement of the treasury.
 
 ## Not there

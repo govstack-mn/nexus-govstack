@@ -7,8 +7,10 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** Payments: organisations that people pay register as merchants, and the treasury lets them in (`/v1/merchants`). QR codes follow the
+  Bank of Mongolia's order A-1, and a merchant has one to print. `PAYMENTS_ACCOUNT` has to be the treasury's (bank 0090), or of the bank 0000 in a trial. One migration.
 - **Added:** Payments: payments are matched with the treasury's ISO 20022 statement, and a transfer from any bank pays its bill (`payments.settle`,
-  `PAYMENTS_ACCOUNT`). The page has a QR code of its own (`PAYMENTS_QR_SCHEME`) and trial card payments (`PAYMENTS_CARD`). The block's database gets one migration.
+  `PAYMENTS_ACCOUNT`). The page has trial card payments (`PAYMENTS_CARD`). The block's database gets one migration.
 - **Added:** the front page of who is not signed in has links of its own at its foot (`FRONT_LINKS`, for Registration `REGISTRATION_LINKS`). Nobody signed in sees them.
 - **Changed:** Registration's portal moves: every service and step has a small scene. One button stops all of it, and it starts stopped for
   those whose device asks for less motion.

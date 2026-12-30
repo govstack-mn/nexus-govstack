@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{with .Merchant}}{{.Name}}{{else}}{{.T.mWrong}}{{end}}</title>
+    <link rel="stylesheet" href="/look/look.css" />
+    <link rel="stylesheet" href="/pay/files/page.css" />
+  </head>
+  <body>
+    <a id="language" href="?lang={{.T.otherLang}}" lang="{{.T.otherLang}}" hreflang="{{.T.otherLang}}">{{.T.other}}</a>
+    <main class="sheet" id="merchant">
+      {{- with .Merchant}}
+      <h1>{{.Name}}</h1>
+      {{- if eq (slice $.Merchant.Account 4 8) "0000"}}
+      <p class="key">{{$.T.mTrial}}</p>
+      {{- end}}
+      <figure>
+        <img class="qr" alt="QR" width="280" height="280" src="{{$.QR}}" />
+        <figcaption>{{$.T.printed}}</figcaption>
+      </figure>
+      <dl>
+        <div><dt>{{$.T.mNumber}}</dt><dd>{{.Number}}</dd></div>
+        <div><dt>{{$.T.account}}</dt><dd>{{$.Account}}</dd></div>
+        <div><dt>{{$.T.mRegister}}</dt><dd>{{.Register}}</dd></div>
+        <div><dt>{{$.T.mCategory}}</dt><dd>{{.Category}} · {{$.Category}}</dd></div>
+        <div><dt>{{$.T.mCity}}</dt><dd>{{.City}}</dd></div>
+      </dl>
+      <button id="print" type="button" class="quiet">{{$.T.print}}</button>
+      {{- else}}
+      <h1>{{.T.mWrong}}</h1>
+      <p>{{.T.mWrongWhy}}</p>
+      {{- end}}
+    </main>
+    <script src="/pay/files/page.js" type="module"></script>
+  </body>
+</html>

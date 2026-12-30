@@ -1030,6 +1030,535 @@
           }
         }
       }
+    },
+    "/v1/merchants": {
+      "post": {
+        "summary": "Apply for an organisation that you bill for",
+        "tags": [
+          "merchants"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: bills.manage. The treasury decides; the webhook merchant.decided says so.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantApplication"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "It waits for the decision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Merchant"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "get": {
+        "summary": "Your merchants",
+        "tags": [
+          "merchants"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: bills.manage",
+        "responses": {
+          "200": {
+            "description": "The merchants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "merchants"
+                  ],
+                  "properties": {
+                    "merchants": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Merchant"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/merchants/{number}": {
+      "parameters": [
+        {
+          "name": "number",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "One of your merchants",
+        "tags": [
+          "merchants"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: bills.manage",
+        "responses": {
+          "200": {
+            "description": "The merchant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Merchant"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/merchants/{number}/qr": {
+      "parameters": [
+        {
+          "name": "number",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "The QR code that the merchant prints",
+        "tags": [
+          "merchants"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: bills.manage. Whoever scans it types the amount. The code of one bill is on the bill's page.",
+        "responses": {
+          "200": {
+            "description": "The code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QRCode"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/treasury/merchants": {
+      "get": {
+        "summary": "All merchants, those that wait first",
+        "tags": [
+          "treasury"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: payments.settle, or an administrator in the block's window",
+        "responses": {
+          "200": {
+            "description": "The merchants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "merchants"
+                  ],
+                  "properties": {
+                    "merchants": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Merchant"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "summary": "Apply for an organisation in the name of a system",
+        "tags": [
+          "treasury"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: payments.settle, or an administrator in the block's window",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "client",
+                  "register",
+                  "name",
+                  "category",
+                  "contact"
+                ],
+                "properties": {
+                  "client": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The system that bills for it"
+                  },
+                  "register": {
+                    "type": "string",
+                    "pattern": "^[0-9]{7}$",
+                    "description": "The organisation's number in the state registry of legal entities"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "latinName": {
+                    "type": "string",
+                    "maxLength": 25,
+                    "description": "What a bank's application shows, in Latin capitals. Without it one is made of the name"
+                  },
+                  "category": {
+                    "type": "string",
+                    "description": "One of the Bank of Mongolia's codes, as in /merchants/lists.json. 9399 are other services of the state, 9222 fines, 9311 taxes"
+                  },
+                  "city": {
+                    "type": "string",
+                    "description": "One of the names of the Bank of Mongolia's order; ULAANBAATAR without it"
+                  },
+                  "contact": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "The office that answers for payments"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "It waits for the decision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Merchant"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/treasury/merchants/{number}/decision": {
+      "parameters": [
+        {
+          "name": "number",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Let a merchant in, refuse or suspend it",
+        "tags": [
+          "treasury"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: payments.settle, or an administrator in the block's window. Whoever applied does not decide. A suspended merchant can be let in again.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "refused",
+                      "suspended"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Why; not needed for active"
+                  },
+                  "account": {
+                    "type": "string",
+                    "description": "The IBAN at the treasury that its money goes to; without it the biller's"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The merchant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Merchant"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/merchants/{number}": {
+      "parameters": [
+        {
+          "name": "number",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "The page with a merchant's QR code, to print",
+        "tags": [
+          "page"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "text/html": {}
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/merchants/lists.json": {
+      "get": {
+        "summary": "What category and city may be",
+        "tags": [
+          "merchants"
+        ],
+        "security": [],
+        "description": "As the Bank of Mongolia publishes them.",
+        "responses": {
+          "200": {
+            "description": "The lists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "categories",
+                    "cities"
+                  ],
+                  "properties": {
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "code",
+                          "name"
+                        ],
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "cities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/merchants/sample": {
+      "post": {
+        "summary": "See what QR code a merchant would have",
+        "tags": [
+          "merchants"
+        ],
+        "security": [],
+        "description": "Nothing is kept. The code names a bank that is not there, so no money goes by it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "category"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "latinName": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QRCode"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/merchants/read": {
+      "post": {
+        "summary": "Read a QR code and hold it against the Bank of Mongolia's order",
+        "tags": [
+          "merchants"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 600
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What it says and where it differs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QRCode"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1077,6 +1606,10 @@
             "minimum": 0,
             "maximum": 527040,
             "description": "How long it can be paid; 0 is until it is cancelled"
+          },
+          "merchant": {
+            "type": "string",
+            "description": "The number of the organisation that is paid, one of your active merchants. Without it the biller is"
           }
         }
       },
@@ -1093,7 +1626,8 @@
           "createdAt",
           "expiresAt",
           "closedAt",
-          "payUrl"
+          "payUrl",
+          "merchant"
         ],
         "properties": {
           "id": {
@@ -1146,6 +1680,10 @@
           },
           "payUrl": {
             "type": "string"
+          },
+          "merchant": {
+            "type": "string",
+            "description": "The number of the merchant, or empty"
           }
         }
       },
@@ -1351,6 +1889,173 @@
           "account": {
             "type": "string",
             "description": "A Mongolian IBAN, or empty when none is set"
+          }
+        }
+      },
+      "MerchantApplication": {
+        "type": "object",
+        "required": [
+          "register",
+          "name",
+          "category",
+          "contact"
+        ],
+        "properties": {
+          "register": {
+            "type": "string",
+            "pattern": "^[0-9]{7}$",
+            "description": "The organisation's number in the state registry of legal entities"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "latinName": {
+            "type": "string",
+            "maxLength": 25,
+            "description": "What a bank's application shows, in Latin capitals. Without it one is made of the name"
+          },
+          "category": {
+            "type": "string",
+            "description": "One of the Bank of Mongolia's codes, as in /merchants/lists.json. 9399 are other services of the state, 9222 fines, 9311 taxes"
+          },
+          "city": {
+            "type": "string",
+            "description": "One of the names of the Bank of Mongolia's order; ULAANBAATAR without it"
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The office that answers for payments"
+          }
+        }
+      },
+      "Merchant": {
+        "type": "object",
+        "required": [
+          "number",
+          "register",
+          "name",
+          "latinName",
+          "category",
+          "city",
+          "contact",
+          "account",
+          "biller",
+          "state",
+          "reason",
+          "appliedAt",
+          "decidedAt",
+          "pageUrl"
+        ],
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "14 digits that begin with 0. Money that comes with it in its description is the merchant's"
+          },
+          "register": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "latinName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "biller": {
+            "type": "string",
+            "description": "The system that sends its bills"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "refused",
+              "suspended"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "appliedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "pageUrl": {
+            "type": "string",
+            "description": "The page with the QR code to print; empty until it is active"
+          }
+        }
+      },
+      "CodeField": {
+        "type": "object",
+        "required": [
+          "id",
+          "value"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeField"
+            }
+          }
+        }
+      },
+      "QRCode": {
+        "type": "object",
+        "required": [
+          "text",
+          "picture",
+          "fields",
+          "faults"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "picture": {
+            "type": "string",
+            "description": "A data: URL of a PNG"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeField"
+            }
+          },
+          "faults": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The numbers of the fields that differ from the Bank of Mongolia's order A-1; layout is that it cannot be read"
           }
         }
       }

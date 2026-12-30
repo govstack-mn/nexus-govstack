@@ -50,3 +50,44 @@ li button {
 #older {
   margin: 0.5rem 0 0.75rem;
 }
+.decide {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.decide form {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+}
+.decide a {
+  padding: 0.5rem;
+}
+#enrol {
+  margin: 0.75rem 0;
+}
+#enrol summary {
+  padding: 0.5rem 0;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+}
+#merchant select,
+#merchant input {
+  width: 100%;
+  max-width: 32rem;
+}
+#merchant button {
+  display: block;
+  margin-top: 1rem;
+}
+@media (max-width: 44rem) {
+  #merchants li {
+    display: block;
+  }
+  .decide {
+    margin-top: 0.5rem;
+  }
+}

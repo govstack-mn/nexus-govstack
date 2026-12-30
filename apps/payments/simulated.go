@@ -95,7 +95,11 @@ func (p *block) trialBill(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		b, _, err := p.make(ctx, blocksdk.Client{ID: id}, order{Reference: "trial-" + rand.Text(), Amount: 5000, Currency: "MNT", Description: "Туршилтын үйлчилгээний хураамж", ReturnURL: p.address + "/", ValidMinutes: 15})
+		merchant, err := p.trialMerchant(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		b, _, err := p.make(ctx, blocksdk.Client{ID: id}, order{Reference: "trial-" + rand.Text(), Amount: 5000, Currency: "MNT", Description: "Туршилтын үйлчилгээний хураамж", ReturnURL: p.address + "/", ValidMinutes: 15, Merchant: merchant})
 		if err != nil {
 			return nil, err
 		}
@@ -113,4 +117,20 @@ func (p *block) trialClient(ctx context.Context) (id string, err error) {
 	}
 	c, _, err := p.AddKey(ctx, itself, trialBiller, permBill)
 	return c.ID, err
+}
+
+// trialMerchant is whom the trial bills pay, let in without a decision.
+func (p *block) trialMerchant(ctx context.Context, client string) (number string, err error) {
+	p.trialLock.Lock()
+	defer p.trialLock.Unlock()
+	err = p.DB().QueryRow(ctx, `SELECT number FROM merchants WHERE client_id = $1 AND state = 'active' ORDER BY applied_at LIMIT 1`, client).Scan(&number)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return number, err
+	}
+	m, err := p.enrol(ctx, itself, client, application{Register: "0000000", Name: trialBiller, LatinName: "TPAY TURSHILT", Category: treasury.category, City: treasury.city, Contact: "pay.dgov.mn"})
+	if err != nil {
+		return "", err
+	}
+	_, err = p.DB().Exec(ctx, `UPDATE merchants SET state = 'active', decided_by = $2, decided_at = now() WHERE number = $1`, m.Number, itself)
+	return m.Number, err
 }

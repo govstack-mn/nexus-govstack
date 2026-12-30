@@ -96,3 +96,5 @@ if (card) {
     }
   });
 }
+
+el('print')?.addEventListener('click', () => print());

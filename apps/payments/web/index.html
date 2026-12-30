@@ -12,6 +12,31 @@
       <h1>Payments</h1>
       <p id="status" role="status">Ачаалж байна…</p>
       <div id="signed-in" hidden>
+        <section aria-labelledby="merchants-title">
+          <h2 id="merchants-title">Мерчант</h2>
+          <p class="hint">Төлбөр хүлээн авагч байгууллагууд. Баталсны дараа л нэхэмжлэхэд нэр нь орж, QR кодтой болно.</p>
+          <ul id="merchants" aria-label="Мерчантууд"></ul>
+          <details id="enrol">
+            <summary>Мерчант бүртгэх</summary>
+            <form id="merchant">
+              <label for="m-client">Нэхэмжлэх илгээдэг систем</label>
+              <select id="m-client" required></select>
+              <label for="m-register">Байгууллагын регистр</label>
+              <input id="m-register" inputmode="numeric" pattern="[0-9]{7}" title="7 орон" maxlength="7" required />
+              <label for="m-name">Байгууллагын нэр</label>
+              <input id="m-name" maxlength="200" required />
+              <label for="m-latin">Банкны аппад харагдах латин нэр</label>
+              <input id="m-latin" maxlength="25" placeholder="Хоосон бол нэрээс нь гаргана" />
+              <label for="m-category">Ангилал</label>
+              <select id="m-category" required></select>
+              <label for="m-city">Байршил</label>
+              <select id="m-city" required></select>
+              <label for="m-contact">Төлбөр хариуцсан алба</label>
+              <input id="m-contact" maxlength="200" required />
+              <button type="submit">Хүсэлт гаргах</button>
+            </form>
+          </details>
+        </section>
         <section aria-labelledby="keys-title">
           <h2 id="keys-title">Түлхүүр</h2>
           <p class="hint">Энэ блокийг дуудах систем бүр өөрийн түлхүүртэй байна.</p>

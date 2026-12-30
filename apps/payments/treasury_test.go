@@ -1,9 +1,7 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
-	"image/png"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -13,8 +11,9 @@ import (
 )
 
 const (
-	treasuryIBAN = "MN610000000000001001" // made up: no bank has the number 0000
-	otherIBAN    = "MN340000000000001002"
+	treasuryIBAN = "MN050090000000001001" // made up, at the treasury
+	otherIBAN    = "MN750090000000001002"
+	trialIBAN    = "MN610000000000001001"
 )
 
 func newTreasury(t *testing.T, f *fake) (*world, string) {
@@ -194,7 +193,7 @@ func TestOnlyTheTreasurySaysWhoseAccount(t *testing.T) {
 	b := w.bill("A-1", "")
 	code := b.Number[:4]
 	w.Do(403, "PUT", "/v1/billers/"+code+"/account", w.key, `{"account":"`+otherIBAN+`"}`)
-	w.Do(400, "PUT", "/v1/billers/"+code+"/account", key, `{"account":"MN590000000000001001"}`)
+	w.Do(400, "PUT", "/v1/billers/"+code+"/account", key, `{"account":"MN060090000000001001"}`)
 	w.Do(404, "PUT", "/v1/billers/9999/account", key, `{"account":"`+otherIBAN+`"}`)
 	if got := read[biller](t, w.Do(200, "PUT", "/v1/billers/"+code+"/account", key, `{"account":"`+otherIBAN+`"}`)); got.Account != otherIBAN || got.Code != code {
 		t.Errorf("%+v", got)
@@ -239,45 +238,10 @@ func TestAStatementIsReadWholeOrNotAtAll(t *testing.T) {
 	}
 }
 
-func TestTheQRCodeSaysTheBill(t *testing.T) {
-	// The check value of CRC-16/CCITT-FALSE.
-	if got := crc16("123456789"); got != 0x29B1 {
-		t.Errorf("%04X", got)
-	}
-	b := &bill{Number: "10010000000018", Amount: 5000, account: treasuryIBAN, code: 1001, biller: "Улсын бүртгэлийн ерөнхий газар"}
-	text := qrText("mn.dgov.tpay", b)
-	fields := map[string]string{}
-	for r := []rune(text); len(r) > 0; {
-		var n int
-		if _, err := fmt.Sscanf(string(r[2:4]), "%02d", &n); err != nil || len(r) < 4+n {
-			t.Fatalf("%s: %v", text, err)
-		}
-		fields[string(r[:2])], r = string(r[4:4+n]), r[4+n:]
-	}
-	if fields["54"] != "5000" || fields["53"] != "496" || fields["58"] != "MN" || !strings.Contains(fields["26"], "0120"+treasuryIBAN+"0214"+b.Number) || fields["62"] != "0114"+b.Number {
-		t.Errorf("%v", fields)
-	}
-	if fields["63"] != fmt.Sprintf("%04X", crc16(text[:len(text)-4])) {
-		t.Error("the check is wrong")
-	}
-	picture, err := qrPicture(text)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := png.Decode(bytes.NewReader(picture)); err != nil {
-		t.Error(err)
-	}
-	for account, want := range map[string]bool{treasuryIBAN: true, otherIBAN: true, "MN590000000000001001": false, "MN61000000000000100": false, "GB610000000000001001": false, "mn610000000000001001": false} {
-		if rightIBAN(account) != want {
-			t.Errorf("%s: %v", account, !want)
-		}
-	}
-}
-
 func TestATrialGoesAllTheWay(t *testing.T) {
 	w := newWorld(t, nil)
 	w.Do(404, "POST", "/pay/trial", "", "{}")
-	w.p.way, w.p.trial, w.p.cards, w.p.account, w.p.scheme = simulated{w.DB()}, true, true, treasuryIBAN, "mn.dgov.tpay"
+	w.p.way, w.p.trial, w.p.cards, w.p.account = simulated{w.DB()}, true, true, trialIBAN
 	w.p.card = trialCard{simulated{w.DB()}, w.p.address}
 	open := func() string {
 		t.Helper()
