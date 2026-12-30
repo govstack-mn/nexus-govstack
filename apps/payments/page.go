@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/base64"
 	"errors"
 	"html/template"
 	"log/slog"
@@ -19,7 +18,7 @@ import (
 // The page has nothing of anybody's: what is paid for, to whom and how much.
 // Whoever has its address may pay.
 
-var pageTemplate = template.Must(template.ParseFS(page, "page/pay.html", "page/card.html"))
+var pageTemplate = template.Must(template.ParseFS(page, "page/pay.html", "page/card.html", "page/merchant.html"))
 
 type pageView struct {
 	Bill       *bill // nil when there is no such bill
@@ -58,13 +57,13 @@ func (p *block) showPage(w http.ResponseWriter, r *http.Request) {
 			v.Way = p.way.name()
 		}
 		v.Card, v.Account = p.card != nil, spaced(b.account)
-		if p.scheme != "" && b.account != "" && b.State == open && (p.way == nil || p.trial) {
-			picture, err := qrPicture(qrText(p.scheme, b))
+		if b.account != "" && b.State == open && (p.way == nil || p.trial) {
+			picture, err := qrPicture(b.code().text())
 			if err != nil {
 				blocksdk.Broken(w, r, err)
 				return
 			}
-			v.QR = template.URL("data:image/png;base64," + base64.StdEncoding.EncodeToString(picture)) // #nosec G203 -- letters, digits and +/= only
+			v.QR = template.URL(pictureURL(picture)) // #nosec G203 -- letters, digits and +/= only
 		}
 	}
 	p.pageOf(w, "pay.html", status, v)
@@ -90,7 +89,7 @@ func (p *block) showCard(w http.ResponseWriter, r *http.Request) {
 	p.pageOf(w, "card.html", http.StatusOK, v)
 }
 
-func (p *block) pageOf(w http.ResponseWriter, name string, status int, v pageView) {
+func (p *block) pageOf(w http.ResponseWriter, name string, status int, v any) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")

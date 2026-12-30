@@ -37,22 +37,28 @@ type bill struct {
 	ExpiresAt   *time.Time `json:"expiresAt"`
 	ClosedAt    *time.Time `json:"closedAt"`
 	PayURL      string     `json:"payUrl"`
+	Merchant    string     `json:"merchant"` // its number, or ""
 
 	client, biller, account, returnURL, notifyURL string
-	code                                          int
+	payee                                         code // what a QR code says of who is paid
 }
 
 const billFrom = `SELECT b.id::text, b.number, b.reference, b.amount, b.currency, b.description, b.state, b.created_at, b.expires_at, b.closed_at,
-	b.client_id::text, c.name, b.return_url, b.notify_url, i.code, i.account
-	FROM bills b JOIN block_clients c ON c.id = b.client_id JOIN billers i ON i.client_id = b.client_id WHERE `
+	b.client_id::text, coalesce(m.name, c.name), b.return_url, b.notify_url, coalesce(nullif(m.account, ''), i.account),
+	coalesce(m.number, ''), coalesce(m.category, ''), coalesce(m.latin_name, ''), coalesce(m.city, ''), coalesce(m.register, '')
+	FROM bills b JOIN block_clients c ON c.id = b.client_id JOIN billers i ON i.client_id = b.client_id LEFT JOIN merchants m ON m.id = b.merchant_id WHERE `
 
 // billBy is the one bill that where, a condition, finds.
 func (p *block) billBy(ctx context.Context, db blockapi.Querier, where string, args ...any) (*bill, error) {
 	var b bill
 	err := db.QueryRow(ctx, billFrom+where, args...).Scan(&b.ID, &b.Number, &b.Reference, &b.Amount, &b.Currency, &b.Description, &b.State, &b.CreatedAt, &b.ExpiresAt, &b.ClosedAt,
-		&b.client, &b.biller, &b.returnURL, &b.notifyURL, &b.code, &b.account)
+		&b.client, &b.biller, &b.returnURL, &b.notifyURL, &b.account,
+		&b.Merchant, &b.payee.category, &b.payee.name, &b.payee.city, &b.payee.register)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, blockapi.Missing("bill")
+	}
+	if b.Merchant == "" {
+		b.payee = treasury
 	}
 	if b.account == "" {
 		b.account = p.account
@@ -76,6 +82,11 @@ type order struct {
 	NotifyURL   string `json:"notifyUrl"`
 	// ValidMinutes is how long it can be paid; 0 is until it is cancelled.
 	ValidMinutes int `json:"validMinutes"`
+	// Merchant is the number of the organisation that is paid. Without one the
+	// biller is.
+	Merchant string `json:"merchant"`
+
+	merchant string // its id, when the block itself makes the bill
 }
 
 func (o *order) check() error {
@@ -118,20 +129,15 @@ func (p *block) create(r request, c blocksdk.Client) (any, error) {
 
 func (p *block) make(ctx context.Context, c blocksdk.Client, in order) (made *bill, fresh bool, err error) {
 	err = p.InTx(ctx, func(tx pgx.Tx) error {
-		// The biller's row also makes two of the same order at once wait for each other.
-		var code int
-		if err := tx.QueryRow(ctx, `INSERT INTO billers (client_id) SELECT $1 WHERE NOT EXISTS (SELECT 1 FROM billers WHERE client_id = $1)
-			ON CONFLICT (client_id) DO NOTHING RETURNING code`, c.ID).Scan(&code); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
-		if err := tx.QueryRow(ctx, `SELECT code FROM billers WHERE client_id = $1 FOR UPDATE`, c.ID).Scan(&code); err != nil {
+		code, err := p.billerCode(ctx, tx, c.ID)
+		if err != nil {
 			return err
 		}
 		before, err := p.billBy(ctx, tx, `b.client_id = $1 AND b.reference = $2`, c.ID, in.Reference)
 		var none blockapi.Problem
 		switch {
 		case err == nil:
-			if before.Amount != in.Amount || before.Description != in.Description {
+			if before.Amount != in.Amount || before.Description != in.Description || in.Merchant != "" && before.Merchant != in.Merchant {
 				return blockapi.Conflict("REFERENCE_USED", "another bill has this reference")
 			}
 			made = before
@@ -139,14 +145,23 @@ func (p *block) make(ctx context.Context, c blocksdk.Client, in order) (made *bi
 		case !errors.As(err, &none):
 			return err
 		}
+		if in.Merchant != "" {
+			err := tx.QueryRow(ctx, `SELECT id::text FROM merchants WHERE number = $1 AND client_id = $2 AND state = 'active'`, in.Merchant, c.ID).Scan(&in.merchant)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return blockapi.Invalid("merchant is the number of one of your merchants, and it has to be active")
+			}
+			if err != nil {
+				return err
+			}
+		}
 		var serial int64
 		if err := tx.QueryRow(ctx, `SELECT nextval('bill_serial')`).Scan(&serial); err != nil {
 			return err
 		}
 		var id string
-		if err := tx.QueryRow(ctx, `INSERT INTO bills (number, client_id, reference, amount, currency, description, return_url, notify_url, expires_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $9 > 0 THEN now() + make_interval(mins => $9) END) RETURNING id::text`,
-			billNumber(code, serial), c.ID, in.Reference, in.Amount, in.Currency, in.Description, in.ReturnURL, in.NotifyURL, in.ValidMinutes).Scan(&id); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO bills (number, client_id, reference, amount, currency, description, return_url, notify_url, merchant_id, expires_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $10, CASE WHEN $9 > 0 THEN now() + make_interval(mins => $9) END) RETURNING id::text`,
+			billNumber(code, serial), c.ID, in.Reference, in.Amount, in.Currency, in.Description, in.ReturnURL, in.NotifyURL, in.ValidMinutes, blocksdk.ID(in.merchant)).Scan(&id); err != nil {
 			return err
 		}
 		fresh = true
@@ -156,6 +171,16 @@ func (p *block) make(ctx context.Context, c blocksdk.Client, in order) (made *bi
 		return note(ctx, tx, c.Actor(), "bill.created", made, nil)
 	})
 	return made, fresh, err
+}
+
+// billerCode makes a biller of a client that is none yet. The biller's row also
+// makes two of the same order at once wait for each other.
+func (p *block) billerCode(ctx context.Context, tx pgx.Tx, client string) (code int, err error) {
+	if _, err := tx.Exec(ctx, `INSERT INTO billers (client_id) SELECT $1 WHERE NOT EXISTS (SELECT 1 FROM billers WHERE client_id = $1) ON CONFLICT (client_id) DO NOTHING`, client); err != nil {
+		return 0, err
+	}
+	err = tx.QueryRow(ctx, `SELECT code FROM billers WHERE client_id = $1 FOR UPDATE`, client).Scan(&code)
+	return code, err
 }
 
 // billNumber is the biller's code, a serial number and a digit that shows a

@@ -266,6 +266,18 @@ func (p *block) match(ctx context.Context, id string) error {
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
+		for _, n := range numbers {
+			if bill != "" || n[0] != '0' {
+				continue
+			}
+			bill, err = p.standing(ctx, id, e, n)
+			if errors.Is(err, errOtherAccount) {
+				return p.look(ctx, p.DB(), id, "account")
+			}
+			if err != nil {
+				return err
+			}
+		}
 	}
 	if bill == "" {
 		return p.look(ctx, p.DB(), id, problem)
@@ -401,8 +413,8 @@ func (p *block) setAccount(r request, c blocksdk.Client) (any, error) {
 		return nil, err
 	}
 	in.Account = strings.ReplaceAll(in.Account, " ", "")
-	if !rightIBAN(in.Account) {
-		return nil, blockapi.Invalid("account is a Mongolian IBAN: MN and 18 digits")
+	if !p.ours(in.Account) {
+		return nil, blockapi.Invalid(p.whichAccount())
 	}
 	var out biller
 	err := p.InTx(r.Context(), func(tx pgx.Tx) error {

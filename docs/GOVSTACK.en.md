@@ -348,11 +348,11 @@ given. Whether the specification is split in two is still open at GovStack. The 
 
 | Requirement | State | Evidence |
 | --- | --- | --- |
-| Billers are registered and get a number | Met | `TestABankAsksAndPays`. Every key that may send bills is one biller |
+| Billers are registered and get a number | Met | `TestABankAsksAndPays`, `TestAMerchantIsLetIn`, `TestWhoAppliesDoesNotDecide`. Systems apply and the treasury lets them in |
 | A bill is found by its number | Met | `TestABankAsksAndPays`, `TestABillsNumberShowsAMistake` |
 | A bank says that it was paid, and the biller is told | Met | `TestABankAsksAndPays`, `TestAPersonPaysAndTheBillerIsTold` |
 | Reports for each biller | Met | `TestADayIsHeldAgainstTheBooks` |
-| People pay by QR code and with their bank's application | Partly | `TestQPay`, `TestAPersonPaysAndTheBillerIsTold`. Tried against an imitation of QPay, not connected to the real one |
+| People pay by QR code and with their bank's application | Partly | `TestTheCodeIsTheBankOfMongolias`, `TestMoneyByAPrintedCode`, `TestQPay`. The code has the Bank of Mongolia's layout. Not tried with banks' apps, and QPay only as an imitation |
 | The money is matched with its bill | Partly | `TestATransferFromAnyBankPaysItsBill`, `TestTheSameMoneyIsCountedOnce`, `TestWhatDoesNotFitIsLeftToAPerson`. From an ISO 20022 statement, not yet a real one of the treasury |
 | Bills are asked of the biller's system each time | Otherwise | Systems send their bills beforehand and the block keeps them |
 | Asking a bank to request a payment (`rtpRequest`) | Not met | No bank is connected |

@@ -51,7 +51,7 @@ func options() blocksdk.Options {
 	return blocksdk.Options{
 		ID:          "mn.gerege.payments",
 		Permissions: []string{permBill, permCollect, permReport, permSettle},
-		Events:      []string{eventPaid, eventCancelled, eventExpired, eventSurplus},
+		Events:      []string{eventPaid, eventCancelled, eventExpired, eventSurplus, eventMerchant},
 		Migrations:  sql,
 		OpenAPI:     openAPI,
 		Web:         tab,
@@ -72,7 +72,6 @@ type config struct {
 	// provider makes block.way.
 	provider func(*blocksdk.Block) provider
 	account  string // the treasury's, for billers that have none of their own
-	scheme   string // of the QR code; "" is that the block makes none
 	trial    bool   // no real money
 	cards    bool
 }
@@ -112,11 +111,8 @@ func configFromEnv(env func(string) string) (config, error) {
 	default:
 		return c, errors.New("PAYMENTS_CARD is simulated, with PAYMENTS_PROVIDER=simulated, or empty")
 	}
-	if c.account = env("PAYMENTS_ACCOUNT"); c.account != "" && !rightIBAN(c.account) {
-		return c, errors.New("PAYMENTS_ACCOUNT is the treasury's IBAN")
-	}
-	if c.scheme = env("PAYMENTS_QR_SCHEME"); c.scheme != "" && (c.account == "" || len(c.scheme) > 32) {
-		return c, errors.New("PAYMENTS_QR_SCHEME is up to 32 characters, and needs PAYMENTS_ACCOUNT")
+	if c.account = env("PAYMENTS_ACCOUNT"); c.account != "" && !c.ours(c.account) {
+		return c, errors.New("PAYMENTS_ACCOUNT: " + c.whichAccount())
 	}
 	return c, nil
 }
@@ -152,7 +148,20 @@ func setup(b *blocksdk.Block, c config) *block {
 	r.Get("/v1/payments", p.system(permBill, p.received))
 	r.Get("/v1/report", p.system(permReport, p.report))
 
+	// The organisations that are paid.
+	r.Post("/v1/merchants", p.system(permBill, p.apply))
+	r.Get("/v1/merchants", p.system(permBill, p.myMerchants))
+	r.Get("/v1/merchants/{number}", p.system(permBill, p.myMerchant))
+	r.Get("/v1/merchants/{number}/qr", p.system(permBill, p.merchantQR))
+	r.Get("/merchants/{number}", p.showMerchant)
+	r.Get("/merchants/lists.json", lists)
+	r.Post("/merchants/sample", p.anybody(p.sample))
+	r.Post("/merchants/read", p.anybody(p.readCode))
+
 	// The treasury's.
+	r.Get("/v1/treasury/merchants", p.Route(permSettle, p.allMerchants))
+	r.Post("/v1/treasury/merchants", p.Route(permSettle, p.applyFor))
+	r.Post("/v1/treasury/merchants/{number}/decision", p.Route(permSettle, p.decide))
 	r.Post("/v1/treasury/entries", p.system(permSettle, p.came))
 	r.Get("/v1/settlement", p.system(permSettle, p.settlement))
 	r.Get("/v1/billers", p.system(permSettle, p.billers))

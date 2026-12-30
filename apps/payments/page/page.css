@@ -138,3 +138,9 @@ details dl {
 #card button + button {
   margin-top: 0.75rem;
 }
+@media print {
+  #language,
+  #print {
+    display: none;
+  }
+}
