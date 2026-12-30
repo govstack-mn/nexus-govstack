@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{.T.cardTitle}}</title>
+    <link rel="stylesheet" href="/look/look.css" />
+    <link rel="stylesheet" href="/pay/files/page.css" />
+  </head>
+  <body>
+    <main class="sheet" id="card" data-id="{{.Bill.ID}}" data-lang="{{.Lang}}">
+      <h1>{{.T.cardTitle}}</h1>
+      <p id="sum">{{.Sum}}</p>
+      <p class="key">{{.T.cardTrial}}</p>
+      <button id="yes" type="button">{{.T.cardYes}}</button>
+      <button id="no" type="button" class="quiet">{{.T.cardNo}}</button>
+      <p id="status" role="status" data-broken="{{.T.sayBroken}}"></p>
+    </main>
+    <script src="/pay/files/page.js" type="module"></script>
+  </body>
+</html>

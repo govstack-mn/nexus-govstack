@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"time"
 	_ "time/tzdata" // the container has no zones of its own
 
@@ -36,6 +37,7 @@ const (
 	permBill    = "bills.manage"    // a system that bills people, for its own bills
 	permCollect = "bills.collect"   // a bank: any bill by its number
 	permReport  = "payments.report" // the totals of every biller
+	permSettle  = "payments.settle" // the treasury: what came into its accounts, and which is whose
 
 	eventPaid      = "bill.paid"
 	eventCancelled = "bill.cancelled"
@@ -48,7 +50,7 @@ func options() blocksdk.Options {
 	tab, _ := fs.Sub(web, "web")
 	return blocksdk.Options{
 		ID:          "mn.gerege.payments",
-		Permissions: []string{permBill, permCollect, permReport},
+		Permissions: []string{permBill, permCollect, permReport, permSettle},
 		Events:      []string{eventPaid, eventCancelled, eventExpired, eventSurplus},
 		Migrations:  sql,
 		OpenAPI:     openAPI,
@@ -59,7 +61,9 @@ func options() blocksdk.Options {
 type block struct {
 	blockapi.API
 	config
-	way provider // nil when bills are paid at banks only
+	way       provider // nil when bills are paid at banks only
+	card      provider // nil when no card is taken
+	trialLock sync.Mutex
 }
 
 type config struct {
@@ -67,6 +71,10 @@ type config struct {
 	zone    *time.Location
 	// provider makes block.way.
 	provider func(*blocksdk.Block) provider
+	account  string // the treasury's, for billers that have none of their own
+	scheme   string // of the QR code; "" is that the block makes none
+	trial    bool   // no real money
+	cards    bool
 }
 
 func configFromEnv(env func(string) string) (config, error) {
@@ -87,6 +95,7 @@ func configFromEnv(env func(string) string) (config, error) {
 	case channelSimulated:
 		slog.Warn("PAYMENTS_PROVIDER=simulated: whoever has a bill's address can mark it as paid, and no money moves")
 		c.provider = func(b *blocksdk.Block) provider { return simulated{b.DB()} }
+		c.trial = true
 	case channelQPay:
 		q, err := newQPay(env)
 		if err != nil {
@@ -95,6 +104,19 @@ func configFromEnv(env func(string) string) (config, error) {
 		c.provider = func(*blocksdk.Block) provider { return q }
 	default:
 		return c, fmt.Errorf("PAYMENTS_PROVIDER is qpay, simulated or none, not %q", name)
+	}
+	switch name := env("PAYMENTS_CARD"); {
+	case name == "":
+	case name == channelSimulated && c.trial:
+		c.cards = true
+	default:
+		return c, errors.New("PAYMENTS_CARD is simulated, with PAYMENTS_PROVIDER=simulated, or empty")
+	}
+	if c.account = env("PAYMENTS_ACCOUNT"); c.account != "" && !rightIBAN(c.account) {
+		return c, errors.New("PAYMENTS_ACCOUNT is the treasury's IBAN")
+	}
+	if c.scheme = env("PAYMENTS_QR_SCHEME"); c.scheme != "" && (c.account == "" || len(c.scheme) > 32) {
+		return c, errors.New("PAYMENTS_QR_SCHEME is up to 32 characters, and needs PAYMENTS_ACCOUNT")
 	}
 	return c, nil
 }
@@ -119,6 +141,9 @@ func setup(b *blocksdk.Block, c config) *block {
 	if c.provider != nil {
 		p.way = c.provider(b)
 	}
+	if c.cards {
+		p.card = trialCard{simulated{b.DB()}, c.address}
+	}
 	r := b.Router
 
 	r.Post("/v1/bills", p.system(permBill, p.create))
@@ -126,6 +151,12 @@ func setup(b *blocksdk.Block, c config) *block {
 	r.Post("/v1/bills/{id}/cancel", p.system(permBill, p.cancel))
 	r.Get("/v1/payments", p.system(permBill, p.received))
 	r.Get("/v1/report", p.system(permReport, p.report))
+
+	// The treasury's.
+	r.Post("/v1/treasury/entries", p.system(permSettle, p.came))
+	r.Get("/v1/settlement", p.system(permSettle, p.settlement))
+	r.Get("/v1/billers", p.system(permSettle, p.billers))
+	r.Put("/v1/billers/{code}/account", p.system(permSettle, p.setAccount))
 
 	// GovStack's own, for banks.
 	r.Get("/bills/{billId}", p.system(permCollect, p.inquiry))
@@ -135,11 +166,15 @@ func setup(b *blocksdk.Block, c config) *block {
 	r.Get("/pay/{id}", p.showPage)
 	r.Get("/pay/files/{name}", pageFile)
 	r.Post("/pay/{id}/status", p.visitor(p.status))
+	r.Post("/pay/{id}/card", p.visitor(p.withCard))
+	r.Get("/pay/{id}/card", p.showCard)
+	r.Post("/pay/trial", p.trialBill)
 	r.Post("/pay/{id}/simulate", p.visitor(p.simulate))
 	// The provider calls here when something happened. It is only a reason to ask.
 	r.Get("/changed/{id}", p.changed)
 
 	b.Every("payments-ask", 2*time.Second, p.askDue)
+	b.Every("payments-match", time.Second, p.matchDue)
 	b.Every("payments-expire", 10*time.Second, p.expireDue)
 	b.Every("payments-notify", time.Second, p.notifyDue)
 	return p

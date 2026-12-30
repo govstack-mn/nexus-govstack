@@ -339,6 +339,7 @@ GovStack-ийн 18 тестээс 12 нь юу хариулснаас үл ха�
 | Төлснийг банкнаас авч, хүлээн авагчид мэдэгдэх | Хангасан | `TestABankAsksAndPays`, `TestAPersonPaysAndTheBillerIsTold` |
 | Хүлээн авагч бүрийн тайлан | Хангасан | `TestADayIsHeldAgainstTheBooks` |
 | Хүн QR код, банкны аппаар төлөх | Хэсэгчлэн | `TestQPay`, `TestAPersonPaysAndTheBillerIsTold`. QPay-ийн дуураймал дээр туршсан, бодитой нь холбоогүй |
+| Мөнгө орсныг тулгах | Хэсэгчлэн | `TestATransferFromAnyBankPaysItsBill`, `TestTheSameMoneyIsCountedOnce`, `TestWhatDoesNotFitIsLeftToAPerson`. ISO 20022 хуулгаар. Төрийн сангийн жинхэнэ хуулгаар туршаагүй |
 | Нэхэмжлэхийг хүлээн авагчийн системээс тухай бүр асуух | Өөрөөр | Систем нэхэмжлэхээ урьдчилж өгнө, блок хадгална |
 | Төлөх хүсэлтийг банк руу илгээх (`rtpRequest`) | Хангаагүй | Холбогдсон банк байхгүй |
 | Төрөөс хүнд олгох, данс холбох бүртгэл, ваучер | Хангаагүй | Энэ блокт байхгүй |

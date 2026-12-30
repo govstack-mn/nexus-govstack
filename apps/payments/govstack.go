@@ -98,6 +98,15 @@ func (p *block) transferred(r request, c blocksdk.Client) (any, error) {
 			case err == nil:
 				out = no(in.RequestID, "Dup", "this payment was for another bill")
 			case b.State == paid:
+				// The treasury may have been quicker than the bank: then it is this very money.
+				var came bool
+				if err := tx.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM payments WHERE bill_id = $1 AND channel = 'transfer' AND state = 'paid' AND reference = $2)`, b.ID, in.Payment).Scan(&came); err != nil {
+					return err
+				}
+				if came {
+					out = yes
+					return nil
+				}
 				out = no(in.RequestID, "Dup", "the bill is paid already: give the money back")
 			default:
 				out = no(in.RequestID, "Und", "the bill was cancelled: give the money back")

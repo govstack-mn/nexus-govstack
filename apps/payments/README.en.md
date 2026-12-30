@@ -23,6 +23,9 @@ go run .
 | --- | --- |
 | `PAYMENTS_ADDRESS` | The block's https address. The page and the provider's notices need it |
 | `PAYMENTS_PROVIDER` | How the page is paid: `qpay`, `simulated` or `none`. There is no default |
+| `PAYMENTS_ACCOUNT` | The treasury's IBAN. With it the page offers a transfer |
+| `PAYMENTS_QR_SCHEME` | The scheme's name in a national QR code. With an account the page has a QR code of its own |
+| `PAYMENTS_CARD` | Paying by card: only `simulated` so far, together with `PAYMENTS_PROVIDER=simulated` |
 | `PAYMENTS_TIME_ZONE` | By whose clock a day is added up |
 | `QPAY_URL`, `QPAY_USER`, `QPAY_PASSWORD`, `QPAY_INVOICE_CODE` | The four values that come with a QPay contract |
 
@@ -88,6 +91,24 @@ A connection `payments` (`https://pay.example.mn`, `Authorization: Bearer …`),
 ```
 
 Do not call `expired` failed: late money is a payment too.
+
+## The treasury
+
+A key with `payments.settle` hands in the treasury's ISO 20022 statement:
+
+```sh
+curl https://pay.example.mn/v1/treasury/entries -H "Authorization: Bearer $KEY" -H 'Content-Type: application/xml' --data-binary @camt054.xml
+```
+
+- Both `camt.054` (a notice of money that came) and `camt.053` (the day's statement) are read. The same entry again changes nothing.
+- Each entry is matched by its `EndToEndId`, which is the `paymentReferenceID` a bank gives, or by the bill's number in the remittance
+  information. A transfer that nobody told of pays its bill, so people can pay from any bank without that bank connecting.
+- The block does not guess at entries without a number, or with another amount or account. They stay in `unmatched` of
+  `GET /v1/settlement?day=2026-12-31` for a person to decide. What was said to be paid and is not at the treasury is in `unsettled`.
+- `PUT /v1/billers/{code}/account` says which account a biller's money goes to. Billers cannot change it, and each change is audited.
+
+The QR code has EMVCo's layout. We do not have the instruction approved by the Bank of Mongolia yet, so banks' apps do not read it.
+None of this has been tried with a real statement of the treasury.
 
 ## Not there
 

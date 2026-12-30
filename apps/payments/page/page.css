@@ -62,7 +62,7 @@ figcaption {
   font-weight: 600;
 }
 /* A camera reads dark on white, also at night. */
-#qr {
+.qr {
   padding: 0.75rem;
   background: #fff;
   border: 1px solid var(--line);
@@ -113,4 +113,28 @@ figcaption {
   color: var(--on-button);
   background: var(--button);
   border-color: var(--button);
+}
+main section {
+  margin-top: 1rem;
+}
+.small {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+details {
+  margin-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+summary {
+  padding: 0.875rem 0;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+}
+details dl {
+  margin: 0.75rem 0 0;
+}
+#card button + button {
+  margin-top: 0.75rem;
 }

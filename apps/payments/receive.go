@@ -27,8 +27,8 @@ type provider interface {
 }
 
 type invoiceOrder struct {
-	payment, number, description, callback string
-	amount                                 int64
+	payment, bill, number, description, callback string
+	amount                                       int64
 }
 
 type invoice struct {
@@ -54,9 +54,9 @@ const (
 	late = "3 days"
 )
 
-// wayOf is how a person can pay: the one that is open, or a new one. Nil is that
+// wayOf is how a person can pay through way: the one that is open, or a new one. Nil is that
 // it is being made.
-func (p *block) wayOf(ctx context.Context, id string) (*invoice, error) {
+func (p *block) wayOf(ctx context.Context, id string, way provider) (*invoice, error) {
 	var b *bill
 	var payment string
 	var found *invoice
@@ -65,12 +65,12 @@ func (p *block) wayOf(ctx context.Context, id string) (*invoice, error) {
 			return err
 		}
 		// One that is being made for a minute was forgotten: nobody has seen it.
-		if _, err := tx.Exec(ctx, `UPDATE payments SET state = 'dropped' WHERE bill_id = $1 AND state = 'making' AND created_at < now() - interval '1 minute'`, id); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE payments SET state = 'dropped' WHERE bill_id = $1 AND channel = $2 AND state = 'making' AND created_at < now() - interval '1 minute'`, id, way.name()); err != nil {
 			return err
 		}
 		var state string
 		var shown []byte
-		err = tx.QueryRow(ctx, `SELECT state, shown FROM payments WHERE bill_id = $1 AND state IN ('making', 'waiting')`, id).Scan(&state, &shown)
+		err = tx.QueryRow(ctx, `SELECT state, shown FROM payments WHERE bill_id = $1 AND channel = $2 AND state IN ('making', 'waiting')`, id, way.name()).Scan(&state, &shown)
 		if err == nil {
 			if state == making {
 				return nil
@@ -81,11 +81,11 @@ func (p *block) wayOf(ctx context.Context, id string) (*invoice, error) {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		return tx.QueryRow(ctx, `INSERT INTO payments (bill_id, channel, state) VALUES ($1, $2, 'making') RETURNING id::text`, id, p.way.name()).Scan(&payment)
+		return tx.QueryRow(ctx, `INSERT INTO payments (bill_id, channel, state) VALUES ($1, $2, 'making') RETURNING id::text`, id, way.name()).Scan(&payment)
 	}); err != nil || payment == "" {
 		return found, err
 	}
-	made, err := p.way.invoice(ctx, invoiceOrder{payment: payment, number: b.Number, description: b.Description, callback: p.address + "/changed/" + payment, amount: b.Amount})
+	made, err := way.invoice(ctx, invoiceOrder{payment: payment, bill: b.ID, number: b.Number, description: b.Description, callback: p.address + "/changed/" + payment, amount: b.Amount})
 	// The person may have gone away; what the provider made is written down all the same.
 	ctx = context.WithoutCancel(ctx)
 	if err != nil {
@@ -133,18 +133,19 @@ func (p *block) ask(ctx context.Context, payment string) error {
 	if err != nil {
 		return err
 	}
-	if p.way == nil || p.way.name() != channel {
+	way := p.through(channel)
+	if way == nil {
 		return errors.New("the provider " + channel + " is not set any more")
 	}
 	if state != open && !withdrawn {
 		// It fails when somebody has just paid, so the question comes next all the same.
-		if err := p.way.withdraw(ctx, reference); err != nil {
+		if err := way.withdraw(ctx, reference); err != nil {
 			slog.WarnContext(ctx, "an invoice was not withdrawn", "payment", payment, "error", err)
 		} else if _, err := p.DB().Exec(ctx, `UPDATE payments SET withdrawn = true WHERE id = $1`, payment); err != nil {
 			return err
 		}
 	}
-	came, err := p.way.paid(ctx, reference, amount)
+	came, err := way.paid(ctx, reference, amount)
 	if err != nil || !came {
 		return err
 	}
@@ -157,18 +158,28 @@ func (p *block) ask(ctx context.Context, payment string) error {
 	})
 }
 
-// askAbout asks about a bill's open payment, unless it was asked within pause.
-func (p *block) askAbout(ctx context.Context, id string, pause time.Duration) error {
-	var payment string
-	err := p.DB().QueryRow(ctx, `UPDATE payments SET asked_at = now() WHERE bill_id = $1 AND state = 'waiting' AND (asked_at IS NULL OR asked_at <= now() - make_interval(secs => $2)) RETURNING id::text`,
-		blocksdk.ID(id), pause.Seconds()).Scan(&payment)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+// through is the provider of a channel, nil when it is not set.
+func (p *block) through(channel string) provider {
+	for _, way := range []provider{p.way, p.card} {
+		if way != nil && way.name() == channel {
+			return way
+		}
 	}
+	return nil
+}
+
+// askAbout asks about a bill's open payments, unless they were asked within pause.
+func (p *block) askAbout(ctx context.Context, id string, pause time.Duration) error {
+	rows, err := p.DB().Query(ctx, `UPDATE payments SET asked_at = now() WHERE bill_id = $1 AND state = 'waiting' AND (asked_at IS NULL OR asked_at <= now() - make_interval(secs => $2)) RETURNING id::text`,
+		blocksdk.ID(id), pause.Seconds())
 	if err != nil {
 		return err
 	}
-	return p.ask(ctx, payment)
+	waiting, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	for _, payment := range waiting {
+		err = errors.Join(err, p.ask(ctx, payment))
+	}
+	return err
 }
 
 // askDue asks about what waits, ever less often: people close the page before

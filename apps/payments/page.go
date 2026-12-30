@@ -1,10 +1,12 @@
 package main
 
 import (
+	"encoding/base64"
 	"errors"
 	"html/template"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -17,7 +19,7 @@ import (
 // The page has nothing of anybody's: what is paid for, to whom and how much.
 // Whoever has its address may pay.
 
-var pageTemplate = template.Must(template.ParseFS(page, "page/pay.html"))
+var pageTemplate = template.Must(template.ParseFS(page, "page/pay.html", "page/card.html"))
 
 type pageView struct {
 	Bill       *bill // nil when there is no such bill
@@ -25,6 +27,9 @@ type pageView struct {
 	Sum, Until string
 	Back       string
 	Way        string // the provider's name, or "" when a bank is the only way
+	Card       bool
+	Account    string       // the treasury's, for whoever sends a transfer
+	QR         template.URL // the block's own code, when the provider has none
 	Lang       string
 	T          map[string]string
 }
@@ -52,12 +57,54 @@ func (p *block) showPage(w http.ResponseWriter, r *http.Request) {
 		if p.way != nil {
 			v.Way = p.way.name()
 		}
+		v.Card, v.Account = p.card != nil, spaced(b.account)
+		if p.scheme != "" && b.account != "" && b.State == open && (p.way == nil || p.trial) {
+			picture, err := qrPicture(qrText(p.scheme, b))
+			if err != nil {
+				blocksdk.Broken(w, r, err)
+				return
+			}
+			v.QR = template.URL("data:image/png;base64," + base64.StdEncoding.EncodeToString(picture)) // #nosec G203 -- letters, digits and +/= only
+		}
 	}
+	p.pageOf(w, "pay.html", status, v)
+}
+
+// showCard is the page of the trial's acquirer. It asks for nothing.
+func (p *block) showCard(w http.ResponseWriter, r *http.Request) {
+	b, err := p.billBy(r.Context(), p.DB(), `b.id = $1`, blocksdk.ID(chi.URLParam(r, "id")))
+	var none blockapi.Problem
+	if errors.As(err, &none) || err == nil && (!p.cards || b.State != open) {
+		http.Redirect(w, r, "/pay/"+url.PathEscape(chi.URLParam(r, "id")), http.StatusSeeOther)
+		return
+	}
+	if err != nil {
+		blocksdk.Broken(w, r, err)
+		return
+	}
+	v := pageView{Bill: b, Biller: b.biller, Sum: money(b.Amount), Lang: "mn"}
+	if r.URL.Query().Get("lang") == "en" {
+		v.Lang = "en"
+	}
+	v.T = texts[v.Lang]
+	p.pageOf(w, "card.html", http.StatusOK, v)
+}
+
+func (p *block) pageOf(w http.ResponseWriter, name string, status int, v pageView) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 	w.WriteHeader(status)
-	_ = pageTemplate.Execute(w, v) // the browser went away
+	_ = pageTemplate.ExecuteTemplate(w, name, v) // the browser went away
+}
+
+// spaced is an account in fours, as it is printed.
+func spaced(account string) string {
+	var out []string
+	for len(account) > 4 {
+		out, account = append(out, account[:4]), account[4:]
+	}
+	return strings.Join(append(out, account), "\u00a0")
 }
 
 // money is 5 000 ₮, with spaces that do not break.
@@ -113,7 +160,7 @@ type pageState struct {
 // status is what the page asks for again and again. The first time it makes the
 // way to pay.
 func (p *block) status(r request, b *bill) (any, error) {
-	if b.State == open && p.way != nil {
+	if b.State == open && (p.way != nil || p.card != nil) {
 		// The QR code can be paid also while the provider does not answer here.
 		if err := p.askAbout(r.Context(), b.ID, 3*time.Second); err != nil {
 			slog.WarnContext(r.Context(), "a payment was not asked about", "bill", b.ID, "error", err)
@@ -129,7 +176,7 @@ func (p *block) state(r request, b *bill) (any, error) {
 	}
 	out := pageState{State: b.State}
 	if b.State == open && p.way != nil {
-		out.Way, err = p.wayOf(r.Context(), b.ID)
+		out.Way, err = p.wayOf(r.Context(), b.ID, p.way)
 	}
 	return out, err
 }
