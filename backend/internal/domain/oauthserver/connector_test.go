@@ -7,6 +7,7 @@
 package oauthserver
 
 import (
+	"net/url"
 	"slices"
 	"testing"
 )
@@ -33,11 +34,16 @@ func TestAnAssistantRegistersOnlyItsOwnCallback(t *testing.T) {
 	}
 
 	client := &Client{ClientID: connectorPrefix + "x", Scopes: connectorScopes}
-	got, err := resolveScopes("claudeai roles", client)
+	got, err := resolveScopes(url.Values{"scope": {"claudeai roles"}}, client)
 	if err != nil || !slices.Equal(got, connectorScopes) {
 		t.Fatalf("an assistant's scopes = %v, %v", got, err)
 	}
-	if _, err := resolveScopes("roles", &Client{ClientID: "other", Scopes: []string{"openid"}}); err == nil {
+	for _, q := range []url.Values{{"scope": {"nexus.develop offline_access"}}, {"resource": {"https://nexus.example" + developResource}}} {
+		if got, _ := resolveScopes(q, client); !slices.Equal(got, developScopes) {
+			t.Errorf("connected for development, %v gave %v", q, got)
+		}
+	}
+	if _, err := resolveScopes(url.Values{"scope": {"roles"}}, &Client{ClientID: "other", Scopes: []string{"openid"}}); err == nil {
 		t.Fatal("another client still gets only what it registered")
 	}
 }

@@ -62,6 +62,7 @@ app tab (other origin)      app MCP / LLM provider / e-ID
 | Elevation | A member calls the administrator's API | `RequireAdmin`, recorded middleware chains | `TestTheMiddlewareChains` |
 | Elevation | From an app's sandbox to the shell | Another origin, a sandbox, no top navigation | `Tab.test.tsx` |
 | Elevation | SSRF: a manifest URL into the internal network | `netguard`, `mcp_url` on the launch host | `TestAnAppsToolsAreOnItsOwnHost` |
+| Elevation | Changing a system's code through ChatGPT ([DEVELOP.en.md](DEVELOP.en.md)) | An address of its own, the scope `nexus.develop`, the Developer right read at every call; only the named paths, never `.sql`, `Dockerfile` or CI; the checks must pass | `TestWhoIsLetIn`, `TestWhatTheTeamMustReleaseIsNotDeployedFromHere` |
 
 ## Attack surface that was removed
 

@@ -42,6 +42,7 @@ var SupportedScopes = []Scope{
 	// administrator knows which account is worth attacking.
 	{Name: "roles", Title: "Your roles", TitleMN: "Байгууллага дахь эрх", Description: "Read your roles in this workspace", DescriptionMN: "Танай байгууллага дахь таны эрхийг харна", Sensitive: true},
 	{Name: ScopeSend, Title: "Send to your Nexus", TitleMN: "Nexus руу илгээх", Description: "Send things into your Nexus", DescriptionMN: "Таны Nexus руу зүйл илгээх"},
+	{Name: ScopeDevelop, Title: "Develop and deploy", TitleMN: "Код өөрчилж, ажиллуулах", Description: "Read and change the code of the systems you develop, and put the result into use in your name", DescriptionMN: "Таны хөгжүүлдэг системүүдийн кодыг уншиж, өөрчилж, үр дүнг нь таны нэрээр ажиллуулна", Sensitive: true},
 }
 
 // SupportedGrantTypes is what the token endpoint actually implements.

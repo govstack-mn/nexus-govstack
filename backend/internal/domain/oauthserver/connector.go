@@ -20,6 +20,7 @@ import (
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/secrethash"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/settings"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 )
 
 // AI assistants as OAuth clients: Claude, ChatGPT and Gemini reach a person's
@@ -33,12 +34,21 @@ import (
 //     or to the loopback, where a command-line assistant (Gemini CLI, Claude
 //     Code) listens. A client registered here cannot send a code anywhere an
 //     attacker reads it.
-//   - Its grant is fixed (connectorScopes): sending into the person's own
-//     space and staying connected. No workspace data, whatever it asks for.
+//   - Its grant is one of two (connectorGrant): sending into the person's own
+//     space, or a Developer's work, and staying connected. No workspace data,
+//     whatever it asks for.
 //   - The person still signs in and consents on this platform's own screen.
 
 // ScopeSend lets an assistant put things into the person's Nexus.
 const ScopeSend = "nexus.send"
+
+// ScopeDevelop lets an assistant do a Developer's work: change the code of the
+// systems this deployment names and have it deployed (internal/domain/develop).
+const ScopeDevelop = "nexus.develop"
+
+// developResource is the address an assistant names (RFC 8707) when it is
+// connected for a Developer's work.
+const developResource = "/api/v1/mcp/develop"
 
 // connectorPrefix marks a client that registered itself as an assistant.
 const connectorPrefix = "mcp_"
@@ -61,6 +71,36 @@ func dynamicallyRegistered(clientID string) bool {
 const ConnectorUnusedRetention = 30 * 24 * time.Hour
 
 var connectorScopes = []string{"openid", "profile", "offline_access", ScopeSend}
+
+// developScopes are an assistant's that is connected for a Developer's work:
+// that alone, not the sending as well.
+var developScopes = []string{"openid", "profile", "offline_access", ScopeDevelop}
+
+// connectorGrant is what an assistant's authorization request is for. It asked
+// for the Developer's work when it names that scope, or that address.
+func connectorGrant(q url.Values) []string {
+	if slices.Contains(strings.Fields(q.Get("scope")), ScopeDevelop) || strings.HasSuffix(q.Get("resource"), developResource) {
+		return developScopes
+	}
+	return connectorScopes
+}
+
+// mayGrant reports whether this person can give these scopes: a Developer's
+// work is a Developer's to hand over.
+func (s *SSOProvider) mayGrant(ctx context.Context, userID string, scopes []string) bool {
+	if !slices.Contains(scopes, ScopeDevelop) {
+		return true
+	}
+	var developer bool
+	err := s.store.db.QueryRow(nexus.WithoutWorkspace(ctx),
+		`SELECT EXISTS (SELECT 1 FROM registry.users WHERE id::text = $1 AND is_developer AND active)`, userID).Scan(&developer)
+	if err != nil {
+		slog.ErrorContext(ctx, "could not check whether a person is a Developer", "error", err)
+	}
+	return err == nil && developer
+}
+
+const notDeveloper = "only a Developer of this deployment can connect an assistant for development; an administrator gives that right"
 
 // connectorRedirectHosts are the assistants' own OAuth callbacks' hosts:
 // claude.ai/api/mcp/auth_callback, chatgpt.com/connector_platform_oauth_redirect,
@@ -198,12 +238,16 @@ func (s *SSOProvider) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusCreated, out)
 }
 
-// ConnectorUser answers for the bearer of an access token that may send into
-// a person's Nexus: whose it is, and the name of the assistant holding it.
-func (s *SSOProvider) ConnectorUser(ctx context.Context, raw string) (userID, assistant string, ok bool) {
+// ConnectorUser answers for the bearer of an access token of this scope, one of
+// an assistant's two: whose it is, and the name of the assistant holding it.
+func (s *SSOProvider) ConnectorUser(ctx context.Context, raw, scope string) (userID, assistant string, ok bool) {
 	t, err := s.store.GetToken(ctx, raw, tokenTypeAccess)
 	if err != nil || t.RevokedAt != nil || time.Now().After(t.ExpiresAt) || t.UserID == nil ||
-		!slices.Contains(t.Scopes, ScopeSend) || !s.userIsActive(ctx, *t.UserID, t.WorkspaceID) {
+		!slices.Contains(t.Scopes, scope) || !s.userIsActive(ctx, *t.UserID, t.WorkspaceID) {
+		return "", "", false
+	}
+	// An application somebody registered here is not an assistant.
+	if scope == ScopeDevelop && !dynamicallyRegistered(t.ClientID) {
 		return "", "", false
 	}
 	assistant = t.ClientID

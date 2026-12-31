@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { useT } from '../lib/i18n';
+import { useT, type Key } from '../lib/i18n';
 import { ApiError, request } from '../lib/api';
 import { Badge, Face, Failure, Way, cards, pill, primary, risky, tile, useAct } from '../ui';
 import { Head, Reason } from './parts';
@@ -33,6 +33,7 @@ const closedByFounder = (w: Workspace) => w.scheduled_for_deletion && ['', 'dele
 
 const sections = [
   ['admins', 'shield', 'admin.admins', 'admin.adminsText', Admins],
+  ['developers', 'code', 'admin.developers', 'admin.developersText', Developers],
   ['people', 'users', 'admin.users', 'admin.usersText', People],
   ['workspaces', 'building', 'admin.workspaces', 'admin.workspacesText', Workspaces],
   ['store', 'store', 'admin.store', 'admin.storeText', Store],
@@ -105,21 +106,30 @@ function Who({ name, text, badge }: { name: string; text: string; badge?: ReactN
 }
 
 function Admins() {
+  return <Holders of="admins" title="admin.admins" text="admin.adminsText" />;
+}
+function Developers() {
+  return <Holders of="developers" title="admin.developers" text="admin.developersText" />;
+}
+
+/** Holders are the people with one of the deployment's rights: given by address, taken away on the card. */
+function Holders({ of, title, text }: { of: 'admins' | 'developers'; title: Key; text: Key }) {
   const t = useT();
   const [email, setEmail] = useState('');
   const list = useQuery({
-    queryKey: ['admins'],
-    queryFn: () => request<{ admins: Admin[] }>('GET', '/admin/admins'),
+    queryKey: [of],
+    queryFn: () => request<Partial<Record<typeof of, Admin[]>>>('GET', `/admin/${of}`),
+    retry: false,
   });
-  const act = useAct(['admins', 'people']);
+  const act = useAct([of, 'people']);
   return (
     <>
-      <Head title={t('admin.admins')} hint={t('admin.adminsText')} />
+      <Head title={t(title)} hint={t(text)} />
       <form
         className="flex flex-wrap gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          act.mutate({ method: 'POST', path: '/admin/admins', body: { email: email.trim() } }, { onSuccess: () => setEmail('') });
+          act.mutate({ method: 'POST', path: `/admin/${of}`, body: { email: email.trim() } }, { onSuccess: () => setEmail('') });
         }}
       >
         <input
@@ -136,7 +146,7 @@ function Admins() {
       </form>
       <Failure error={list.error ?? act.error} />
       <ul className={cards}>
-        {list.data?.admins.map((a) => (
+        {list.data?.[of]?.map((a) => (
           <li key={a.id} className={tile}>
             <Who name={a.name || a.email} text={a.email} />
             <button
@@ -144,7 +154,7 @@ function Admins() {
               className={`${risky} mt-auto self-start`}
               disabled={act.isPending}
               aria-label={`${t('admin.revoke')}: ${a.name || a.email}`}
-              onClick={() => act.mutate({ method: 'DELETE', path: `/admin/admins/${a.id}` })}
+              onClick={() => act.mutate({ method: 'DELETE', path: `/admin/${of}/${a.id}` })}
             >
               {t('admin.revoke')}
             </button>

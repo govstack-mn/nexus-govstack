@@ -31,7 +31,7 @@ func (h *Handlers) HandleMe(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var name, email, username string
-	var hasPassword, administers bool
+	var hasPassword, administers, develops bool
 	var createdAt time.Time
 	var workspaceName, workspaceSlug, workspaceType string
 	// The account's own fields, in the one read of the row this answer already
@@ -39,9 +39,9 @@ func (h *Handlers) HandleMe(w http.ResponseWriter, r *http.Request) {
 	// whether they have a password of their own — the sign-in settings ask for
 	// the current one only when there is one — and when the account was made.
 	_ = h.db.QueryRow(r.Context(),
-		`SELECT name, email, COALESCE(username, ''), password_set_at IS NOT NULL, created_at, is_admin AND active
+		`SELECT name, email, COALESCE(username, ''), password_set_at IS NOT NULL, created_at, is_admin AND active, is_developer AND active
 		   FROM registry.users WHERE id = $1`, claims.UserID).
-		Scan(&name, &email, &username, &hasPassword, &createdAt, &administers)
+		Scan(&name, &email, &username, &hasPassword, &createdAt, &administers, &develops)
 	// kind comes back with the name because the shell decides which of two
 	// layouts to draw from it, and a second round trip for one word on the
 	// request every screen makes first is a second round trip on every screen.
@@ -105,7 +105,7 @@ func (h *Handlers) HandleMe(w http.ResponseWriter, r *http.Request) {
 		// cannot be demoted or removed, holding the root-only permissions.
 		IsRoot: isRoot,
 		// The deployment's administration (/api/v1/admin).
-		Administers: administers,
+		Administers: administers, Develops: develops,
 		Permissions: granted,
 		// What the platform wants to tell this person right now: a Maintenance
 		// window, or an announcement an operator broadcast.
@@ -139,7 +139,9 @@ type meResponse struct {
 	IsRoot        bool      `json:"is_root"`
 	// Administers says the person is an administrator of the deployment
 	// (registry.users.is_admin), which IsAdmin — this workspace's — is not.
-	Administers bool     `json:"administers"`
+	Administers bool `json:"administers"`
+	// Develops says the person is a Developer of the deployment (internal/domain/develop).
+	Develops    bool     `json:"develops"`
 	Permissions []string `json:"permissions"`
 	Notices     []Notice `json:"notices"`
 	EdgeViews   bool     `json:"edge_views"`

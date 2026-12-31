@@ -311,7 +311,7 @@ func (s *SSOProvider) grantClientCredentials(w http.ResponseWriter, r *http.Requ
 
 	// There is no user in this grant, so identity scopes are meaningless and
 	// asking for them is a sign the caller picked the wrong flow.
-	scopes, err := resolveScopes(r.PostFormValue("scope"), client)
+	scopes, err := resolveScopes(r.PostForm, client)
 	if err != nil {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_scope", err.Error())
 		return

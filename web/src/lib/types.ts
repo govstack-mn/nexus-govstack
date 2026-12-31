@@ -10,6 +10,8 @@ export type Me = {
   is_root?: boolean;
   /** An administrator of the deployment (/admin), not just of this workspace. */
   administers: boolean;
+  /** A Developer of the deployment (/develop). */
+  develops?: boolean;
 };
 
 /** A role a team shows: the owner who created it, its admins and its members. */

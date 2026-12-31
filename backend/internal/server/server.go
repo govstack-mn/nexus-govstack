@@ -32,6 +32,7 @@ import (
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/ai"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/apps"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/chat"
+	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/develop"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/files"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/link"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/me"
@@ -77,6 +78,8 @@ type server struct {
 	warnings *deploymentWarnings
 	// link is the line to other platforms; nil on one that has none.
 	link *link.Link
+	// develop is the work given to AI assistants; nil where nothing is developed.
+	develop *develop.Develop
 }
 
 // warnAboutLoginRole adds the guard's verdict on the database login role to
@@ -207,12 +210,17 @@ func newServer(db *pgxpool.Pool, catalogPath string, bus *cache.Bus, extra ...wo
 		return out
 	})
 
+	developer, err := develop.New(os.Getenv, db, workspacePlane.Connector().Issuer(), credentials.Get, me.AsNotifier(userPlane))
+	if err != nil {
+		return nil, err
+	}
+
 	// Filled in by Run before the listener starts; empty, it requires nothing,
 	// which is what a test building a server directly wants.
 	ready := &readiness{}
 
 	return &server{
-		router:      newRouter(db, workspacePlane, userPlane, admin.NewHandlers(db, settingsStore, credentialStore, workspacePlane.StoreCatalog(), workspacePlane.AdminSessions()), line, ready),
+		router:      newRouter(db, workspacePlane, userPlane, admin.NewHandlers(db, settingsStore, credentialStore, workspacePlane.StoreCatalog(), workspacePlane.AdminSessions()), line, developer, ready),
 		ready:       ready,
 		warnings:    warnings,
 		workspace:   workspacePlane,
@@ -222,12 +230,13 @@ func newServer(db *pgxpool.Pool, catalogPath string, bus *cache.Bus, extra ...wo
 		user:        userPlane,
 		db:          db,
 		link:        line,
+		develop:     developer,
 	}, nil
 }
 
 // newRouter is the process's HTTP surface: what every request passes through,
 // the three routes that belong to no plane, and then the planes themselves.
-func newRouter(db *pgxpool.Pool, workspacePlane *workspace.Service, userPlane *me.Store, administration *admin.Handlers, line *link.Link, ready *readiness) *chi.Mux {
+func newRouter(db *pgxpool.Pool, workspacePlane *workspace.Service, userPlane *me.Store, administration *admin.Handlers, line *link.Link, developer *develop.Develop, ready *readiness) *chi.Mux {
 	r := chi.NewRouter()
 
 	// First, so everything below it — the access log, every slog line a handler
@@ -325,6 +334,8 @@ func newRouter(db *pgxpool.Pool, workspacePlane *workspace.Service, userPlane *m
 	// administers it (internal/domain/admin). Mounted here because the stores
 	// it edits are the process's, built above, not a plane's.
 	administration.Routes(r, workspacePlane.AuthMiddleware())
+	// What Developers have AI assistants do, and who is a Developer.
+	developer.Routes(r, workspacePlane.Connector(), workspacePlane.AuthMiddleware(), administration.Require)
 	// Other Nexus platforms, known by their signature.
 	line.Routes(r)
 	// The React shell (web/), when this process serves it: WEB_DIR is its
@@ -458,4 +469,5 @@ func (s *server) StartBackgroundJobs(ctx context.Context, jobs *pgxpool.Pool) {
 	// What changed, to the pages open on it the moment it does (GET /me/live): one pinned connection.
 	live.Default.Start(ctx, jobs)
 	s.link.Start(ctx, jobs)
+	s.develop.Start(ctx)
 }

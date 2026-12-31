@@ -24,6 +24,7 @@ import { TrialKeys } from './apps/SandboxKeys';
 // The larger pages come when they are opened, so that the first one is quick.
 const Admin = lazy(() => import('./admin/Admin').then((m) => ({ default: m.Admin })));
 const Apps = lazy(() => import('./apps/Apps').then((m) => ({ default: m.Apps })));
+const Develop = lazy(() => import('./develop/Develop').then((m) => ({ default: m.Develop })));
 const Home = lazy(() => import('./home/Home').then((m) => ({ default: m.Home })));
 const Chat = lazy(() => import('./chat/Chat').then((m) => ({ default: m.Chat })));
 const Developer = lazy(() => import('./apps/Developer').then((m) => ({ default: m.Developer })));
@@ -104,6 +105,18 @@ export function App() {
             </Shell>
           ) : (
             <Navigate to="/" replace />
+          )
+        }
+      />
+      <Route
+        path="/develop/:part?"
+        element={
+          me.data.develops ? (
+            <Shell me={me.data} onSignOut={signOut}>
+              <Develop />
+            </Shell>
+          ) : (
+            <Navigate to={platform.home} replace />
           )
         }
       />

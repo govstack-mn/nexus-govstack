@@ -63,6 +63,11 @@ func (s *SSOProvider) HandleConsentPrompt(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	if !s.mayGrant(r.Context(), claims.UserID, req.Scopes) {
+		writeOAuthError(w, http.StatusForbidden, "access_denied", notDeveloper)
+		return
+	}
+
 	// A user who has granted nothing leaves this nil, and a nil slice is sent
 	// as `null` rather than `[]` — which the consent screen then asks whether
 	// it includes each scope. Every first consent for a client is that case.
@@ -121,6 +126,11 @@ func (s *SSOProvider) HandleConsentDecision(w http.ResponseWriter, r *http.Reque
 			"redirect_to": errorRedirectURL(req.RedirectURI, "access_denied",
 				"the user refused the request", req.State),
 		})
+		return
+	}
+
+	if !s.mayGrant(ctx, claims.UserID, req.Scopes) {
+		writeOAuthError(w, http.StatusForbidden, "access_denied", notDeveloper)
 		return
 	}
 
@@ -191,7 +201,7 @@ func (s *SSOProvider) parseConsentQuery(ctx context.Context, values url.Values) 
 		return nil, &oauthError{"invalid_request", "a S256 code_challenge is required"}
 	}
 
-	scopes, err := resolveScopes(values.Get("scope"), client)
+	scopes, err := resolveScopes(values, client)
 	if err != nil {
 		return nil, &oauthError{"invalid_scope", err.Error()}
 	}

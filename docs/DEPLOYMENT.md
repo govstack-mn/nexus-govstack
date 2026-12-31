@@ -95,6 +95,8 @@
 | `EID_ACCOUNT_KEY` | **Нууц.** e-ID-г данстай холбоно. `EID_RP_SECRET`-ийг анх удаа солихоос өмнө тавина | `EID_RP_SECRET` |
 | `EID_ROOT_CA_FILE` | e-ID гарын үсгийн нэмэлт root гэрчилгээтэй PEM файл | дотроо байгаа |
 | `METRICS_TOKEN` | **Нууц.** `/metrics`-ийн Bearer token | production-д нээхгүй |
+| `DEVELOP_PROJECTS`, `DEVELOP_DEPLOYER_SECRET` | ChatGPT-ээс хөгжүүлэх системүүд (JSON), deploy хийгчийн **нууц** ([DEVELOP.md](DEVELOP.md)) | ийм хэсэг байхгүй |
+| `DEVELOP_GITHUB_TOKEN`, `DEVELOP_TELEGRAM_TOKEN`, `DEVELOP_TELEGRAM_CHAT` | **Нууц.** Тэдгээрийн GitHub token, явцыг мэдээлэх Telegram bot, чат. Удирдлага → Түлхүүрүүд-д оруулж болно | |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Trace илгээх хаяг | унтраалттай |
 | `SENTRY_DSN`, `RELEASE_VERSION` | Алдаа илгээх хаяг, хамаарах хувилбар | унтраалттай |
 | `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Өгөгдлийн сангийн холболтын тоо | дотроо тогтоосон |

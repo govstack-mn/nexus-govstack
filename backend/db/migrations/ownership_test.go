@@ -134,6 +134,9 @@ var platformTables = map[string]table{
 	// What waits for another platform, sealed, and what came from one.
 	"link_outbox": {"platform", "link"},
 	"link_inbox":  {"platform", "link"},
+	// What Developers have an AI assistant do, and every step of it.
+	"develop_tasks":  {"platform", "development"},
+	"develop_events": {"platform", "development"},
 	// The names of the rights, not who holds them: role_permissions is the
 	// workspace's half of this pair.
 	"permissions": {"platform", "access control"},
@@ -251,6 +254,8 @@ var platformTables = map[string]table{
 // argue it onto the closed one. schema_split_test.go checks the result against
 // the database.
 var platformOnlyTables = map[string]bool{
+	"develop_events":            true,
+	"develop_tasks":             true,
 	"link_inbox":                true,
 	"link_outbox":               true,
 	"module_jobs":               true,
