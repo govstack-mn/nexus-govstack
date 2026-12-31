@@ -96,7 +96,7 @@ materials with every release.
 
 ## Building blocks
 
-Identity, Messaging, Consent, E-Signature, Registries, Workflow, Registration and Scheduler are there, and Payments in part. Each has requirements of its own, and they come one at a time, as
+Identity, Messaging, Consent, E-Signature, Registries, Workflow, Registration, Scheduler, Wallet and CMS are there, and Payments in part. Each has requirements of its own, and they come one at a time, as
 services made on one base: [BLOCKS.en.md](BLOCKS.en.md).
 
 GovStack publishes API tests for some blocks. CI runs them unchanged, and
@@ -112,6 +112,8 @@ GovStack publishes API tests for some blocks. CI runs them unchanged, and
 | Workflow | 6 of 18 scenarios | Processes are drawn in BPMN and run, with people, other systems, messages and timers. Some of BPMN's rarer elements are not there: [apps/workflow](../apps/workflow/README.en.md), [requirement by requirement, and why twelve cannot pass](#workflow) |
 | Payments | None published for this part | Bills from people to government, the page where they are paid, an API for banks and daily totals. No real payment provider is connected yet, and there are no disbursements: [apps/payments](../apps/payments/README.en.md), [requirement by requirement](#payments) |
 | Scheduler | None published | Events, appointments, reminders and attendance work, and people book a time at a service window on its page. No SMS and no Pub/Sub: [apps/scheduler](../apps/scheduler/README.en.md), [requirement by requirement](#scheduler) |
+| Wallet | None it can take | People keep credentials in the browser and show only what they choose, by OpenID4VCI and OpenID4VP. No keys in trusted hardware and no wallet attestation: [apps/wallet](../apps/wallet/README.en.md), [requirement by requirement](#wallet) |
+| CMS | None published | Sites in many languages, with review, versions and rights by section. No themes and no outside review: [apps/cms](../apps/cms/README.en.md), [requirement by requirement](#cms) |
 | Registration | 43 of 49 scenarios | Services are put together without code, applied for on a portal, processed, and end in a certificate that can be checked: [apps/registration](../apps/registration/README.en.md), [requirement by requirement, and why six do not pass](#registration) |
 
 ### Identity
@@ -390,6 +392,59 @@ What differs from GovStack's API:
 - A search's `qry` is taken in the body too: what identifies a person does not belong in an address.
 - Changing or deleting a log entry answers 409: the record stays as written.
 - Contacts are encrypted, so a phone number or an e-mail is found only whole.
+
+### Wallet
+
+The REQUIRED points of the [Wallet specification](https://github.com/GovStackWorkingGroup/bb-wallet/tree/main/spec), chapters 5 and 6, and the evidence.
+GovStack publishes drafts of an API but no tests that this block can take. Ours are in `apps/wallet`.
+
+| Requirement | State | Evidence |
+| --- | --- | --- |
+| 5 Shows a chosen part of the claims | Met | `TestSomebodyShowsTheirAgeAndNothingElse` |
+| 5 A pseudonym in place of the person | Met | `TestSomebodyShowsTheirAgeAndNothingElse`. Each verifier gets another one |
+| 5 The person agrees before anything is shown | Met | The wallet page sends nothing before the button. Tried in a browser |
+| 5 Credentials are stored encrypted | Met | AES-GCM in the browser (`app/store.js`) |
+| 5 The keys for encryption and for holding are stored | Met | Web Crypto keys that cannot be read out (`app/store.js`) |
+| 5, 6 The wallet takes credentials only from a trusted issuer | Met | `TestWhatIsNotRightIsNotTaken`. The list of the trusted is signed: `/.well-known/wallet-trust` |
+| 6 Nothing is issued before the person is known | Met | `TestAnOrganizationIssues`: the code of an offer. Or a sign-in |
+| 6 The wallet asks a trusted issuer for credentials | Met | `TestAnOrganizationIssues` |
+| 6 A credential is checked before it is stored | Met | `app/store.js`: signature, issuer, type and key |
+| 6 Trusted hardware for the keys | Not met | The wallet is a web page. Whether the browser keeps keys in hardware is not known to it |
+| 6 The verifier can trust the wallet first | Not met | There is no wallet attestation. The verifier can trust the credential, not the wallet |
+| 6 The wallet takes in a request | Met | `TestAVerifierAsksOnlyForWhatItMay` |
+| 6 The verifier is checked before anything is shown | Met | `TestAVerifierAsksOnlyForWhatItMay`. Requests are signed, and the list says who may ask for what |
+| 6 The wallet answers a valid request | Met | `TestSomebodyShowsTheirAgeAndNothingElse`, `TestWhatIsNotRightIsNotTaken` |
+
+What to know besides:
+
+- The list of the trusted has only the issuers and verifiers registered in this block. A common list for a country is not there.
+- The issuer is not told where a credential is shown. The issuer and the verifier could still tell by comparing what they keep.
+- The answer travels under TLS and is not encrypted once more.
+- An outside review has not been done.
+
+### CMS
+
+The REQUIRED points of the [Content Management specification](https://github.com/GovStackWorkingGroup/bb-cms/blob/main/spec/5-cross-cutting-requirements.md) 0.1 and the evidence. GovStack
+publishes neither an API nor tests for it. Ours are in `apps/cms`.
+
+| Requirement | State | Evidence |
+| --- | --- | --- |
+| Security: MFA, rights, files outside the web root | Met | The platform signs people in and has the second factor. `TestAPageGoesThroughReview`, `TestFilesAreWhatTheySay` |
+| Security: a dedicated team and announcements to subscribers | Not met | [SECURITY.en.md](SECURITY.en.md) says how to report. There is no dedicated team |
+| Many sites and domains on one instance, sharing content and accounts | Met | `TestSitesShareAndAreApart` |
+| Languages and translation of content and interface through an API | Met | `TestADraftIsSeenOnlyWhenItIsPublished`, `TestSitesShareAndAreApart` |
+| Availability and scalability | Partly | Smaller pictures and answers from the browser's cache: `TestFilesAreWhatTheySay`, `TestMachinesReadTheSite`. No independent review, no load test, no use by an agency yet |
+| Configured without programming, also as a file | Partly | `TestASiteIsTakenOutAndBroughtIn`. The look has a colour, a logo and menus; a whole style guide needs a front end of its own on the JSON |
+| Predictable upgrades | Partly | Semantic versions and the [changelog](../CHANGELOG.en.md). No promised length of support |
+| Extended without changing it | Met | `TestSomebodyAddsAKindOfContent`, webhooks |
+| Deployed without its interface | Met | A container, migrations at the start and the API |
+| SEO and machine readability | Met | `TestMachinesReadTheSite` |
+| Accessibility, WCAG 2.2 AA | Partly | `TestWhatAVisitorCouldNotReadIsNotPublished`, contrast of the colour, headings, names and keyboard use. No audit by an expert or people with disabilities |
+| Rights by site, section and page | Partly | `TestAPageGoesThroughReview`. Not by type of content, and files have rights by site only |
+| Import and export in an open form | Met | `TestASiteIsTakenOutAndBroughtIn`. A zip with JSON; no import from other systems |
+
+Of the four RECOMMENDED points three are met: the licence is open (Apache-2.0), there are reviews and versions (`TestAPageGoesThroughReview`), and content is
+apart from its look (`?format=json`). There is no wide community.
 
 ### Registration
 

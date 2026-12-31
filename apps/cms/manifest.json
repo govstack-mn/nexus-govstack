@@ -1,0 +1,44 @@
+{
+  "id": "mn.gerege.cms",
+  "type": "external",
+  "block": true,
+  "name": "CMS",
+  "version": "0.1.0",
+  "platform": ">=0.1.0",
+  "dependencies": [],
+  "surfaces": [
+    "workspace"
+  ],
+  "external": {
+    "launch_url": "https://cms.example.mn/",
+    "sso_client_id": "app_gerege_cms",
+    "scopes": [
+      "openid",
+      "roles"
+    ],
+    "redirect_uris": [
+      "https://cms.example.mn/callback"
+    ],
+    "embed": "iframe",
+    "health_url": "https://cms.example.mn/healthz"
+  },
+  "permissions": [
+    {
+      "code": "cms.manage",
+      "name": "Manage CMS",
+      "description": "Allows opening the block's administration"
+    }
+  ],
+  "menus": [
+    {
+      "id": "cms_home",
+      "label": "CMS",
+      "labels": {
+        "mn": "Вэб сайт"
+      },
+      "external_url": "https://cms.example.mn/",
+      "icon": "blocks",
+      "order": 50
+    }
+  ]
+}

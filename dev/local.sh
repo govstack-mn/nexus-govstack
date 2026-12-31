@@ -1,5 +1,5 @@
 #!/bin/bash
-# The platform and the nine building blocks on this machine, with sample data
+# The platform and the eleven building blocks on this machine, with sample data
 # and a one-click development sign-in. Never for a server: ENVIRONMENT is
 # development, and the national e-ID is made-up people.
 #
@@ -15,7 +15,7 @@ root=$PWD dev=$PWD/.dev
 PG_CONTAINER=${PG_CONTAINER:-local-pg}
 platform=http://localhost:8080
 # Another host than the platform's, because an app's tab may not be on its site.
-blocks="identity:8090 messaging:8091 consent:8092 esignature:8093 registries:8094 workflow:8096 payments:8105 scheduler:8098 registration:8097"
+blocks="identity:8090 messaging:8091 consent:8092 esignature:8093 registries:8094 workflow:8096 payments:8105 scheduler:8098 wallet:8099 cms:8100 registration:8097"
 workspace=00000000-0000-0000-0000-000000000001 # the demo seeder's (backend/internal/server/seed.go)
 
 sql() { docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -qtA "$@"; }
@@ -116,6 +116,10 @@ for entry in $blocks; do
       settings+=(PAYMENTS_PROVIDER=simulated PAYMENTS_TIME_ZONE=Asia/Ulaanbaatar PAYMENTS_ADDRESS=http://127.0.0.1:$port) ;;
     scheduler) can=scheduler.manage,scheduler.all,webhooks
       settings+=(SCHEDULER_TIME_ZONE=Asia/Ulaanbaatar SCHEDULER_TRIAL=true SCHEDULER_ADDRESS=http://127.0.0.1:$port) ;;
+    wallet) can=wallet.issue,wallet.verify,wallet.all,webhooks
+      settings+=(WALLET_TRIAL=true WALLET_ADDRESS=http://127.0.0.1:$port) ;;
+    cms) can=cms.manage,webhooks
+      settings+=(CMS_TRIAL=true CMS_ADDRESS=http://127.0.0.1:$port) ;;
     registration) can=registration.design,registration.apply,registration.process,registration.manage,registration.people,registration.statistics,webhooks
       settings+=(REGISTRATION_TIME_ZONE=Asia/Ulaanbaatar REGISTRATION_ADDRESS=http://127.0.0.1:$port) ;;
   esac

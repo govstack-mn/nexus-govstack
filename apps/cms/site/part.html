@@ -1,0 +1,34 @@
+{{define "img"}}{{with .Img}}<img src="{{.To}}"{{with .Set}} srcset="{{.}}" sizes="(max-width: 48rem) 100vw, 48rem"{{end}}{{if .Width}} width="{{.Width}}" height="{{.Height}}"{{end}} alt="{{$.Alt}}" loading="lazy">{{end}}{{end}}
+{{define "button"}}{{with .Link}}<p><a class="go" href="{{.}}">{{with $.T $.P.Button}}{{.}}{{else}}{{$.T $.P.Title}}{{end}}</a></p>{{end}}{{end}}
+{{define "part"}}{{$p := .P}}<section class="part is-{{$p.Type}}" id="{{$p.ID}}"{{with .Of $p.Text}} lang="{{.}}"{{end}}>
+{{if eq $p.Type "text"}}{{.H $p.Title}}{{.Rich $p.Text}}{{template "button" .}}
+{{else if eq $p.Type "image"}}{{.H $p.Title}}<figure>{{template "img" .}}{{with .T $p.Text}}<figcaption>{{$.Rich $p.Text}}</figcaption>{{end}}</figure>
+{{else if eq $p.Type "banner"}}<div>{{.H $p.Title}}{{.Rich $p.Text}}{{template "button" .}}</div>{{template "img" .}}
+{{else if eq $p.Type "slider"}}{{.H $p.Title}}<div class="slides" tabindex="0" role="group" aria-label="{{with .T $p.Title}}{{.}}{{else}}{{.Say "next"}}{{end}}" data-previous="{{.Say "previous"}}" data-next="{{.Say "next"}}">{{range .Items}}{{template "part" .}}{{end}}</div>
+{{else if eq $p.Type "table"}}<div class="wide" tabindex="0" role="group" aria-label="{{.T $p.Title}}"><table>{{with .T $p.Title}}<caption>{{.}}</caption>{{end}}<thead><tr>{{range .Head}}<th scope="col">{{$.T .}}</th>{{end}}</tr></thead><tbody>{{range .Body}}<tr>{{range .}}<td>{{$.Rich .}}</td>{{end}}</tr>{{end}}</tbody></table></div>
+{{else if eq $p.Type "accordion"}}{{.H $p.Title}}{{range .Named}}<details><summary>{{.T .P.Title}}</summary>{{template "part" .}}</details>{{end}}
+{{else if eq $p.Type "tabs"}}{{.H $p.Title}}<div class="tabbed">{{range .Named}}<div class="tab" data-title="{{.T .P.Title}}"><p class="tab-title">{{.T .P.Title}}</p>{{template "part" .}}</div>{{end}}</div>
+{{else if eq $p.Type "files"}}{{.H $p.Title}}{{.Rich $p.Text}}<ul class="files">{{range .Items}}{{$i := .}}{{with .File}}<li><a href="{{.To}}">{{with $i.T $i.P.Title}}{{.}}{{else}}{{.Name}}{{end}}</a> <small>{{.About}}</small></li>{{end}}{{end}}</ul>
+{{else if eq $p.Type "news"}}{{.H $p.Title}}{{with .News}}<ul class="news">{{range .Items}}<li>{{with .Img}}<img src="{{.To}}{{if .Sizes}}?w={{index .Sizes 0}}{{end}}" alt="" loading="lazy">{{end}}<div>{{with .Date}}<time datetime="{{.}}">{{end}}{{.Day}}{{if .Date}}</time>{{end}}<a href="{{.To}}"{{with .Lang}} lang="{{.}}"{{end}}>{{.Title}}</a>{{with .About}}<p>{{.}}</p>{{end}}</div></li>{{end}}</ul>
+{{if or .Newer .Older}}<nav class="pager" aria-label="{{$.T $p.Title}}">{{with .Newer}}<a href="{{.}}">{{$.Say "newer"}}</a>{{end}}{{with .Older}}<a href="{{.}}">{{$.Say "older"}}</a>{{end}}</nav>{{end}}{{end}}
+{{else if eq $p.Type "grid"}}{{.H $p.Title}}<div class="grid of{{$p.Columns}}">{{range .Items}}{{template "part" .}}{{end}}</div>
+{{else if eq $p.Type "cards"}}{{.H $p.Title}}{{.Rich $p.Text}}<ul class="cards">{{range .Items}}<li>{{template "img" .}}{{with .Link}}<a href="{{.}}">{{end}}{{.T .P.Title}}{{if .Link}}</a>{{end}}{{.Rich .P.Text}}</li>{{end}}</ul>
+{{else if eq $p.Type "video"}}{{.H $p.Title}}{{with .File}}<video controls preload="metadata"{{with $.Img}} poster="{{.To}}"{{end}} aria-label="{{$.T $p.Title}}"><source src="{{.To}}" type="{{.Kind}}">{{with $.Vtt}}<track kind="captions" src="{{.To}}" srclang="{{$.Lang}}" label="{{$.Lang}}" default>{{end}}</video>{{end}}{{.Rich $p.Text}}
+{{else if eq $p.Type "custom"}}{{.H $p.Title}}{{.Own}}
+{{else if eq $p.Type "form"}}{{.H $p.Title}}{{.Rich $p.Text}}{{if .Sent}}<p class="note good" role="status">{{.Say "sent"}}</p>{{else}}
+<form method="post" action="#{{$p.ID}}" novalidate>{{if .Failed}}<p class="note bad" role="alert">{{.Say "wrong"}}</p>{{end}}<input type="hidden" name="_form" value="{{$p.ID}}"><p class="trap" aria-hidden="true"><label>Website <input name="_website" tabindex="-1" autocomplete="off"></label></p>
+{{range .Form}}{{template "field" .}}{{end}}<p class="hint">{{.Keep}}</p><button>{{with .T $p.Button}}{{.}}{{else}}{{$.Say "send"}}{{end}}</button></form>{{end}}
+{{end}}</section>
+{{end}}
+{{define "field"}}<div class="field{{if eq .Type "yes"}} tick{{end}}">{{if ne .Type "yes"}}<label for="{{.ID}}">{{.Text}}{{if .Required}} <small>({{.Say "required"}})</small>{{end}}</label>{{end}}
+{{if eq .Type "long"}}<textarea id="{{.ID}}" name="{{.Name}}" rows="5" maxlength="5000"{{template "said" .}}>{{.Value}}</textarea>
+{{else if eq .Type "choice"}}<select id="{{.ID}}" name="{{.Name}}"{{template "said" .}}><option value="">{{.Say "choose"}}</option>{{$v := .Value}}{{range .Options}}<option{{if eq . $v}} selected{{end}}>{{.}}</option>{{end}}</select>
+{{else if eq .Type "yes"}}<input id="{{.ID}}" name="{{.Name}}" type="checkbox" value="yes"{{if .Value}} checked{{end}}{{template "said" .}}><label for="{{.ID}}">{{.Text}}{{if .Required}} <small>({{.Say "required"}})</small>{{end}}</label>
+{{else if eq .Type "email"}}<input id="{{.ID}}" name="{{.Name}}" type="email" autocomplete="email" value="{{.Value}}"{{template "said" .}}>
+{{else if eq .Type "tel"}}<input id="{{.ID}}" name="{{.Name}}" type="tel" autocomplete="tel" value="{{.Value}}"{{template "said" .}}>
+{{else if eq .Type "date"}}<input id="{{.ID}}" name="{{.Name}}" type="date" value="{{.Value}}"{{template "said" .}}>
+{{else if eq .Type "number"}}<input id="{{.ID}}" name="{{.Name}}" inputmode="decimal" value="{{.Value}}"{{template "said" .}}>
+{{else}}<input id="{{.ID}}" name="{{.Name}}" value="{{.Value}}" maxlength="500"{{template "said" .}}>{{end}}
+{{with .Wrong}}<p class="bad" id="{{$.ID}}-wrong">{{.}}</p>{{end}}</div>
+{{end}}
+{{define "said"}}{{if .Required}} required{{end}}{{if .Wrong}} aria-invalid="true" aria-describedby="{{.ID}}-wrong"{{end}}{{end}}

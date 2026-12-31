@@ -269,6 +269,25 @@ const seeds = {
       ],
     }); // prettier-ignore
   },
+
+  // An invented library's card and who may ask for it. People get their own details once WALLET_SIGNIN_* are given.
+  async wallet() {
+    const api = at('wallet');
+    await api('PUT', '/v1/types/person', {
+      name: 'Хувийн мэдээлэл', nameEn: 'Personal details', organization: 'Жишээ бүртгэл', organizationEn: 'Example register', signIn: true, validDays: 30, open: true,
+      claims: [{ name: 'family_name', label: 'Овог', labelEn: 'Family name' }, { name: 'given_name', label: 'Нэр', labelEn: 'Given name' }, { name: 'birthdate', label: 'Төрсөн өдөр', labelEn: 'Date of birth' }, { name: 'age_over_18', label: '18 нас хүрсэн', labelEn: 'Over 18' }],
+    }); // prettier-ignore
+    await api('PUT', '/v1/types/library', {
+      name: 'Номын сангийн карт', nameEn: 'Library card', organization: 'Жишээ номын сан', organizationEn: 'Example library', validDays: 365, open: true,
+      claims: [{ name: 'number', label: 'Дугаар', labelEn: 'Number' }],
+    }); // prettier-ignore
+    await api('PUT', '/v1/verifiers/shop', { name: 'Жишээ дэлгүүр', nameEn: 'Example shop', allowed: { person: ['age_over_18'], library: [] }, demo: true, open: true });
+  },
+
+  async cms() {
+    const { makeExample } = await import('../apps/cms/example/make.mjs');
+    await makeExample(address('cms'), key('cms'));
+  },
 };
 
 // The lists of the blocks come as an array or under one name.

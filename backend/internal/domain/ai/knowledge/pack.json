@@ -246,7 +246,7 @@
  },
  {
   "title": "Building blocks › Make a block",
-  "content": "```sh\napps/new-block.sh messaging\ncd apps/messaging\nTEST_DATABASE_URL='postgres://postgres:postgrespassword@localhost:5432/nexus_platform_test?sslmode=disable' go test ./...\n```\n\nThis copies `apps/sample`, a block with one example resource. Change its tables\n(`migrations/`), routes (`main.go`) and `openapi.json`, and set the block's own addresses in\n`manifest.json`.\n\nA block that people work in, or that calls other systems, takes two more things from\n`backend/pkg/blocksdk/blockapi`: people and their groups by SCIM 2.0, and connections with their\nencrypted keys, tables included. Workflow and Registration are made with it. `TEST_POOL_MAX_CONNS=1`\nruns a block's tests on one database connection, which shows a request that waits for a second one while\nit holds the first.",
+  "content": "```sh\napps/new-block.sh messaging\ncd apps/messaging\nTEST_DATABASE_URL='postgres://postgres:postgrespassword@localhost:5432/nexus_platform_test?sslmode=disable' go test ./...\n```\n\nThis copies `apps/sample`, a block with one example resource. Change its tables\n(`migrations/`), routes (`main.go`) and `openapi.json`, and set the block's own addresses in\n`manifest.json`.\n\nA block that people work in, or that calls other systems, takes two more things from\n`backend/pkg/blocksdk/blockapi`: people and their groups by SCIM 2.0, and connections with their\nencrypted keys, tables included. Workflow and Registration are made with it. `TEST_POOL_MAX_CONNS=1`\nruns a block's tests on one database connection, which shows a request that waits for a second one while\nit holds the first.\n\nPeople sign in to a page of the block's own through OpenID Connect with `backend/pkg/blocksdk/signin`. Scheduler and\nWallet use it.",
   "source": "docs/BLOCKS.en.md"
  },
  {
@@ -296,7 +296,7 @@
  },
  {
   "title": "Building block-ууд › Блок үүсгэх",
-  "content": "```sh\napps/new-block.sh messaging\ncd apps/messaging\nTEST_DATABASE_URL='postgres://postgres:postgrespassword@localhost:5432/nexus_platform_test?sslmode=disable' go test ./...\n```\n\nЭнэ нь нэг жишээ нөөцтэй `apps/sample` блокийг хуулна. Дараа нь хүснэгтүүд (`migrations/`),\nroute-ууд (`main.go`), `openapi.json`-ийг өөрчилж, `manifest.json`-д блокийн жинхэнэ хаягийг\nбичнэ.\n\nДотор нь хүн ажилладаг, эсвэл өөр систем дууддаг блок `backend/pkg/blocksdk/blockapi`-аас хоёр\nзүйл нэмж авна: SCIM 2.0-оор ирдэг хүн, бүлэг, мөн түлхүүрийг нь шифрлэсэн холболт. Хүснэгт нь\nхамт ирнэ. Workflow, Registration хоёр үүн дээр хийгдсэн. `TEST_POOL_MAX_CONNS=1` блокийн тестийг\nөгөгдлийн сангийн нэг холболтоор ажиллуулна. Нэг холболтоо барьсан хэрнээ дахиад нэгийг хүлээдэг\nхүсэлт ингэж илэрнэ.",
+  "content": "```sh\napps/new-block.sh messaging\ncd apps/messaging\nTEST_DATABASE_URL='postgres://postgres:postgrespassword@localhost:5432/nexus_platform_test?sslmode=disable' go test ./...\n```\n\nЭнэ нь нэг жишээ нөөцтэй `apps/sample` блокийг хуулна. Дараа нь хүснэгтүүд (`migrations/`),\nroute-ууд (`main.go`), `openapi.json`-ийг өөрчилж, `manifest.json`-д блокийн жинхэнэ хаягийг\nбичнэ.\n\nДотор нь хүн ажилладаг, эсвэл өөр систем дууддаг блок `backend/pkg/blocksdk/blockapi`-аас хоёр\nзүйл нэмж авна: SCIM 2.0-оор ирдэг хүн, бүлэг, мөн түлхүүрийг нь шифрлэсэн холболт. Хүснэгт нь\nхамт ирнэ. Workflow, Registration хоёр үүн дээр хийгдсэн. `TEST_POOL_MAX_CONNS=1` блокийн тестийг\nөгөгдлийн сангийн нэг холболтоор ажиллуулна. Нэг холболтоо барьсан хэрнээ дахиад нэгийг хүлээдэг\nхүсэлт ингэж илэрнэ.\n\nИргэд өөрсдөө нээдэг хуудас `backend/pkg/blocksdk/signin`-ээр OpenID Connect-оор нэвтэрнэ. Scheduler, Wallet\nхоёр үүнийг хэрэглэнэ.",
   "source": "docs/BLOCKS.md"
  },
  {
@@ -536,7 +536,7 @@
  },
  {
   "title": "GovStack: requirements and evidence › Building blocks",
-  "content": "Identity, Messaging, Consent, E-Signature, Registries, Workflow, Registration and Scheduler are there, and Payments in part. Each has requirements of its own, and they come one at a time, as\nservices made on one base: [BLOCKS.en.md](BLOCKS.en.md).\n\nGovStack publishes API tests for some blocks. CI runs them unchanged, and\n`conformance/blocks.json` lists the scenarios that pass.",
+  "content": "Identity, Messaging, Consent, E-Signature, Registries, Workflow, Registration, Scheduler, Wallet and CMS are there, and Payments in part. Each has requirements of its own, and they come one at a time, as\nservices made on one base: [BLOCKS.en.md](BLOCKS.en.md).\n\nGovStack publishes API tests for some blocks. CI runs them unchanged, and\n`conformance/blocks.json` lists the scenarios that pass.",
   "source": "docs/GOVSTACK.en.md"
  },
  {
@@ -546,7 +546,7 @@
  },
  {
   "title": "GovStack: requirements and evidence › Building blocks",
-  "content": "ders and attendance work, and people book a time at a service window on its page. No SMS and no Pub/Sub: [apps/scheduler](../apps/scheduler/README.en.md), [requirement by requirement](#scheduler) |\n| Registration | 43 of 49 scenarios | Services are put together without code, applied for on a portal, processed, and end in a certificate that can be checked: [apps/registration](../apps/registration/README.en.md), [requirement by requirement, and why six do not pass](#registration) |",
+  "content": "ders and attendance work, and people book a time at a service window on its page. No SMS and no Pub/Sub: [apps/scheduler](../apps/scheduler/README.en.md), [requirement by requirement](#scheduler) |\n| Wallet | None it can take | People keep credentials in the browser and show only what they choose, by OpenID4VCI and OpenID4VP. No keys in trusted hardware and no wallet attestation: [apps/wallet](../apps/wallet/README.en.md), [requirement by requirement](#wallet) |\n| CMS | None published | Sites in many languages, with review, versions and rights by section. No themes and no outside review: [apps/cms](../apps/cms/README.en.md), [requirement by requirement](#cms) |\n| Registration | 43 of 49 scenarios | Services are put together without code, applied for on a portal, processed, and end in a certificate that can be checked: [apps/registration](../apps/registration/README.en.md), [requirement by requirement, and why six do not pass](#registration) |",
   "source": "docs/GOVSTACK.en.md"
  },
  {
@@ -650,6 +650,36 @@
   "source": "docs/GOVSTACK.en.md"
  },
  {
+  "title": "GovStack: requirements and evidence › Wallet",
+  "content": "The REQUIRED points of the [Wallet specification](https://github.com/GovStackWorkingGroup/bb-wallet/tree/main/spec), chapters 5 and 6, and the evidence.\nGovStack publishes drafts of an API but no tests that this block can take. Ours are in `apps/wallet`.",
+  "source": "docs/GOVSTACK.en.md"
+ },
+ {
+  "title": "GovStack: requirements and evidence › Wallet",
+  "content": "| Requirement | State | Evidence |\n| --- | --- | --- |\n| 5 Shows a chosen part of the claims | Met | `TestSomebodyShowsTheirAgeAndNothingElse` |\n| 5 A pseudonym in place of the person | Met | `TestSomebodyShowsTheirAgeAndNothingElse`. Each verifier gets another one |\n| 5 The person agrees before anything is shown | Met | The wallet page sends nothing before the button. Tried in a browser |\n| 5 Credentials are stored encrypted | Met | AES-GCM in the browser (`app/store.js`) |\n| 5 The keys for encryption and for holding are stored | Met | Web Crypto keys that cannot be read out (`app/store.js`) |\n| 5, 6 The wallet takes credentials only from a trusted issuer | Met | `TestWhatIsNotRightIsNotTaken`. The list of the trusted is signed: `/.well-known/wallet-trust` |\n| 6 Nothing is issued before the person is known | Met | `TestAnOrganizationIssues`: the code of an offer. Or a sign-in |\n| 6 The wallet asks a trusted issuer for credentials | Met | `TestAnOrganizationIssues` |\n| 6 A credential is checked before it is stored | Met | `app/store.js`: signature, issuer, type and key |\n| 6 Trusted hardware for the keys | Not met | The wallet is a web page. Whether the browser keeps keys in hardware is not known to it |\n| 6 The verifier can trust the wallet first | Not met | There is no wallet attestation. The verifier can trust the credential, not the wallet |\n| 6 The wallet takes in a request | Met | `TestAVerifierAsksOnlyForWhatItMay` |\n| 6 The verifier is checked before anything is shown | Met | `TestAVerifierAsksOnlyForWhatItMay`. Requests are signed, and the list says who may ask for what |\n| 6 The wallet answers a valid request | Met | `TestSomebodyShowsTheirAgeAndNothingElse`, `TestWhatIsNotRightIsNotTaken` |\n\nWhat to know besides:",
+  "source": "docs/GOVSTACK.en.md"
+ },
+ {
+  "title": "GovStack: requirements and evidence › Wallet",
+  "content": "- The list of the trusted has only the issuers and verifiers registered in this block. A common list for a country is not there.\n- The issuer is not told where a credential is shown. The issuer and the verifier could still tell by comparing what they keep.\n- The answer travels under TLS and is not encrypted once more.\n- An outside review has not been done.",
+  "source": "docs/GOVSTACK.en.md"
+ },
+ {
+  "title": "GovStack: requirements and evidence › CMS",
+  "content": "The REQUIRED points of the [Content Management specification](https://github.com/GovStackWorkingGroup/bb-cms/blob/main/spec/5-cross-cutting-requirements.md) 0.1 and the evidence. GovStack\npublishes neither an API nor tests for it. Ours are in `apps/cms`.",
+  "source": "docs/GOVSTACK.en.md"
+ },
+ {
+  "title": "GovStack: requirements and evidence › CMS",
+  "content": "| Requirement | State | Evidence |\n| --- | --- | --- |\n| Security: MFA, rights, files outside the web root | Met | The platform signs people in and has the second factor. `TestAPageGoesThroughReview`, `TestFilesAreWhatTheySay` |\n| Security: a dedicated team and announcements to subscribers | Not met | [SECURITY.en.md](SECURITY.en.md) says how to report. There is no dedicated team |\n| Many sites and domains on one instance, sharing content and accounts | Met | `TestSitesShareAndAreApart` |\n| Languages and translation of content and interface through an API | Met | `TestADraftIsSeenOnlyWhenItIsPublished`, `TestSitesShareAndAreApart` |\n| Availability and scalability | Partly | Smaller pictures and answers from the browser's cache: `TestFilesAreWhatTheySay`, `TestMachinesReadTheSite`. No independent review, no load test, no use by an agency yet |\n| Configured without programming, also as a file | Partly | `TestASiteIsTakenOutAndBroughtIn`. The look has a colour, a logo and menus; a whole style guide needs a front end of its own on the JSON |\n| Predictable upgrades | Partly | Semantic versions and the [changelog](../CHANGELOG.en.md). No promised length of support |\n| Extended without changing it | Met | `TestSomebodyAddsAKindOfContent`, webhooks |\n| Deployed without its interface | Met | A container, migrations at the start and the API |\n| SEO and machine readability | Met | `TestMachinesReadTheSite` |\n| Accessibility, WCAG 2.2 AA | Partly | `TestWhatAVisitorCouldNotReadIsNotPublished`, contrast of the colour, headings, names and keyboard use. No audit by an expert or people with disabilities |\n| Rights by site, section and page | Partly | `TestAPageGoesThroughReview`. Not by type of content, and files have rights by site only |\n| Import and export in an open form | Met | `T",
+  "source": "docs/GOVSTACK.en.md"
+ },
+ {
+  "title": "GovStack: requirements and evidence › CMS",
+  "content": "estASiteIsTakenOutAndBroughtIn`. A zip with JSON; no import from other systems |\n\nOf the four RECOMMENDED points three are met: the licence is open (Apache-2.0), there are reviews and versions (`TestAPageGoesThroughReview`), and content is\napart from its look (`?format=json`). There is no wide community.",
+  "source": "docs/GOVSTACK.en.md"
+ },
+ {
   "title": "GovStack: requirements and evidence › Registration",
   "content": "The requirements of the\n[Registration specification](https://github.com/GovStackWorkingGroup/bb-registration/blob/main/spec/6-functional-requirements.md) and its cross-cutting ones, and what shows each. The tests are\nin `apps/registration`. \"The portal\" and \"the page\" are what applicants, and officials and analysts,\nsee. Both were walked through in a browser by scripts run by hand and not in CI.",
   "source": "docs/GOVSTACK.en.md"
@@ -711,7 +741,7 @@
  },
  {
   "title": "GovStack: шаардлага ба нотолгоо › Building block-ууд",
-  "content": "Identity, Messaging, Consent, E-Signature, Registries, Workflow, Registration, Scheduler найм бэлэн, Payments хэсэгчлэн бий. Блок бүр өөрийн шаардлагатай бөгөөд нэг суурь\nдээр, нэг нэгээр нь үйлчилгээ болгож хийнэ: [BLOCKS.md](BLOCKS.md).\n\nGovStack зарим блокийн API тестийг нийтэлсэн. CI тэдгээрийг өөрчлөлгүй ажиллуулдаг бөгөөд\nдавсан тестүүдийн жагсаалт `conformance/blocks.json`-д бий.",
+  "content": "Identity, Messaging, Consent, E-Signature, Registries, Workflow, Registration, Scheduler, Wallet, CMS арав бэлэн, Payments хэсэгчлэн бий. Блок бүр өөрийн шаардлагатай бөгөөд нэг суурь\nдээр, нэг нэгээр нь үйлчилгээ болгож хийнэ: [BLOCKS.md](BLOCKS.md).\n\nGovStack зарим блокийн API тестийг нийтэлсэн. CI тэдгээрийг өөрчлөлгүй ажиллуулдаг бөгөөд\nдавсан тестүүдийн жагсаалт `conformance/blocks.json`-д бий.",
   "source": "docs/GOVSTACK.md"
  },
  {
@@ -721,7 +751,7 @@
  },
  {
   "title": "GovStack: шаардлага ба нотолгоо › Building block-ууд",
-  "content": "duler/README.md), [шаардлага тус бүрээр](#scheduler) |\n| Registration | 49 тестээс 43 | Үйлчилгээг кодгүй зохион бүтээж, порталаар өргөдөл авч, шийдвэрлэж, шалгаж болох гэрчилгээ олгоно: [apps/registration](../apps/registration/README.md), [шаардлага тус бүрээр, мөн зургаа нь яагаад давдаггүй нь](#registration) |",
+  "content": "duler/README.md), [шаардлага тус бүрээр](#scheduler) |\n| Wallet | Ажиллуулах тест алга | Иргэн баримтаа хөтөчдөө хадгалж, зөвхөн сонгосноо үзүүлнэ: OpenID4VCI, OpenID4VP. Хамгаалалттай тоног төхөөрөмжийн түлхүүр, хэтэвчийн баталгаа байхгүй: [apps/wallet](../apps/wallet/README.md), [шаардлага тус бүрээр](#wallet) |\n| CMS | Нийтлээгүй | Олон хэлтэй сайтууд, хяналт, хувилбар, хэсгээр өгөх эрхтэй. Загварын сан, хөндлөнгийн үнэлгээ байхгүй: [apps/cms](../apps/cms/README.md), [шаардлага тус бүрээр](#cms) |\n| Registration | 49 тестээс 43 | Үйлчилгээг кодгүй зохион бүтээж, порталаар өргөдөл авч, шийдвэрлэж, шалгаж болох гэрчилгээ олгоно: [apps/registration](../apps/registration/README.md), [шаардлага тус бүрээр, мөн зургаа нь яагаад давдаггүй нь](#registration) |",
   "source": "docs/GOVSTACK.md"
  },
  {
@@ -822,6 +852,36 @@
  {
   "title": "GovStack: шаардлага ба нотолгоо › Scheduler",
   "content": "аа. Процессор, санах ойг блок өөрөө хэмжихгүй |\n| 6.10 Солилцооны давхаргаар нээх, алдаанд дахин оролдох | Хэсэгчлэн | `TestAnAlertGoesOutOnceAndComesBack`. Энгийн HTTPS API тул X-Road-д бүртгэж болно. Хараахан бүртгээгүй |\n| 6.11 Pub/Sub өрөөнүүд | Өөрөөр | Оронд нь webhook: `appointment.booked`, `alert.sent` зэрэг |\n\nGovStack-ийн API-аас ялгаатай нь:\n\n- Түлхүүрийг `Authorization` толгойд өгнө. `request_token`-ыг тооцохгүй.\n- Хайлтын `qry`-г их биеэр ч авна. Хүний мэдээлэл хаягт үлдэх ёсгүй.\n- Бүртгэлийг засах, устгах хүсэлтэд 409 хариулна: аудитын мөр өөрчлөгдөхгүй.\n- Холбоо барих мэдээлэл шифрлэгдсэн тул утас, имэйлийг зөвхөн бүтнээр нь хайна.",
+  "source": "docs/GOVSTACK.md"
+ },
+ {
+  "title": "GovStack: шаардлага ба нотолгоо › Wallet",
+  "content": "[Wallet тодорхойлолтын](https://github.com/GovStackWorkingGroup/bb-wallet/tree/main/spec) 5, 6-р бүлгийн REQUIRED шаардлага ба нотолгоо. GovStack API-гийн\nноорог нийтэлсэн ч энэ блокт ажиллуулах тест алга. Манай тестүүд `apps/wallet`-д бий.",
+  "source": "docs/GOVSTACK.md"
+ },
+ {
+  "title": "GovStack: шаардлага ба нотолгоо › Wallet",
+  "content": "| Шаардлага | Байдал | Нотолгоо |\n| --- | --- | --- |\n| 5 Мэдээллээс сонгосон хэсгээ үзүүлэх | Хангасан | `TestSomebodyShowsTheirAgeAndNothingElse` |\n| 5 Хүний оронд нууц нэр үзүүлэх | Хангасан | `TestSomebodyShowsTheirAgeAndNothingElse`. Шалгагч бүр өөр нэр авна |\n| 5 Үзүүлэхээс өмнө хүний зөвшөөрлийг авах | Хангасан | Товч дарахаас өмнө хэтэвч юу ч илгээхгүй. Хөтөчид туршсан |\n| 5 Баримтыг шифрлэж хадгалах | Хангасан | Хөтөчид AES-GCM (`app/store.js`) |\n| 5 Шифрлэх, эзэмшигчийг батлах түлхүүрийг хадгалах | Хангасан | Уншиж гаргах боломжгүй Web Crypto түлхүүр (`app/store.js`) |\n| 5, 6 Зөвхөн итгэмжлэгдсэн олгогчийн баримтыг авах | Хангасан | `TestWhatIsNotRightIsNotTaken`. Итгэмжлэгдсэн жагсаалт гарын үсэгтэй: `/.well-known/wallet-trust` |\n| 6 Хүнийг таниагүй байж олгохгүй | Хангасан | `TestAnOrganizationIssues`: саналын код. Эсвэл нэвтрэлт |\n| 6 Итгэмжлэгдсэн олгогчоос баримт хүсэх | Хангасан | `TestAnOrganizationIssues` |\n| 6 Хадгалахын өмнө баримтыг шалгах | Хангасан | `app/store.js`: гарын үсэг, олгогч, төрөл, түлхүүр |\n| 6 Түлхүүрт хамгаалалттай тоног төхөөрөмж | Хангаагүй | Хэтэвч нь вэб хуудас. Хөтөч түлхүүрийг тоног төхөөрөмжид хадгалсан эсэхийг мэдэхгүй |\n| 6 Шалгагч эхлээд хэтэвчид итгэх | Хангаагүй | Хэтэвчийн баталгаа байхгүй. Шалгагч баримтад итгэж болох ч хэтэвчийг мэдэхгүй |\n| 6 Шалгагчийн хүсэлтийг хүлээж авах | Хангасан | `TestAVerifierAsksOnlyForWhatItMay` |\n| 6 Үзүүлэхээс өмнө шалгагчийг шалгах | Хангасан | `TestAVerifierAsksOnlyForWhatItMay`. Хүсэлт гарын үсэгтэй, хэн юу асууж болох нь жагсаалтад бий |\n| 6 Зөв хүсэлтэд хариулах | Хангасан | `TestSomebodyShowsTheirAgeAndNothingElse`, `TestWhatIsNotRightIsNotTaken` |\n\nМөн анхаарах зүйл:",
+  "source": "docs/GOVSTACK.md"
+ },
+ {
+  "title": "GovStack: шаардлага ба нотолгоо › Wallet",
+  "content": "- Итгэмжлэгдсэн жагсаалтад зөвхөн энэ блокт бүртгэсэн олгогч, шалгагч бий. Улсын хэмжээний нэгдсэн жагсаалт байхгүй.\n- Баримтыг хаана үзүүлснийг олгогчид мэдэгдэхгүй. Гэхдээ олгогч, шалгагч хоёр хадгалсан зүйлээ тулгавал мэдэж болно.\n- Хариу TLS-ээр явна, дахин шифрлэхгүй.\n- Гаднын аудит хийгээгүй.",
+  "source": "docs/GOVSTACK.md"
+ },
+ {
+  "title": "GovStack: шаардлага ба нотолгоо › CMS",
+  "content": "[Content Management тодорхойлолт](https://github.com/GovStackWorkingGroup/bb-cms/blob/main/spec/5-cross-cutting-requirements.md) 0.1-ийн REQUIRED шаардлага ба нотолгоо. GovStack үүнд API ч, тест ч\nнийтлээгүй. Манай тестүүд `apps/cms`-д бий.",
+  "source": "docs/GOVSTACK.md"
+ },
+ {
+  "title": "GovStack: шаардлага ба нотолгоо › CMS",
+  "content": "| Шаардлага | Байдал | Нотолгоо |\n| --- | --- | --- |\n| Аюулгүй байдал: MFA, эрх, вэб хавтаснаас гадуурх файл | Хангасан | Нэвтрэлт, хоёр дахь баталгаажуулалт платформынх. `TestAPageGoesThroughReview`, `TestFilesAreWhatTheySay` |\n| Аюулгүй байдал: тусгай баг, захиалагчдад мэдэгдэх | Хангаагүй | Яаж мэдээлэхийг [SECURITY.md](SECURITY.md)-д бичсэн. Тусгай баг байхгүй |\n| Нэг дор олон сайт, домэйн, дундын агуулга ба хэрэглэгч | Хангасан | `TestSitesShareAndAreApart` |\n| Хэл, агуулга ба дэлгэцийн орчуулга API-аар | Хангасан | `TestADraftIsSeenOnlyWhenItIsPublished`, `TestSitesShareAndAreApart` |\n| Тасралтгүй ажиллагаа, өсөх чадвар | Хэсэгчлэн | Жижиг хэмжээний зураг, хөтчийн санах ой: `TestFilesAreWhatTheySay`, `TestMachinesReadTheSite`. Хөндлөнгийн үнэлгээ, ачааллын тест, байгууллагын хэрэглээ хараахан алга |\n| Код бичихгүй тохируулах, файлаар ч | Хэсэгчлэн | `TestASiteIsTakenOutAndBroughtIn`. Загвараас өнгө, лого, цэс солигдоно. Бүтэн загварын удирдамжид JSON дээр тусдаа дэлгэц хэрэгтэй |\n| Урьдчилан мэдэгдэх шинэчлэлт | Хэсэгчлэн | Semantic version, [өөрчлөлтийн түүх](../CHANGELOG.md). Дэмжих хугацаа амлаагүй |\n| Өөрийг нь өөрчлөхгүй өргөтгөх | Хангасан | `TestSomebodyAddsAKindOfContent`, webhook |\n| Дэлгэцгүйгээр байршуулах | Хангасан | Контейнер, асахдаа хийх шилжүүлэлт, API |\n| SEO, машинд уншигдах байдал | Хангасан | `TestMachinesReadTheSite` |\n| Хүртээмж, WCAG 2.2 AA | Хэсэгчлэн | `TestWhatAVisitorCouldNotReadIsNotPublished`, өнгөний ялгарал, гарчиг, нэр, гарын удирдлага. Мэргэжилтэн, хөгжлийн бэрхшээлтэй хүнээр шалгуулаагүй |\n| Сайт, хэсэг, хуудсаар эрх өгөх | Хэсэгчлэн | `TestAPageGoesThroughReview`. Агуулгын төрлөөр эрх өгөхгүй, файлын эрх зөвхөн сайтаар |\n| Нээлттэй форматаар оруулах, гаргах | Хангасан | `TestASiteIsTakenOutAndBroughtIn`. JSON-той zip. Өөр систе",
+  "source": "docs/GOVSTACK.md"
+ },
+ {
+  "title": "GovStack: шаардлага ба нотолгоо › CMS",
+  "content": "мээс оруулахгүй |\n\nRECOMMENDED дөрвөөс гурвыг хангасан: нээлттэй лиценз (Apache-2.0), хяналт ба хувилбар (`TestAPageGoesThroughReview`), агуулга харагдацаасаа тусдаа\n(`?format=json`). Өргөн хамт олон байхгүй.",
   "source": "docs/GOVSTACK.md"
  },
  {

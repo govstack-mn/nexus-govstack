@@ -16,4 +16,6 @@ coverage.*
 /apps/workflow/workflow
 /apps/registration/registration
 /apps/scheduler/scheduler
+/apps/wallet/wallet
+/apps/cms/cms
 /.dev/
