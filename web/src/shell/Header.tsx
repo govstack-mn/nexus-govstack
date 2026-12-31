@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { Me, StoreApp } from '../lib/types';
 import { useT } from '../lib/i18n';
@@ -13,10 +13,10 @@ import { Mark } from './Mark';
 
 /**
  * Header is over every page of the platform, and is the head that every site
- * has (backend/pkg/blocksdk/look/head.css): the sign, the name and the places in
- * words on the left, the workspace (team) and the person on the right. On a
- * phone the places and the workspace are behind the menu button instead. The
- * language is chosen on the front page (auth/SignIn).
+ * has (backend/pkg/blocksdk/look/head.css): the sign and the name on the left,
+ * the workspace (team) and the person on the right. The places are beside the
+ * page (Places); on a phone they and the workspace are behind the menu button.
+ * The language is chosen on the front page (auth/SignIn).
  */
 export function Header(props: { me: Me; onSignOut: () => void; wide: boolean; open: boolean; onMenu: () => void; team: ReactNode }) {
   const { me, onSignOut, wide, open, onMenu, team } = props;
@@ -43,7 +43,6 @@ export function Header(props: { me: Me; onSignOut: () => void; wide: boolean; op
         <Mark />
         <span className="truncate">{platform.name}</span>
       </Link>
-      {wide && <Places me={me} wide />}
       <span className="flex-1" />
       {wide && team}
       <Account me={me} onSignOut={onSignOut} />
@@ -51,29 +50,50 @@ export function Header(props: { me: Me; onSignOut: () => void; wide: boolean; op
   );
 }
 
-const row = 'flex w-full items-center gap-3 rounded-pin px-3 py-2.5 font-semibold hover:bg-muted';
-const word = 'flex min-h-10 items-center rounded-pin px-2 text-[0.9375rem] font-semibold whitespace-nowrap hover:bg-muted xl:px-3';
-
-/** Places are where one can go on this platform: words in the header (wide), or rows that the menu begins with. */
-export function Places({ me, wide = false }: { me: Me; wide?: boolean }) {
+/**
+ * Places are where one can go on this platform, on a blue panel: beside the
+ * page on a wide screen, in the menu on a phone. slim leaves only the pictures,
+ * where an app needs the room.
+ */
+export function Places({ me, slim = false }: { me: Me; slim?: boolean }) {
   const t = useT();
   const platform = usePlatform();
-  const shape = wide ? word : row;
-  const to = (path: string, icon: IconName, text: string) => (
-    <NavLink key={path} to={path} end className={({ isActive }) => `${shape} ${isActive ? 'bg-accent text-link' : 'text-ink'}`}>
-      {!wide && <Icon name={icon} className="size-[18px]" />}
-      <span className="min-w-0 truncate">{text}</span>
-    </NavLink>
+  const { pathname } = useLocation();
+  const shape = `flex min-h-11 items-center gap-3 rounded-pin font-semibold ${slim ? 'justify-center px-2.5' : 'px-3'}`;
+  const inside = (icon: IconName, text: string) => (
+    <>
+      <Icon name={icon} />
+      <span className={slim ? 'sr-only' : 'min-w-0 truncate'}>{text}</span>
+    </>
   );
+  // within are the other addresses of the same place: a conversation is the assistant's.
+  const to = (path: string, icon: IconName, text: string, within?: string) => {
+    const here = pathname === path || (!!within && pathname.startsWith(within));
+    return (
+      <Link
+        key={path}
+        to={path}
+        title={slim ? text : undefined}
+        aria-current={here ? 'page' : undefined}
+        className={`${shape} ${here ? 'bg-white text-deep' : 'hover:bg-white/15'}`}
+      >
+        {inside(icon, text)}
+      </Link>
+    );
+  };
   return (
-    <nav aria-label={t('shell.places')} className={wide ? 'ml-1 flex shrink-0 gap-1' : undefined}>
-      {platform.has('assistant') && to('/', 'chat', t('shell.assistant'))}
+    <nav aria-label={t('shell.places')} className="places flex flex-col gap-1 rounded-card bg-primary p-2.5 text-white">
+      {platform.has('assistant') && (
+        <>
+          {to('/', 'home', t('home.title'))}
+          {to('/chat', 'chat', t('shell.assistant'), '/c/')}
+        </>
+      )}
       {platform.has('apps') && (
         <>
-          {to('/apps', 'apps', t('shell.apps'))}
           {to('/blocks', 'blocks', t('shell.blocks'))}
-          {/* There may be many, and the row has no room for them: they are opened from the apps. */}
-          {!wide && <Framed team={me.workspace_type === 'team'} link={to} />}
+          {to('/apps', 'apps', t('shell.apps'))}
+          <Framed team={me.workspace_type === 'team'} link={to} />
         </>
       )}
       {platform.has('developer') && (
@@ -82,10 +102,12 @@ export function Places({ me, wide = false }: { me: Me; wide?: boolean }) {
           {to('/developer', 'code', t('dev.title'))}
         </>
       )}
+      <hr className="mx-3 my-1 border-white/25" />
+      {to('/settings', 'sliders', t('settings.title'), '/settings/')}
+      {me.administers && to('/admin', 'shield', t('shell.admin'))}
       {platform.docs && (
-        <a href={platform.docs} className={`${shape} text-ink`}>
-          {!wide && <Icon name="note" className="size-[18px]" />}
-          {t('shell.docs')}
+        <a href={platform.docs} title={slim ? t('shell.docs') : undefined} className={`${shape} hover:bg-white/15`}>
+          {inside('note', t('shell.docs'))}
         </a>
       )}
     </nav>

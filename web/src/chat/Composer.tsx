@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Prompt } from '../prompts/prompts';
 import type { Upload } from './attach';
 import { errorText, useT } from '../lib/i18n';
@@ -9,6 +9,8 @@ import { ACCEPT, MAX_FILES, check, read } from './attach';
 /** Composer is where a question is written: Enter sends, Shift+Enter breaks the line. */
 export function Composer(props: {
   initial?: string;
+  /** draft is put into the box when it changes, for the person to go on with. */
+  draft?: { text: string };
   label: string;
   busy?: boolean;
   /** What is refused comes back into the box, with the reason. */
@@ -22,6 +24,12 @@ export function Composer(props: {
 }) {
   const t = useT();
   const [text, setText] = useState(props.initial ?? '');
+  const area = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!props.draft) return;
+    setText(props.draft.text);
+    area.current?.focus();
+  }, [props.draft]);
   const [files, setFiles] = useState<Upload[]>([]);
   const [refusal, setRefusal] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -139,6 +147,7 @@ export function Composer(props: {
         </ul>
       )}
       <textarea
+        ref={area}
         aria-label={t('chat.placeholder')}
         className="max-h-60 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 outline-none"
         rows={1}

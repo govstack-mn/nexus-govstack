@@ -83,7 +83,7 @@ describe('a platform for one thing', () => {
     expect(screen.queryByRole('link', { name: 'Туслах' })).not.toBeInTheDocument();
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Туслах' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Туслах' })).toHaveAttribute('href', '/chat');
     expect(screen.getByRole('link', { name: 'Аппууд' })).toHaveAttribute('aria-current', 'page');
     await userEvent.keyboard('{Escape}');
     expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -93,14 +93,15 @@ describe('a platform for one thing', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('has the places as words in the header on a wide screen, and no menu button', async () => {
+  it('has the places beside the page on a wide screen, and no menu button', async () => {
     screenIs('wide');
     serve({ places: ['assistant', 'apps'], docs_url: '/docs/' });
     renderWith(<App />, '/apps');
     await screen.findByRole('heading', { name: 'Аппууд' });
     const head = within(screen.getAllByRole('banner')[0]!);
-    expect(head.getAllByRole('link').map((a) => a.textContent)).toEqual(expect.arrayContaining(['Туслах', 'Аппууд', 'Блокууд', 'Баримт']));
-    expect(head.getByRole('link', { name: 'Аппууд' })).toHaveAttribute('aria-current', 'page');
+    const places = within(screen.getByRole('navigation', { name: 'Хэсгүүд' }));
+    expect(places.getAllByRole('link').map((a) => a.textContent)).toEqual(['Нүүр', 'Туслах', 'Блокууд', 'Аппууд', 'Тохиргоо', 'Баримт']);
+    expect(places.getByRole('link', { name: 'Аппууд' })).toHaveAttribute('aria-current', 'page');
     expect(head.getByRole('combobox')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Цэс' })).not.toBeInTheDocument();
   });

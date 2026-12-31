@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Attachment, Conversation, Message } from '../lib/types';
 import type { Model } from './models';
@@ -25,6 +26,8 @@ type Pending = {
   error?: unknown;
   retry?: string;
 };
+/** tries are examples of what to ask: each writes its beginning into the box. */
+const tries = ['chat.try.draft', 'chat.try.short', 'chat.try.translate'] as const;
 /** Confirm is a connector's call that waits for the person; it goes back as it came. */
 type Confirm = { id: string; tool: string; connector: string; args?: Record<string, unknown>; expires_at?: string };
 
@@ -36,9 +39,10 @@ type Adrift = { question: string; quiet: boolean };
  * and the controls LibreChat taught people to expect — edit a question, answer
  * again, move between versions.
  */
-export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: string) => void }) {
+export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; onStarted: (id: string) => void }) {
   const t = useT();
   const client = useQueryClient();
+  const navigate = useNavigate();
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<Pending | null>(null);
   const [confirm, setConfirm] = useState<{ call: Confirm; left: number } | null>(null);
@@ -242,6 +246,19 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
 
   const failed = (error: unknown) => setPending({ draft: '', tools: [], error });
 
+  // What was asked on the home page is sent when this opens; the address forgets it, so that a reload does not ask again.
+  const asked = useRef(false);
+  const [draft, setDraft] = useState<{ text: string }>();
+  useEffect(() => {
+    if (!ask || asked.current) return;
+    asked.current = true;
+    navigate('.', { replace: true, state: null });
+    send(ask).catch((err: unknown) => {
+      setDraft({ text: ask });
+      failed(err);
+    });
+  });
+
   const regenerate = (question: string, other?: string) => {
     const pick = other ?? model;
     const query = pick ? `?model=${encodeURIComponent(pick)}` : '';
@@ -290,6 +307,18 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
           {steps.length === 0 && !pending && (
             <div className="space-y-4 pt-[16vh] text-center">
               <p className="font-head text-4xl font-extrabold tracking-tight">{t('chat.hello')}</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {tries.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className="min-h-11 rounded-pin bg-pale px-4 font-semibold text-deep hover:bg-sky"
+                    onClick={() => setDraft({ text: t(`${k}Text`) })}
+                  >
+                    {t(k)}
+                  </button>
+                ))}
+              </div>
               {!current && (
                 <div className="space-y-2">
                   <button
@@ -403,6 +432,7 @@ export function Chat({ id, onStarted }: { id: string | null; onStarted: (id: str
         <div className="mx-auto max-w-3xl">
           <Composer
             attach
+            draft={draft}
             prompts={prompts.data}
             label={t('chat.send')}
             busy={busy}

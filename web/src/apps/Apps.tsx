@@ -1,16 +1,20 @@
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
+import type { ReactNode } from 'react';
 import type { Grant, Me, StoreApp } from '../lib/types';
 import { langAtom, scopeTitle, useT } from '../lib/i18n';
 import { Failure, Loading, pill, risky, useAct } from '../ui';
 import { request } from '../lib/api';
-
-type Entry = StoreApp & { store: 'me' | 'workspace' };
+import { Icon } from '../shell/icons';
+import { titled } from './known';
+import { has, useStore, type Entry } from './store';
 
 const row = 'flex items-center gap-3 border-b border-line py-3 last:border-0';
-const grid = 'mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
-const tile = 'flex flex-wrap content-start items-start gap-3 rounded-card border border-line bg-card p-5';
+const grid = 'mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3';
+const tile = 'flex flex-col gap-4 rounded-card border border-line bg-card p-5';
+/** The deeds of a card stand in one row at its foot. */
+const deeds = 'mt-auto flex flex-wrap items-center gap-2';
 
 /**
  * Apps is where a person finds what the platform can do beside chat: the apps
@@ -22,25 +26,13 @@ const tile = 'flex flex-wrap content-start items-start gap-3 rounded-card border
 export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
   const t = useT();
   const team = me.workspace_type === 'team';
-  const mine = useQuery({
-    queryKey: ['apps', 'me'],
-    queryFn: () => request<StoreApp[]>('GET', '/me/apps'),
-  });
-  const theirs = useQuery({
-    queryKey: ['apps', 'workspace'],
-    queryFn: () => request<StoreApp[]>('GET', '/catalog/apps'),
-    enabled: team,
-  });
+  const store = useStore(me);
   const act = useAct(['apps']);
-  const entries: Entry[] = [
-    ...(mine.data ?? []).map((a) => ({ ...a, store: 'me' as const })),
-    ...(theirs.data ?? []).map((a) => ({ ...a, store: 'workspace' as const })),
-  ].filter((a) => !!a.manifest?.block === blocks);
+  const entries = store.entries.filter((a) => !!a.manifest?.block === blocks);
   const words = blocks ? 'blocks' : 'apps';
-  const have = entries.filter((a) => a.installed && a.enabled);
+  const have = entries.filter(has);
   const add = entries.filter((a) => !a.installed);
-  const loading = mine.isLoading || (team && theirs.isLoading);
-  const failed = mine.error ?? theirs.error;
+  const { loading, error: failed } = store;
 
   const install = (a: Entry) =>
     act.mutate({
@@ -48,7 +40,7 @@ export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
       path: a.store === 'me' ? `/me/apps/${encodeURIComponent(a.slug)}/install` : `/workspace/apps/${encodeURIComponent(a.slug)}/install`,
     });
   const remove = (a: Entry) => {
-    if (!window.confirm(t('apps.removeConfirm', { name: a.name }))) return;
+    if (!window.confirm(t('apps.removeConfirm', { name: titled(a, t).title }))) return;
     act.mutate({
       method: 'DELETE',
       path: `/me/apps/${encodeURIComponent(a.slug)}`,
@@ -57,7 +49,7 @@ export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl space-y-8 p-4 md:p-8">
+      <div className="mx-auto max-w-6xl space-y-8 p-4 md:p-6">
         <header>
           <h1 className="text-3xl font-extrabold tracking-tight">{t(`${words}.title`)}</h1>
           {blocks && <p className="mt-1 text-ink-muted">{t('blocks.lede')}</p>}
@@ -73,17 +65,21 @@ export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
           <div className={grid}>
             {have.map((a) => (
               <div key={a.store + a.id} className={tile}>
-                <Icon app={a} />
                 <Text app={a} />
-                <Open app={a} />
-                {a.store === 'workspace' && me.is_admin && a.manifest?.external?.sso_client_id && (
-                  <ForEverybody client={a.manifest.external.sso_client_id} scopes={a.manifest.external.scopes ?? ['openid']} />
-                )}
-                {a.store === 'me' && !a.core && (
-                  <button type="button" className={risky} disabled={act.isPending} onClick={() => remove(a)}>
-                    {t('apps.remove')}
-                  </button>
-                )}
+                <div className={deeds}>
+                  <Launch app={a} className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-white hover:bg-primary-strong">
+                    {t('apps.open')}
+                    {a.manifest?.external?.embed !== 'iframe' && <Icon name="external" className="size-4" />}
+                  </Launch>
+                  {a.store === 'workspace' && me.is_admin && a.manifest?.external?.sso_client_id && (
+                    <ForEverybody client={a.manifest.external.sso_client_id} scopes={a.manifest.external.scopes ?? ['openid']} />
+                  )}
+                  {a.store === 'me' && !a.core && (
+                    <button type="button" className={risky} disabled={act.isPending} onClick={() => remove(a)}>
+                      {t('apps.remove')}
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -97,15 +93,16 @@ export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
           <div className={grid}>
             {add.map((a) => (
               <div key={a.store + a.id} className={tile}>
-                <Icon app={a} />
                 <Text app={a} />
-                {a.store === 'me' || me.is_admin ? (
-                  <button type="button" className={pill} disabled={act.isPending} onClick={() => install(a)}>
-                    {t('apps.install')}
-                  </button>
-                ) : (
-                  <span className="shrink-0 text-sm text-ink-subtle">{t('apps.askAdmin')}</span>
-                )}
+                <div className={deeds}>
+                  {a.store === 'me' || me.is_admin ? (
+                    <button type="button" className={pill} disabled={act.isPending} onClick={() => install(a)}>
+                      {t('apps.install')}
+                    </button>
+                  ) : (
+                    <span className="shrink-0 text-sm text-ink-subtle">{t('apps.askAdmin')}</span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -118,42 +115,48 @@ export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
   );
 }
 
-function Icon({ app }: { app: StoreApp }) {
+/** AppSign is an app's picture: its own, that of a known block, or its first letter. */
+export function AppSign({ app }: { app: StoreApp }) {
+  const t = useT();
+  const { title, icon } = titled(app, t);
   if (app.icon_url) return <img src={app.icon_url} alt="" className="size-12 shrink-0 rounded-pin" />;
   return (
-    <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-pin bg-accent font-head text-xl font-extrabold text-link">
-      {app.name.slice(0, 1)}
+    <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-pin bg-primary font-head text-xl font-extrabold text-white">
+      {icon ? <Icon name={icon} className="size-6" /> : title.slice(0, 1)}
     </span>
   );
 }
 
 function Text({ app }: { app: StoreApp }) {
   const t = useT();
+  const { title, also } = titled(app, t);
   return (
-    <div className="min-w-0 flex-1 basis-3/5">
-      <p className="truncate font-head text-lg font-extrabold">{app.name}</p>
-      {app.description && <p className="mt-1 line-clamp-3 text-ink-muted">{app.description}</p>}
-      {app.manifest?.external?.mcp_url && <p className="text-xs text-ink-subtle">{t('apps.tools')}</p>}
+    <div className="flex items-start gap-4">
+      <AppSign app={app} />
+      <div className="min-w-0">
+        <h3 className="font-head text-lg/6 font-extrabold wrap-anywhere">{title}</h3>
+        {also && <p className="text-sm text-ink-muted">{also}</p>}
+        {app.description && <p className="mt-1.5">{app.description}</p>}
+        {app.manifest?.external?.mcp_url && <p className="mt-1 text-sm text-ink-muted">{t('apps.tools')}</p>}
+      </div>
     </div>
   );
 }
 
-/** Open is an app's way in: a tab here for a framed app, its own site otherwise. */
-function Open({ app }: { app: StoreApp }) {
-  const t = useT();
+/** Launch is an app's way in: a tab here for a framed app, its own site otherwise. */
+export function Launch({ app, className, children }: { app: StoreApp; className: string; children: ReactNode }) {
   const external = app.manifest?.external;
   if (!external?.launch_url) return null;
-  const cls = 'shrink-0 rounded-xl bg-primary px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-primary-strong';
   if (external.embed === 'iframe') {
     return (
-      <Link to={`/apps/${encodeURIComponent(app.slug)}`} className={cls}>
-        {t('apps.open')}
+      <Link to={`/apps/${encodeURIComponent(app.slug)}`} className={className}>
+        {children}
       </Link>
     );
   }
   return (
-    <a href={external.launch_url} target="_blank" rel="noopener noreferrer" className={cls}>
-      {t('apps.open')} ↗
+    <a href={external.launch_url} target="_blank" rel="noopener noreferrer" className={className}>
+      {children}
     </a>
   );
 }

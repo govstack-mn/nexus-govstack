@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** a home page after sign-in: what is here, what can be added, the systems to open and the assistant to ask, on one screen. The places
+  moved from the head to a blue menu on the left. The assistant is at `/chat`; conversations stay at `/c/…`. Blocks have plain names and pictures.
 - **Added:** Gate: a new block with which an administrator opens systems to the internet and closes them ([apps/gate](apps/gate/README.en.md)).
 - **Added:** Registries: the system of an organization asks for a person or a company by the registration number (`data-lookup`). A grant has a
   purpose, an end and a number of requests a day. The block's database gets one migration.
