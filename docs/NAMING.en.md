@@ -182,7 +182,7 @@ because on one domain it would replace the administrator's own session.
 | `PUT /admin/credentials/{name}` `{value}` / `DELETE` | write a key (step-up) / clear it |
 | `GET /admin/admins`, `POST /admin/admins` `{email}`, `DELETE /admin/admins/{id}` | list administrators / grant (step-up) / revoke (never the last one) |
 | `GET /admin/workspaces?q=`, `POST /admin/workspaces/{id}/suspension` `{reason}` / `DELETE` | find a team workspace by its name / suspend it (all sessions and OAuth tokens end) / resume it (step-up; one its founder is deleting stays closed) |
-| `POST /admin/users/search` `{q}`, `POST /admin/users/{id}/lock` `{reason}` / `DELETE` | find an account / lock it (sessions and tokens end; not one's own) / unlock it (step-up) |
+| `POST /admin/users/search` `{q}`, `POST /admin/users/{id}/lock` `{reason}` / `DELETE` | find an account (name in either alphabet, whole registration number, address) / lock it (sessions and tokens end; not one's own) / unlock it (step-up) |
 
 Every change writes its audit row (`admin.setting.changed`, `admin.credential.set|cleared`,
 `admin.granted|revoked`, `admin.workspace.suspended|resumed`, `admin.user.locked|unlocked`) in

@@ -176,7 +176,7 @@ func TestABotAsksAnotherSystem(t *testing.T) {
 	w.exec(`UPDATE tasks SET next_at = now()`)
 	w.work()
 	mu.Lock()
-	if want := fmt.Sprintf(`POST /things/7?q=a%%26b 7 {"by":"%d-000001","what":{"number":7}}`, time.Now().Year()); saw[1] != want {
+	if want := fmt.Sprintf(`POST /things/7?q=a%%26b 7 {"by":"%d-000001","what":{"number":7}}`, time.Now().In(zone).Year()); saw[1] != want {
 		t.Errorf("sent %s, want %s", saw[1], want)
 	}
 	mu.Unlock()

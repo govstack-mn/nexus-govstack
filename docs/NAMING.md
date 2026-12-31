@@ -174,7 +174,7 @@ Impersonation эхлүүлэх боломж зориуд байхгүй (нэг 
 | `PUT /admin/credentials/{name}` `{value}` / `DELETE` | түлхүүр бичих (step-up) / арилгах |
 | `GET /admin/admins`, `POST /admin/admins` `{email}`, `DELETE /admin/admins/{id}` | админ жагсаах / олгох (step-up) / цуцлах (сүүлчийнхийг биш) |
 | `GET /admin/workspaces?q=`, `POST /admin/workspaces/{id}/suspension` `{reason}` / `DELETE` | team workspace хайх / түдгэлзүүлэх (бүх session, OAuth токен дуусна) / сэргээх (step-up; үүсгэгч нь устгаж буй нь хаалттай хэвээр) |
-| `POST /admin/users/search` `{q}`, `POST /admin/users/{id}/lock` `{reason}` / `DELETE` | данс хайх / түгжих (session, токен дуусна; өөрийгөө биш) / тайлах (step-up) |
+| `POST /admin/users/search` `{q}`, `POST /admin/users/{id}/lock` `{reason}` / `DELETE` | данс хайх (нэр кирилл, латинаар, регистр бүтнээрээ, имэйл) / түгжих (session, токен дуусна; өөрийгөө биш) / тайлах (step-up) |
 
 Өөрчлөлт бүр audit мөрөө (`admin.setting.changed`, `admin.credential.set|cleared`, `admin.granted|revoked`, `admin.workspace.suspended|resumed`, `admin.user.locked|unlocked`) нэг transaction-д бичнэ.
 

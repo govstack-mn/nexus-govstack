@@ -333,6 +333,13 @@ func TestAListIsSearched(t *testing.T) {
 		"orderBy=Born&ordering=descending": {"Bat-Erdene", "Дорж", "Bold"},
 		"query.Weight=1.0":                 {"Bold"},
 		"search=zebra":                     {},
+		"find=zebra":                       {},
+		"find=dorj":                        {"Дорж"},
+		"find=Эрдэнэ":                      {"Bat-Erdene"},
+		"find=Батэрдэнэ&filter=Name":       {"Bat-Erdene"},
+		"find=%28бат":                      {},
+		"find=or&filter=Name":              {"Дорж"},
+		"search=dorj":                      {"Дорж"},
 		"search=AA0000000[13]":             {"Bat-Erdene", "Дорж"},
 		"page=2&pageSize=2":                {"Дорж"},
 	} {

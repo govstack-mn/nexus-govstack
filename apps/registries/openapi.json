@@ -41,6 +41,15 @@
         ],
         "parameters": [
           {
+            "name": "find",
+            "in": "query",
+            "required": false,
+            "description": "Words somewhere in the field that filter names, or in all of them, typed in Cyrillic or in Latin",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "search",
             "in": "query",
             "required": false,
@@ -3320,6 +3329,15 @@
             "schema": {
               "type": "string",
               "enum": ["csv", "xlsx", "json"]
+            }
+          },
+          {
+            "name": "find",
+            "in": "query",
+            "required": false,
+            "description": "Words somewhere in the field that filter names, or in all of them, typed in Cyrillic or in Latin",
+            "schema": {
+              "type": "string"
             }
           },
           {

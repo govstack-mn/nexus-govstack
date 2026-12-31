@@ -23,6 +23,7 @@ import (
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/dbguard"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/find"
 )
 
 // CodeSelf refuses an administrator locking their own account.
@@ -37,9 +38,23 @@ type User struct {
 	Admin  bool   `json:"is_admin"`
 }
 
+// searchUsers finds accounts by $1, the words of a person's names and
+// addresses in either alphabet, or $2, the whole registration number: part of
+// one finds nobody, so that numbers cannot be guessed digit by digit.
+var searchUsers = `
+	SELECT u.id::text, u.email, u.name, u.active, u.is_admin
+	  FROM registry.users u
+	  LEFT JOIN registry.user_eid_identities e ON e.user_id = u.id
+	 WHERE ` + find.Where(`concat_ws(' ', u.name, u.username, u.email, e.surname, e.given_name,
+		e.claims->>'last_name_en', e.claims->>'first_name_en',
+		(SELECT string_agg(concat_ws(' ', s.name, s.email), ' ') FROM registry.user_sso_identities s WHERE s.user_id = u.id))`, "$1") + `
+	    OR ` + find.SQL("e.reg_number") + ` = $2
+	 ORDER BY lower(u.email), u.id
+	 LIMIT $3`
+
 // HandleSearchUsers: POST /api/v1/admin/users/search {"q"} → {"users":[…]}:
-// accounts whose address or name contains q. Never the whole list, and never in
-// the URL: what is searched for is a person's name or address, and URLs are
+// the accounts searchUsers finds. Never the whole list, and never in the URL:
+// what is searched for is a person's name, number or address, and URLs are
 // kept in browser histories and proxy logs (govstack-cfr-architecture#req-6).
 func (h *Handlers) HandleSearchUsers(w http.ResponseWriter, r *http.Request) {
 	var req struct {
@@ -54,11 +69,9 @@ func (h *Handlers) HandleSearchUsers(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, http.StatusOK, map[string]any{"users": []User{}})
 		return
 	}
+	words := find.Words(q)
 	rows, err := h.db.Query(dbguard.OnPlatformPath(r.Context()),
-		`SELECT id::text, email, name, active, is_admin FROM registry.users
-		  WHERE strpos(lower(email), lower($1)) > 0 OR strpos(lower(name), lower($1)) > 0
-		  ORDER BY lower(email), id
-		  LIMIT $2`, q, listLimit)
+		searchUsers, words, strings.Join(words, ""), listLimit)
 	if err != nil {
 		httpx.ServerError(w, r, err, "could not read the accounts")
 		return

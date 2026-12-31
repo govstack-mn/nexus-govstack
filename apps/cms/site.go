@@ -20,6 +20,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/blockapi"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/find"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -854,14 +855,10 @@ func (g *block) search(r request, v *view) (any, error) {
 	if !utf8.ValidString(v.Query) || len(v.Query) > 200 {
 		v.Query = ""
 	}
-	like := []string{}
-	for _, w := range strings.Fields(strings.ToLower(v.Query)) {
-		like = append(like, "%"+strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(w)+"%")
-	}
-	if len(like) > 0 {
+	if words := find.Words(v.Query); len(words) > 0 {
 		rows, err := g.DB().Query(r.Context(), `SELECT id::text FROM pages WHERE site = $1 AND published IS NOT NULL AND NOT coalesce((published ->> 'hidden')::bool, false)
-			AND lower(concat(published -> 'title' ->> $2, ' ', words ->> $2)) LIKE ALL ($3)
-			ORDER BY lower(published -> 'title' ->> $2) LIKE ALL ($3) DESC NULLS LAST, published ->> 'date' DESC, id LIMIT 50`, v.t.key, v.Lang, like)
+			AND `+find.Where("concat_ws(' ', published -> 'title' ->> $2, words ->> $2)", "$3")+`
+			ORDER BY `+find.Where("published -> 'title' ->> $2", "$3")+` DESC, published ->> 'date' DESC, id LIMIT 50`, v.t.key, v.Lang, words)
 		if err != nil {
 			return nil, err
 		}

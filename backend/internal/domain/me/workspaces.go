@@ -14,11 +14,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/find"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 )
 
@@ -62,8 +62,8 @@ func (o orgLookup) Search(ctx context.Context, q string, limit int) ([]nexus.Wor
 	}
 	rows, err := o.s.db.Query(ctx, `SELECT t.id::text, t.slug, t.name FROM registry.workspaces t
 		 WHERE `+listedWorkspace+`
-		   AND ($1 = '' OR t.name ILIKE '%' || $1 || '%' OR t.slug ILIKE '%' || $1 || '%')
-		 ORDER BY t.name LIMIT $2`, strings.TrimSpace(q), limit)
+		   AND `+find.Where("concat_ws(' ', t.name, t.slug)", "$1")+`
+		 ORDER BY t.name LIMIT $2`, find.Words(q), limit)
 	if err != nil {
 		return nil, fmt.Errorf("search workspaces: %w", err)
 	}

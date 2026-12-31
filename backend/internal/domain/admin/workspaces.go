@@ -25,6 +25,7 @@ import (
 	"github.com/govstack-mn/nexus-govstack/backend/internal/domain/auth"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/dbguard"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/find"
 )
 
 // Refusals particular to workspaces.
@@ -61,7 +62,7 @@ type Workspace struct {
 }
 
 // HandleListWorkspaces: GET /api/v1/admin/workspaces[?q=] → {"workspaces":[…]},
-// team workspaces whose name or slug contains q, newest first.
+// team workspaces whose name or slug has the words of q (find), newest first.
 func (h *Handlers) HandleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.db.Query(dbguard.OnPlatformPath(r.Context()),
 		`SELECT t.id::text, t.slug, t.name, t.type, t.root,
@@ -69,9 +70,9 @@ func (h *Handlers) HandleListWorkspaces(w http.ResponseWriter, r *http.Request) 
 		        t.suspended_at, t.suspension_reason, t.deletion_scheduled_at IS NOT NULL
 		   FROM registry.workspaces t
 		  WHERE t.type = 'team'
-		    AND ($1 = '' OR strpos(lower(t.name), lower($1)) > 0 OR strpos(t.slug, lower($1)) > 0)
+		    AND `+find.Where("concat_ws(' ', t.name, t.slug)", "$1")+`
 		  ORDER BY t.created_at DESC, t.id
-		  LIMIT $2`, strings.TrimSpace(r.URL.Query().Get("q")), listLimit)
+		  LIMIT $2`, find.Words(r.URL.Query().Get("q")), listLimit)
 	if err != nil {
 		httpx.ServerError(w, r, err, "could not read the workspaces")
 		return

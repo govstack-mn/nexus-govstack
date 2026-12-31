@@ -34,6 +34,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/find"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 )
 
@@ -256,11 +257,6 @@ func titleFrom(text string) string {
 	return t
 }
 
-// escapeLike makes s match itself in an ILIKE pattern.
-func escapeLike(s string) string {
-	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
-}
-
 const conversationColumns = `id::text, title, pinned, created_at, updated_at, archived, expires_at`
 
 // HandleList answers GET /conversations?archived=: the caller's conversations
@@ -297,13 +293,13 @@ func (h *Handlers) list(w http.ResponseWriter, r *http.Request, q string, archiv
 	}
 	rows, err := h.db.Query(r.Context(),
 		`SELECT `+conversationColumns+` FROM workspace.conversations c
-		  WHERE c.workspace_id = $1 AND c.user_id = $2 AND c.archived = $6 AND c.expires_at IS NULL
-		    AND ($3 = '' OR c.title ILIKE '%' || $4 || '%' OR EXISTS (
+		  WHERE c.workspace_id = $1 AND c.user_id = $2 AND c.archived = $5 AND c.expires_at IS NULL
+		    AND ($3::text[] = '{}' OR `+find.Where("c.title", "$3")+` OR EXISTS (
 		         SELECT 1 FROM workspace.messages m
 		          WHERE m.conversation_id = c.id AND m.workspace_id = c.workspace_id AND m.user_id = c.user_id
-		            AND m.search @@ plainto_tsquery('simple', $3)))
-		  ORDER BY c.pinned DESC, c.updated_at DESC LIMIT $5`,
-		workspaceID, userID, q, escapeLike(q), listLimit, archived)
+		            AND `+find.Where("m.content", "$3")+`))
+		  ORDER BY c.pinned DESC, c.updated_at DESC LIMIT $4`,
+		workspaceID, userID, find.Words(q), listLimit, archived)
 	if err != nil {
 		httpx.ServerError(w, r, err, "failed to read the conversations")
 		return

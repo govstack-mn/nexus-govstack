@@ -28,7 +28,7 @@
 | `DEVELOP_DEPLOYER_SECRET` | Deploy хийгчийн нууц, 32-оос доошгүй тэмдэгт |
 | GitHub token | Удирдлага → Түлхүүрүүд, эсвэл `DEVELOP_GITHUB_TOKEN`. Fine-grained, зөвхөн дээрх repo-ууд: Contents, Pull requests нь Read and write, Actions нь Read |
 | Telegram | Удирдлага → Түлхүүрүүд, эсвэл `DEVELOP_TELEGRAM_TOKEN`, `DEVELOP_TELEGRAM_CHAT`. Чатад дугаар, нэр, систем, холбоос л очно; код, лог очихгүй |
-| Эрх | Удирдлага → Хөгжүүлэгчид |
+| Эрх | Удирдлага → Хөгжүүлэгчид: хүнээ нэр (кирилл, латин), регистр, имэйлээр хайж олоод «Эрх олгох» |
 
 Repo бүр pull request дээр ажилладаг GitHub Actions-той байна: шалгалтгүй код ажиллахгүй.
 

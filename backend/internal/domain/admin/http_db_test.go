@@ -519,6 +519,40 @@ func TestLockingAnAccountEndsEverySession(t *testing.T) {
 		http.StatusNotFound, admin.CodeNoSuchUser, "unlocking nobody")
 }
 
+// A person is found by the names they are known by in either alphabet, by the
+// address, and by the whole registration number only.
+func TestFindingAPerson(t *testing.T) {
+	f := newFixture(t)
+	id := f.idOf(t, user(t, f.owner))
+	for _, q := range []string{
+		`UPDATE registry.users SET name = 'Б.Мөнхцэцэг' WHERE id = $1::uuid`,
+		`INSERT INTO registry.user_eid_identities (user_id, user_etsi, reg_number, given_name, surname, claims)
+		 VALUES ($1::uuid, 'PNOMN-' || $1::text, 'ҮЖ00000019', 'Мөнхцэцэг', 'Бат-Эрдэнэ', '{"first_name_en":"Munkhtsetseg"}')`,
+		`INSERT INTO registry.user_sso_identities (user_id, issuer, subject, email, name)
+		 VALUES ($1::uuid, 'https://sso.test', $1::text, 'other-address@example.mn', 'Zoljargal')`,
+	} {
+		if _, err := f.owner.Exec(t.Context(), q, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for q, want := range map[string]bool{
+		"Мөнхцэцэг": true, "мөнхцэцэг": true, "МӨНХЦЭЦЭГ": true, "Munkhtsetseg": true, "monhceceg": true,
+		"Бат-Эрдэнэ Мөнхцэцэг": true, "munkhtsetseg baterdene": true, "Bat Erdene": true, "Б.Мөнхцэцэг": true,
+		"Золжаргал": true, "other-address@": true,
+		"ҮЖ00000019": true, "үж 00000019": true, "uj00000019": true,
+		"ҮЖ0000001": false, "00000019": false, "Мөнхцэцэг Дорж": false, "Munkhbat": false, "---": false,
+	} {
+		body, _ := json.Marshal(map[string]string{"q": q})
+		rec := f.do(t, f.admin, staleToken, http.MethodPost, "/api/v1/admin/users/search", string(body))
+		if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), id) != want {
+			t.Errorf("%q: found=%v, want %v (%d)", q, !want, want, rec.Code)
+		}
+		if strings.Contains(rec.Body.String(), "00000019") {
+			t.Errorf("%q: the answer carries the registration number", q)
+		}
+	}
+}
+
 // An administrator who signed in with a password alone, or a working day ago,
 // is turned away from the administration; a passkey or e-ID sign-in today is
 // let in. A phished password does not open the deployment.

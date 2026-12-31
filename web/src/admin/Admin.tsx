@@ -112,41 +112,71 @@ function Developers() {
   return <Holders of="developers" title="admin.developers" text="admin.developersText" />;
 }
 
-/** Holders are the people with one of the deployment's rights: given by address, taken away on the card. */
+/** useFound is who a search finds: by name in either alphabet, whole registration number or address. */
+function useFound(q: string) {
+  const asked = q.trim();
+  return useQuery({
+    queryKey: ['people', asked],
+    queryFn: () => request<{ users: Person[] }>('POST', '/admin/users/search', { q: asked }),
+    enabled: asked.length >= 2,
+  });
+}
+
+/** Holders are the people with one of the deployment's rights: found and given it here, taken away on the card. */
 function Holders({ of, title, text }: { of: 'admins' | 'developers'; title: Key; text: Key }) {
   const t = useT();
-  const [email, setEmail] = useState('');
+  const [q, setQ] = useState('');
   const list = useQuery({
     queryKey: [of],
     queryFn: () => request<Partial<Record<typeof of, Admin[]>>>('GET', `/admin/${of}`),
     retry: false,
   });
+  const found = useFound(q);
   const act = useAct([of, 'people']);
+  const holders = list.data?.[of];
   return (
     <>
       <Head title={t(title)} hint={t(text)} />
-      <form
-        className="flex flex-wrap gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          act.mutate({ method: 'POST', path: `/admin/${of}`, body: { email: email.trim() } }, { onSuccess: () => setEmail('') });
-        }}
-      >
-        <input
-          type="email"
-          aria-label={t('signin.email')}
-          placeholder="name@example.mn"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="min-w-48 flex-1 rounded-xl border border-line-strong bg-card px-3 py-2"
-        />
-        <button type="submit" className={primary} disabled={!email.includes('@') || act.isPending}>
-          {t('admin.grant')}
-        </button>
-      </form>
-      <Failure error={list.error ?? act.error} />
+      <input
+        type="search"
+        aria-label={t('admin.findPerson')}
+        placeholder={t('admin.findPerson')}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        className={search}
+      />
+      <Failure error={list.error ?? found.error ?? act.error} />
+      {found.data?.users.length === 0 && <p className="text-ink-muted">{t('admin.nothing')}</p>}
+      {holders && found.data && found.data.users.length > 0 && (
+        <ul aria-label={t('admin.found')} className={cards}>
+          {found.data.users.map((p) => {
+            const has = holders.some((h) => h.id === p.id);
+            return (
+              <li key={p.id} className={tile}>
+                <Who
+                  name={p.name || p.email}
+                  text={p.email}
+                  badge={has ? <Badge tone="good">{t('admin.holds')}</Badge> : !p.active && <Badge tone="bad">{t('admin.locked')}</Badge>}
+                />
+                {!has && p.active && (
+                  <button
+                    type="button"
+                    className={`${primary} mt-auto self-start`}
+                    disabled={act.isPending}
+                    aria-label={`${t('admin.grant')}: ${p.name || p.email}`}
+                    onClick={() => act.mutate({ method: 'POST', path: `/admin/${of}`, body: { email: p.email } }, { onSuccess: () => setQ('') })}
+                  >
+                    {t('admin.grant')}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!!holders?.length && <h2 className="text-lg font-bold">{t('admin.holders')}</h2>}
       <ul className={cards}>
-        {list.data?.[of]?.map((a) => (
+        {holders?.map((a) => (
           <li key={a.id} className={tile}>
             <Who name={a.name || a.email} text={a.email} />
             <button
@@ -215,16 +245,19 @@ function Workspaces() {
 function People() {
   const t = useT();
   const [q, setQ] = useState('');
-  const list = useQuery({
-    queryKey: ['people', q],
-    queryFn: () => request<{ users: Person[] }>('POST', '/admin/users/search', { q }),
-    enabled: q.trim().length >= 2,
-  });
+  const list = useFound(q);
   const act = useAct(['people']);
   return (
     <>
       <Head title={t('admin.users')} hint={t('admin.usersText')} />
-      <input type="search" aria-label={t('admin.search')} placeholder={t('admin.search')} value={q} onChange={(e) => setQ(e.target.value)} className={search} />
+      <input
+        type="search"
+        aria-label={t('admin.findPerson')}
+        placeholder={t('admin.findPerson')}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        className={search}
+      />
       <Failure error={list.error ?? act.error} />
       {q.trim().length < 2 && <p className="text-ink-muted">{t('admin.typeToFind')}</p>}
       {list.data?.users.length === 0 && <p className="text-ink-muted">{t('admin.nothing')}</p>}
