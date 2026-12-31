@@ -39,6 +39,9 @@ encrypted keys, tables included. Workflow and Registration are made with it. `TE
 runs a block's tests on one database connection, which shows a request that waits for a second one while
 it holds the first.
 
+People sign in to a page of the block's own through OpenID Connect with `backend/pkg/blocksdk/signin`. Scheduler and
+Wallet use it.
+
 ## Run it
 
 ```sh

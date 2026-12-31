@@ -1,0 +1,44 @@
+{
+  "id": "mn.gerege.wallet",
+  "type": "external",
+  "block": true,
+  "name": "Wallet",
+  "version": "0.1.0",
+  "platform": ">=0.1.0",
+  "dependencies": [],
+  "surfaces": [
+    "workspace"
+  ],
+  "external": {
+    "launch_url": "https://wallet.example.mn/",
+    "sso_client_id": "app_gerege_wallet",
+    "scopes": [
+      "openid",
+      "roles"
+    ],
+    "redirect_uris": [
+      "https://wallet.example.mn/callback"
+    ],
+    "embed": "iframe",
+    "health_url": "https://wallet.example.mn/healthz"
+  },
+  "permissions": [
+    {
+      "code": "wallet.manage",
+      "name": "Manage Wallet",
+      "description": "Allows opening the block's administration"
+    }
+  ],
+  "menus": [
+    {
+      "id": "wallet_home",
+      "label": "Wallet",
+      "labels": {
+        "mn": "Цахим хэтэвч"
+      },
+      "external_url": "https://wallet.example.mn/",
+      "icon": "blocks",
+      "order": 50
+    }
+  ]
+}

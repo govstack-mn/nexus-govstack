@@ -1,0 +1,2164 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CMS",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    },
+    "version": "0.1.0",
+    "description": "Websites of many organisations in many languages: drafts, review, publishing, files, forms."
+  },
+  "paths": {
+    "/v1/me": {
+      "get": {
+        "summary": "The sites that somebody works on",
+        "tags": [
+          "sites"
+        ],
+        "description": "Permission: cms.manage",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "admin": {
+                      "type": "boolean"
+                    },
+                    "person": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "sites": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "$ref": "#/components/schemas/Words"
+                          },
+                          "languages": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "role": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sites/{site}": {
+      "get": {
+        "summary": "The settings of a site",
+        "tags": [
+          "sites"
+        ],
+        "description": "Permission: cms.manage, or the role reader at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Site"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Make a site or change its settings",
+        "tags": [
+          "sites"
+        ],
+        "description": "Permission: cms.manage, or the role manager at the site. Only an administrator makes one",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Site"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Site"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sites/{site}/pages": {
+      "get": {
+        "summary": "All pages of a site, each with its title only",
+        "tags": [
+          "pages"
+        ],
+        "description": "Permission: cms.manage, or the role reader at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pages": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Page"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Make a page",
+        "tags": [
+          "pages"
+        ],
+        "description": "Permission: cms.manage, or the role editor at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Writing"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pages/{id}": {
+      "get": {
+        "summary": "A page as its editors see it",
+        "tags": [
+          "pages"
+        ],
+        "description": "Permission: cms.manage, or the role reader at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save a draft",
+        "tags": [
+          "pages"
+        ],
+        "description": "Permission: cms.manage, or the role editor at the site. A published page that moves needs a publisher; links to its old address go on working",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Writing"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a page",
+        "tags": [
+          "pages"
+        ],
+        "description": "Permission: cms.manage, or the role editor at the site. A published one needs a publisher. Its versions stay in the database",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          }
+        }
+      }
+    },
+    "/v1/pages/{id}/versions": {
+      "get": {
+        "summary": "What it was, and who changed it",
+        "tags": [
+          "pages"
+        ],
+        "description": "Permission: cms.manage, or the role reader at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "versions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "version": {
+                            "type": "integer"
+                          },
+                          "action": {
+                            "type": "string"
+                          },
+                          "by": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pages/{id}/submit": {
+      "post": {
+        "summary": "Send a draft for review",
+        "tags": [
+          "publishing"
+        ],
+        "description": "Permission: cms.manage, or the role editor at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pages/{id}/return": {
+      "post": {
+        "summary": "Give it back",
+        "tags": [
+          "publishing"
+        ],
+        "description": "Permission: cms.manage, or the role publisher at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "comment": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "comment"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pages/{id}/publish": {
+      "post": {
+        "summary": "Publish it, now or later",
+        "tags": [
+          "publishing"
+        ],
+        "description": "Permission: cms.manage, or the role publisher at the site. 409 FAULTS says what a visitor could not read",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "on": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pages/{id}/unpublish": {
+      "post": {
+        "summary": "Take it away from visitors",
+        "tags": [
+          "publishing"
+        ],
+        "description": "Permission: cms.manage, or the role publisher at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pages/{id}/restore": {
+      "post": {
+        "summary": "Make a draft of an earlier version",
+        "tags": [
+          "publishing"
+        ],
+        "description": "Permission: cms.manage, or the role editor at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pages/{id}/copy": {
+      "post": {
+        "summary": "Copy it and what is under it, also to another site",
+        "tags": [
+          "pages"
+        ],
+        "description": "Permission: cms.manage, or the role reader at the site. And editor where it goes",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "site": {
+                    "type": "string"
+                  },
+                  "parent": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "site",
+                  "slug"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pages/{id}/preview": {
+      "post": {
+        "summary": "An address at which the draft is seen for an hour",
+        "tags": [
+          "publishing"
+        ],
+        "description": "Permission: cms.manage, or the role reader at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "link": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sites/{site}/files": {
+      "get": {
+        "summary": "The latest 500 files",
+        "tags": [
+          "files"
+        ],
+        "description": "Permission: cms.manage, or the role reader at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/File"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a picture or document of up to 20 MB",
+        "tags": [
+          "files"
+        ],
+        "description": "Permission: cms.manage, or the role editor at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/File"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/files/{id}": {
+      "put": {
+        "summary": "Say what is in a picture",
+        "tags": [
+          "files"
+        ],
+        "description": "Permission: cms.manage, or the role editor at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alt": {
+                    "$ref": "#/components/schemas/Words"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a file that no page has",
+        "tags": [
+          "files"
+        ],
+        "description": "Permission: cms.manage, or the role editor at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          }
+        }
+      }
+    },
+    "/v1/shared": {
+      "get": {
+        "summary": "Content that several pages have",
+        "tags": [
+          "shared content"
+        ],
+        "description": "Permission: cms.manage, or the role reader at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shared": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Shared"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sites/{site}/shared/{key}": {
+      "put": {
+        "summary": "Make or change it; every page that has it shows it at once",
+        "tags": [
+          "shared content"
+        ],
+        "description": "Permission: cms.manage, or the role publisher at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Shared"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete it when no page has it",
+        "tags": [
+          "shared content"
+        ],
+        "description": "Permission: cms.manage, or the role publisher at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          }
+        }
+      }
+    },
+    "/v1/sites/{site}/staff": {
+      "get": {
+        "summary": "Who works on a site",
+        "tags": [
+          "sites"
+        ],
+        "description": "Permission: cms.manage, or the role manager at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "staff": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Member"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Say who works on a site: all of them",
+        "tags": [
+          "sites"
+        ],
+        "description": "Permission: cms.manage, or the role manager at the site",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "staff": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Member"
+                    }
+                  }
+                },
+                "required": [
+                  "staff"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "staff": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Member"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sites/{site}/answers": {
+      "get": {
+        "summary": "What visitors sent with the forms",
+        "tags": [
+          "forms"
+        ],
+        "description": "Permission: cms.manage, or the role manager at the site. It is noted who read them",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "answers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "page": {
+                            "type": "string"
+                          },
+                          "form": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "answers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sites/{site}/export": {
+      "get": {
+        "summary": "A zip of the site, or of one page and what is under it",
+        "tags": [
+          "exchange"
+        ],
+        "description": "Permission: cms.manage, or the role manager at the site. site.json and files/ID; the drafts, not who works there nor what visitors sent",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sites/{site}/import": {
+      "post": {
+        "summary": "Bring such a zip in",
+        "tags": [
+          "exchange"
+        ],
+        "description": "Permission: cms.manage, or the role manager at the site. Into a site without pages, or under a page",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "parent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "publish",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/zip": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pages": {
+                      "type": "integer"
+                    },
+                    "files": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/kinds": {
+      "get": {
+        "summary": "Kinds of content that were added",
+        "tags": [
+          "shared content"
+        ],
+        "description": "Permission: cms.manage",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Kind"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/kinds/{key}": {
+      "put": {
+        "summary": "Add or change a kind of content",
+        "tags": [
+          "shared content"
+        ],
+        "description": "Permission: cms.manage. Only an administrator",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Kind"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kind"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s/{site}": {
+      "get": {
+        "summary": "To the site in a language that the browser asks for",
+        "tags": [
+          "For visitors"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/s/{site}/*": {
+      "get": {
+        "summary": "A page of the site",
+        "tags": [
+          "For visitors"
+        ],
+        "security": [],
+        "description": "LANGUAGE/PATH; with format=json its content as a JSON object. Also sitemap.xml, robots.txt, llms.txt, LANGUAGE/_/search?q=, LANGUAGE/_/feed.xml",
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "*",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Send a form of the page",
+        "tags": [
+          "For visitors"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "*",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "_form": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "_form"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "303": {
+            "description": "Back to the page"
+          }
+        }
+      }
+    },
+    "/preview/{token}": {
+      "get": {
+        "summary": "A draft",
+        "tags": [
+          "For visitors"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Words": {
+        "type": "object",
+        "description": "A text by language: {\"mn\": \"…\", \"en\": \"…\"}. Long texts have ## and ### headings, \"- \" and \"1. \" lists, > quotations, **strong**, *weak* and [links](https://… or page:ID or file:ID)",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "Entry": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "string",
+            "description": "A page, or to"
+          },
+          "to": {
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/components/schemas/Words",
+            "description": "Instead of the page's title"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            }
+          }
+        }
+      },
+      "Site": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/Words"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The first is the one that every page has"
+          },
+          "address": {
+            "type": "string",
+            "description": "https, when the site has a domain of its own. The proxy in front gives https://its.mn/x as /s/KEY/x and keeps Host"
+          },
+          "color": {
+            "type": "string",
+            "description": "On which white can be read: 4.5 to 1"
+          },
+          "logo": {
+            "type": "string"
+          },
+          "menu": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            }
+          },
+          "footer": {
+            "$ref": "#/components/schemas/Words"
+          },
+          "footerMenu": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            }
+          },
+          "home": {
+            "type": "string",
+            "description": "The page that is seen first"
+          },
+          "keepAnswers": {
+            "type": "integer",
+            "description": "Days for which what visitors send is kept; 90 if not said"
+          },
+          "phrases": {
+            "type": "object",
+            "description": "The words of the site's buttons and notices, by name and language",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Words"
+            }
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "From search engines"
+          },
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "languages"
+        ]
+      },
+      "Field": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/components/schemas/Words"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "long",
+              "email",
+              "tel",
+              "number",
+              "date",
+              "choice",
+              "yes"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Words"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "type"
+        ]
+      },
+      "Part": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "image",
+              "slider",
+              "banner",
+              "table",
+              "accordion",
+              "tabs",
+              "files",
+              "news",
+              "form",
+              "grid",
+              "cards",
+              "video",
+              "shared",
+              "custom"
+            ]
+          },
+          "title": {
+            "$ref": "#/components/schemas/Words"
+          },
+          "text": {
+            "$ref": "#/components/schemas/Words"
+          },
+          "image": {
+            "type": "string",
+            "description": "A file"
+          },
+          "alt": {
+            "$ref": "#/components/schemas/Words"
+          },
+          "decorative": {
+            "type": "boolean",
+            "description": "The picture says nothing that the text does not"
+          },
+          "file": {
+            "type": "string"
+          },
+          "captions": {
+            "type": "string",
+            "description": "A .vtt file, of a video"
+          },
+          "to": {
+            "type": "string",
+            "description": "https://…, page:ID or file:ID"
+          },
+          "button": {
+            "$ref": "#/components/schemas/Words"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            }
+          },
+          "columns": {
+            "type": "integer"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Words"
+              }
+            },
+            "description": "Of a table; the first is its head"
+          },
+          "from": {
+            "type": "string",
+            "description": "The page under which the news are; empty for all news"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Field"
+            }
+          },
+          "shared": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Words"
+            }
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "Content": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "$ref": "#/components/schemas/Words"
+          },
+          "about": {
+            "$ref": "#/components/schemas/Words"
+          },
+          "image": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "description": "Of news: 2027-03-01"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            }
+          }
+        }
+      },
+      "Fault": {
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "NO_TITLE",
+              "NO_ALT",
+              "NO_CAPTIONS",
+              "NO_LABEL",
+              "NO_FIELDS",
+              "BAD_LINK",
+              "NO_PAGE",
+              "NO_FILE",
+              "NO_SHARED",
+              "NO_KIND"
+            ]
+          },
+          "what": {
+            "type": "string"
+          }
+        }
+      },
+      "Page": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "site": {
+            "type": "string"
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "page",
+              "news"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "place": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "review",
+              "published"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "description": "Why it was returned"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "live": {
+            "type": "boolean",
+            "description": "Visitors see a version of it"
+          },
+          "publishOn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Content"
+          },
+          "faults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Fault"
+            },
+            "description": "What keeps it from being published"
+          }
+        }
+      },
+      "Writing": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "The version that was changed; 409 CHANGED if somebody saved since"
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "page",
+              "news"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "place": {
+            "type": "integer"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Content"
+          }
+        },
+        "required": [
+          "slug",
+          "content"
+        ]
+      },
+      "File": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "alt": {
+            "$ref": "#/components/schemas/Words"
+          },
+          "addedBy": {
+            "type": "string"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Shared": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "site": {
+            "type": "string",
+            "description": "Whose publishers change it"
+          },
+          "name": {
+            "type": "string"
+          },
+          "part": {
+            "$ref": "#/components/schemas/Part"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "name",
+          "part"
+        ]
+      },
+      "Member": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "description": "The e-mail address at the platform"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "reader",
+              "editor",
+              "publisher",
+              "manager"
+            ]
+          },
+          "section": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only this page and what is under it"
+          }
+        },
+        "required": [
+          "person",
+          "role"
+        ]
+      },
+      "Kind": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "rich",
+                    "image",
+                    "link"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "label",
+                "type"
+              ]
+            }
+          },
+          "template": {
+            "type": "string",
+            "description": "Go's html/template: {{.name}}. What is put in is escaped"
+          }
+        },
+        "required": [
+          "name",
+          "fields",
+          "template"
+        ]
+      }
+    }
+  }
+}

@@ -10,7 +10,6 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -18,6 +17,7 @@ import (
 
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/blockapi"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/signin"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -93,10 +93,10 @@ func configFromEnv(env func(string) string) (config, error) {
 	if c.name == "" {
 		c.name = "Цаг захиалга"
 	}
-	if !webAddress(c.address) {
+	if !signin.WebAddress(c.address) {
 		return c, errors.New("SCHEDULER_ADDRESS is the https address at which people reach the block")
 	}
-	if c.issuer != "" && (!webAddress(c.issuer) || c.clientID == "" || c.clientSecret == "") {
+	if c.issuer != "" && (!signin.WebAddress(c.issuer) || c.clientID == "" || c.clientSecret == "") {
 		return c, errors.New("SCHEDULER_SIGNIN_ISSUER is an https address and needs SCHEDULER_SIGNIN_CLIENT_ID and SCHEDULER_SIGNIN_CLIENT_SECRET")
 	}
 	zone := env("SCHEDULER_TIME_ZONE")
@@ -111,16 +111,10 @@ func configFromEnv(env func(string) string) (config, error) {
 	return c, nil
 }
 
-// webAddress reports whether a browser or the block may be sent there.
-func webAddress(raw string) bool {
-	u, err := url.Parse(raw)
-	return err == nil && u.Host != "" && u.User == nil && len(raw) <= 2000 && (u.Scheme == "https" || u.Scheme == "http" && blocksdk.ForTests())
-}
-
 type block struct {
 	blockapi.API
 	config
-	paces paces
+	people *signin.Site
 }
 
 func main() {
@@ -134,6 +128,8 @@ func main() {
 
 func setup(b *blocksdk.Block, c config) *block {
 	g := &block{API: blockapi.API{Block: b, PersonHeader: "X-Scheduler-Person"}, config: c}
+	g.people = &signin.Site{API: g.API, Address: c.address, Home: "/book", Name: "scheduler", Header: "X-Scheduler-Page", Scope: "openid profile", Claims: []string{"name", "email"}, Places: placeAt,
+		Issuer: c.issuer, ClientID: c.clientID, ClientSecret: c.clientSecret}
 	r := b.Router
 
 	g.govstack()
@@ -145,7 +141,7 @@ func setup(b *blocksdk.Block, c config) *block {
 	r.Post("/v1/bookings/{id}/attendance", g.organizer(g.markAttendance))
 	r.Post("/v1/bookings/{id}/cancel", g.organizer(g.cancelByOffice))
 	r.Get("/v1/report", g.organizer(g.report))
-	r.Post("/v1/acknowledgements", g.open(g.acknowledge))
+	r.Post("/v1/acknowledgements", g.people.Open(g.acknowledge))
 	r.Get("/v1/settings", g.Route(permAll, g.showSettings))
 	r.Put("/v1/settings", g.Route(permAll, g.saveSettings))
 	g.ConnectionRoutes(permAll)
@@ -156,10 +152,7 @@ func setup(b *blocksdk.Block, c config) *block {
 	b.Every("alerts", 5*time.Second, g.deliver)
 	b.Every("attendance", time.Minute, g.watchAttendance)
 	b.Every("metrics", time.Minute, g.measure)
-	b.Every("sessions", time.Hour, func(ctx context.Context) error {
-		_, err := g.DB().Exec(ctx, `WITH l AS (DELETE FROM logins WHERE expires_at < now()) DELETE FROM sessions WHERE expires_at < now()`)
-		return err
-	})
+	b.Every("sessions", time.Hour, g.people.Sweep)
 	return g
 }
 

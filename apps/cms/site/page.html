@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if eq .Title .Name}}{{.Name}}{{else}}{{.Title}} | {{.Name}}{{end}}</title>
+{{with .About}}<meta name="description" content="{{.}}">{{end}}
+{{if .NoIndex}}<meta name="robots" content="noindex">{{end}}
+{{if eq .What "page"}}<link rel="canonical" href="{{.Canonical}}">
+{{range .Alternate}}<link rel="alternate" hreflang="{{.Lang}}" href="{{.To}}">
+{{end}}<meta property="og:title" content="{{.Title}}"><meta property="og:url" content="{{.Canonical}}">
+<script type="application/ld+json">{{.Data}}</script>{{end}}
+<link rel="alternate" type="application/rss+xml" href="{{.At "_/feed.xml"}}" title="{{.Name}}">
+{{with .Logo}}<link rel="icon" href="{{.To}}">{{end}}
+<link rel="stylesheet" href="{{.Asset "look/look.css"}}">
+<link rel="stylesheet" href="{{.Asset "look/head.css"}}">
+<link rel="stylesheet" href="{{.Asset "color.css"}}">
+<link rel="stylesheet" href="{{.Asset "site.css"}}">
+<script type="module" src="{{.Asset "site.js"}}"></script>
+</head>
+<body>
+<a class="skip" href="#content">{{.Say "skip"}}</a>
+{{if .Trial}}<p class="strip">{{.Say "trial"}}</p>{{end}}
+{{if .Draft}}<p class="strip draft">{{.Say "draft"}}</p>{{end}}
+<header class="site-head">
+{{if or .Menu .Tongues}}<details class="site-menu"><summary aria-label="{{.Say "menu"}}"><span class="site-lines"></span></summary><nav class="site-places" aria-label="{{.Say "menu"}}">
+{{range .Menu}}<a href="{{.To}}"{{if .Current}} aria-current="page"{{end}}>{{.Text}}</a>{{end}}{{template "tongues" .}}</nav></details>{{end}}
+<a class="site-name" href="{{.At ""}}">{{with .Logo}}<img src="{{.To}}" alt="">{{end}}<span>{{.Name}}</span></a>
+<div class="site-end"><a class="find" href="{{.At "_/search"}}">{{.Say "search"}}</a>{{template "tongues" .}}</div>
+</header>
+<main id="content" tabindex="-1"{{if and (gt (len .Section) 1) (eq .What "page")}} class="sided"{{end}}>
+{{if and (gt (len .Section) 1) (eq .What "page")}}<nav class="section" aria-label="{{.Say "section"}}"><details open><summary>{{.Say "section"}}</summary><ul>
+{{range .Section}}<li><a href="{{.To}}"{{if .Current}} aria-current="page"{{end}}>{{.Text}}</a></li>{{end}}</ul></details></nav>{{end}}
+<article>
+{{with .Path}}<nav class="path" aria-label="{{$.Say "path"}}"><a href="{{$.At ""}}">{{$.Say "home"}}</a>{{range .}}<a href="{{.To}}">{{.Text}}</a>{{end}}</nav>{{end}}
+<h1{{if ne .TitleLang .Lang}} lang="{{.TitleLang}}"{{end}}>{{.Title}}</h1>
+{{if .Foreign}}<p class="note">{{.Say "notTranslated"}}</p>{{end}}
+{{if .Day}}<p class="day">{{.Day}}</p>{{end}}
+{{if eq .What "missing"}}<p>{{.Say "notFoundText"}}</p>{{end}}
+{{if ne .What "page"}}<form class="search" action="{{.At "_/search"}}" role="search"><label for="q">{{.Say "searchFor"}}</label><div><input id="q" name="q" type="search" value="{{.Query}}" maxlength="100"><button>{{.Say "search"}}</button></div></form>
+{{if .Query}}{{if .Found}}<h2>{{.Say "found"}}: {{len .Found}}</h2><ul class="found">{{range .Found}}<li><a href="{{.To}}">{{.Text}}</a>{{with .Short}}<p>{{.}}</p>{{end}}</li>{{end}}</ul>{{else}}<p role="status">{{.Say "nothing"}}</p>{{end}}{{end}}{{end}}
+{{range .Parts}}{{template "part" .}}{{end}}
+{{if eq .What "page"}}<p class="updated">{{.Say "updated"}}: {{.Updated}}</p>{{end}}
+</article>
+</main>
+<footer>
+<div>
+<strong>{{.Name}}</strong>
+{{template "footer" .}}
+</div>
+{{if .Menu}}<nav aria-label="{{.Say "content"}}">{{range .Menu}}<div><a href="{{.To}}">{{.Text}}</a>{{with .Under}}<ul>{{range .}}<li><a href="{{.To}}">{{.Text}}</a></li>{{end}}</ul>{{end}}</div>{{end}}</nav>{{end}}
+{{with .Footer}}<ul class="last">{{range .}}<li><a href="{{.To}}">{{.Text}}</a></li>{{end}}</ul>{{end}}
+</footer>
+</body>
+</html>
+{{define "tongues"}}{{if .Tongues}}<nav class="site-lang" aria-label="{{.Say "language"}}">{{range .Tongues}}<a href="{{.To}}" lang="{{.Lang}}" hreflang="{{.Lang}}" aria-label="{{.Text}}"{{if .Current}} aria-current="true"{{end}}>{{.Short}}</a>{{end}}</nav>{{end}}{{end}}
+{{define "footer"}}{{.Foot}}{{end}}
