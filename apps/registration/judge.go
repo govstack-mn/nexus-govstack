@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"math"
 	"net/mail"
 	"reflect"
@@ -177,7 +178,7 @@ func (in *situation) scope(values map[string]any, registrations []string) scope 
 		list[i] = id
 	}
 	all["registrations"], all["applicant"], all["application"], all["parties"], all["officials"] = list, in.claims, in.application, in.parties, in.officials
-	return scope{values: all, today: in.today, holds: map[string]bool{}}
+	return scope{values: all, today: in.today, holds: map[string]bool{}, lang: in.lang, called: in.called}
 }
 
 func (st *State) chosen() []string {
@@ -251,7 +252,10 @@ func (in *situation) value(e *Element, from map[string]any, sc scope) any {
 		raw = formula(e.Default, sc)
 	}
 	if e.Type != typeTable {
-		return in.fit(e, raw)
+		if v := in.fit(e, raw); in.under(e, v, sc) {
+			return v
+		}
+		return nil
 	}
 	rows, _ := raw.([]any)
 	out := []any{}
@@ -292,7 +296,7 @@ func within(sc scope, name string, v any) scope {
 		all[k] = x
 	}
 	all[name] = v
-	return scope{values: all, today: sc.today, holds: map[string]bool{}}
+	return scope{values: all, today: sc.today, holds: map[string]bool{}, lang: sc.lang, called: sc.called}
 }
 
 func (in *situation) fit(e *Element, raw any) any {
@@ -393,6 +397,54 @@ func (in *situation) choices(e *Element) []Option {
 
 func (in *situation) isChoice(e *Element, v string) bool {
 	return slices.ContainsFunc(in.choices(e), func(o Option) bool { return o.Value == v })
+}
+
+// under is whether a choice is one of those under the choice before it.
+func (in *situation) under(e *Element, v any, sc scope) bool {
+	if e.Within == "" || v == nil {
+		return true
+	}
+	from := sc.values
+	if row, is := from["row"].(map[string]any); is {
+		if _, inRow := row[e.Within]; inRow {
+			from = row
+		}
+	}
+	above := asText(from[e.Within])
+	return above != "" && slices.ContainsFunc(in.choices(e), func(o Option) bool { return o.Value == asText(v) && o.Under == above })
+}
+
+// called is the name of what was chosen in a field, or in a column of a table.
+func (in *situation) called(path []string, v any, lang string) any {
+	e := in.service.fields()[path[0]]
+	if path[0] == "row" && len(path) == 2 {
+		for _, table := range in.service.fields() {
+			for _, col := range table.Elements {
+				if table.Type == typeTable && col.ID == path[1] && in.isChoice(col, asText(v)) {
+					e = col
+				}
+			}
+		}
+	}
+	if e == nil {
+		return v
+	}
+	one := func(v any) string {
+		for _, o := range in.choices(e) {
+			if o.Value == asText(v) {
+				return cmp.Or(o.Label.in(lang), o.Value)
+			}
+		}
+		return asText(v)
+	}
+	if list, is := v.([]any); is {
+		names := make([]any, len(list))
+		for i, v := range list {
+			names[i] = one(v)
+		}
+		return joined(", ", names)
+	}
+	return one(v)
 }
 
 func (r *Rules) broken(in *situation, v any, sc scope) (code, about string) {
@@ -582,7 +634,10 @@ func (in *situation) wrong(st *State, screen string, all []*Element) []FieldFaul
 	check := func(e *Element, at string, raw, v any, sc scope) {
 		code, about := "", ""
 		if e.Formula == "" {
-			_, code = in.accept(e, raw)
+			var given any
+			if given, code = in.accept(e, raw); code == "" && !in.under(e, given, sc) {
+				code = "CHOICE"
+			}
 		}
 		switch {
 		case code != "":

@@ -78,6 +78,42 @@ type Link struct {
 	// restrict (the other cannot be), cascade (this one is too), or orphan,
 	// which does not ask whether there is another at all.
 	OnDelete string `json:"onDelete,omitempty"`
+
+	// Label is the field there that people choose by, in place of the value.
+	Label string `json:"label,omitempty"`
+	// Parent is the field there that has the value of the record above it, in a
+	// database that is a tree, as provinces and their districts are. Within is
+	// the field beside this one that the chosen one has to be under; without it
+	// the choice is of those that are under nothing.
+	Parent string `json:"parent,omitempty"`
+	Within string `json:"within,omitempty"`
+	// Fill are fields beside this one, by name, and the field there that each
+	// gets its value from when this one is written.
+	Fill map[string]string `json:"fill,omitempty"`
+}
+
+// reads are the fields there that a link shows or copies.
+func (l *Link) reads() []string {
+	var out []string
+	for _, name := range append([]string{l.Label, l.Parent}, slices.Sorted(maps.Values(l.Fill))...) {
+		if name != "" && !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// demands is what of a link a record can fail.
+func (l *Link) demands() [5]string {
+	if l == nil {
+		return [5]string{}
+	}
+	return [5]string{l.Database, l.Field, l.OnDelete, l.Parent, l.Within}
+}
+
+// beside is a field of the same group as another.
+func (s *Schema) beside(a at, name string) (at, *Field) {
+	return s.find(strings.Join(append(slices.Clone(a.names[:len(a.names)-1]), name), "/"))
 }
 
 const (
@@ -373,6 +409,20 @@ func (f *Field) check(s *Schema, a at) error {
 			return errors.New("a link has a database and a field there")
 		case !slices.Contains([]string{restrict, cascade, orphan}, f.Link.OnDelete):
 			return errors.New("onDelete is restrict, cascade or orphan")
+		case f.Link.Within != "" && f.Link.Parent == "":
+			return errors.New("within needs parent: the field there that says what a record is under")
+		case (f.Link.Parent != "" || len(f.Link.Fill) > 0) && (f.Type == "array" || f.Link.OnDelete == orphan):
+			return errors.New("parent and fill are for a link of one value that is checked")
+		}
+		if f.Link.Within != "" {
+			if _, above := s.beside(a, f.Link.Within); above == nil || above == f || above.Link == nil || !strings.EqualFold(above.Link.Database, f.Link.Database) || above.Link.Field != f.Link.Field {
+				return errors.New("within names a field beside this one that links to the same database and field")
+			}
+		}
+		for name := range f.Link.Fill {
+			if _, to := s.beside(a, name); to == nil || !to.single() || to.Secret || to.Link != nil || !to.ReadOnly {
+				return errors.New("fill names read-only fields beside this one, each with one value")
+			}
 		}
 	}
 	for i := range f.Triggers {
@@ -451,7 +501,7 @@ func compare(old, now *Schema) []change {
 		if n.ReadOnly && !o.ReadOnly {
 			say(n, true, "now read-only")
 		}
-		if n.Link != nil && (o.Link == nil || *o.Link != *n.Link) && n.Link.OnDelete != orphan {
+		if n.Link != nil && o.Link.demands() != n.Link.demands() && n.Link.OnDelete != orphan {
 			say(n, true, "now has to be one of %s in %s", n.Link.Field, n.Link.Database)
 		}
 		limits(o.Field, n.Field, func(breaking bool, what string) { say(n, breaking, "%s", what) })

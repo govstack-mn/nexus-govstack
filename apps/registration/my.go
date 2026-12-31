@@ -171,6 +171,7 @@ type publicElement struct {
 	Fixed    bool            `json:"fixed,omitempty"` // it is not for the person to fill in
 	Claim    string          `json:"claim,omitempty"`
 	Options  []Option        `json:"options,omitempty"`
+	Within   string          `json:"within,omitempty"`
 	Mask     string          `json:"mask,omitempty"`
 	Acts     bool            `json:"acts,omitempty"` // something happens when it changes
 	Scan     bool            `json:"scan,omitempty"`
@@ -181,7 +182,7 @@ func publicElements(all []*Element, catalogs map[string][]Option) []publicElemen
 	out := []publicElement{}
 	for _, e := range all {
 		p := publicElement{ID: e.ID, Type: e.Type, Label: e.Label, Hint: e.Hint, Text: e.Text, Half: e.Half, Image: e.Image, Required: e.Required, Fixed: e.Formula != "" || e.ReadOnly,
-			Claim: e.Claim, Options: e.Options, Acts: e.Action != "", Scan: e.Scan}
+			Claim: e.Claim, Options: e.Options, Within: e.Within, Acts: e.Action != "", Scan: e.Scan}
 		if e.Catalog != "" {
 			p.Options = catalogs[e.Catalog]
 		}

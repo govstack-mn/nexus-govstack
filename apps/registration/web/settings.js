@@ -207,15 +207,18 @@ export const optionsText = (all) =>
   (all || [])
     .map((o) => {
       const t = both(o.label);
-      return `${o.value} = ${t.mn}${t.en ? ` | ${t.en}` : ''}`;
+      return `${o.value} = ${t.mn}${t.en ? ` | ${t.en}` : ''}${o.under ? ` < ${o.under}` : ''}`;
     })
     .join('\n');
 export const readOptions = (text) =>
   readPairs(text).map((p) => {
-    const [mn, en] = p.value.split('|').map((x) => x.trim());
-    return { value: p.name, label: en ? { mn, en } : mn || p.name };
+    // After " < " is the choice that it is under.
+    const [, words, under] = /^(.*?)(?:\s<\s*(\S+))?$/s.exec(p.value);
+    const [mn, en] = words.split('|').map((x) => x.trim());
+    return { value: p.name, label: en ? { mn, en } : mn || p.name, ...(under && { under }) };
   });
-export const optionsHint = 'Мөр бүрд нэг: утга = Монгол нэр | English name. Утга нь өгөгдөлд хадгалагдана.';
+export const optionsHint =
+  'Мөр бүрд нэг: утга = Монгол нэр | English name. Утга нь өгөгдөлд хадгалагдана. Түвшинтэй бол ард нь дээд утгыг: 1107 = Баянгол < 11';
 
 function catalog(c, then) {
   const name = input(c?.name, { required: true, readOnly: !!c, pattern: '[A-Za-z_][A-Za-z0-9_]{0,99}' });
@@ -271,7 +274,10 @@ function institution(i, all, then) {
 }
 
 export async function settings(show) {
-  const [{ settings: s, address, redirectUri, deskRedirectUri, publicKey }, { connections: known }] = await Promise.all([api('/v1/settings'), api('/v1/connections')]);
+  const [{ settings: s, address, redirectUri, deskRedirectUri, publicKey }, { connections: known }] = await Promise.all([
+    api('/v1/settings'),
+    api('/v1/connections'),
+  ]);
   const which = (now) => select([['', 'Сонгоно уу'], ...known.map((c) => [c.name, c.name])], now || '');
   const number = (value, more) => h('input', { type: 'number', value, required: true, ...more });
   const logDays = number(s.logDays, { min: 30, max: 36500 });
@@ -301,7 +307,12 @@ export async function settings(show) {
       'form',
       {
         onsubmit: async () => {
-          const body = { logDays: Number(logDays.value), draftDays: Number(draftDays.value), complaint: complaint.value.trim() || undefined, signature: s.signature };
+          const body = {
+            logDays: Number(logDays.value),
+            draftDays: Number(draftDays.value),
+            complaint: complaint.value.trim() || undefined,
+            signature: s.signature,
+          };
           if (issuer.value.trim()) body.signIn = { issuer: issuer.value.trim(), clientId: client.value.trim(), scope: scope.value.trim() };
           if (bank.value)
             body.payment = {

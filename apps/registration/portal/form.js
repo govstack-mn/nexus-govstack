@@ -31,6 +31,11 @@ function masked(text, mask) {
   return out + rest.join('');
 }
 
+// below are the fields that are chosen under another one, and under those.
+function below(all, id) {
+  return all.filter((e) => e.within === id).flatMap((e) => [e.id, ...below(all, e.id)]);
+}
+
 // fields draws elements. on.change(id, value) is told of what is filled in, and
 // on.act(id) of a button that is pressed. update() brings everything up to date
 // with a judgement, and leaves the field where the person is typing alone.
@@ -58,9 +63,21 @@ export function fields(elements, { lang, on, locked = false, changed = {}, pictu
         'select',
         { ...common, onchange: () => tell(el.value || null) },
         h('option', { value: '' }, w.choose),
-        options.map((o) => h('option', { value: o.value }, inLang(o.label, lang))),
+        !e.within && options.map((o) => h('option', { value: o.value }, inLang(o.label, lang))),
       );
-      return { el, set: (v) => (el.value = v ?? '') };
+      let last;
+      // under leaves the choices that are under the one made before this.
+      const under = (above) => {
+        if (above === last) return;
+        last = above;
+        const mine = above ? options.filter((o) => o.under === above) : [];
+        el.replaceChildren(
+          h('option', { value: '' }, above ? w.choose : w.chooseAbove),
+          ...mine.map((o) => h('option', { value: o.value }, inLang(o.label, lang))),
+        );
+        el.disabled = off || !above;
+      };
+      return { el, under: e.within && under, set: (v) => (el.value = v ?? '') };
     }
     if (e.type === 'radio' || e.type === 'checkboxes') {
       const one = e.type === 'radio';
@@ -153,8 +170,11 @@ export function fields(elements, { lang, on, locked = false, changed = {}, pictu
     return {
       el,
       focus: () => (c.group ? c.el.querySelector('input') : c.el)?.focus(),
-      update(v) {
-        set(v);
+      update(v, above) {
+        if (c.under) {
+          c.under(above || '');
+          c.set(v);
+        } else set(v);
         shownValue = v;
         const message = faults.get(where());
         // What comes from the sign-in is nothing that they still have to come to.
@@ -188,7 +208,7 @@ export function fields(elements, { lang, on, locked = false, changed = {}, pictu
           () => `${e.id}.${rows.indexOf(row)}.${col.id}`,
           (v) => {
             const at = rows.indexOf(row);
-            tell(value.map((r, i) => (i === at ? { ...r, [col.id]: v } : r)));
+            tell(value.map((r, i) => (i === at ? { ...r, ...Object.fromEntries(below(e.elements, col.id).map((id) => [id, null])), [col.id]: v } : r)));
           },
         ),
       ]);
@@ -232,7 +252,7 @@ export function fields(elements, { lang, on, locked = false, changed = {}, pictu
         }
         rows.forEach((r, i) => {
           for (const [col, f] of r.cells) {
-            f.update((columns?.[i] ?? value[i])?.[col.id] ?? value[i]?.[col.id]);
+            f.update((columns?.[i] ?? value[i])?.[col.id] ?? value[i]?.[col.id], value[i]?.[col.within]);
           }
         });
         const message = faults.get(e.id);
@@ -274,7 +294,15 @@ export function fields(elements, { lang, on, locked = false, changed = {}, pictu
       part = field(
         e,
         () => e.id,
-        (v) => on.change(e.id, v, e.acts),
+        (v) => {
+          // What was chosen under the choice before is of another one now.
+          for (const id of below(
+            parts.map(([one]) => one),
+            e.id,
+          ))
+            on.change(id, null);
+          on.change(e.id, v, e.acts);
+        },
       );
     if (locked && e.type === 'button') part.el.hidden = part.never = true;
     parts.push([e, part]);
@@ -293,6 +321,7 @@ export function fields(elements, { lang, on, locked = false, changed = {}, pictu
         p.el.hidden = p.never || !shown.has(e.id);
         if (p.el.hidden) continue;
         if (p.text) p.update(texts[e.id]);
+        else if (e.within) p.update(e.id in answers && !e.fixed ? answers[e.id] : state.values[e.id], answers[e.within] ?? state.values[e.within]);
         else if (e.fixed || !(e.id in answers)) p.update(state.values[e.id]);
         else p.update(answers[e.id], state.values[e.id]);
       }

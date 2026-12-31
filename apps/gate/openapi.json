@@ -1,0 +1,179 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Gate",
+    "version": "0.1.0",
+    "description": "Opens addresses to the internet and closes them again. The web server in front asks about each request that is not from the inside.",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    }
+  },
+  "paths": {
+    "/v1/doors": {
+      "get": {
+        "summary": "The doors, and whether each is open",
+        "tags": [
+          "doors"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Permission: gate.manage",
+        "responses": {
+          "200": {
+            "description": "The doors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "doors"
+                  ],
+                  "properties": {
+                    "doors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Door"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/doors/{host}": {
+      "parameters": [
+        {
+          "name": "host",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Open or close a door",
+        "tags": [
+          "doors"
+        ],
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "description": "Works from the next request on. Permission: gate.manage. Announces door.changed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "open",
+                  "note"
+                ],
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "Why. It stays in the audit log"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/open/{host}": {
+      "parameters": [
+        {
+          "name": "host",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Whether a door is open, for the web server",
+        "tags": [
+          "doors"
+        ],
+        "security": [],
+        "description": "Made for nginx's auth_request.",
+        "responses": {
+          "204": {
+            "description": "It is open"
+          },
+          "403": {
+            "description": "It is closed, or there is no such door"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Door": {
+        "type": "object",
+        "required": [
+          "host",
+          "name",
+          "open"
+        ],
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "risk": {
+            "type": "string",
+            "description": "Said to whoever is about to open it"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          },
+          "changedBy": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

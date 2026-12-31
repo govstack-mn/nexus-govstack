@@ -200,6 +200,21 @@ export function builder(d, elements, { at, pick, own = false }) {
   return { palette, canvas: slots(elements), panel };
 }
 
+// selectsBefore are the lists that stand before one, in the same place.
+function selectsBefore(d, e) {
+  const look = (all) => {
+    const at = (all || []).indexOf(e);
+    if (at >= 0) return all.slice(0, at).filter((o) => o.type === 'select');
+    for (const one of all || []) {
+      const found = look(one.elements);
+      if (found) return found;
+    }
+    return null;
+  };
+  const places = [...d.s.screens, ...(d.s.roles || [])].map((s) => look(s.elements));
+  return (places.find(Boolean) || []).map((o) => [o.id, mn(o.label) || o.id]);
+}
+
 function elementPanel(d, e, own, column = false) {
   const b = bind(e, d);
   const again = () => d.soon();
@@ -241,6 +256,14 @@ function elementPanel(d, e, own, column = false) {
     choosing.includes(e.type) && [
       b.pick('Бэлэн жагсаалт', 'catalog', [['', 'Доор бичнэ'], ...d.known.catalogs.map((c) => [c.name, mn(c.title) || c.name])], '', again),
       !e.catalog && options(),
+      e.type === 'select' &&
+        b.pick(
+          'Аль сонголтод хамаарах',
+          'within',
+          [['', 'Хамаарахгүй'], ...selectsBefore(d, e)],
+          'Жишээ нь сумыг сонгосон аймгаар нь шүүнэ. Жагсаалтад дээд утгыг нь «<» тэмдгийн ард бичсэн байна.',
+          again,
+        ),
     ],
     isField && b.tick('Заавал бөглөнө', 'required'),
     !['info', 'image'].includes(e.type) && b.tick('Хагас өргөн', 'half', 'Хоёр нь нэг мөрөнд зэрэгцэнэ.'),

@@ -48,9 +48,70 @@ const at = (record, name) => name.split('/').reduce((v, part) => v?.[part], reco
 
 const isGroup = (f) => f.type === 'object' && !f.format;
 
+// tree reads what can be chosen of a linked registry under one value, or at its
+// top. What was read once is kept while the page is open.
+const trees = new Map();
+function tree(link, above) {
+  const q = new URLSearchParams({ pageSize: 1000, orderBy: link.field });
+  if (above) q.set(`query.${link.parent}`, above);
+  else if (link.parent) q.set('empty', link.parent);
+  const path = `/data/${encodeURIComponent(link.database)}/latest?${q}`;
+  if (!trees.has(path)) {
+    trees.set(
+      path,
+      api(path).then((found) =>
+        found.results.map((r) => [String(r[link.field]), r[link.label] || '']).sort((a, b) => a[1].localeCompare(b[1], 'mn', { numeric: true })),
+      ),
+    );
+    trees.get(path).catch(() => trees.delete(path));
+  }
+  return trees.get(path);
+}
+
+// chosen is a field that is chosen by a name of the linked registry. near has
+// the controls beside it: the choice is of what is under the one that within
+// names, and begins anew when that changes.
+function chosen(f, was, near) {
+  const text = was === undefined || was === null ? '' : String(was);
+  const el = select([['', '']], '');
+  const above = f.link.within && near[f.link.within];
+  let turn = 0;
+  const fill = async (value) => {
+    const mine = ++turn;
+    const under = above ? above.el.value || above.first : '';
+    const list = above && !under ? [] : [...(await tree(f.link, under))];
+    if (mine !== turn) return; // it was changed again meanwhile
+    if (value && !list.some(([v]) => v === value)) list.unshift([value, value]); // it is there no more, and stays until another is chosen
+    el.replaceChildren(...[['', above && !under ? 'Дээрхээс эхэлж сонгоно' : 'Сонгоно уу'], ...list].map(([v, name]) => h('option', { value: v }, name)));
+    el.disabled = !!above && !under;
+    el.value = value;
+  };
+  const self = {
+    el,
+    first: text,
+    value: () => {
+      const now = el.value || self.first;
+      return now === text ? undefined : now === '' ? null : now;
+    },
+  };
+  const again = guard(async () => {
+    self.first = '';
+    await fill('');
+    el.dispatchEvent(new Event('change'));
+  });
+  above?.el.addEventListener('change', again);
+  el.addEventListener('change', () => (self.first = ''));
+  guard(async () => {
+    await fill(text);
+    self.first = '';
+  })();
+  return self;
+}
+
 // control is the input for a field; value() is undefined when it was left as it
 // is.
-function control(base, f, was) {
+function control(base, f, was, near) {
+  if (f.link?.label && f.type !== 'array' && near) return chosen(f, was, near);
   const text = was === undefined || was === null ? '' : String(was);
   const plain = (el, read = (v) => v) => ({ el, value: () => (el.value === text ? undefined : el.value === '' ? null : read(el.value)) });
   const number = (v) => {
@@ -95,15 +156,28 @@ function control(base, f, was) {
   return plain(f.maxLength > 200 ? area(text) : input(text, { type: f.format === 'email' ? 'email' : 'text' }));
 }
 
+// byLevel puts the choices of a tree together where the first of them is, in the
+// order of its levels.
+function byLevel(fields) {
+  const all = Object.fromEntries(fields);
+  const depth = (f) => (f?.link?.within ? 1 + depth(all[f.link.within]) : 0);
+  const chain = fields.filter(([, f]) => f.link?.label && f.link.parent).sort((a, b) => depth(a[1]) - depth(b[1]));
+  const rest = fields.filter((one) => !chain.includes(one));
+  const at = fields.findIndex((one) => chain.includes(one));
+  return at < 0 ? fields : [...rest.slice(0, at), ...chain, ...rest.slice(at)];
+}
+
 function form(base, group, record = {}) {
-  const parts = inOrder(group.properties).map(([name, f]) => {
+  const near = {}; // the controls of this group, by the names of their fields
+  // A choice comes after the one it is under, whatever the order of the fields.
+  const parts = byLevel(inOrder(group.properties)).map(([name, f]) => {
     if (isGroup(f)) {
       const inner = form(base, f, record[name] || {});
       return [name, inner.value, h('fieldset', {}, h('legend', {}, f.title || name), inner.el)];
     }
     if (f.readOnly)
       return [name, () => undefined, record[name] === undefined ? null : h('p', {}, h('strong', {}, f.title || name), ` ${shown(f, record[name])}`)];
-    const c = control(base, f, record[name]);
+    const c = (near[name] = control(base, f, record[name], near));
     const hint = [
       f.description,
       f.example !== undefined && `Жишээ: ${f.example}`,
@@ -141,11 +215,15 @@ export async function recordsView(view, d, go, of) {
   const manage = `/v1/databases/${d.code}`;
   const schema = await api(`${base}/schema`);
   const single = inOrder(schema.properties).filter(([, f]) => ['string', 'number', 'integer', 'boolean'].includes(f.type) && f.format !== 'file' && !f.secret);
-  const columns = single.slice(0, 7);
+  const columns = byLevel(single).slice(0, 7);
   const searchable = single.map(([n, f]) => [n, f.title || n]);
 
   let page = 1;
   const search = input('', { type: 'search' });
+  // A registry that is chosen by a tree is also looked through by it.
+  const levels = {};
+  const chain = byLevel(single).filter(([, f]) => f.link?.label && f.link.parent);
+  for (const [n, f] of chain) levels[n] = chosen(f, undefined, levels);
   const filter = select([['', 'Бүх талбараас'], ...searchable], '');
   const order = select([['', 'Оруулсан дарааллаар'], ...searchable], '');
   const down = check(false);
@@ -182,6 +260,7 @@ export async function recordsView(view, d, go, of) {
     if (down.checked) q.set('ordering', 'descending');
     if (archived.checked) q.set('archived', 'true');
     if (of) q.set(`query.${of.field}`, of.value);
+    for (const [n, c] of Object.entries(levels)) if (c.el.value) q.set(`query.${n}`, c.el.value);
     return q;
   };
 
@@ -195,6 +274,19 @@ export async function recordsView(view, d, go, of) {
     ticked = new Map(); // only what is on the page is deleted
     count();
     const several = d.state !== 'archived' && !archived.checked;
+    // The names of what was chosen, in place of its numbers.
+    const names = new Map();
+    await Promise.all(
+      columns
+        .filter(([, f]) => f.link?.label)
+        .flatMap(([n, f]) =>
+          [...new Set(found.results.map((r) => (f.link.within ? r[f.link.within] : '')))].map(async (above) => {
+            if (f.link.within && !above) return;
+            for (const [v, name] of await tree(f.link, above)) names.set(`${n} ${v}`, name);
+          }),
+        ),
+    );
+    const called = (n, f, v) => names.get(`${n} ${v}`) || shown(f, v);
     list.replaceChildren(
       h('p', { className: 'hint' }, `${found.count} бичлэг`),
       table(
@@ -204,8 +296,8 @@ export async function recordsView(view, d, go, of) {
             ...(several ? [tick(r)] : []),
             ...columns.map(([n, f], i) => {
               if (i === 0) return button(shown(f, r[n]) || '(хоосон)', () => detail(r), 'link');
-              if (inPlace.checked && !f.readOnly) return cell(n, f, r);
-              return f.link && r[n] !== undefined ? button(shown(f, r[n]), () => follow(f.link, r[n]), 'link') : shown(f, r[n]);
+              if (inPlace.checked && !f.readOnly && !f.link?.label) return cell(n, f, r);
+              return f.link && r[n] !== undefined ? button(called(n, f, r[n]), () => follow(f.link, r[n]), 'link') : shown(f, r[n]);
             }),
           ),
         ),
@@ -443,6 +535,7 @@ export async function recordsView(view, d, go, of) {
       'form',
       { className: 'bar', onsubmit: () => load() },
       labelled('Хайх', search),
+      chain.map(([n, f]) => labelled(f.title || n, levels[n].el)),
       labelled('Хаанаас', filter),
       labelled('Эрэмбэ', order),
       labelled('Буурахаар', down),

@@ -152,7 +152,7 @@ func (g *registries) wasRead(u *use, action string, records []string, fields []i
 // says which record, and nothing of what is in it. So one of a record is not
 // for who reads only by a service that is for some of them.
 func (g *registries) tell(ctx context.Context, tx pgx.Tx, database int64, event string, data any) error {
-	rows, err := tx.Query(ctx, `SELECT substr(subject, 8) FROM `+rights+` WHERE database_id = $1 AND subject LIKE 'client:%' AND filter IS NULL AND consent = ''
+	rows, err := tx.Query(ctx, `SELECT substr(subject, 8) FROM `+rights+` WHERE database_id = $1 AND subject LIKE 'client:%' AND filter IS NULL AND consent = '' AND `+inForce+`
 		AND services && '{*,manage,data-read,data-list}' AND ($2 OR 'manage' = ANY (services) OR EXISTS (
 			SELECT FROM unnest('{data-read,data-list}'::text[]) k (reads) LEFT JOIN services s ON s.database_id = $1 AND s.name = reads
 			WHERE g.services && ARRAY[reads, '*'] AND (s.name IS NULL OR s.visible AND NOT s.deleted AND s.filter IS NULL)))`, database, event != eventRecord)

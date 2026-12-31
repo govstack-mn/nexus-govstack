@@ -192,6 +192,7 @@ type use struct {
 	d       *database
 	v       *version
 	service service
+	grant   *grant
 	view    *Field
 	root    *Field
 	filters []*Filter
@@ -208,6 +209,8 @@ type use struct {
 type input struct {
 	Query *content `json:"query"`
 	Write *content `json:"write"`
+	// Number is what lookup looks for.
+	Number string `json:"number"`
 	// ID is for copies of services that have it in their path.
 	ID string `json:"id"`
 	// Records are the ones to delete, by their numbers.
@@ -286,6 +289,9 @@ func (g *registries) serveOnce(r request, name string) (any, int64, error) {
 		if err != nil {
 			return err
 		}
+		if err := g.counted(r, tx, u.d, u.grant); err != nil {
+			return err
+		}
 		out, err = g.run(u)
 		return err
 	})
@@ -353,7 +359,7 @@ func (g *registries) usingOf(r request, tx pgx.Tx, d *database, name, wanted str
 	if a.Subject == subjectAnyone && writes(s.Kind) { // it was another one when it was granted
 		return u, forbidden("anyone can only read")
 	}
-	u.service = s
+	u.service, u.grant = s, a
 	if u.v = d.version(wanted); u.v == nil {
 		return u, missing("version")
 	}
@@ -418,6 +424,9 @@ func (g *registries) run(u *use) (any, error) {
 			return nil, err
 		}
 	}
+	if u.input.Number != "" && u.service.Kind != "lookup" {
+		return nil, invalid("only " + serviceLookup + " takes a number")
+	}
 	if u.input.ID == "" {
 		u.input.ID = u.param("id")
 	}
@@ -446,6 +455,8 @@ func (g *registries) run(u *use) (any, error) {
 		return g.archiveOne(u)
 	case "related":
 		return g.related(u)
+	case "lookup":
+		return g.lookup(u)
 	case "schema":
 		return u.view.schema(), nil
 	case "export":
@@ -787,6 +798,13 @@ func (g *registries) searching(u *use) (args, []string, string, error) {
 		}
 		conditions = append(conditions, c.sql(where.ids, &a))
 	}
+	if name := q.Get("empty"); name != "" {
+		where, _, err := field(name)
+		if err != nil {
+			return nil, nil, "", err
+		}
+		conditions = append(conditions, `r.data #>> `+a.add(where.ids)+`::text[] IS NULL`)
+	}
 	by, of := at{}, (*Field)(nil)
 	if name := q.Get("filter"); name != "" {
 		var err error
@@ -887,6 +905,11 @@ func (g *registries) readOne(u *use) (any, error) {
 		}
 		return map[string]any{"answer": map[string]any{"status": true, "message": "Object found from database"}}, g.wasRead(u, "exists", []string{found[0].ID}, nil, nil)
 	}
+	return g.one(u, found)
+}
+
+// one answers with the record that was found, or that there is none.
+func (g *registries) one(u *use, found []stored) (any, error) {
 	if len(found) == 0 {
 		return status{http.StatusNotFound, map[string]any{"detail": errNoRecord.message, "error": errNoRecord.message, "code": errNoRecord.code}}, g.wasRead(u, "read", nil, nil, nil)
 	}
@@ -945,6 +968,9 @@ func (g *registries) store(u *use, was *stored, change doc) (*stored, error) {
 	after := clone(before)
 	patch(u.d.stored, after, change)
 	if err := readOnly(u.root, before, after, ""); err != nil {
+		return nil, err
+	}
+	if err := g.choose(u, before, after); err != nil {
 		return nil, err
 	}
 	if err := u.v.Schema.trigger(after, &numbering{code: u.d.Code, root: u.root, scripts: u.scripts, next: func() (n int64, err error) {
