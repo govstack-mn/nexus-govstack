@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/signin"
 	"net/mail"
 	"regexp"
 	"slices"
@@ -114,7 +115,7 @@ func (c *contact) check() error {
 		return invalid("phone is digits, with the country's code after a +")
 	case c.Email != "" && !mailbox(c.Email):
 		return invalid("email is not an address")
-	case c.URL != "" && !webAddress(c.URL), c.Poll != "" && !webAddress(c.Poll):
+	case c.URL != "" && !signin.WebAddress(c.URL), c.Poll != "" && !signin.WebAddress(c.Poll):
 		return invalid("alert_url and status_poll_url are https addresses")
 	}
 	if c.Prefers == "" { // what there is, letters before calls

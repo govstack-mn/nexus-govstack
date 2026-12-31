@@ -1,0 +1,325 @@
+/* What only the wallet has. The rest is in /look/look.css, which the SDK serves. */
+main {
+  max-width: 68rem;
+  min-height: 70vh;
+  padding-bottom: 4rem;
+}
+main:focus {
+  outline: 0;
+}
+main > h1 {
+  margin: 1.75rem 0 0.25rem;
+}
+main > h2 {
+  margin-top: 2.25rem;
+  scroll-margin-top: 5rem;
+}
+.sheet {
+  padding: 1.375rem 1.625rem;
+}
+.back {
+  margin: 1.5rem 0 -1.25rem;
+}
+.back a {
+  display: inline-block;
+  padding: 0.5rem 0;
+  text-decoration: none;
+}
+.go,
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  font-weight: 600;
+  color: var(--on-button);
+  text-decoration: none;
+  background: var(--button);
+  border: 2px solid var(--button);
+  border-radius: 0.75rem;
+}
+.button:hover {
+  background: var(--button-strong);
+}
+.trial,
+.moving {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1.125rem;
+  background: var(--now-tint);
+  border-radius: var(--round-small);
+}
+
+/* The front. */
+.band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 19rem);
+  gap: 2rem 4rem;
+  align-items: center;
+  margin: 0 calc(50% - 50vw);
+  padding: 3.5rem max(1.5rem, calc(50vw - 50% + 0px));
+  color: #fff;
+  background: var(--panel);
+}
+.band h1 {
+  max-width: 15ch;
+  margin: 0;
+  font-size: clamp(1.875rem, 6vw, 3.25rem);
+  line-height: 1.1;
+}
+.band p {
+  max-width: 34rem;
+  margin: 1rem 0 1.5rem;
+  font-size: 1.125rem;
+}
+.band .go {
+  min-height: 3.25rem;
+  padding-inline: 1.75rem;
+  color: var(--on-now);
+  background: var(--now);
+  border-color: var(--now);
+}
+.band .go:hover {
+  background: #ffb300;
+}
+.band :focus-visible {
+  outline-color: #fff;
+}
+.picture {
+  display: grid;
+  gap: 0.75rem;
+  width: min(19rem, 100%);
+  padding: 1.5rem;
+  background: rgb(255 255 255 / 14%);
+  border-radius: 1.5rem 1.5rem 1.5rem 0.375rem;
+}
+.picture i {
+  height: 1.25rem;
+  background: rgb(255 255 255 / 26%);
+  border-radius: 0.5rem 0.5rem 0.5rem 0.125rem;
+}
+.picture .photo {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+}
+.picture .seen {
+  display: grid;
+  place-items: center;
+  height: 3rem;
+  font-size: 1.25rem;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--on-now);
+  background: var(--now);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .picture .seen {
+    animation: seen 0.7s 0.5s both cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  .card,
+  .done {
+    animation: come 0.35s both ease-out;
+  }
+  @keyframes come {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+  @keyframes seen {
+    from {
+      background: rgb(255 255 255 / 26%);
+      color: transparent;
+      scale: 0.9;
+    }
+  }
+}
+.how ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.how li {
+  counter-increment: step;
+  padding-top: 0.75rem;
+  border-top: 3px solid var(--primary);
+}
+.how h3 {
+  margin: 0;
+}
+.how h3::before {
+  content: counter(step) '. ';
+}
+.how p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+
+.button.plain {
+  color: var(--primary);
+  background: transparent;
+}
+.button.plain:hover {
+  background: var(--tint);
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 1.25rem 0 0;
+}
+.acts p {
+  width: 100%;
+  margin: 0;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+.card {
+  display: grid;
+  gap: 0.25rem;
+  align-content: end;
+  min-height: 10rem;
+  padding: 1.25rem 1.375rem;
+  color: #fff;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  background: var(--panel);
+  border-radius: var(--round);
+}
+.card small {
+  align-self: start;
+  margin-bottom: auto;
+  font-size: 0.9375rem;
+}
+.card b {
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+.card.over {
+  color: var(--ink);
+  background: var(--quiet);
+}
+main > .sheet {
+  margin-top: 1.25rem;
+}
+.kind,
+.request,
+.done {
+  max-width: 40rem;
+}
+.sheet > h2:first-child {
+  margin-top: 0;
+}
+.request section {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.request h3 {
+  margin: 0 0 0.5rem;
+}
+.hidden {
+  color: var(--muted);
+}
+.facts dd {
+  overflow-wrap: anywhere;
+}
+.scan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: center;
+}
+.scan > div {
+  flex: 1 1 14rem;
+}
+/* A camera reads it only dark on light, also in the dark mode. */
+.qr {
+  width: min(17rem, 100%);
+  background: #fff;
+  border-radius: 0.75rem;
+}
+.log {
+  max-width: 40rem;
+  padding-block: 0.25rem;
+  list-style: none;
+}
+.log li {
+  display: grid;
+  padding: 0.875rem 0;
+  border-top: 1px solid var(--line);
+}
+.log li:first-child {
+  border-top: 0;
+}
+.log time {
+  color: var(--muted);
+}
+#status {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  z-index: 5;
+  max-width: min(28rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.875rem 1.25rem;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--round-small);
+  box-shadow: 0 0.5rem 1.5rem rgb(23 24 28 / 18%);
+}
+#status:empty {
+  visibility: hidden;
+}
+#status.failed {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+#foot {
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+#foot div {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 2.5rem;
+}
+#main .field .hint {
+  margin-top: 0.375rem;
+}
+#foot p {
+  margin: 0.25rem 0;
+  font-size: 0.9375rem;
+}
+@media (max-width: 52rem) {
+  .band {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 2.25rem;
+  }
+  .picture {
+    display: none;
+  }
+}
+@media (max-width: 40rem) {
+  #foot div,
+  main,
+  .band {
+    padding-inline: 1rem;
+  }
+  .sheet {
+    padding: 1.125rem;
+  }
+  .acts > * {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+}

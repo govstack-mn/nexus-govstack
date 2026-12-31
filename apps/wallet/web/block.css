@@ -1,0 +1,36 @@
+/* What only the block's own page has. The rest is in /look/look.css, which the
+   SDK serves. */
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+#view > form.wide {
+  max-width: none;
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 0.875rem;
+}
+.many {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+.many fieldset {
+  display: grid;
+  gap: 1rem;
+  background: var(--page);
+}
+.many fieldset > button {
+  justify-self: start;
+}
+.key p {
+  margin: 0 0 0.75rem;
+}
+.tick {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}

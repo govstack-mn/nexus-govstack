@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/signin"
 	"io"
 	"maps"
 	"slices"
@@ -288,7 +289,7 @@ func (n *entity) check() error {
 		return invalid("phone is digits, with the country's code after a +")
 	case n.Email != "" && !mailbox(n.Email):
 		return invalid("email is not an address")
-	case n.Website != "" && !webAddress(n.Website):
+	case n.Website != "" && !signin.WebAddress(n.Website):
 		return invalid("website is an https address")
 	case !short(n.Address, 500) || !short(n.AddrEn, 500):
 		return invalid("an address is at most 500 characters")

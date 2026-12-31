@@ -15,6 +15,7 @@ import (
 
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/signin"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -32,10 +33,10 @@ func (f fixture) office(closed string) {
 func (f fixture) as(who string, status int, method, path, body string) m {
 	f.t.Helper()
 	id := "session of " + who
-	f.sql(`INSERT INTO sessions (id, claims, expires_at) VALUES ($1, $2, now() + interval '1 hour') ON CONFLICT DO NOTHING`, hashed(id), f.block.Seal(encode(signedIn{Subject: who, Name: who, Email: who + "@example.mn"}), "session"))
+	f.sql(`INSERT INTO sessions (id, claims, expires_at) VALUES ($1, $2, now() + interval '1 hour') ON CONFLICT DO NOTHING`, hashed(id), f.block.Seal(encode(signin.Person{Subject: who, Name: who, Email: who + "@example.mn"}), "session"))
 	r := httptest.NewRequest(method, path, strings.NewReader(body))
 	r.AddCookie(&http.Cookie{Name: "scheduler-session", Value: id})
-	r.Header.Set(headerPage, "1")
+	r.Header.Set(f.people.Header, "1")
 	w := httptest.NewRecorder()
 	f.Router.ServeHTTP(w, r)
 	if w.Code != status {
@@ -150,11 +151,11 @@ func TestATimeIsGivenOnce(t *testing.T) {
 	codes := map[int]int{}
 	for i := range 12 { // two windows for twelve people
 		who := string(rune('a' + i))
-		f.sql(`INSERT INTO sessions (id, claims, expires_at) VALUES ($1, $2, now() + interval '1 hour')`, hashed("session of "+who), f.block.Seal(encode(signedIn{Subject: who, Name: who}), "session"))
+		f.sql(`INSERT INTO sessions (id, claims, expires_at) VALUES ($1, $2, now() + interval '1 hour')`, hashed("session of "+who), f.block.Seal(encode(signin.Person{Subject: who, Name: who}), "session"))
 		wait.Go(func() {
 			r := httptest.NewRequest("POST", "/book/bookings", strings.NewReader(wish("passport", monday)))
 			r.AddCookie(&http.Cookie{Name: "scheduler-session", Value: "session of " + who})
-			r.Header.Set(headerPage, "1")
+			r.Header.Set(f.people.Header, "1")
 			w := httptest.NewRecorder()
 			f.Router.ServeHTTP(w, r)
 			mu.Lock()
@@ -255,7 +256,7 @@ func TestSigningIn(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	f.issuer = server.URL
+	f.people.Issuer = server.URL
 
 	try := func(sub, aud string, change func(url.Values)) (*httptest.ResponseRecorder, []*http.Cookie) {
 		t.Helper()
@@ -297,7 +298,7 @@ func TestSigningIn(t *testing.T) {
 	}
 	ask := func(method, path string) string {
 		r := httptest.NewRequest(method, path, nil)
-		r.Header.Set(headerPage, "1")
+		r.Header.Set(f.people.Header, "1")
 		for _, c := range cookies {
 			r.AddCookie(c)
 		}

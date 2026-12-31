@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"io/fs"
-	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/blockapi"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/signin"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -32,31 +32,24 @@ func (g *block) bookingRoutes() {
 	zoneOfMoments = g.zone
 	files, _ := fs.Sub(book, "book")
 	r := g.Router
-	r.Get("/book", g.bookPage(files))
-	served := http.StripPrefix("/book/files/", http.FileServerFS(files))
-	r.Get("/book/files/{file}", func(w http.ResponseWriter, q *http.Request) {
-		if name := chi.URLParam(q, "file"); !strings.HasSuffix(name, ".js") && !strings.HasSuffix(name, ".css") {
-			http.NotFound(w, q)
-			return
-		}
-		served.ServeHTTP(w, q)
-	})
-	r.Get("/book/sign-in", g.open(g.startSignIn))
-	r.Get("/book/callback", g.open(g.finishSignIn))
-	r.Post("/book/sign-out", g.personal(func(q request, _ *signedIn) (any, error) { return g.signOut(q) }))
-	r.Get("/book/me", g.open(g.me))
-	r.Get("/book/offices", g.open(g.openOffices))
-	r.Get("/book/offices/{key}/{service}/times", g.open(g.times))
-	r.Get("/book/bookings", g.personal(g.mine))
-	r.Post("/book/bookings", g.personal(g.take))
-	r.Post("/book/bookings/{id}/move", g.personal(g.move))
-	r.Post("/book/bookings/{id}/cancel", g.personal(g.giveUp))
-	r.Get("/book/bookings/{id}/calendar.ics", g.personal(g.calendar))
+	r.Get("/book", signin.Page(files, "book.html", g.name, g.logo, g.trial))
+	r.Get("/book/files/{file}", signin.Files(files, "/book/files/"))
+	r.Get("/book/sign-in", g.people.Open(g.people.Start))
+	r.Get("/book/callback", g.people.Open(g.people.Finish))
+	r.Post("/book/sign-out", g.people.Personal(func(q request, _ *signin.Person) (any, error) { return g.people.Out(q) }))
+	r.Get("/book/me", g.people.Open(g.me))
+	r.Get("/book/offices", g.people.Open(g.openOffices))
+	r.Get("/book/offices/{key}/{service}/times", g.people.Open(g.times))
+	r.Get("/book/bookings", g.people.Personal(g.mine))
+	r.Post("/book/bookings", g.people.Personal(g.take))
+	r.Post("/book/bookings/{id}/move", g.people.Personal(g.move))
+	r.Post("/book/bookings/{id}/cancel", g.people.Personal(g.giveUp))
+	r.Get("/book/bookings/{id}/calendar.ics", g.people.Personal(g.calendar))
 	g.Every("forget", 6*time.Hour, g.forget)
 }
 
 func (g *block) me(r request) (any, error) {
-	who, err := g.session(r.Request)
+	who, err := g.people.Session(r.Request)
 	if err != nil {
 		return nil, err
 	}
@@ -220,7 +213,7 @@ func (g *block) times(r request) (any, error) {
 
 // subscriberOf is the person as a subscriber, made when they first book, and
 // locked: what one person does goes one after another.
-func (g *block) subscriberOf(ctx context.Context, tx pgx.Tx, who *signedIn, email, tongue string) (participant, error) {
+func (g *block) subscriberOf(ctx context.Context, tx pgx.Tx, who *signin.Person, email, tongue string) (participant, error) {
 	print := g.Fingerprint([]byte("person:" + who.Subject))
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(encode($1, 'hex'), 5))`, print); err != nil {
 		return participant{}, err
@@ -311,7 +304,7 @@ func lockWindows(ctx context.Context, tx pgx.Tx, a at) error {
 	return lock(ctx, tx, all...)
 }
 
-func (g *block) take(r request, who *signedIn) (any, error) {
+func (g *block) take(r request, who *signin.Person) (any, error) {
 	var in struct {
 		Office  string `json:"office"`
 		Service string `json:"service"`
@@ -328,7 +321,7 @@ func (g *block) take(r request, who *signedIn) (any, error) {
 	var id string
 	err = g.InTx(r.Context(), func(tx pgx.Tx) error {
 		ctx := r.Context()
-		p, err := g.subscriberOf(ctx, tx, who, strings.TrimSpace(in.Email), lang(r))
+		p, err := g.subscriberOf(ctx, tx, who, strings.TrimSpace(in.Email), signin.Lang(r))
 		if err != nil {
 			return err
 		}
@@ -426,7 +419,7 @@ type ownBooking struct {
 	BringEn   []string `json:"bringEn"`
 }
 
-func (g *block) ownBookings(ctx context.Context, who *signedIn, id string) ([]ownBooking, error) {
+func (g *block) ownBookings(ctx context.Context, who *signin.Person, id string) ([]ownBooking, error) {
 	all, err := g.bookings(ctx, g.DB(), `WHERE p.person_print = $1 AND ($2 = '' OR v.id::text = $2) ORDER BY v.starts_at DESC LIMIT 100`, g.Fingerprint([]byte("person:"+who.Subject)), id)
 	if err != nil {
 		return nil, err
@@ -445,7 +438,7 @@ func (g *block) ownBookings(ctx context.Context, who *signedIn, id string) ([]ow
 	return out, nil
 }
 
-func (g *block) own(ctx context.Context, who *signedIn, id string) (ownBooking, error) {
+func (g *block) own(ctx context.Context, who *signin.Person, id string) (ownBooking, error) {
 	all, err := g.ownBookings(ctx, who, id)
 	if err == nil && (len(all) == 0 || id == "") {
 		err = missing("booking")
@@ -456,12 +449,12 @@ func (g *block) own(ctx context.Context, who *signedIn, id string) (ownBooking, 
 	return all[0], nil
 }
 
-func (g *block) mine(r request, who *signedIn) (any, error) {
+func (g *block) mine(r request, who *signin.Person) (any, error) {
 	all, err := g.ownBookings(r.Context(), who, "")
 	return map[string]any{"bookings": all}, err
 }
 
-func (g *block) move(r request, who *signedIn) (any, error) {
+func (g *block) move(r request, who *signin.Person) (any, error) {
 	var in struct {
 		Start string `json:"start"`
 	}
@@ -528,7 +521,7 @@ func (g *block) move(r request, who *signedIn) (any, error) {
 	return g.own(r.Context(), who, b.ID)
 }
 
-func (g *block) giveUp(r request, who *signedIn) (any, error) {
+func (g *block) giveUp(r request, who *signin.Person) (any, error) {
 	b, err := g.own(r.Context(), who, chi.URLParam(r.Request, "id"))
 	if err != nil {
 		return nil, err
@@ -549,7 +542,7 @@ func (g *block) giveUp(r request, who *signedIn) (any, error) {
 }
 
 // calendar is the booking for the person's own calendar.
-func (g *block) calendar(r request, who *signedIn) (any, error) {
+func (g *block) calendar(r request, who *signin.Person) (any, error) {
 	b, err := g.own(r.Context(), who, chi.URLParam(r.Request, "id"))
 	if err != nil {
 		return nil, err
@@ -558,7 +551,7 @@ func (g *block) calendar(r request, who *signedIn) (any, error) {
 		return nil, conflict("OVER", "the booking was cancelled")
 	}
 	en := 0
-	if lang(r) == "en" {
+	if signin.Lang(r) == "en" {
 		en = 1
 	}
 	office, address := b.Office, b.Address
@@ -568,7 +561,7 @@ func (g *block) calendar(r request, who *signedIn) (any, error) {
 	text := strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\r", "", "\n", `\n`).Replace
 	stamp := func(t time.Time) string { return t.UTC().Format("20060102T150405Z") }
 	lines := []string{"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gerege Nexus//Scheduler//MN", "BEGIN:VEVENT", "UID:" + b.ID, "DTSTAMP:" + stamp(time.Now()), "DTSTART:" + stamp(b.From), "DTEND:" + stamp(b.To),
-		"SUMMARY:" + text(b.Names[en]), "LOCATION:" + text(strings.Trim(office+", "+address, ", ")), "DESCRIPTION:" + text(pick(lang(r), "Код", "Code")+": "+b.Code), "URL:" + g.address + "/book#/mine",
+		"SUMMARY:" + text(b.Names[en]), "LOCATION:" + text(strings.Trim(office+", "+address, ", ")), "DESCRIPTION:" + text(pick(signin.Lang(r), "Код", "Code")+": "+b.Code), "URL:" + g.address + "/book#/mine",
 		"BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + text(b.Names[en]), "TRIGGER:-PT2H", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""}
 	for i, l := range lines {
 		lines[i] = fold(l)

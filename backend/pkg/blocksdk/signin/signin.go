@@ -1,8 +1,21 @@
-package main
+/*
+ * Gerege Nexus
+ * Copyright (c) 2026 Gerege Systems Development Team, Gerege Nomadica Foundation
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+// Package signin lets people sign in with OpenID Connect on a page that a block
+// has for everybody. The browser gets a cookie and none of the tokens; of the
+// person the block takes what it asks for and nothing else. The block has the
+// tables logins (state, secret, expires_at) and sessions (id, claims,
+// expires_at), and calls Sweep now and then.
+package signin
 
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
@@ -16,6 +29,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -24,25 +38,54 @@ import (
 	"github.com/go-jose/go-jose/v4/jwt"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/blockapi"
+	"github.com/jackc/pgx/v5"
 )
-
-// People sign in on the booking page with OpenID Connect. The browser gets a
-// cookie and none of the tokens; of the person the block takes the name and the
-// email, and nothing else.
 
 const (
 	sessionLife = 2 * time.Hour
 	signinLife  = 15 * time.Minute
-	// headerPage is on every request of the page that changes something. Another
-	// site cannot send it, so it cannot use the cookie.
-	headerPage = "X-Scheduler-Page"
 )
+
+// Site is a page and where its people sign in.
+type Site struct {
+	blockapi.API
+	Address string // of the block, https
+	Home    string // the page's path: /book. Its /callback is where people come back
+	Name    string // of its cookies
+	// Header is on every request of the page that changes something. Another
+	// site cannot send it, so it cannot use the cookie.
+	Header string
+	Scope  string
+	Claims []string       // asked for at the userinfo endpoint
+	Places *regexp.Regexp // of the page that somebody may come back to
+
+	Issuer, ClientID, ClientSecret string
+
+	paces paces
+}
+
+type (
+	request = blockapi.Request
+	handler = blockapi.Handler
+	problem = blockapi.Problem
+)
+
+func secret() string { return rand.Text() + rand.Text() }
+
+// Hashed is how the database knows a secret.
+func Hashed(s string) []byte { h := sha256.Sum256([]byte(s)); return h[:] }
+
+// Sweep forgets sign-ins and sessions that are over.
+func (g *Site) Sweep(ctx context.Context) error {
+	_, err := g.DB().Exec(ctx, `WITH l AS (DELETE FROM logins WHERE expires_at < now()) DELETE FROM sessions WHERE expires_at < now()`)
+	return err
+}
 
 func badGateway(message string) error {
 	return problem{Status: http.StatusBadGateway, Code: "SIGN_IN", Message: message}
 }
 
-func (g *block) cookie(name, value string, life time.Duration) *http.Cookie {
+func (g *Site) cookie(name, value string, life time.Duration) *http.Cookie {
 	c := &http.Cookie{Name: g.cookieName(name), Value: value, Path: "/", MaxAge: int(life / time.Second), HttpOnly: true, Secure: g.overTLS(), SameSite: http.SameSiteLaxMode}
 	if value == "" {
 		c.MaxAge = -1
@@ -50,16 +93,16 @@ func (g *block) cookie(name, value string, life time.Duration) *http.Cookie {
 	return c
 }
 
-func (g *block) overTLS() bool { return strings.HasPrefix(g.address, "https:") }
+func (g *Site) overTLS() bool { return strings.HasPrefix(g.Address, "https:") }
 
-func (g *block) cookieName(name string) string {
+func (g *Site) cookieName(name string) string {
 	if g.overTLS() {
-		return "__Host-scheduler-" + name // no other site under the same domain can set it
+		return "__Host-" + g.Name + "-" + name // no other site under the same domain can set it
 	}
-	return "scheduler-" + name
+	return g.Name + "-" + name
 }
 
-func (g *block) callback() string { return g.address + "/book/callback" }
+func (g *Site) callback() string { return g.Address + g.Home + "/callback" }
 
 // provider is what the sign-in provider says of itself.
 type provider struct {
@@ -71,11 +114,11 @@ type provider struct {
 	End           string `json:"end_session_endpoint"`
 }
 
-func (g *block) provider(ctx context.Context) (*provider, error) {
-	if g.issuer == "" {
-		return nil, conflict("NO_SIGN_IN", "nobody has set up the sign-in yet")
+func (g *Site) provider(ctx context.Context) (*provider, error) {
+	if g.Issuer == "" {
+		return nil, blockapi.Conflict("NO_SIGN_IN", "nobody has set up the sign-in yet")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, g.issuer+"/.well-known/openid-configuration", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, g.Issuer+"/.well-known/openid-configuration", nil)
 	if err != nil {
 		return nil, err
 	}
@@ -84,18 +127,18 @@ func (g *block) provider(ctx context.Context) (*provider, error) {
 		return nil, err
 	}
 	p := &provider{}
-	if err := json.Unmarshal(body, p); err != nil || p.Issuer != g.issuer {
-		return nil, badGateway("the sign-in provider does not say that it is " + g.issuer)
+	if err := json.Unmarshal(body, p); err != nil || p.Issuer != g.Issuer {
+		return nil, badGateway("the sign-in provider does not say that it is " + g.Issuer)
 	}
 	for _, u := range []string{p.Authorization, p.Token, p.UserInfo, p.Keys} {
-		if !webAddress(u) {
+		if !WebAddress(u) {
 			return nil, badGateway("the sign-in provider has an address that is not https")
 		}
 	}
 	return p, nil
 }
 
-func (g *block) ask(req *http.Request) (body []byte, kind string, err error) {
+func (g *Site) ask(req *http.Request) (body []byte, kind string, err error) {
 	res, err := g.HTTP().Do(req)
 	if err != nil {
 		return nil, "", badGateway("the sign-in provider does not answer")
@@ -116,26 +159,31 @@ type signin struct {
 	To       string `json:"to"`
 }
 
-func (g *block) startSignIn(r request) (any, error) {
+// Start sends somebody away to sign in.
+func (g *Site) Start(r request) (any, error) {
 	p, err := g.provider(r.Context())
 	if err != nil {
 		return nil, err
 	}
 	state := secret()
 	in := signin{Nonce: secret(), Verifier: secret()}
-	if to := r.URL.Query().Get("to"); placeAt.MatchString(to) {
+	if to := r.URL.Query().Get("to"); g.Places.MatchString(to) {
 		in.To = to
 	}
-	if _, err := g.DB().Exec(r.Context(), `INSERT INTO logins (state, secret, expires_at) VALUES ($1, $2, $3)`, hashed(state), g.Seal(encode(in), "signin"), time.Now().Add(signinLife)); err != nil {
+	if _, err := g.DB().Exec(r.Context(), `INSERT INTO logins (state, secret, expires_at) VALUES ($1, $2, $3)`, Hashed(state), g.Seal(blockapi.Encode(in), "signin"), time.Now().Add(signinLife)); err != nil {
 		return nil, err
 	}
 	at, err := url.Parse(p.Authorization)
 	if err != nil {
 		return nil, err
 	}
+	asked := map[string]any{}
+	for _, name := range g.Claims {
+		asked[name] = nil
+	}
 	q := at.Query()
-	for name, v := range map[string]string{"response_type": "code", "client_id": g.clientID, "redirect_uri": g.callback(), "scope": "openid profile", "state": state, "nonce": in.Nonce,
-		"code_challenge": base64.RawURLEncoding.EncodeToString(hashed(in.Verifier)), "code_challenge_method": "S256", "claims": `{"userinfo":{"name":null,"email":null}}`, "ui_locales": lang(r)} {
+	for name, v := range map[string]string{"response_type": "code", "client_id": g.ClientID, "redirect_uri": g.callback(), "scope": g.Scope, "state": state, "nonce": in.Nonce,
+		"code_challenge": base64.RawURLEncoding.EncodeToString(Hashed(in.Verifier)), "code_challenge_method": "S256", "claims": string(blockapi.Encode(map[string]any{"userinfo": asked})), "ui_locales": Lang(r)} {
 		q.Set(name, v)
 	}
 	at.RawQuery = q.Encode()
@@ -145,18 +193,20 @@ func (g *block) startSignIn(r request) (any, error) {
 	return blockapi.Sent{}, nil
 }
 
-func lang(r request) string {
+// Lang is the language of the page that asks.
+func Lang(r request) string {
 	if r.URL.Query().Get("lang") == "en" || r.Header.Get("X-Lang") == "en" {
 		return "en"
 	}
 	return "mn"
 }
 
-func (g *block) finishSignIn(r request) (any, error) {
+// Finish is where they come back.
+func (g *Site) Finish(r request) (any, error) {
 	q := r.URL.Query()
 	back := func(to string) (any, error) {
 		http.SetCookie(r.W, g.cookie("signin", "", 0))
-		http.Redirect(r.W, r.Request, g.address+"/book"+to, http.StatusSeeOther)
+		http.Redirect(r.W, r.Request, g.Address+g.Home+to, http.StatusSeeOther)
 		return blockapi.Sent{}, nil
 	}
 	c, err := r.Cookie(g.cookieName("signin"))
@@ -164,8 +214,8 @@ func (g *block) finishSignIn(r request) (any, error) {
 		return back("?signin=again")
 	}
 	var sealed []byte
-	err = g.DB().QueryRow(r.Context(), `DELETE FROM logins WHERE state = $1 AND expires_at > now() RETURNING secret`, hashed(q.Get("state"))).Scan(&sealed)
-	if none(err) {
+	err = g.DB().QueryRow(r.Context(), `DELETE FROM logins WHERE state = $1 AND expires_at > now() RETURNING secret`, Hashed(q.Get("state"))).Scan(&sealed)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return back("?signin=again")
 	}
 	if err != nil {
@@ -195,32 +245,35 @@ func (g *block) finishSignIn(r request) (any, error) {
 		return nil, err
 	}
 	id := secret()
-	if _, err := g.DB().Exec(r.Context(), `INSERT INTO sessions (id, claims, expires_at) VALUES ($1, $2, $3)`, hashed(id), g.Seal(encode(who), "session"), time.Now().Add(sessionLife)); err != nil {
+	if _, err := g.DB().Exec(r.Context(), `INSERT INTO sessions (id, claims, expires_at) VALUES ($1, $2, $3)`, Hashed(id), g.Seal(blockapi.Encode(who), "session"), time.Now().Add(sessionLife)); err != nil {
 		return nil, err
 	}
 	http.SetCookie(r.W, g.cookie("session", id, sessionLife))
 	return back("#/" + in.To)
 }
 
-// signedIn is a person who has signed in.
-type signedIn struct {
+// Person has signed in.
+type Person struct {
 	Subject string `json:"sub"`
 	Name    string `json:"name"`
 	Email   string `json:"email"`
+	Given   string `json:"given_name,omitempty"`
+	Family  string `json:"family_name,omitempty"`
+	Born    string `json:"birthdate,omitempty"`
 	Token   string `json:"token"` // the ID token, which signing out shows to the provider
 }
 
 var signatures = []jose.SignatureAlgorithm{jose.RS256, jose.PS256, jose.ES256}
 
 // redeem exchanges the code for who signed in.
-func (g *block) redeem(ctx context.Context, p *provider, code string, in signin) (who signedIn, err error) {
+func (g *Site) redeem(ctx context.Context, p *provider, code string, in signin) (who Person, err error) {
 	form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {g.callback()}, "code_verifier": {in.Verifier}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.Token, strings.NewReader(form.Encode()))
 	if err != nil {
 		return who, err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.SetBasicAuth(url.QueryEscape(g.clientID), url.QueryEscape(g.clientSecret))
+	req.SetBasicAuth(url.QueryEscape(g.ClientID), url.QueryEscape(g.ClientSecret))
 	body, _, err := g.ask(req)
 	if err != nil {
 		return who, err
@@ -252,7 +305,7 @@ func (g *block) redeem(ctx context.Context, p *provider, code string, in signin)
 		return who, badGateway("the ID token is not signed by the provider")
 	}
 	if standard.Expiry == nil || standard.Subject == "" || own.Nonce != in.Nonce ||
-		standard.Validate(jwt.Expected{Issuer: p.Issuer, AnyAudience: jwt.Audience{g.clientID}}) != nil {
+		standard.Validate(jwt.Expected{Issuer: p.Issuer, AnyAudience: jwt.Audience{g.ClientID}}) != nil {
 		return who, badGateway("the ID token is not for this sign-in")
 	}
 
@@ -279,39 +332,39 @@ func (g *block) redeem(ctx context.Context, p *provider, code string, in signin)
 	return who, nil
 }
 
-// session is who is signed in, nil when nobody is.
-func (g *block) session(r *http.Request) (*signedIn, error) {
+// Session is who is signed in, nil when nobody is.
+func (g *Site) Session(r *http.Request) (*Person, error) {
 	c, err := r.Cookie(g.cookieName("session"))
 	if err != nil {
 		return nil, nil //nolint:nilerr // it only says that there is no cookie
 	}
 	var sealed []byte
-	err = g.DB().QueryRow(r.Context(), `SELECT claims FROM sessions WHERE id = $1 AND expires_at > now()`, hashed(c.Value)).Scan(&sealed)
-	if none(err) {
+	err = g.DB().QueryRow(r.Context(), `SELECT claims FROM sessions WHERE id = $1 AND expires_at > now()`, Hashed(c.Value)).Scan(&sealed)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	who := &signedIn{}
+	who := &Person{}
 	return who, g.Unseal(sealed, "session", who)
 }
 
-// signOut ends the session here. The provider remembers the person too, so the
+// Out ends the session here. The provider remembers the person too, so the
 // answer is where the browser goes to end that.
-func (g *block) signOut(r request) (any, error) {
-	was, err := g.session(r.Request)
+func (g *Site) Out(r request) (any, error) {
+	was, err := g.Session(r.Request)
 	if err != nil {
 		return nil, err
 	}
 	if c, err := r.Cookie(g.cookieName("session")); err == nil {
-		if _, err := g.DB().Exec(r.Context(), `DELETE FROM sessions WHERE id = $1`, hashed(c.Value)); err != nil {
+		if _, err := g.DB().Exec(r.Context(), `DELETE FROM sessions WHERE id = $1`, Hashed(c.Value)); err != nil {
 			return nil, err
 		}
 	}
 	http.SetCookie(r.W, g.cookie("session", "", 0))
 	p, err := g.provider(r.Context())
-	if err != nil || !webAddress(p.End) {
+	if err != nil || !WebAddress(p.End) {
 		return map[string]any{"goto": ""}, nil //nolint:nilerr // signed out here only
 	}
 	at, err := url.Parse(p.End)
@@ -319,9 +372,9 @@ func (g *block) signOut(r request) (any, error) {
 		return nil, err
 	}
 	q := at.Query()
-	q.Set("client_id", g.clientID)
-	q.Set("post_logout_redirect_uri", g.address+"/book")
-	q.Set("ui_locales", lang(r))
+	q.Set("client_id", g.ClientID)
+	q.Set("post_logout_redirect_uri", g.Address+g.Home)
+	q.Set("ui_locales", Lang(r))
 	if was != nil {
 		q.Set("id_token_hint", was.Token)
 	}
@@ -329,10 +382,10 @@ func (g *block) signOut(r request) (any, error) {
 	return map[string]any{"goto": at.String()}, nil
 }
 
-// open is for whoever comes, without a key.
-func (g *block) open(h handler) http.HandlerFunc {
+// Open is for whoever comes, without a key.
+func (g *Site) Open(h handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		by := request{Request: r, W: w, By: blockapi.Who{Actor: "booking page"}}
+		by := request{Request: r, W: w, By: blockapi.Who{Actor: g.Name + " page"}}
 		if !g.paces.within(r.RemoteAddr[:max(strings.LastIndexByte(r.RemoteAddr, ':'), 0)], 6000, time.Now()) {
 			blocksdk.TooMany(w)
 			return
@@ -341,14 +394,14 @@ func (g *block) open(h handler) http.HandlerFunc {
 	}
 }
 
-// personal is for whoever has signed in. A request that changes something comes
+// Personal is for whoever has signed in. A request that changes something comes
 // from the page itself.
-func (g *block) personal(h func(r request, who *signedIn) (any, error)) http.HandlerFunc {
-	return g.open(func(r request) (any, error) {
-		if r.Method != http.MethodGet && r.Header.Get(headerPage) == "" {
-			return nil, forbidden(headerPage + " is missing")
+func (g *Site) Personal(h func(r request, who *Person) (any, error)) http.HandlerFunc {
+	return g.Open(func(r request) (any, error) {
+		if r.Method != http.MethodGet && r.Header.Get(g.Header) == "" {
+			return nil, blockapi.Forbidden(g.Header + " is missing")
 		}
-		who, err := g.session(r.Request)
+		who, err := g.Session(r.Request)
 		if err != nil {
 			return nil, err
 		}
@@ -395,21 +448,40 @@ func (p *paces) within(who string, most int, now time.Time) bool {
 	return one.n <= most
 }
 
-// bookPage is the page, which is told what it is called.
-func (g *block) bookPage(files fs.FS) http.HandlerFunc {
-	page, err := fs.ReadFile(files, "book.html")
+// Page is a page that is told what it is called, in <html>'s data-name, data-logo
+// and data-trial.
+func Page(files fs.FS, file, name, logo string, trial bool) http.HandlerFunc {
+	page, err := fs.ReadFile(files, file)
 	if err != nil {
 		panic(err)
 	}
-	attributes := ` data-name="` + html.EscapeString(g.name) + `" data-logo="` + html.EscapeString(g.logo) + `"`
-	if g.trial {
+	attributes := ` data-name="` + html.EscapeString(name) + `" data-logo="` + html.EscapeString(logo) + `"`
+	if trial {
 		attributes += ` data-trial="true"`
 	}
 	page = bytes.Replace(page, []byte("<html "), []byte("<html"+attributes+" "), 1)
-	if g.logo != "" {
-		page = bytes.Replace(page, []byte("</head>"), []byte(`<link rel="icon" href="`+html.EscapeString(g.logo)+`" /></head>`), 1)
+	if logo != "" {
+		page = bytes.Replace(page, []byte("</head>"), []byte(`<link rel="icon" href="`+html.EscapeString(logo)+`" /></head>`), 1)
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		http.ServeContent(w, r, "book.html", time.Time{}, bytes.NewReader(page))
+		http.ServeContent(w, r, file, time.Time{}, bytes.NewReader(page))
 	}
+}
+
+// Files are the page's scripts and styles.
+func Files(files fs.FS, prefix string) http.HandlerFunc {
+	served := http.StripPrefix(prefix, http.FileServerFS(files))
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasSuffix(r.URL.Path, ".js") && !strings.HasSuffix(r.URL.Path, ".css") {
+			http.NotFound(w, r)
+			return
+		}
+		served.ServeHTTP(w, r)
+	}
+}
+
+// WebAddress reports whether a browser or the block may be sent there.
+func WebAddress(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && u.Host != "" && u.User == nil && len(raw) <= 2000 && (u.Scheme == "https" || u.Scheme == "http" && blocksdk.ForTests())
 }

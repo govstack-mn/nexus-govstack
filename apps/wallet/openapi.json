@@ -1,0 +1,1482 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Wallet",
+    "version": "0.1.0",
+    "description": "Digital credentials after GovStack's Wallet building block: organizations issue them, people keep them on their own device and show what they choose, organizations check what was shown. Credentials are SD-JWT VC signed with ES256.",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    }
+  },
+  "paths": {
+    "/.well-known/jwt-vc-issuer": {
+      "get": {
+        "summary": "The public keys that credentials are checked with",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/.well-known/oauth-authorization-server": {
+      "get": {
+        "summary": "The token endpoint",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/.well-known/openid-credential-issuer": {
+      "get": {
+        "summary": "What is issued",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/.well-known/wallet-trust": {
+      "get": {
+        "summary": "Who may issue what and ask for what, signed",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "description": "Not of a standard",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/jwt": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app": {
+      "get": {
+        "summary": "The page",
+        "tags": [
+          "The block's own wallet"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/callback": {
+      "get": {
+        "summary": "Back from signing in",
+        "tags": [
+          "The block's own wallet"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iss",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "To the sign-in, or back"
+          }
+        }
+      }
+    },
+    "/app/files/{file}": {
+      "get": {
+        "summary": "Its scripts and styles",
+        "tags": [
+          "The block's own wallet"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/get/{key}": {
+      "post": {
+        "summary": "Make an offer of what the sign-in says of the person",
+        "tags": [
+          "The block's own wallet"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Offer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/lost": {
+      "post": {
+        "summary": "Take back all that the person got",
+        "tags": [
+          "The block's own wallet"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revoked": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/me": {
+      "get": {
+        "summary": "Who is signed in, and what there is to get and to try",
+        "tags": [
+          "The block's own wallet"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/sign-in": {
+      "get": {
+        "summary": "Sign in",
+        "tags": [
+          "The block's own wallet"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "To the sign-in, or back"
+          }
+        }
+      }
+    },
+    "/app/sign-out": {
+      "post": {
+        "summary": "Sign out",
+        "tags": [
+          "The block's own wallet"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "goto": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/tried/{id}": {
+      "get": {
+        "summary": "What was shown to it",
+        "tags": [
+          "The block's own wallet"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/try/{key}": {
+      "post": {
+        "summary": "Ask as a verifier that is for trying",
+        "tags": [
+          "The block's own wallet"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/credential": {
+      "post": {
+        "summary": "The credential, a copy for each key that is proved",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "description": "The bearer is the token of /token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "credential_configuration_id": {
+                    "type": "string"
+                  },
+                  "proofs": {
+                    "type": "object",
+                    "properties": {
+                      "jwt": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "credential_configuration_id",
+                  "proofs"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "summary": "Any page may use it",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Allowed from any page"
+          }
+        }
+      }
+    },
+    "/nonce": {
+      "post": {
+        "summary": "A nonce for the proofs",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "summary": "Any page may use it",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Allowed from any page"
+          }
+        }
+      }
+    },
+    "/offers/{id}": {
+      "get": {
+        "summary": "The credential offer that a link has the address of",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/requests/{id}": {
+      "get": {
+        "summary": "The request object, signed",
+        "tags": [
+          "OpenID for Verifiable Presentations 1.0"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/oauth-authz-req+jwt": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "The same, with request_uri_method post",
+        "tags": [
+          "OpenID for Verifiable Presentations 1.0"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "wallet_nonce": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/oauth-authz-req+jwt": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "summary": "Any page may use it",
+        "tags": [
+          "OpenID for Verifiable Presentations 1.0"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Allowed from any page"
+          }
+        }
+      }
+    },
+    "/responses/{id}": {
+      "post": {
+        "summary": "What the wallet shows, or that the person refused",
+        "tags": [
+          "OpenID for Verifiable Presentations 1.0"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string"
+                  },
+                  "vp_token": {
+                    "type": "string"
+                  },
+                  "error": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "summary": "Any page may use it",
+        "tags": [
+          "OpenID for Verifiable Presentations 1.0"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Allowed from any page"
+          }
+        }
+      }
+    },
+    "/status/{list}": {
+      "get": {
+        "summary": "A Token Status List: what is revoked",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "list",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/statuslist+jwt": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/token": {
+      "post": {
+        "summary": "A token for the pre-authorized code",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "grant_type": {
+                    "type": "string"
+                  },
+                  "pre-authorized_code": {
+                    "type": "string"
+                  },
+                  "tx_code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "grant_type",
+                  "pre-authorized_code"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "summary": "Any page may use it",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Allowed from any page"
+          }
+        }
+      }
+    },
+    "/types/{key}": {
+      "get": {
+        "summary": "What a type is (vct)",
+        "tags": [
+          "OpenID for Verifiable Credential Issuance 1.0"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/offers": {
+      "post": {
+        "summary": "Offer a credential to one person",
+        "tags": [
+          "issue"
+        ],
+        "description": "Permission: wallet.issue. The claims are deleted once the credential is fetched",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "claims": {
+                    "type": "object",
+                    "description": "A value for each claim of the type: a text, a number, true or false"
+                  }
+                },
+                "required": [
+                  "type",
+                  "claims"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Offer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/offers/{id}": {
+      "get": {
+        "summary": "What became of an offer",
+        "tags": [
+          "issue"
+        ],
+        "description": "Permission: wallet.issue",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/offers/{id}/revoke": {
+      "post": {
+        "summary": "Take a credential back",
+        "tags": [
+          "issue"
+        ],
+        "description": "Permission: wallet.issue",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/report": {
+      "get": {
+        "summary": "How many were issued and shown",
+        "tags": [
+          "register"
+        ],
+        "description": "Permission: wallet.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/requests": {
+      "post": {
+        "summary": "Ask somebody to show something",
+        "tags": [
+          "verify"
+        ],
+        "description": "Permission: wallet.verify",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "verifier": {
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "description": "Why: the person reads it"
+                  },
+                  "purposeEn": {
+                    "type": "string"
+                  },
+                  "claims": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "returnTo": {
+                    "type": "string",
+                    "description": "Where the browser goes afterwards"
+                  }
+                },
+                "required": [
+                  "verifier",
+                  "purpose",
+                  "claims"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/requests/{id}": {
+      "get": {
+        "summary": "What was shown",
+        "tags": [
+          "verify"
+        ],
+        "description": "Permission: wallet.verify",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/types": {
+      "get": {
+        "summary": "The types of credentials",
+        "tags": [
+          "register"
+        ],
+        "description": "Permission: wallet.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "types": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Type"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/types/{key}": {
+      "put": {
+        "summary": "Make or change a type",
+        "tags": [
+          "register"
+        ],
+        "description": "Permission: wallet.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Type"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Type"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/verifiers": {
+      "get": {
+        "summary": "Who may ask for what",
+        "tags": [
+          "register"
+        ],
+        "description": "Permission: wallet.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verifiers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Verifier"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/verifiers/{key}": {
+      "put": {
+        "summary": "Make or change a verifier",
+        "tags": [
+          "register"
+        ],
+        "description": "Permission: wallet.all",
+        "security": [
+          {
+            "key": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Verifier"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verifier"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Claim": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Small letters, digits and _"
+          },
+          "label": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label"
+        ]
+      },
+      "Type": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "client": {
+            "type": "string",
+            "description": "The system that may issue it; empty for nobody but the administrators"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "organization": {
+            "type": "string",
+            "description": "Who stands behind it"
+          },
+          "organizationEn": {
+            "type": "string"
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Claim"
+            }
+          },
+          "validDays": {
+            "type": "integer"
+          },
+          "signIn": {
+            "type": "boolean",
+            "description": "People get it themselves from what the sign-in says of them: family_name, given_name, birthdate, age_over_18"
+          },
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "organization",
+          "claims",
+          "validDays"
+        ]
+      },
+      "Verifier": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "client_id in OpenID for Verifiable Presentations"
+          },
+          "client": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "allowed": {
+            "type": "object",
+            "description": "Type: the claims it may ask for. A type with none is only a pseudonym",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "demo": {
+            "type": "boolean",
+            "description": "Anybody may try it on the block's page"
+          },
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "allowed"
+        ]
+      },
+      "Offer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string",
+            "description": "Opens the block's wallet"
+          },
+          "uri": {
+            "type": "string",
+            "description": "Opens any other wallet"
+          },
+          "pin": {
+            "type": "string",
+            "description": "Six digits. Give them to the person by another way than the link"
+          }
+        }
+      },
+      "OfferState": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "issued",
+              "revoked",
+              "over"
+            ]
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "issuedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "qr": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The QR code of link: a row of 0 and 1 each"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "key": {
+            "type": "string"
+          }
+        }
+      },
+      "Answer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "shown",
+              "refused",
+              "failed",
+              "over"
+            ]
+          },
+          "why": {
+            "type": "string"
+          },
+          "answeredAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shown": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "For an hour",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "claims": {
+                  "type": "object"
+                },
+                "pseudonym": {
+                  "type": "string",
+                  "description": "The same each time one person shows it to this verifier"
+                },
+                "validUntil": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
