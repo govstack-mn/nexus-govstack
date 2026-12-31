@@ -32,7 +32,7 @@ task, whose earlier code is checked and deployed again.
 | Telegram | Administration → Keys, or `DEVELOP_TELEGRAM_TOKEN` and `DEVELOP_TELEGRAM_CHAT`. The chat gets the number, title, system and link; never code or a log |
 | The right | Administration → Developers |
 
-Each repository needs GitHub Actions that run on a push to any branch: code without checks is not deployed.
+Each repository needs GitHub Actions that run on a pull request: code without checks is not deployed.
 
 In ChatGPT, turn on Developer mode in the settings and add `https://<platform>/api/v1/mcp/develop` with OAuth.
 `/develop` has the steps and an example to copy.

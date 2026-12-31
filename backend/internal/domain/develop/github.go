@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -250,6 +251,8 @@ func (g *github) checks(ctx context.Context, p *Project, sha string) (verdict, s
 	if err := g.call(ctx, http.MethodGet, "/repos/"+p.Repo+"/actions/runs?per_page=50&head_sha="+sha, nil, &answer); err != nil {
 		return "", "", err
 	}
+	// One that had nothing to do for this commit says nothing of it.
+	answer.Runs = slices.DeleteFunc(answer.Runs, func(r run) bool { return r.Status == "completed" && r.Conclusion == "skipped" })
 	if len(answer.Runs) == 0 {
 		return "", "", nil
 	}

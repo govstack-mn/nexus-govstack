@@ -188,7 +188,7 @@ func (h *hub) routes() http.Handler {
 			_ = zip.Close()
 		})
 		r.Get("/actions/runs", func(w http.ResponseWriter, r *http.Request) {
-			runs := []any{}
+			runs := []any{map[string]any{"id": 6, "status": "completed", "conclusion": "skipped"}}
 			if v := h.verdict[r.URL.Query().Get("head_sha")]; v != "" {
 				runs = append(runs, map[string]any{"id": 7, "status": "completed", "conclusion": v})
 			}

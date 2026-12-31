@@ -30,7 +30,7 @@
 | Telegram | Удирдлага → Түлхүүрүүд, эсвэл `DEVELOP_TELEGRAM_TOKEN`, `DEVELOP_TELEGRAM_CHAT`. Чатад дугаар, нэр, систем, холбоос л очно; код, лог очихгүй |
 | Эрх | Удирдлага → Хөгжүүлэгчид |
 
-Repo бүр `main`-аас өөр салбарт push хийхэд ажилладаг GitHub Actions-той байна: шалгалтгүй код ажиллахгүй.
+Repo бүр pull request дээр ажилладаг GitHub Actions-той байна: шалгалтгүй код ажиллахгүй.
 
 ChatGPT-ийн тохиргоонд Developer mode-ыг асааж, `https://<платформ>/api/v1/mcp/develop` хаягийг OAuth-тай нэмнэ.
 `/develop` хуудсанд алхам, хуулах жишээ байгаа.
