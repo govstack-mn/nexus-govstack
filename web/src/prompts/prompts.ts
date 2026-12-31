@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { request } from '../lib/api';
+import { finds } from '../lib/find';
 
 /** Prompt is a saved prompt, offered in the composer by "/" and its name. */
 export type Prompt = { id: string; name: string; body: string; updated_at: string };
@@ -19,6 +20,5 @@ export function usePrompts() {
 export function matching(text: string, prompts: Prompt[]): Prompt[] | null {
   const m = /^\/(\S*)$/.exec(text);
   if (!m) return null;
-  const q = m[1].toLocaleLowerCase();
-  return prompts.filter((p) => p.name.toLocaleLowerCase().includes(q)).slice(0, 8);
+  return prompts.filter((p) => finds(m[1], p.name)).slice(0, 8);
 }

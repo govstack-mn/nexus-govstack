@@ -119,7 +119,7 @@ func operation(s service, view *Field) (path, method string, op map[string]any) 
 	counted := objectOf(map[string]any{"count": kindOf("integer")}, "count")
 	switch s.Kind {
 	case "list":
-		path, method, op = "", "get", say("Find records", nil, inQuery("search", "filter", "orderBy", "ordering", "page", "pageSize", "archived", "empty"), answers(200, "A page of records", list))
+		path, method, op = "", "get", say("Find records", nil, inQuery("find", "search", "filter", "orderBy", "ordering", "page", "pageSize", "archived", "empty"), answers(200, "A page of records", list))
 	case "read":
 		path, method, op = "/read", "post", say("Read a record", objectOf(query, "query"), nil, answers(200, "The record", content))
 	case "lookup":
@@ -160,7 +160,7 @@ func operation(s service, view *Field) (path, method string, op map[string]any) 
 	case "schema":
 		path, method, op = "/schema", "get", say("The fields", nil, nil, answers(200, "The schema", kindOf("object")))
 	case "export":
-		path, method, op = "/export", "get", say("Take the records as a file", nil, inQuery("format", "search", "filter"), answers(200, "CSV, XLSX or JSON", nil))
+		path, method, op = "/export", "get", say("Take the records as a file", nil, inQuery("format", "find", "search", "filter"), answers(200, "CSV, XLSX or JSON", nil))
 	case "upload":
 		path, method, op = "/files", "post", say("Send a file for a record", objectOf(map[string]any{"name": kindOf("string"), "type": kindOf("string"),
 			"content": map[string]any{"type": "string", "contentEncoding": "base64"}}, "name", "type", "content"), nil,

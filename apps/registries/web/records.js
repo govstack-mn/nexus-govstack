@@ -252,9 +252,7 @@ export async function recordsView(view, d, go, of) {
     });
   const query = () => {
     const q = new URLSearchParams();
-    // Of one field the block compares the whole value with a pattern: here it is a
-    // text somewhere in it.
-    if (search.value) q.set('search', filter.value ? `.*${search.value.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}.*` : search.value);
+    if (search.value) q.set('find', search.value);
     if (filter.value) q.set('filter', filter.value);
     if (order.value) q.set('orderBy', order.value);
     if (down.checked) q.set('ordering', 'descending');

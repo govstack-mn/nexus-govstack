@@ -11,6 +11,7 @@ import (
 
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/blockapi"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/find"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -103,18 +104,18 @@ func (g *registration) listTasks(r request) (any, error) {
 	if _, err := pgx.ForEachRow(rows, []any{&id, &n}, func() error { unread[id] = n; return nil }); err != nil {
 		return nil, err
 	}
-	look := strings.ToLower(strings.TrimSpace(q.Get("q")))
+	look := find.Words(q.Get("q"))
 	for _, t := range all {
 		a := about[t.Application]
 		if role := t.Role; a == nil || unpaid && (a.service.role(role) == nil || !a.service.role(role).Cash) {
 			continue
 		}
 		one := taskAnswer{task: t, Number: a.Number, Service: a.service.Key, Title: a.service.title(a.service.Name), Name: a.who(), Unread: unread[a.ID]}
-		if number := ""; look != "" {
+		if number := ""; len(look) > 0 {
 			if a.Number != nil {
 				number = *a.Number
 			}
-			if !strings.Contains(strings.ToLower(number+"\n"+one.Title+"\n"+one.Name), look) {
+			if !find.Match(look, number, one.Title, one.Name) {
 				continue
 			}
 		}

@@ -20,6 +20,7 @@ import (
 
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/blockapi"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/find"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
@@ -55,7 +56,7 @@ func (g *block) listFiles(r request) (any, error) {
 	if err := g.may(r, r.Param("site"), "reader", ""); err != nil {
 		return nil, err
 	}
-	rows, err := g.DB().Query(r.Context(), `SELECT `+fileColumns+` FROM files WHERE site = $1 AND name ILIKE '%' || $2 || '%' ORDER BY added_at DESC LIMIT 500`, r.Param("site"), r.URL.Query().Get("q"))
+	rows, err := g.DB().Query(r.Context(), `SELECT `+fileColumns+` FROM files WHERE site = $1 AND `+find.Where("name || ' ' || alt::text", "$2")+` ORDER BY added_at DESC LIMIT 500`, r.Param("site"), find.Words(r.URL.Query().Get("q")))
 	if err != nil {
 		return nil, err
 	}

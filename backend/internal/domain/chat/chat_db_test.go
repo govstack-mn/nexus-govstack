@@ -268,6 +268,16 @@ func TestAConversationIsKeptAsItIsHad(t *testing.T) {
 	if len(list.Conversations) != 1 || list.Conversations[0].ID != c.ID {
 		t.Fatalf("searching what was said should find the conversation: %+v", list)
 	}
+	list = decode[struct{ Conversations []chat.Conversation }](t,
+		f.do(t, f.workspace, f.author, http.MethodPost, "/conversations/search", `{"q":"форсе"}`), http.StatusOK)
+	if len(list.Conversations) != 0 {
+		t.Fatalf("another word was found: %+v", list)
+	}
+	list = decode[struct{ Conversations []chat.Conversation }](t,
+		f.do(t, f.workspace, f.author, http.MethodPost, "/conversations/search", `{"q":"рлс"}`), http.StatusOK)
+	if len(list.Conversations) != 1 {
+		t.Fatalf("Cyrillic should find what was said in Latin: %+v", list)
+	}
 	none := decode[struct{ Conversations []chat.Conversation }](t,
 		f.do(t, f.workspace, f.author, http.MethodPost, "/conversations/search", `{"q":"kubernetes"}`), http.StatusOK)
 	if len(none.Conversations) != 0 {

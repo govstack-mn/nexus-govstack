@@ -366,6 +366,7 @@ func TestVisitorsFindAndSend(t *testing.T) {
 		{"name": "about", "type": "choice", "label": say("Сэдэв", ""), "choices": []m{say("Гомдол", "Complaint")}}}})
 	f.live("pasport", nil, say("Паспорт", "Passport"), m{"type": "text", "text": say("Гадаад паспортын хураамж 100%", "Fee")})
 	f.has("/s/yam/mn/_/search?q=ПАСПОРТ+хураамж", "/s/yam/mn/pasport")
+	f.has("/s/yam/mn/_/search?q=huraamj+pasport", "/s/yam/mn/pasport")
 	f.has("/s/yam/mn/_/search?q=%25%25", "олдсонгүй")
 	f.has("/s/yam/mn/_/search?q=%3Cb%3E", "&lt;b&gt;")
 

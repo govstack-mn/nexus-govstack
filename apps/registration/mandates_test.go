@@ -273,6 +273,9 @@ func TestPeopleAreNamedByANumber(t *testing.T) {
 	if list := w.read(w.as("", in, 200, "GET", "/portal/api/applications?q=", "")); list.len("applications") != 2 {
 		t.Fatal(list)
 	}
+	if list := w.read(w.as("", in, 200, "GET", "/portal/api/applications?q=nobody", "")); list.len("applications") != 0 {
+		t.Fatal(list)
+	}
 	if got := w.read(w.as("", in, 200, "GET", "/portal/api/applications/"+theirs.ID, "")); got.str("application", "by", "name") != "Д. Дорж" || got.get("application", "for") != nil {
 		t.Fatal(got.get("application"))
 	}

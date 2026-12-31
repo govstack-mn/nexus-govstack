@@ -7,6 +7,11 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** every search takes Cyrillic and Latin alike, with words in any order: Мөнхцэцэг, Munkhtsetseg and monhceceg are the same
+  ([backend/pkg/find](backend/pkg/find/find.go), and `/look/find.js` for a page). The lists of Registries have a `find` parameter; one migration in
+  the block's database.
+- **Changed:** the administration finds a person by name, address or whole registration number, and gives the administrator's and the Developer right
+  to whoever was found.
 - **Added:** the Developer right and `/develop`, tasks given from ChatGPT: the assistant changes the code, and once the checks pass it is in use. Tasks,
   progress and reports are recorded, and Telegram is told ([docs/DEVELOP.en.md](docs/DEVELOP.en.md)). Absent unless set up. One migration.
 - **Changed:** a home page after sign-in: what is here, what can be added, the systems to open and the assistant to ask, on one screen. The places

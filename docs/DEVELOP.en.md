@@ -30,7 +30,7 @@ task, whose earlier code is checked and deployed again.
 | `DEVELOP_DEPLOYER_SECRET` | The deployer's secret, at least 32 characters |
 | GitHub token | Administration → Keys, or `DEVELOP_GITHUB_TOKEN`. Fine-grained, for these repositories only: Contents and Pull requests read and write, Actions read |
 | Telegram | Administration → Keys, or `DEVELOP_TELEGRAM_TOKEN` and `DEVELOP_TELEGRAM_CHAT`. The chat gets the number, title, system and link; never code or a log |
-| The right | Administration → Developers |
+| The right | Administration → Developers: find the person by name (Cyrillic or Latin), registration number or email, then “Grant” |
 
 Each repository needs GitHub Actions that run on a pull request: code without checks is not deployed.
 

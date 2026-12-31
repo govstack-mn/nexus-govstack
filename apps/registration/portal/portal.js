@@ -1,4 +1,5 @@
 // The portal where people apply: services, their applications and their papers.
+import { finds } from '/look/find.js';
 import { button, day, fill, h, inLang, money, pill, when, whenWrong } from './dom.js';
 import { answered, fields, wizard } from './form.js';
 import { head, signInAt } from './head.js';
@@ -170,8 +171,7 @@ async function services(asked = '') {
   const list = h('ul', { className: 'scenes' });
   const find = h('input', { type: 'search', value: asked, 'aria-label': w.findService, placeholder: w.findService, oninput: () => draw() });
   const draw = () => {
-    const q = find.value.trim().toLowerCase();
-    const some = all.filter((s) => [s.name, s.description, ...(s.registrations || [])].some((t) => inLang(t, lang).toLowerCase().includes(q)));
+    const some = all.filter((s) => finds(find.value, [s.name, s.description, ...(s.registrations || [])].map((t) => inLang(t, lang))));
     list.replaceChildren(...some.map(serviceCard));
     if (!some.length) list.replaceChildren(h('li', { className: 'none' }, w.nothing));
     move($('view'));

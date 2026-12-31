@@ -1,0 +1,12 @@
+[
+  ["Мөнхцэцэг", "Munkhtsetseg", true], ["Мөнхцэцэг", "monhceceg", true], ["Munkhtsetseg", "МӨНХЦЭЦЭГ", true], ["Мөнхцэцэг", "Munkhts", true],
+  ["Бат-Эрдэнэ Мөнхцэцэг", "munkhtsetseg baterdene", true], ["Бат-Эрдэнэ", "Bat Erdene", true], ["Baterdene", "Бат-Эрдэнэ", true],
+  ["Б.Мөнхцэцэг", "monhtsetseg", true], ["Эрдэнэбат", "Erdenebatt", true], ["Эрдэнэбаатар", "erdenebatar", true],
+  ["Хишигжаргал", "Khishigjargal", true], ["Хишигжаргал", "hishigzhargal", true], ["Сүхбаатар", "Sukhbaatar", true], ["Сүхбаатар", "suxbaatar", true],
+  ["Чинбат Шүрэн", "chinbat shuren", true], ["Чинбат", "Cinbat", false], ["Баярмаа", "Bayarmaa", true], ["Есүй", "Yesui", true], ["Гансүх", "Gansuh", true],
+  ["Өлзий", "Ulzii", true], ["Ёндон", "Yondon", true], ["Юмжаа", "Yumjaa", true], ["Қайрат", "Kairat", true],
+  ["Газар эзэмших зөвшөөрөл", "zovshoorol gazar", true], ["Газар эзэмших зөвшөөрөл", "zovshoorol us", false],
+  ["№ БҮ-2026-0011", "bu-2026-0011", true], ["№ БҮ-2026-0011", "2026-001", true], ["1000", "1100", false], ["100", "1100", false],
+  ["other-address@example.mn", "Other-Address@", true], ["Дорж", "Dulam", false], ["", "Dorj", false],
+  ["anything", "", true], ["anything", "  ", true], ["any-thing", "---", false], ["100% зөв", "%", true], ["зөв", "%", false], ["a_b", "a_", true]
+]

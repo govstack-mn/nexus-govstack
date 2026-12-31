@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/find"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -382,14 +383,14 @@ func (g *registration) myApplications(r request) (any, error) {
 		})
 	})
 	all := []*applicationAnswer{}
-	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+	q := find.Words(r.URL.Query().Get("q"))
 	for _, a := range found {
 		// What is looked for is encrypted, so it is found here.
-		text := strings.ToLower(strings.Join([]string{a.Name, a.service.Name.in(lang(r.Request)), day(a.SentAt), day(a.DueAt)}, "\n"))
+		number := ""
 		if a.Number != nil {
-			text += "\n" + *a.Number
+			number = *a.Number
 		}
-		if !strings.Contains(text, q) {
+		if !find.Match(q, a.Name, a.service.Name.in(lang(r.Request)), day(a.SentAt), day(a.DueAt), number) {
 			continue
 		}
 		one, _, err := g.summary(r.Context(), a, true)

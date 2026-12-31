@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/find"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -45,7 +46,7 @@ func (g *registration) manageApplications(r request) (any, error) {
 	all, err := g.applications(r.Context(), g.DB(), `JOIN services s ON s.id = a.service_id WHERE NOT a.trial AND ($1 = '' OR s.key = $1) AND ($2 = '' AND a.state <> 'draft' OR a.state = $2
 			OR $2 = 'late' AND a.state IN ('pending', 'payment') AND a.due_at < now()
 			OR $2 = 'stuck' AND EXISTS (SELECT 1 FROM tasks t WHERE t.application_id = a.id AND t.bot AND t.state = 'open' AND t.next_at IS NULL))
-		AND ($3 = '' OR a.number ILIKE '%' || $3 || '%' OR a.id::text = $3) ORDER BY a.created_at DESC, a.id OFFSET $4 LIMIT 101`, q.Get("service"), q.Get("state"), strings.TrimSpace(q.Get("q")), from)
+		AND (`+find.Where("a.number", "$3")+` OR a.id::text = $5) ORDER BY a.created_at DESC, a.id OFFSET $4 LIMIT 101`, q.Get("service"), q.Get("state"), find.Words(q.Get("q")), from, strings.TrimSpace(q.Get("q")))
 	if err != nil {
 		return nil, err
 	}

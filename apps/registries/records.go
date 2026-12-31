@@ -20,6 +20,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/find"
 )
 
 type querierExec interface {
@@ -104,7 +106,7 @@ func words(group *Field, record doc) string {
 		}
 	}
 	visit(group, record)
-	return strings.ToValidUTF8(b.String()[:min(b.Len(), 200_000)], "")
+	return find.Indexed(strings.ToValidUTF8(b.String()[:min(b.Len(), 200_000)], ""))
 }
 
 func (g *registries) ownerPrint(id string) []byte {
@@ -237,7 +239,7 @@ func (g *registries) custom(r request) (any, error) {
 }
 
 func (g *registries) serve(r request, name string) (any, error) {
-	if r.URL.Query().Has("search") {
+	if r.URL.Query().Has("search") || r.URL.Query().Has("find") {
 		// A search may read a whole database, and must leave connections for the rest.
 		select {
 		case g.searches <- struct{}{}:
@@ -812,7 +814,15 @@ func (g *registries) searching(u *use) (args, []string, string, error) {
 			return nil, nil, "", err
 		}
 	}
-	if search := q.Get("search"); search != "" {
+	// find is the words of a text somewhere in the field, or in all of them, in
+	// either alphabet; search is as GovStack has it.
+	search := q.Get("search")
+	if typed := q.Get("find"); typed != "" && of != nil {
+		conditions = append(conditions, find.Where(`r.data #>> `+a.add(by.ids)+`::text[]`, a.add(find.Words(typed))))
+	} else if typed != "" {
+		search = regexp.QuoteMeta(typed)
+	}
+	if search != "" {
 		if _, err := regexp.Compile(search); err != nil || len(search) > 200 {
 			return nil, nil, "", invalid("search is a text or a regular expression of at most 200 bytes")
 		}
@@ -823,15 +833,20 @@ func (g *registries) searching(u *use) (args, []string, string, error) {
 		case of != nil:
 			conditions = append(conditions, `r.data #>> `+a.add(by.ids)+`::text[] ~* `+a.add(`^(?:`+search+`)$`)) // GovStack's tests want John, and not John Helmut
 		case regexp.QuoteMeta(search) == search && hasWord.MatchString(search) && u.seesAllWords():
-			conditions = append(conditions, `r.words @@ (plainto_tsquery('simple', `+a.add(search)+`)::text || ':*')::tsquery`)
+			// As it is typed, and in the other alphabet (find.Indexed).
+			conditions = append(conditions, `(r.words @@ (plainto_tsquery('simple', `+a.add(search)+`)::text || ':*')::tsquery OR r.words @@ (plainto_tsquery('simple', `+a.add(find.Fold(search))+`)::text || ':*')::tsquery)`)
 		default:
 			// Only in what the caller sees: a search in the rest would tell it.
-			var any []string
+			var any, seen []string
 			pattern := a.add(search)
 			for _, f := range (&Schema{Properties: u.view.Properties}).byID() {
 				if f.inWords() && f.Type == "string" && !f.masked && !f.listed && !f.partial {
 					any = append(any, `r.data #>> `+a.add(f.ids)+`::text[] ~* `+pattern)
+					seen = append(seen, `r.data #>> `+a.add(f.ids)+`::text[]`)
 				}
+			}
+			if len(seen) > 0 && hasWord.MatchString(search) {
+				any = append(any, find.Where(`concat_ws(E'\n', `+strings.Join(seen, ", ")+`)`, a.add(find.Words(cmp.Or(q.Get("find"), search)))))
 			}
 			conditions = append(conditions, "("+strings.Join(append(any, "false"), " OR ")+")")
 		}

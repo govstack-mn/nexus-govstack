@@ -4,6 +4,7 @@ import { useAtomValue } from 'jotai';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { langAtom, useT } from '../lib/i18n';
 import { request } from '../lib/api';
+import { finds } from '../lib/find';
 import { Badge, Failure, Loading, Switch, Up, Way, cards, pill, primary, risky, tile, useAct } from '../ui';
 import { Icon } from '../shell/icons';
 import { Head } from './parts';
@@ -35,10 +36,10 @@ export function Settings() {
   const list = useQuery({ queryKey: ['settings'], queryFn: () => request<{ settings: Setting[] }>('GET', '/admin/settings') });
   const all = (list.data?.settings ?? []).map((s) => ({ ...s, words: settingWords[s.key] }));
   const groupOf = (s: (typeof all)[number]) => s.words?.group ?? 'other';
-  const needle = q.trim().toLowerCase();
+  const needle = q.trim();
   const group = groups.find((g) => g.id === params.get('group'));
   const shown = needle
-    ? all.filter((s) => [s.key, s.description, s.words?.title[lang], s.words?.text[lang]].some((x) => x?.toLowerCase().includes(needle)))
+    ? all.filter((s) => finds(needle, s.key, s.description, s.words?.title[lang], s.words?.text[lang]))
     : group
       ? all.filter((s) => groupOf(s) === group.id)
       : [];
