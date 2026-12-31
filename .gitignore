@@ -18,4 +18,5 @@ coverage.*
 /apps/scheduler/scheduler
 /apps/wallet/wallet
 /apps/cms/cms
+/apps/gate/gate
 /.dev/

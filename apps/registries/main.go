@@ -112,6 +112,7 @@ func setup(b *blocksdk.Block, s settings) *registries {
 	service("POST", "/{id}/archive", "archive")
 	service("GET", "/schema", "schema")
 	service("GET", "/{id}/related", "related")
+	service("POST", "/lookup", "lookup")
 	service("GET", "/export", "export")
 	service("POST", "/files", "upload")
 	service("GET", "/files/{file}", "download")
@@ -171,6 +172,9 @@ func setup(b *blocksdk.Block, s settings) *registries {
 // time to be kept is over.
 func (g *registries) clean(ctx context.Context) error {
 	if _, err := g.DB().Exec(ctx, `DELETE FROM files WHERE record_id IS NULL AND created_at < now() - interval '1 day'`); err != nil {
+		return err
+	}
+	if _, err := g.DB().Exec(ctx, `DELETE FROM grant_days WHERE day < current_date - 400`); err != nil {
 		return err
 	}
 	return g.expire(ctx)

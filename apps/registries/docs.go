@@ -119,9 +119,11 @@ func operation(s service, view *Field) (path, method string, op map[string]any) 
 	counted := objectOf(map[string]any{"count": kindOf("integer")}, "count")
 	switch s.Kind {
 	case "list":
-		path, method, op = "", "get", say("Find records", nil, inQuery("search", "filter", "orderBy", "ordering", "page", "pageSize", "archived"), answers(200, "A page of records", list))
+		path, method, op = "", "get", say("Find records", nil, inQuery("search", "filter", "orderBy", "ordering", "page", "pageSize", "archived", "empty"), answers(200, "A page of records", list))
 	case "read":
 		path, method, op = "/read", "post", say("Read a record", objectOf(query, "query"), nil, answers(200, "The record", content))
+	case "lookup":
+		path, method, op = "/lookup", "post", say("Read the one record that has a number", objectOf(map[string]any{"number": kindOf("string")}, "number"), nil, answers(200, "The record", content))
 	case "exists":
 		path, method, op = "/exists", "post", say("Ask whether there is a record", objectOf(query, "query"), nil,
 			answers(200, "Whether there is", objectOf(map[string]any{"answer": objectOf(map[string]any{"status": kindOf("boolean"), "message": kindOf("string")})})))

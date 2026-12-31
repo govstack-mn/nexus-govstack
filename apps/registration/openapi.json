@@ -11464,6 +11464,10 @@
           "catalog": {
             "type": "string"
           },
+          "within": {
+            "type": "string",
+            "description": "Of a select: the select before it, whose choice its own are under"
+          },
           "rules": {
             "$ref": "#/components/schemas/Rules"
           },
@@ -11908,6 +11912,10 @@
             "items": {
               "$ref": "#/components/schemas/Option"
             }
+          },
+          "within": {
+            "type": "string",
+            "description": "The field whose choice these are under"
           },
           "mask": {
             "type": "string"
@@ -12833,6 +12841,10 @@
           },
           "label": {
             "$ref": "#/components/schemas/Text"
+          },
+          "under": {
+            "type": "string",
+            "description": "The value above it, in lists of levels: a district is under its province"
           }
         }
       },

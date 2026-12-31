@@ -107,6 +107,9 @@ export function schemaView(view, d, go) {
       accept: input((f.accept || []).join(', ')),
       linkTo: input(f.link?.database),
       linkField: input(f.link?.field),
+      linkLabel: input(f.link?.label),
+      linkParent: input(f.link?.parent),
+      linkWithin: input(f.link?.within),
       linkDelete: select(
         [
           ['restrict', 'Нөгөөг нь устгуулахгүй'],
@@ -146,6 +149,9 @@ export function schemaView(view, d, go) {
           labelled('Бүртгэлийн код', c.linkTo),
           labelled('Талбар', c.linkField, 'Давтагдахгүй талбар байна.'),
           labelled('Нөгөө бичлэгийг устгахад', c.linkDelete),
+          labelled('Нэрийн талбар', c.linkLabel, 'Бөглөвөл дугаар бичихийн оронд нэрээр нь жагсаалтаас сонгоно.'),
+          labelled('Дээд нэгжийн талбар', c.linkParent, 'Тэр бүртгэл түвшинтэй бол: дээд бичлэгийн утга байгаа талбар.'),
+          labelled('Аль талбарт хамаарах', c.linkWithin, 'Энэ бүртгэлийн талбар: сум нь сонгосон аймагт хамаарна гэх мэт.'),
         ),
         h(
           'details',
@@ -191,7 +197,15 @@ export function schemaView(view, d, go) {
             .split(',')
             .map((x) => x.trim())
             .filter(Boolean);
-        if (c.linkTo.value.trim()) now.link = { database: c.linkTo.value.trim(), field: c.linkField.value.trim(), onDelete: c.linkDelete.value };
+        if (c.linkTo.value.trim()) {
+          now.link = { database: c.linkTo.value.trim(), field: c.linkField.value.trim(), onDelete: c.linkDelete.value, fill: f.link?.fill };
+          for (const [k, box] of [
+            ['label', c.linkLabel],
+            ['parent', c.linkParent],
+            ['within', c.linkWithin],
+          ])
+            if (box.value.trim()) now.link[k] = box.value.trim();
+        }
         const rules = parsed(c.triggers.value, 'Дүрэм') || [];
         if (c.auto.value) rules.push({ conditions: [{ logic: '==', value: '' }], actions: [{ type: 'set-value', value: c.auto.value }] });
         if (rules.length) now.triggers = rules;

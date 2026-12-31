@@ -127,8 +127,10 @@ curl -X POST https://registration.example.mn/v1/services/dog-licence/publish -H 
   рүү шилжих, PDF гаргах, мессеж илгээх. Үйлдлийн бөглөсөн `readOnly` талбар нь асуусан утгыг өргөдөл гаргагч
   өөрчлөхөд хоосорно.
 - Томьёонд талбарыг дугаараар нь бичнэ. `+ - * / %`, харьцуулалт, `AND OR NOT`, мөн `IF SUM MIN MAX AVG MEDIAN
-  COUNT CEILING FLOOR ROUND MONEY CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY YEAR AGE
+  COUNT CEILING FLOOR ROUND LABEL MONEY CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY YEAR AGE
   DAYS ADD_DAYS ADD_MONTHS ADD_YEARS` функц бий.
+- Аймаг, сум, баг шиг шаталсан сонголт: `select` талбарын `within` нь өмнөх `select`-ийг, жагсаалтын сонголт бүрийн `under` нь дээд
+  утгыг нэрлэнэ. Дээдийг солиход доод нь цэвэрлэгдэнэ. Сонголтын нэрийг томьёо, гэрчилгээнд `LABEL(талбар)` гэж бичнэ.
 - Бичвэр хэд хэдэн хэлтэй байж болно: `{"en": "Name", "mn": "Нэр"}`.
 
 Алдаатай ноорог хадгалагдана, харин нийтлэгдэхгүй: `POST /v1/check` алдааг жагсаана. `POST

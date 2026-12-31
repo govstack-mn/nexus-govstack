@@ -229,6 +229,7 @@ type Element struct {
 	Claim         string   `json:"claim,omitempty"`   // comes from the sign-in, and stays as it came
 	Options       []Option `json:"options,omitempty"`
 	Catalog       string   `json:"catalog,omitempty"`
+	Within        string   `json:"within,omitempty"` // the choice before it, that its own are under
 	Rules         *Rules   `json:"rules,omitempty"`
 	Action        string   `json:"action,omitempty"`   // of a button when pressed, of a field when it changes
 	Scan          bool     `json:"scan,omitempty"`     // can be read from a QR code
@@ -239,6 +240,7 @@ type Element struct {
 type Option struct {
 	Value string `json:"value"`
 	Label Text   `json:"label"`
+	Under string `json:"under,omitempty"` // a choice of the field that within names
 }
 
 // Rules are what a value has to be.
@@ -627,10 +629,13 @@ func (c *checker) elements(all []*Element, depth int, columns bool) {
 		c.bad(all[0].ID, "there are too many blocks inside each other")
 		return
 	}
-	for _, e := range all {
+	for i, e := range all {
 		if e == nil {
 			c.bad("", "an element is empty")
 			continue
+		}
+		if e.Within != "" && (e.Type != "select" || !slices.ContainsFunc(all[:i], func(o *Element) bool { return o != nil && o.ID == e.Within && o.Type == "select" })) {
+			c.bad(e.ID, "within names a choice from a list that stands before it, in the same place")
 		}
 		c.element(e, depth, columns)
 	}

@@ -127,8 +127,11 @@ curl -X POST https://registration.example.mn/v1/services/dog-licence/publish -H 
   answer, go to a screen, make a PDF, send a message. A `readOnly` field that one filled in is emptied when
   the applicant changes what it was asked with.
 - Formulas know the fields by their ids, `+ - * / %`, comparisons, `AND OR NOT`, and `IF SUM MIN MAX AVG
-  MEDIAN COUNT CEILING FLOOR ROUND MONEY CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY
+  MEDIAN COUNT CEILING FLOOR ROUND LABEL MONEY CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY
   YEAR AGE DAYS ADD_DAYS ADD_MONTHS ADD_YEARS`.
+- Choices of levels, such as provinces, districts and wards: `within` of a `select` names the select before it, and `under` of each
+  choice the value above. Another choice above empties the ones below. `LABEL(field)` is the name of a choice, in formulas and on
+  certificates.
 - Texts can be in several languages: `{"en": "Name", "mn": "Нэр"}`.
 
 A draft with a mistake in it is saved and not published: `POST /v1/check` lists the mistakes. `POST

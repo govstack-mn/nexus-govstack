@@ -1,0 +1,32 @@
+/* What only this page has. The rest is in /look/look.css, which the SDK serves. */
+.doors {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 2rem;
+}
+.doors > li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  align-items: start;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.doors h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.doors p {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+.doors form {
+  grid-column: 1 / -1;
+  max-width: 36rem;
+  margin-top: 0.5rem;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}

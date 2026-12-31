@@ -477,12 +477,12 @@ func shows(group *Field) int {
 // kinds are the services that every database has. A service's place here is its
 // number in GovStack's API, so a new one goes to the end. GovStack's names for them are data-create and so on.
 var kinds = []string{"list", "read", "exists", "read-value", "create", "create-entries", "update", "update-entries", "update-or-create",
-	"validate", "delete", "archive", "schema", "export", "upload", "download", "delete-entries", "related"}
+	"validate", "delete", "archive", "schema", "export", "upload", "download", "delete-entries", "related", "lookup"}
 
 var serviceName = regexp.MustCompile(`^[a-z][a-z0-9-]{1,59}$`)
 
 func writes(kind string) bool {
-	return !slices.Contains([]string{"list", "read", "exists", "read-value", "schema", "export", "download", "related"}, kind)
+	return !slices.Contains([]string{"list", "read", "exists", "read-value", "schema", "export", "download", "related", "lookup"}, kind)
 }
 
 // service is one way to use a database, as it was set up.
@@ -524,6 +524,7 @@ type grant struct {
 	// Consent is the agreement at the Consent block that a person has to have
 	// agreed to before their records are used by this grant.
 	Consent string
+	terms
 	scope
 
 	// within is a second grant that has to allow it too: what a system may do for
@@ -533,7 +534,7 @@ type grant struct {
 
 func scanGrant(row pgx.CollectableRow) (grant, error) {
 	var a grant
-	return a, row.Scan(&a.Subject, &a.Services, &a.Own, &a.Fields, &a.Masked, &a.Filter, &a.Role, &a.Personal, &a.Consent)
+	return a, row.Scan(&a.Subject, &a.Services, &a.Own, &a.Fields, &a.Masked, &a.Filter, &a.Role, &a.Personal, &a.Consent, &a.Purpose, &a.Until, &a.PerDay)
 }
 
 // view is what of a group of fields a grant shows.
@@ -572,8 +573,10 @@ func (a *grant) consents() []string {
 const (
 	// rights are the grants with what their roles say.
 	rights = `(SELECT g.database_id, g.subject, CASE WHEN g.role IS NULL THEN coalesce(g.asked, g.services) ELSE r.services END AS services, g.own, g.fields, g.masked, g.filter,
-		coalesce(g.role, '') AS role, coalesce(r.personal, 'show') AS personal, g.consent FROM grants g LEFT JOIN roles r ON r.code = g.role) g`
-	grantColumns = `subject, services, own, fields, masked, filter, role, personal, consent`
+		coalesce(g.role, '') AS role, coalesce(r.personal, 'show') AS personal, g.consent, g.purpose, g.until, g.per_day FROM grants g LEFT JOIN roles r ON r.code = g.role) g`
+	grantColumns = `subject, services, own, fields, masked, filter, role, personal, consent, purpose, until, per_day`
+	// inForce is said wherever a grant is used, and not where grants are shown.
+	inForce = `(until IS NULL OR until > now())`
 	// everyService in a grant is all there are, now and later, and not
 	// serviceManage.
 	everyService = "*"
@@ -589,7 +592,7 @@ func (g *registries) granted(r request, db querier, d *database, name string, su
 	if name != serviceManage { // it is no service, and is granted by its name
 		by = append(by, everyService)
 	}
-	rows, err := db.Query(r.Context(), `SELECT `+grantColumns+` FROM `+rights+` WHERE database_id = $1 AND subject = ANY ($2) AND services && $3 ORDER BY subject`,
+	rows, err := db.Query(r.Context(), `SELECT `+grantColumns+` FROM `+rights+` WHERE database_id = $1 AND subject = ANY ($2) AND services && $3 AND `+inForce+` ORDER BY subject`,
 		d.ID, subjects, by)
 	if err != nil {
 		return nil, err
@@ -754,7 +757,7 @@ func (g *registries) saveService(r request) (any, error) {
 		return nil, invalid("a service's name is lower-case Latin letters, digits and hyphens, and does not start with data-")
 	case !slices.Contains(kinds, kind):
 		return nil, invalid("kind is one of " + strings.Join(kinds, ", "))
-	case !isGeneric && slices.Contains([]string{"read-value", "upload", "download", "schema", "export", "related"}, kind):
+	case !isGeneric && slices.Contains([]string{"read-value", "upload", "download", "schema", "export", "related", "lookup"}, kind):
 		return nil, invalid("there is no copy of " + kind)
 	case len(body.Description) > 2000:
 		return nil, invalid("the description is too long")
@@ -805,6 +808,9 @@ type grantAnswer struct {
 	Role     string   `json:"role,omitempty"`
 	Consent  string   `json:"consent,omitempty"`
 	Own      bool     `json:"own"`
+	// Today is how many requests were made of PerDay.
+	Today int `json:"today,omitempty"`
+	terms
 	named
 }
 
@@ -813,9 +819,10 @@ func (g *registries) listGrants(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := g.DB().Query(r.Context(), `SELECT coalesce(c.name, p.user_name, m.name, ''), g.subject, g.services, g.own, g.fields, g.masked, g.filter, g.role, g.consent FROM `+rights+`
+	rows, err := g.DB().Query(r.Context(), `SELECT coalesce(c.name, p.user_name, m.name, ''), g.subject, g.services, g.own, g.fields, g.masked, g.filter, g.role, g.consent, g.purpose, g.until, g.per_day, coalesce(t.calls, 0) FROM `+rights+`
 		LEFT JOIN block_clients c ON g.subject IN ('client:' || c.id::text, 'staff:' || c.id::text)
 		LEFT JOIN people p ON g.subject = 'person:' || p.id::text LEFT JOIN groups m ON g.subject = 'group:' || m.id::text
+		LEFT JOIN grant_days t ON t.database_id = g.database_id AND t.subject = g.subject AND t.day = (now() AT TIME ZONE 'Asia/Ulaanbaatar')::date
 		WHERE g.database_id = $1 ORDER BY g.subject`, d.ID)
 	if err != nil {
 		return nil, err
@@ -823,7 +830,7 @@ func (g *registries) listGrants(r request) (any, error) {
 	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (grantAnswer, error) {
 		var a grantAnswer
 		var s scope
-		err := row.Scan(&a.Name, &a.Subject, &a.Services, &a.Own, &s.Fields, &s.Masked, &s.Filter, &a.Role, &a.Consent)
+		err := row.Scan(&a.Name, &a.Subject, &a.Services, &a.Own, &s.Fields, &s.Masked, &s.Filter, &a.Role, &a.Consent, &a.Purpose, &a.Until, &a.PerDay, &a.Today)
 		a.named = s.named(d.fields)
 		return a, err
 	})
@@ -846,6 +853,7 @@ func (g *registries) saveGrant(r request) (any, error) {
 		Role    string `json:"role"`
 		Consent string `json:"consent"`
 		Own     bool   `json:"own"`
+		terms
 		named
 	}
 	if err := r.read(&body); err != nil {
@@ -870,7 +878,10 @@ func (g *registries) saveGrant(r request) (any, error) {
 	case body.Consent != "" && !g.consents.set():
 		return nil, conflict("NO_CONSENT_BLOCK", "this block was not given a Consent block to ask, CONSENT_URL")
 	}
-	err := g.change(r, "grant.save", map[string]any{"subject": subject, "services": body.Services, "role": body.Role, "consent": body.Consent}, func(tx pgx.Tx, d *database) error {
+	if err := body.check(body.Services); err != nil {
+		return nil, err
+	}
+	err := g.change(r, "grant.save", map[string]any{"subject": subject, "services": body.Services, "role": body.Role, "consent": body.Consent, "purpose": body.Purpose, "until": body.Until, "perDay": body.PerDay}, func(tx pgx.Tx, d *database) error {
 		if isHolder {
 			var there bool
 			if err := tx.QueryRow(r.Context(), holder.there, id).Scan(&there); err != nil {
@@ -897,6 +908,10 @@ func (g *registries) saveGrant(r request) (any, error) {
 				return invalid("there is no service " + name)
 			case subject == subjectAnyone && writes(s.Kind):
 				return invalid("anyone can only read")
+			case s.Kind == "lookup" && kind+":" != prefixClient && kind+":" != prefixStaff:
+				return invalid("a system asks by a number, by its key")
+			case s.Kind == "lookup" && !body.whole():
+				return errTerms
 			}
 		}
 		var role *string
@@ -925,9 +940,9 @@ func (g *registries) saveGrant(r request) (any, error) {
 		if plain == nil {
 			plain = []string{}
 		}
-		_, err = tx.Exec(r.Context(), `INSERT INTO grants (database_id, subject, services, own, fields, masked, filter, role, consent, asked) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-			ON CONFLICT (database_id, subject) DO UPDATE SET services = $3, own = $4, fields = $5, masked = $6, filter = $7, role = $8, consent = $9, asked = $10`,
-			d.ID, subject, plain, body.Own, s.Fields, s.Masked, s.Filter, role, body.Consent, asked)
+		_, err = tx.Exec(r.Context(), `INSERT INTO grants (database_id, subject, services, own, fields, masked, filter, role, consent, asked, purpose, until, per_day) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+			ON CONFLICT (database_id, subject) DO UPDATE SET services = $3, own = $4, fields = $5, masked = $6, filter = $7, role = $8, consent = $9, asked = $10, purpose = $11, until = $12, per_day = $13`,
+			d.ID, subject, plain, body.Own, s.Fields, s.Masked, s.Filter, role, body.Consent, asked, body.Purpose, body.Until, body.PerDay)
 		return err
 	})
 	if err != nil {

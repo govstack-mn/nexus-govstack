@@ -586,8 +586,17 @@ func (g *registries) linksExist(r request, tx pgx.Tx, d *database) error {
 			}
 			may := false
 			if to != nil && to.latest() != nil {
-				if may, err = g.mayLink(r, tx, to, p.Link.Field); err != nil {
+				if may, err = g.mayLink(r, tx, to, "data-exists", p.Link.Field); err != nil {
 					return err
+				}
+				// What people choose by, and what is taken over, is read there.
+				for _, name := range p.Link.reads() {
+					if !may {
+						break
+					}
+					if may, err = g.mayLink(r, tx, to, "data-read", name); err != nil {
+						return err
+					}
 				}
 			}
 			if !may {
@@ -602,6 +611,11 @@ func (g *registries) linksExist(r request, tx pgx.Tx, d *database) error {
 		if _, f := s.find(p.Link.Field); f == nil || !f.PrimaryKey && !f.Unique || !sameKind(f, one) {
 			return conflict("NO_LINK", p.name()+" links to "+p.Link.Field+" of "+p.Link.Database+", which is not a unique field of the same type")
 		}
+		for _, name := range p.Link.reads() {
+			if where, f := s.find(name); f == nil || !f.single() || f.Secret || where.listed || f.Type != "string" {
+				return conflict("NO_LINK", p.name()+": "+p.Link.Database+" has no text "+name+" that can be shown")
+			}
+		}
 	}
 	return nil
 }
@@ -609,12 +623,12 @@ func (g *registries) linksExist(r request, tx pgx.Tx, d *database) error {
 // mayLink reports whether a caller may link to a field of another database. A
 // link tells of every record there whether it has a value, so it is for who
 // may ask that: with data-exists, of the field in full, without a filter, and
-// not only for a person who is there or with a consent.
-func (g *registries) mayLink(r request, tx pgx.Tx, to *database, field string) (bool, error) {
+// not only for a person who is there or with a consent. For a field that is
+// copied from there or chosen by, it is data-read in the same way.
+func (g *registries) mayLink(r request, tx pgx.Tx, to *database, name, field string) (bool, error) {
 	if a, err := g.allowed(r, tx, to, serviceManage); err != nil || a != nil {
 		return a != nil, err
 	}
-	const name = "data-exists"
 	a, err := g.allowed(r, tx, to, name)
 	if err != nil || a == nil {
 		return false, err

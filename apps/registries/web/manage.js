@@ -21,6 +21,7 @@ export const services = {
   'data-export': 'Файлаар татах',
   'data-upload': 'Файл илгээх',
   'data-download': 'Файл татах',
+  'data-lookup': 'Дугаараар нэгийг асуух',
 };
 export const serviceText = (name) => ({ '*': 'бүх үйлчилгээ', manage: 'бүртгэлийг удирдах' })[name] || services[name] || name;
 
@@ -61,6 +62,29 @@ function limits(d, now = {}) {
   };
 }
 
+// terms are what for, until when and how much somebody may ask.
+function terms(now = {}, required = false) {
+  const day = (iso) => {
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const purpose = area(now.purpose || '', { rows: 2, required });
+  const until = input(now.until ? day(now.until) : '', { type: 'date', required });
+  const perDay = input(now.perDay ?? '', { type: 'number', min: 1, max: 1_000_000, required });
+  return {
+    el: [
+      labelled('Үндэслэл', purpose, 'Аль хууль, журам, гэрээгээр, юунд ашиглах.'),
+      labelled('Хүртэл', until, 'Тэр өдөр дуусахад эрх өөрөө хаагдана.'),
+      labelled('Өдөрт хэдэн удаа', perDay),
+    ],
+    value: () => ({
+      purpose: purpose.value.trim() || undefined,
+      until: until.value ? new Date(`${until.value}T23:59:59`).toISOString() : undefined,
+      perDay: perDay.value ? Number(perDay.value) : undefined,
+    }),
+  };
+}
+
 export async function accessView(view, d, go) {
   const [{ grants }, { services: list }, { keys }, { Resources: people }, { Resources: groups }, { roles }, { mandates }] = await Promise.all([
     api(`${at(d)}/grants`),
@@ -98,12 +122,14 @@ export async function accessView(view, d, go) {
     pick();
     const own = check(g ? g.own : true);
     const consent = input(g?.consent);
+    const on = terms(g);
     const part = limits(d, g);
     const parts = [
       labelled('Хэнд', who),
       labelled('Загвар', role),
       which.el,
       labelled('Иргэнд зөвхөн өөрийнх нь бичлэг', own),
+      on.el,
       part.el,
       h(
         'details',
@@ -118,10 +144,49 @@ export async function accessView(view, d, go) {
         role: role.value || undefined,
         consent: consent.value.trim() || undefined,
         own: who.value === 'people' && own.checked,
+        ...on.value(),
         ...part.value(),
       });
       await go.open();
     });
+  };
+
+  // A system that asks by the number of a person or an organization: its key, and
+  // what it may ask, in one go.
+  const allowSystem = () => {
+    const name = input('', { required: true, maxLength: 200 });
+    const on = terms({}, true);
+    const fields = many(
+      'Харагдах талбар',
+      fieldsOf(d.draft).map((n) => [n, n]),
+      [],
+    );
+    dialog(
+      'Системд дугаараар асуух эрх өгөх',
+      [
+        h('p', { className: 'hint' }, 'Систем регистрийн дугаарыг бүтнээр нь илгээж, зөвхөн тэр нэг бичлэгийг авна. Нэрээр хайх, жагсаалт авах боломжгүй.'),
+        labelled('Байгууллага, системийн нэр', name),
+        on.el,
+        fields.el,
+      ],
+      async () => {
+        if (!fields.value().length) throw new Error('Харагдах талбарыг сонгоно уу.');
+        const made = await api('/admin/keys', 'POST', { name: name.value.trim(), permissions: ['registries.data'] });
+        try {
+          await api(`${at(d)}/grants/${encodeURIComponent(`client:${made.id}`)}`, 'PUT', { services: ['data-lookup'], fields: fields.value(), ...on.value() });
+        } catch (e) {
+          await api(`/admin/keys/${made.id}`, 'DELETE'); // a key that may do nothing is not left behind
+          throw e;
+        }
+        await go.open();
+        dialog('Түлхүүрийг одоо хуулж авна уу', [
+          h('p', {}, 'Дахин харагдахгүй. Байгууллагад нь аюулгүй сувгаар дамжуулна.'),
+          h('p', { className: 'key' }, made.key),
+          h('p', { className: 'hint' }, `Хаяг: ${location.origin}/data/${d.code}/latest/lookup`),
+        ]);
+      },
+      'Эрх өгөх',
+    );
   };
 
   const addMandate = () => {
@@ -190,16 +255,24 @@ export async function accessView(view, d, go) {
       'div',
       { className: 'row' },
       h('h3', {}, 'Хэн ашиглах'),
-      button('Эрх өгөх', () => editGrant(), 'main'),
+      button('Системд дугаараар асуух эрх', allowSystem, 'main'),
+      button('Бусад эрх өгөх', () => editGrant()),
     ),
     table(
-      ['Хэн', 'Үйлчилгээ', 'Талбар', 'Бичлэг', ''],
+      ['Хэн', 'Үйлчилгээ', 'Талбар', 'Бичлэг', 'Нөхцөл', ''],
       grants.map((g) =>
         cells(
           button(subjectText(g), () => editGrant(g), 'link'),
           (g.role ? `${roles.find((r) => r.code === g.role)?.name || g.role}: ` : '') + g.services.map(serviceText).join(', '),
           (g.fields ? g.fields.join(', ') : 'бүгд') + (g.masked.length ? `. Далдалсан: ${g.masked.join(', ')}` : ''),
           (g.own ? 'өөрийнх нь' : g.filter ? JSON.stringify(g.filter) : 'бүгд') + (g.consent ? `. Зөвшөөрөлтэй нь (гэрээ ${g.consent})` : ''),
+          [
+            g.purpose,
+            g.until && (new Date(g.until) > new Date() ? `${when(g.until)} хүртэл` : `Хугацаа нь ${when(g.until)}-д дууссан`),
+            g.perDay && `өнөөдөр ${g.today || 0}/${g.perDay}`,
+          ]
+            .filter(Boolean)
+            .join('. '),
           sure('Хасах', async () => {
             await api(`${at(d)}/grants/${encodeURIComponent(g.subject)}`, 'DELETE');
             await go.open();
@@ -384,7 +457,7 @@ export async function logView(view, d) {
       button('Логийг шалгах', async () => {
         let valid = true;
         let checked = 0;
-        for (let next = ''; ;) {
+        for (let next = ''; ; ) {
           const o = await api(`/v1/log/verify${next}`);
           valid &&= o.valid;
           checked += o.checked;

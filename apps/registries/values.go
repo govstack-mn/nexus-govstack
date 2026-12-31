@@ -385,6 +385,17 @@ func put(d doc, ids []string, v any) {
 	d[ids[len(ids)-1]] = v
 }
 
+// set is put that leaves nothing behind for no value.
+func set(d doc, ids []string, v any) {
+	if isEmpty(v) {
+		if m, ok := value(d, ids[:len(ids)-1]).(doc); ok {
+			delete(m, ids[len(ids)-1])
+		}
+		return
+	}
+	put(d, ids, v)
+}
+
 // text is a plain value in letters.
 func text(v any) string {
 	switch v := v.(type) {

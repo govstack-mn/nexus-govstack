@@ -7,6 +7,11 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** Gate: a new block with which an administrator opens systems to the internet and closes them ([apps/gate](apps/gate/README.en.md)).
+- **Added:** Registries: the system of an organization asks for a person or a company by the registration number (`data-lookup`). A grant has a
+  purpose, an end and a number of requests a day. The block's database gets one migration.
+- **Added:** Registries and Registration: lists of levels, such as provinces, districts and wards (`link.within`, `within`). `LABEL()` writes the
+  name of a choice on a certificate.
 - **Added:** Wallet: a new block to issue digital credentials, keep them and show a chosen part ([apps/wallet](apps/wallet/README.en.md)), by OpenID4VCI,
   OpenID4VP and SD-JWT VC. The wallet is a web page. There is no phone application yet.
 - **Added:** CMS: a new block to write, review and publish many sites in many languages ([apps/cms](apps/cms/README.en.md)).

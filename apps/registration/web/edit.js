@@ -87,9 +87,8 @@ export function everyField(s) {
   return out;
 }
 
-const functions = 'IF SUM MIN MAX AVG MEDIAN COUNT CEILING FLOOR ROUND MONEY CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY YEAR AGE'.split(
-  ' ',
-);
+const functions =
+  'IF LABEL SUM MIN MAX AVG MEDIAN COUNT CEILING FLOOR ROUND MONEY CONCAT CONCAT_WS LEN REPLACE UPPER_CASE LOWER_CASE CONTAINS EMPTY TODAY YEAR AGE'.split(' ');
 
 // formulaList offers fields and functions while a formula is typed.
 function formulaList(d) {
@@ -288,9 +287,9 @@ export function rename(s, kind, from, to) {
         else if (textKeys.includes(k) || !['id', 'name', 'type', 'op'].includes(k)) o[k] = holes(v);
       } else if (
         v === from &&
-        { document: ['document', 'sign'], template: ['template'], action: ['action'], determinant: ['determinant'], role: ['before', 'at'], screen: ['to'] }[kind]?.includes(
-          k,
-        )
+        { document: ['document', 'sign'], template: ['template'], action: ['action'], determinant: ['determinant'], role: ['before', 'at'], screen: ['to'] }[
+          kind
+        ]?.includes(k)
       )
         o[k] = to;
     }

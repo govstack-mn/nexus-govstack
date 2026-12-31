@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -17,6 +18,74 @@ func linked(v any) []any {
 		return nil
 	}
 	return []any{v}
+}
+
+// choose does what the links of a record say of a choice that was made: that it
+// is under the one that is chosen beside it, and what is taken over from it.
+func (g *registries) choose(u *use, before, after doc) error {
+	for p := range valuesOf(u.v.Schema.byID()) {
+		if p.Link == nil || p.Link.Parent == "" && len(p.Link.Fill) == 0 {
+			continue
+		}
+		now, above := value(after, p.ids), any(nil)
+		changed := !same(value(before, p.ids), now)
+		if p.Link.Within != "" {
+			where, _ := u.v.Schema.beside(p.at, p.Link.Within)
+			above = value(after, where.ids)
+			changed = changed || !same(value(before, where.ids), above)
+		}
+		if !changed {
+			continue
+		}
+		if isEmpty(now) {
+			for name := range p.Link.Fill {
+				where, _ := u.v.Schema.beside(p.at, name)
+				set(after, where.ids, nil)
+			}
+			continue
+		}
+		to := u.d
+		if !strings.EqualFold(p.Link.Database, u.d.Code) {
+			var err error
+			if to, err = g.byCode(u.Context(), u.tx, p.Link.Database, lockNone); err != nil {
+				return err
+			}
+		}
+		if to == nil || to.latest() == nil {
+			return conflict("NO_LINK", p.name()+": there is no "+p.Link.Database+" any more")
+		}
+		_, f := to.latest().Schema.find(p.Link.Field)
+		if f == nil {
+			return conflict("NO_LINK", p.name()+": "+p.Link.Database+" has no "+p.Link.Field+" any more")
+		}
+		rows, err := u.tx.Query(u.Context(), `SELECT `+recordColumns+` FROM records r JOIN uniques q ON q.record_id = r.id
+			WHERE q.database_id = $1 AND q.what = $2 AND q.print = $3 AND `+live, to.ID, strconv.Itoa(f.ID), g.uniquePrint(now))
+		if err != nil {
+			return err
+		}
+		found, err := pgx.CollectRows(rows, scanStored)
+		if err != nil {
+			return err
+		}
+		if len(found) == 0 {
+			return wrong(p.name(), "%s has no %s %s", p.Link.Database, p.Link.Field, text(now))
+		}
+		there := func(name string) any {
+			where, field := to.latest().Schema.find(name)
+			if field == nil || field.Secret || where.listed {
+				return nil
+			}
+			return value(found[0].Data, where.ids)
+		}
+		if p.Link.Parent != "" && canonical(there(p.Link.Parent)) != canonical(above) {
+			return wrong(p.name(), "%s is not under %s", text(now), cmp.Or(text(above), "nothing"))
+		}
+		for name, from := range p.Link.Fill {
+			where, _ := u.v.Schema.beside(p.at, name)
+			set(after, where.ids, there(from))
+		}
+	}
+	return nil
 }
 
 // checkLinks checks that what a record now links to is there, and holds it

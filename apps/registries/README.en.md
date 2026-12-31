@@ -118,7 +118,40 @@ whether it is in force and that person's, and shows only records about them. Whe
 back, or the Consent block does not answer, nothing is shown.
 
 A service can be limited in the same way, hidden or deleted, and more can be made from the
-eighteen that a database has (`PUT …/services/{name}`).
+nineteen that a database has (`PUT …/services/{name}`).
+
+## Asking by a number
+
+When the system of another organization needs a person or a company that it has the registration number of, it is granted `data-lookup`.
+Under "Хандах эрх" one button makes its key and the grant together.
+
+```sh
+curl https://registries.example.mn/data/people/latest/lookup -H "Authorization: Bearer $KEY" \
+  -H 'X-RegistriesBB-User: clerk-7' -H 'X-RegistriesBB-Basis: case 2026/118' -d '{"number": "AB12345678"}'
+```
+
+- The number is compared whole with the primary key and the `unique` fields, secret ones too. Nothing is found by a part of it or by a
+  name, and there is no list. 404 is that nobody has it.
+- Who asks and for which case have to be in the headers. Every request stays in the log, where the person sees it.
+- The grant has a `purpose`, an end (`until`) and a number of requests a day (`perDay`). It ends by itself, and past the number the
+  answer is 429 `DAY_IS_OVER`. The day is Ulaanbaatar's. Any other grant can have these terms too.
+- Only the fields of the grant are shown. A grant that needs a `consent` needs it here as well.
+
+## Choosing by levels
+
+A field that links to a registry with levels, such as provinces, districts and wards, is chosen from lists by name and not by number:
+
+```json
+"District": {"type": "string", "link": {"database": "units", "field": "Code", "label": "Name", "parent": "Parent",
+  "within": "Province", "fill": {"Place": "FullName"}}}
+```
+
+- `label` is the name in the list, `parent` the field there that says what a record is under, and `within` the field here in which that
+  was chosen. Without `within` the choice is of the top level.
+- A district of another province is not kept, from the page or through the API.
+- `fill` writes values from there into `readOnly` fields. From a registry that you do not manage, `label`, `parent` and `fill` also
+  need `data-read` of those fields.
+- `GET …?empty=Parent` gives the records that say nothing in a field.
 
 ## Records
 

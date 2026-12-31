@@ -273,6 +273,9 @@ func (p *parser) call(name string) (*expr, error) {
 	if len(e.args) < f.least || f.most >= 0 && len(e.args) > f.most {
 		return nil, fmt.Errorf("%s takes other values than these", name)
 	}
+	if name == "LABEL" && e.args[0].op != "name" {
+		return nil, errors.New("LABEL takes a field")
+	}
 	return e, nil
 }
 
@@ -307,6 +310,8 @@ type scope struct {
 	values map[string]any
 	today  time.Time
 	holds  map[string]bool // determinants that were worked out with these values
+	lang   string
+	called func(path []string, v any, lang string) any // the names of choices
 }
 
 func (e *expr) eval(s scope) any {
@@ -319,6 +324,12 @@ func (e *expr) eval(s scope) any {
 			v = member(v, part)
 		}
 		return v
+	case "LABEL":
+		v := e.args[0].eval(s)
+		if s.called == nil || isEmpty(v) {
+			return v
+		}
+		return s.called(e.args[0].path, v, s.lang)
 	case "AND":
 		return truthy(e.args[0].eval(s)) && truthy(e.args[1].eval(s))
 	case "OR":
@@ -620,6 +631,7 @@ var functions map[string]function
 func init() {
 	functions = map[string]function{
 		"IF":      {2, 3, nil},
+		"LABEL":   {1, 1, nil},
 		"SUM":     ofNumbers(func(n []float64) float64 { return total(n) }),
 		"MIN":     ofNumbers(slices.Min[[]float64]),
 		"MAX":     ofNumbers(slices.Max[[]float64]),
