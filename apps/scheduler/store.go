@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/signin"
 	"net/mail"
 	"regexp"
 	"slices"
@@ -12,6 +11,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/signin"
 
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/blocksdk/blockapi"

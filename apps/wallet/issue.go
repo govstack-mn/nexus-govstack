@@ -508,7 +508,7 @@ func (g *block) holders(r request, proofs []string) ([]*jose.JSONWebKey, string,
 			Nonce    string       `json:"nonce"`
 		}
 		if h.ExtraHeaders[jose.HeaderType] != "openid4vci-proof+jwt" || h.JSONWebKey == nil || !h.JSONWebKey.IsPublic() || p.Claims(h.JSONWebKey.Key, &c) != nil || !c.Audience.Contains(g.address) {
-			return nil, "invalid_proof", nil
+			return nil, "invalid_proof", nil //nolint:nilerr // the wallet is told by the code, it is no failure of this server
 		}
 		if at := time.Unix(c.At, 0); time.Since(at) > nonceLife+clockSkew || time.Until(at) > clockSkew {
 			return nil, "invalid_proof", nil

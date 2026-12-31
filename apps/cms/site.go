@@ -568,7 +568,7 @@ func (g *block) finish(ctx context.Context, v *view, n *node, text string) error
 	}
 	for rows.Next() {
 		f := &shown{}
-		if err := rows.Scan(&f.ID, &f.Name, &f.Kind, &f.Size, &f.Width, &f.Height, &f.file.Alt, &f.By, &f.file.At, &f.Sizes); err != nil {
+		if err := rows.Scan(&f.ID, &f.Name, &f.Kind, &f.Size, &f.Width, &f.Height, &f.Alt, &f.By, &f.At, &f.Sizes); err != nil {
 			return err
 		}
 		f.To = v.base + "/_/files/" + f.ID + "/" + url.PathEscape(f.Name)

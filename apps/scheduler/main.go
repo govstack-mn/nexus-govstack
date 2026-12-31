@@ -66,11 +66,10 @@ type (
 )
 
 var (
-	invalid   = blockapi.Invalid
-	conflict  = blockapi.Conflict
-	forbidden = blockapi.Forbidden
-	missing   = blockapi.Missing
-	encode    = blockapi.Encode
+	invalid  = blockapi.Invalid
+	conflict = blockapi.Conflict
+	missing  = blockapi.Missing
+	encode   = blockapi.Encode
 )
 
 func none(err error) bool { return errors.Is(err, pgx.ErrNoRows) }
