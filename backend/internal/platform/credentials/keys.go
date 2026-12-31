@@ -84,6 +84,10 @@ const (
 	GitHubClientID       = "auth.github_client_id"
 	GitHubClientSecret   = "auth.github_client_secret" // #nosec G101 -- a name, not a credential
 
+	// What development from here works with (internal/domain/develop).
+	DevelopGitHubToken   = "develop.github_token"   // #nosec G101 -- a name, not a credential
+	DevelopTelegramToken = "develop.telegram_token" // #nosec G101 -- a name, not a credential
+	DevelopTelegramChat  = "develop.telegram_chat"
 )
 
 // EIDRelyingParty is the relying party e-ID is reached as now: the values an
@@ -252,6 +256,25 @@ func init() {
 		Env:         "GITHUB_LOGIN_CLIENT_SECRET",
 		Description: "GitHub OAuth аппын Client Secret.",
 		Docs:        "https://github.com/settings/developers",
+	})
+	Register(Spec{
+		Name: DevelopGitHubToken,
+		Env:  "DEVELOP_GITHUB_TOKEN",
+		Description: "Хөгжүүлэлтийн даалгаврын GitHub token (fine-grained). Зөвхөн хөгжүүлэх repo-уудад, эрх нь: Contents, " +
+			"Pull requests — Read and write; Actions — Read. Байхгүй бол даалгавар гүйцэтгэгдэхгүй.",
+		Docs: "https://github.com/settings/personal-access-tokens/new",
+	})
+	Register(Spec{
+		Name:        DevelopTelegramToken,
+		Env:         "DEVELOP_TELEGRAM_TOKEN",
+		Description: "Даалгаврын явцыг мэдээлэх Telegram bot-ын token (@BotFather). Байхгүй бол Telegram руу юу ч явахгүй.",
+		Docs:        "https://core.telegram.org/bots/features#botfather",
+	})
+	Register(Spec{
+		Name:        DevelopTelegramChat,
+		Env:         "DEVELOP_TELEGRAM_CHAT",
+		Description: "Явцыг хүлээн авах Telegram чатын дугаар (chat_id). Bot тэр чатад нэмэгдсэн байх ёстой.",
+		Docs:        "https://core.telegram.org/bots/api#sendmessage",
 	})
 	Register(Spec{
 		Name: EIDRPUUID,

@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -46,7 +47,7 @@ func TestResolveScopes(t *testing.T) {
 	client := &Client{Scopes: []string{"openid", "profile", "phone"}}
 
 	t.Run("defaults to the client's registered scopes", func(t *testing.T) {
-		got, err := resolveScopes("", client)
+		got, err := resolveScopes(url.Values{"scope": {""}}, client)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -56,7 +57,7 @@ func TestResolveScopes(t *testing.T) {
 	})
 
 	t.Run("narrows to what was asked for", func(t *testing.T) {
-		got, err := resolveScopes("openid profile", client)
+		got, err := resolveScopes(url.Values{"scope": {"openid profile"}}, client)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -69,13 +70,13 @@ func TestResolveScopes(t *testing.T) {
 		// The old token endpoint ignored the scope parameter entirely and
 		// always issued the client's full set, so a caller asking for less got
 		// more and a caller asking for more was never told no.
-		if _, err := resolveScopes("openid roles", client); err == nil {
+		if _, err := resolveScopes(url.Values{"scope": {"openid roles"}}, client); err == nil {
 			t.Fatal("roles is not registered for this client but was granted")
 		}
 	})
 
 	t.Run("refuses a scope outside the vocabulary", func(t *testing.T) {
-		if _, err := resolveScopes("wildcard.everything", client); err == nil {
+		if _, err := resolveScopes(url.Values{"scope": {"wildcard.everything"}}, client); err == nil {
 			t.Fatal("an unknown scope was accepted")
 		}
 	})

@@ -30,7 +30,7 @@ import (
 type fakeConnector struct{ userID string }
 
 func (fakeConnector) Issuer() string { return "https://nexus.example" }
-func (f fakeConnector) ConnectorUser(_ context.Context, token string) (string, string, bool) {
+func (f fakeConnector) ConnectorUser(_ context.Context, token, _ string) (string, string, bool) {
 	return f.userID, "Claude", token == "good"
 }
 

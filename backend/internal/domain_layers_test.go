@@ -66,6 +66,9 @@ var workspaceLayerExceptions = map[string]map[string]string{
 		"audit":       "audit.Record for installs",
 		"oauthserver": "LaunchGrant and the launch sentinels in its Launcher port (H.1: an oidc port)",
 	},
+	"develop": {
+		"audit": "audit.RecordTx for every step of a task, in its own transaction",
+	},
 	"files": {
 		"quota": "the workspace's storage limit, checked wherever a file is kept (quota is a leaf)",
 	},

@@ -57,6 +57,7 @@ app tab (өөр origin)        app MCP / LLM provider / e-ID
 | Elevation | Гишүүн админы API дуудах | `RequireAdmin`, middleware chain golden | `TestTheMiddlewareChains` |
 | Elevation | App sandbox-оос shell руу | Өөр origin, sandbox, top navigation хориотой | `Tab.test.tsx` |
 | Elevation | SSRF: manifest-ийн URL дотоод сүлжээ рүү | `netguard`, `mcp_url` launch host дээр | `TestAnAppsToolsAreOnItsOwnHost` |
+| Elevation | ChatGPT-ээр системийн код өөрчлөх ([DEVELOP.md](DEVELOP.md)) | Тусдаа хаяг, `nexus.develop` scope, Хөгжүүлэгчийн эрхийг дуудлага бүрт шалгана; зөвхөн заасан зам, `.sql`, `Dockerfile`, CI хэзээ ч үгүй; CI тэнцсэн байх | `TestWhoIsLetIn`, `TestWhatTheTeamMustReleaseIsNotDeployedFromHere` |
 
 ## Халдлагын гадаргууг багасгасан
 

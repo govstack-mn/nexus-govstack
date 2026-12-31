@@ -117,6 +117,7 @@ Every document is in Mongolian (`NAME.md`) and English (`NAME.en.md`).
 | [ARCHITECTURE](docs/ARCHITECTURE.en.md) | The parts, the way of a request, how data is kept apart |
 | [DEPLOYMENT](docs/DEPLOYMENT.en.md) | Installing, configuring, upgrading, rolling back |
 | [OPERATIONS](docs/OPERATIONS.en.md) | Backups, restoring, keys, logs, monitoring, troubleshooting |
+| [DEVELOP](docs/DEVELOP.en.md) | Giving tasks from ChatGPT that improve a running system |
 | [APPS](docs/APPS.en.md) | Writing and connecting an app |
 | [BLOCKS](docs/BLOCKS.en.md) | Making and running a GovStack building block |
 | [LINK](docs/LINK.en.md) | Two platforms talking directly, and messages that outlast one being off |

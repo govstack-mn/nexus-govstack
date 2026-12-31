@@ -26,7 +26,7 @@
  },
  {
   "title": "Gerege Nexus › Documentation",
-  "content": "Every document is in Mongolian (`NAME.md`) and English (`NAME.en.md`).\n\n| Document | About |\n| --- | --- |\n| [ARCHITECTURE](docs/ARCHITECTURE.en.md) | The parts, the way of a request, how data is kept apart |\n| [DEPLOYMENT](docs/DEPLOYMENT.en.md) | Installing, configuring, upgrading, rolling back |\n| [OPERATIONS](docs/OPERATIONS.en.md) | Backups, restoring, keys, logs, monitoring, troubleshooting |\n| [APPS](docs/APPS.en.md) | Writing and connecting an app |\n| [BLOCKS](docs/BLOCKS.en.md) | Making and running a GovStack building block |\n| [LINK](docs/LINK.en.md) | Two platforms talking directly, and messages that outlast one being off |\n| [openapi.json](docs/openapi.json) | The HTTP API, generated from the router |\n| [NAMING](docs/NAMING.en.md) | Names of routes, fields and tables |\n| [SECURITY](docs/SECURITY.en.md) | Threat model, protections, results of the reviews |\n| [GOVSTACK](docs/GOVSTACK.en.md) | GovStack requirements and evidence |\n| [CONTRIBUTING](CONTRIBUTING.en.md) | Branches, style, tests |\n| [Security policy](.github/SECURITY.en.md) | Reporting a vulnerability |\n| [CHANGELOG](CHANGELOG.en.md) | What changed in each version |",
+  "content": "Every document is in Mongolian (`NAME.md`) and English (`NAME.en.md`).\n\n| Document | About |\n| --- | --- |\n| [ARCHITECTURE](docs/ARCHITECTURE.en.md) | The parts, the way of a request, how data is kept apart |\n| [DEPLOYMENT](docs/DEPLOYMENT.en.md) | Installing, configuring, upgrading, rolling back |\n| [OPERATIONS](docs/OPERATIONS.en.md) | Backups, restoring, keys, logs, monitoring, troubleshooting |\n| [DEVELOP](docs/DEVELOP.en.md) | Giving tasks from ChatGPT that improve a running system |\n| [APPS](docs/APPS.en.md) | Writing and connecting an app |\n| [BLOCKS](docs/BLOCKS.en.md) | Making and running a GovStack building block |\n| [LINK](docs/LINK.en.md) | Two platforms talking directly, and messages that outlast one being off |\n| [openapi.json](docs/openapi.json) | The HTTP API, generated from the router |\n| [NAMING](docs/NAMING.en.md) | Names of routes, fields and tables |\n| [SECURITY](docs/SECURITY.en.md) | Threat model, protections, results of the reviews |\n| [GOVSTACK](docs/GOVSTACK.en.md) | GovStack requirements and evidence |\n| [CONTRIBUTING](CONTRIBUTING.en.md) | Branches, style, tests |\n| [Security policy](.github/SECURITY.en.md) | Reporting a vulnerability |\n| [CHANGELOG](CHANGELOG.en.md) | What changed in each version |",
   "source": "README.en.md"
  },
  {
@@ -61,7 +61,7 @@
  },
  {
   "title": "Gerege Nexus › Баримт",
-  "content": "Бүх баримт монгол, англи хоёр хэлтэй. Монгол хувилбар нь `НЭР.md`, англи нь `НЭР.en.md`.\n\n| Баримт | Хэнд, юунд |\n| --- | --- |\n| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Бүтэц, хүсэлтийн зам, өгөгдөл хэрхэн тусгаарлагддаг |\n| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Суулгах, тохируулах, шинэчлэх, буцаах |\n| [OPERATIONS.md](docs/OPERATIONS.md) | Нөөцлөх, сэргээх, түлхүүр, лог, хяналт, гэмтэл засах |\n| [APPS.md](docs/APPS.md) | App бичиж холбох |\n| [BLOCKS.md](docs/BLOCKS.md) | GovStack-ийн building block үүсгэж ажиллуулах |\n| [LINK](docs/LINK.md) | Хоёр платформ шууд харилцах, нэг нь унтарсан ч алдагдахгүй мэдээ |\n| [openapi.json](docs/openapi.json) | HTTP API, router-ээс үүсгэсэн |\n| [NAMING.md](docs/NAMING.md) | Route, талбар, хүснэгтийн нэрлэлт |\n| [SECURITY.md](docs/SECURITY.md) | Аюулын загвар, хамгаалалт, шалгалтын үр дүн |\n| [GOVSTACK.md](docs/GOVSTACK.md) | GovStack-ийн шаардлага ба нотолгоо |\n| [CONTRIBUTING.md](CONTRIBUTING.md) | Салбар, код бичих хэв маяг, тест |\n| [Аюулгүй байдлын бодлого](.github/SECURITY.md) | Эмзэг байдал мэдээлэх |\n| [CHANGELOG.md](CHANGELOG.md) | Хувилбар бүрийн өөрчлөлт |",
+  "content": "Бүх баримт монгол, англи хоёр хэлтэй. Монгол хувилбар нь `НЭР.md`, англи нь `НЭР.en.md`.\n\n| Баримт | Хэнд, юунд |\n| --- | --- |\n| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Бүтэц, хүсэлтийн зам, өгөгдөл хэрхэн тусгаарлагддаг |\n| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Суулгах, тохируулах, шинэчлэх, буцаах |\n| [OPERATIONS.md](docs/OPERATIONS.md) | Нөөцлөх, сэргээх, түлхүүр, лог, хяналт, гэмтэл засах |\n| [DEVELOP.md](docs/DEVELOP.md) | ChatGPT-ээс даалгавар өгч, системийг шууд сайжруулах |\n| [APPS.md](docs/APPS.md) | App бичиж холбох |\n| [BLOCKS.md](docs/BLOCKS.md) | GovStack-ийн building block үүсгэж ажиллуулах |\n| [LINK](docs/LINK.md) | Хоёр платформ шууд харилцах, нэг нь унтарсан ч алдагдахгүй мэдээ |\n| [openapi.json](docs/openapi.json) | HTTP API, router-ээс үүсгэсэн |\n| [NAMING.md](docs/NAMING.md) | Route, талбар, хүснэгтийн нэрлэлт |\n| [SECURITY.md](docs/SECURITY.md) | Аюулын загвар, хамгаалалт, шалгалтын үр дүн |\n| [GOVSTACK.md](docs/GOVSTACK.md) | GovStack-ийн шаардлага ба нотолгоо |\n| [CONTRIBUTING.md](CONTRIBUTING.md) | Салбар, код бичих хэв маяг, тест |\n| [Аюулгүй байдлын бодлого](.github/SECURITY.md) | Эмзэг байдал мэдээлэх |\n| [CHANGELOG.md](CHANGELOG.md) | Хувилбар бүрийн өөрчлөлт |",
   "source": "README.md"
  },
  {
@@ -366,7 +366,7 @@
  },
  {
   "title": "Deployment › Settings",
-  "content": "t before `EID_RP_SECRET` is ever rotated | `EID_RP_SECRET` |\n| `EID_ROOT_CA_FILE` | PEM file with extra roots for e-ID signatures | built in |\n| `METRICS_TOKEN` | **Secret.** Bearer token for `/metrics` | not served in production |\n| `OTEL_EXPORTER_OTLP_ENDPOINT` | Where traces go | off |\n| `SENTRY_DSN`, `RELEASE_VERSION` | Where errors go, and the release they are filed under | off |\n| `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Size of the connection pools | built in |\n| `LINK_NAME`, `LINK_KEY`, `LINK_PEERS` | Other Nexus platforms to talk to directly; `LINK_KEY` is **secret** ([LINK.en.md](LINK.en.md)) | not linked |\n| `FILES_MAX_MB` | Largest uploaded file in megabytes, 100 at most | 25 |\n| `APP_CATALOG_PATH`, `APP_CATALOG_URL` | The app catalogue: a JSON file, or a registry | the file in the image |\n\nIn Compose, `POSTGRES_PASSWORD` and `API_DB_PASSWORD` are the passwords of the\nowner and of the API's role, `IMAGE` and `IMAGE_TAG` choose the image,\n`HTTP_PORT` and `HTTPS_PORT` the ports, and `PROXY_SUBNET` and `PROXY_ADDRESS` the\nproxy's network.\n\nGive secrets to the container from your secret manager where there is one. They\nare never in the image or the repository.",
+  "content": "t before `EID_RP_SECRET` is ever rotated | `EID_RP_SECRET` |\n| `EID_ROOT_CA_FILE` | PEM file with extra roots for e-ID signatures | built in |\n| `METRICS_TOKEN` | **Secret.** Bearer token for `/metrics` | not served in production |\n| `DEVELOP_PROJECTS`, `DEVELOP_DEPLOYER_SECRET` | The systems to develop from ChatGPT (JSON), and the deployer's **secret** ([DEVELOP.en.md](DEVELOP.en.md)) | no such part |\n| `DEVELOP_GITHUB_TOKEN`, `DEVELOP_TELEGRAM_TOKEN`, `DEVELOP_TELEGRAM_CHAT` | **Secret.** Their GitHub token, and the Telegram bot and chat told of progress. May be entered under Administration → Keys | |\n| `OTEL_EXPORTER_OTLP_ENDPOINT` | Where traces go | off |\n| `SENTRY_DSN`, `RELEASE_VERSION` | Where errors go, and the release they are filed under | off |\n| `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Size of the connection pools | built in |\n| `LINK_NAME`, `LINK_KEY`, `LINK_PEERS` | Other Nexus platforms to talk to directly; `LINK_KEY` is **secret** ([LINK.en.md](LINK.en.md)) | not linked |\n| `FILES_MAX_MB` | Largest uploaded file in megabytes, 100 at most | 25 |\n| `APP_CATALOG_PATH`, `APP_CATALOG_URL` | The app catalogue: a JSON file, or a registry | the file in the image |\n\nIn Compose, `POSTGRES_PASSWORD` and `API_DB_PASSWORD` are the passwords of the\nowner and of the API's role, `IMAGE` and `IMAGE_TAG` choose the image,\n`HTTP_PORT` and `HTTPS_PORT` the ports, and `PROXY_SUBNET` and `PROXY_ADDRESS` the\nproxy's network.\n\nGive secrets to the container from your secret manager where there is one. They\nare never in the image or the repository.",
   "source": "docs/DEPLOYMENT.en.md"
  },
  {
@@ -446,7 +446,7 @@
  },
  {
   "title": "Суулгах › Тохиргоо",
-  "content": "RICS_TOKEN` | **Нууц.** `/metrics`-ийн Bearer token | production-д нээхгүй |\n| `OTEL_EXPORTER_OTLP_ENDPOINT` | Trace илгээх хаяг | унтраалттай |\n| `SENTRY_DSN`, `RELEASE_VERSION` | Алдаа илгээх хаяг, хамаарах хувилбар | унтраалттай |\n| `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Өгөгдлийн сангийн холболтын тоо | дотроо тогтоосон |\n| `LINK_NAME`, `LINK_KEY`, `LINK_PEERS` | Шууд харилцах өөр Nexus платформууд, `LINK_KEY` нь **нууц** ([LINK.md](LINK.md)) | холбоогүй |\n| `FILES_MAX_MB` | Хавсаргах файлын дээд хэмжээ, мегабайтаар, 100 хүртэл | 25 |\n| `APP_CATALOG_PATH`, `APP_CATALOG_URL` | App-ын каталог: JSON файл эсвэл registry | image доторх файл |\n\nCompose-д: `POSTGRES_PASSWORD`, `API_DB_PASSWORD` нь эзэмшигч болон API эрхийн нууц үг,\n`IMAGE`, `IMAGE_TAG` нь image, `HTTP_PORT`, `HTTPS_PORT` нь порт, `PROXY_SUBNET`,\n`PROXY_ADDRESS` нь proxy-ийн сүлжээ.\n\nНууц утга хадгалах систем (secret manager) байгаа бол тэндээс дамжуулна. Нууц утга image\nболон repo-д хэзээ ч ордоггүй.",
+  "content": "RICS_TOKEN` | **Нууц.** `/metrics`-ийн Bearer token | production-д нээхгүй |\n| `DEVELOP_PROJECTS`, `DEVELOP_DEPLOYER_SECRET` | ChatGPT-ээс хөгжүүлэх системүүд (JSON), deploy хийгчийн **нууц** ([DEVELOP.md](DEVELOP.md)) | ийм хэсэг байхгүй |\n| `DEVELOP_GITHUB_TOKEN`, `DEVELOP_TELEGRAM_TOKEN`, `DEVELOP_TELEGRAM_CHAT` | **Нууц.** Тэдгээрийн GitHub token, явцыг мэдээлэх Telegram bot, чат. Удирдлага → Түлхүүрүүд-д оруулж болно | |\n| `OTEL_EXPORTER_OTLP_ENDPOINT` | Trace илгээх хаяг | унтраалттай |\n| `SENTRY_DSN`, `RELEASE_VERSION` | Алдаа илгээх хаяг, хамаарах хувилбар | унтраалттай |\n| `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Өгөгдлийн сангийн холболтын тоо | дотроо тогтоосон |\n| `LINK_NAME`, `LINK_KEY`, `LINK_PEERS` | Шууд харилцах өөр Nexus платформууд, `LINK_KEY` нь **нууц** ([LINK.md](LINK.md)) | холбоогүй |\n| `FILES_MAX_MB` | Хавсаргах файлын дээд хэмжээ, мегабайтаар, 100 хүртэл | 25 |\n| `APP_CATALOG_PATH`, `APP_CATALOG_URL` | App-ын каталог: JSON файл эсвэл registry | image доторх файл |\n\nCompose-д: `POSTGRES_PASSWORD`, `API_DB_PASSWORD` нь эзэмшигч болон API эрхийн нууц үг,\n`IMAGE`, `IMAGE_TAG` нь image, `HTTP_PORT`, `HTTPS_PORT` нь порт, `PROXY_SUBNET`,\n`PROXY_ADDRESS` нь proxy-ийн сүлжээ.\n\nНууц утга хадгалах систем (secret manager) байгаа бол тэндээс дамжуулна. Нууц утга image\nболон repo-д хэзээ ч ордоггүй.",
   "source": "docs/DEPLOYMENT.md"
  },
  {
@@ -493,6 +493,56 @@
   "title": "Суулгах › Асуудал гарвал",
   "content": "| Юу харагдаж байна | Ихэвчлэн юунаас | Юу хийх |\n| --- | --- | --- |\n| API `invalid production configuration` гээд шууд дуусна | Заавал хувьсагч дутуу эсвэл буруу | Мөн мөрөнд нэрийг нь хэлсэн. `deploy/.env`-ээ засаад дахин асаана |\n| `migrate` 0-ээр дуусахгүй | Өгөгдлийн сан холбогдоогүй, эсвэл хаяг эзэмшигчийнх биш | `docker compose … logs migrate`. Амжилттай болтол API асахгүй |\n| `/ready` 503 | Өгөгдлийн сан холбогдохгүй, бүтэц програмаас хуучин, эсвэл тусгаарлалт унтарсан | API-ийн логийг уншаад `migrate`-ийг дахин ажиллуулна |\n| Гэрчилгээ авахгүй | DNS нэр энэ сервер рүү заагаагүй, эсвэл 80, 443 порт хаалттай | `docker compose … logs proxy` |\n| `Pool overlaps with other one on this address space` | Proxy-ийн хаягийн мужийг өөр Docker сүлжээ эзэлсэн | `PROXY_SUBNET`, түүн доторх `PROXY_ADDRESS`-ийг солино |\n| Хуудас нээгддэг ч хадгалахад 403 | Хөтчийн хаяг `ALLOWED_ORIGINS`-д байхгүй | `PUBLIC_ORIGIN`, `ALLOWED_ORIGINS`-ийг хүмүүсийн нээдэг хаягтай ижил болгоно |\n| Бүх хүн зэрэг хязгаарлагдана (429) | API хэрэглэгчийн биш, proxy-ийн хаягийг харж байна | `TRUST_PROXY_HEADERS=true`, `TRUSTED_PROXY_CIDRS`-д proxy-ийн хаяг |\n| Өөр систем `protocol version not supported` | Тэр систем TLS 1.3 дэмждэггүй | [TLS](#tls) хэсгийг үзнэ |\n| e-ID `certificate required` эсвэл `bad certificate` | mTLS гэрчилгээ тавиагүй, эсвэл e-ID түүнийг танихгүй | [e-ID-ийн mTLS](#e-id-ийн-mtls) хэсгийн алхмыг шалгана |\n| Логт setup хаяг алга | Суулгац аль хэдийн админтай | Админаар нэвтрэх, эсвэл `/app/bootstrap` ашиглах |",
   "source": "docs/DEPLOYMENT.md"
+ },
+ {
+  "title": "Developing from ChatGPT",
+  "content": "[Монгол](DEVELOP.md) · **English**\n\nA person with the Developer right tells ChatGPT, or another assistant that speaks MCP with OAuth, what they want. The\nassistant reads the code, changes it and has it checked. Once the checks pass, the system runs the new version. Every\nstep is recorded at `/develop`.\n\nWhere `DEVELOP_PROJECTS` and `DEVELOP_DEPLOYER_SECRET` are not set, a platform has none of this.",
+  "source": "docs/DEVELOP.en.md"
+ },
+ {
+  "title": "Developing from ChatGPT › How it goes",
+  "content": "1. The assistant records the task (`start_task`), or takes one that a person wrote at `/develop`.\n2. It reads the code (`find_files`, `search_code`, `read_file`) and changes it on the task's branch (`change_files`).\n3. `deploy_task` opens a pull request, and the repository's GitHub Actions check it. When they fail, the end of the log goes back to the assistant, which mends it.\n4. When they pass, the deployer starts the new version. If it does not come up, the earlier one is put back.\n5. Only after it runs does `main` move. The branch `released` names exactly what runs.\n\nThe assistant follows with `follow_task` and tells the chat. The work goes on when the chat is closed; news then comes by\nthe bell of Nexus and by Telegram. A finished task is undone at `/develop/\u003cnumber\u003e` or with `undo_task`: that is a new\ntask, whose earlier code is checked and deployed again.\n\n`/develop/report` adds up a period: tasks begun, finished and sent back, by system and by person, to print or to take as CSV.",
+  "source": "docs/DEVELOP.en.md"
+ },
+ {
+  "title": "Developing from ChatGPT › Setting it up",
+  "content": "| | |\n| --- | --- |\n| `DEVELOP_PROJECTS` | JSON: `{\"plan\": {\"name\": \"Planning\", \"repo\": \"owner/name\", \"site\": \"https://…\", \"paths\": [\"plan/\", \"README.md\"]}}`. No file outside `paths` is changed |\n| `DEVELOP_DEPLOYER_SECRET` | The deployer's secret, at least 32 characters |\n| GitHub token | Administration → Keys, or `DEVELOP_GITHUB_TOKEN`. Fine-grained, for these repositories only: Contents and Pull requests read and write, Actions read |\n| Telegram | Administration → Keys, or `DEVELOP_TELEGRAM_TOKEN` and `DEVELOP_TELEGRAM_CHAT`. The chat gets the number, title, system and link; never code or a log |\n| The right | Administration → Developers |\n\nEach repository needs GitHub Actions that run on a pull request: code without checks is not deployed.\n\nIn ChatGPT, turn on Developer mode in the settings and add `https://\u003cplatform\u003e/api/v1/mcp/develop` with OAuth.\n`/develop` has the steps and an example to copy.",
+  "source": "docs/DEVELOP.en.md"
+ },
+ {
+  "title": "Developing from ChatGPT › The deployer",
+  "content": "A program of its own on the server where the systems run. Nexus never connects to it; it comes and asks. Three\nrequests, all with `Authorization: Bearer \u003cDEVELOP_DEPLOYER_SECRET\u003e`:\n\n| Request | |\n| --- | --- |\n| `POST /api/v1/develop/deployer/next` `{\"live\": {\"plan\": \"\u003ccommit\u003e\"}}` | `204`, or `{\"task\", \"project\", \"commit\"}`. Work without an answer is given again |\n| `GET /api/v1/develop/deployer/source/{task}` | The commit's files, tar.gz |\n| `POST /api/v1/develop/deployer/result` `{\"task\", \"ok\", \"detail\"}` | `204`. `detail` goes to the assistant: send no log that may hold something of people |\n\n`live` is the commit that runs. If anything outside `paths` (a migration, `go.mod`) lies between it and the task's\ncommit, there is no deployment: the team releases that first.",
+  "source": "docs/DEVELOP.en.md"
+ },
+ {
+  "title": "Developing from ChatGPT › What it cannot do",
+  "content": "- `.sql`, `go.mod`, `go.sum`, `Dockerfile`, and files that begin with a dot, such as `.github/`, are not changed, even when `paths` names them. Migrations run with every right on the database.\n- One deployment at a time for each system.\n- When a Developer loses the right, their assistant's connection stops: the right is read at every call.\n\n**Mind this.** Code that passes the checks runs although no person has read it, and it reaches that system's data. Give\nthe right only to people who answer for what the code does, and do not let the assistant read documents or pages you do not trust.",
+  "source": "docs/DEVELOP.en.md"
+ },
+ {
+  "title": "ChatGPT-ээс хөгжүүлэх",
+  "content": "**Монгол** · [English](DEVELOP.en.md)\n\nХөгжүүлэгчийн эрхтэй хүн ChatGPT-д (эсвэл MCP, OAuth дэмждэг өөр туслахад) даалгавраа хэлнэ. Туслах кодыг уншиж,\nөөрчилж, шалгуулна. Шалгалтад тэнцмэгц систем шинэ хувилбараар ажиллана. Алхам бүр `/develop` хуудсанд бүртгэгдэнэ.\n\n`DEVELOP_PROJECTS`, `DEVELOP_DEPLOYER_SECRET` хоёрыг тохируулаагүй платформд энэ хэсэг байхгүй.",
+  "source": "docs/DEVELOP.md"
+ },
+ {
+  "title": "ChatGPT-ээс хөгжүүлэх › Яаж явагддаг вэ",
+  "content": "1. Туслах даалгаврыг бүртгэнэ (`start_task`), эсвэл `/develop` дээр хүний бичсэнийг авна.\n2. Кодыг уншаад (`find_files`, `search_code`, `read_file`) даалгаврын салбарт өөрчилнө (`change_files`).\n3. `deploy_task` дуудахад pull request нээгдэж, repo-гийн GitHub Actions шалгана. Унавал логийн төгсгөлийг туслахад буцааж, тэр засна.\n4. Тэнцвэл deploy хийгч шинэ хувилбарыг ажиллуулна. Ажиллахгүй бол өмнөхийг буцаана.\n5. Ажилласны дараа л `main` урагшилна. `released` салбар яг юу ажиллаж байгааг заана.\n\nТуслах `follow_task`-аар дуустал нь дагаж, чатад хэлнэ. Чат хаагдсан ч ажил үргэлжилж, мэдэгдэл Nexus-ийн хонх, Telegram-д очно.\nДууссан даалгаврыг `/develop/\u003cдугаар\u003e` эсвэл `undo_task`-аар буцаана: энэ нь өмнөх кодыг дахин шалгуулж, ажиллуулах шинэ даалгавар.\n\n`/develop/report` нь хугацаагаар хэдэн даалгавар эхэлж, дуусаж, хэдэн удаа засуулсныг систем, хүнээр гаргана. Хэвлэх, CSV-ээр татах боломжтой.",
+  "source": "docs/DEVELOP.md"
+ },
+ {
+  "title": "ChatGPT-ээс хөгжүүлэх › Тохируулах",
+  "content": "| | |\n| --- | --- |\n| `DEVELOP_PROJECTS` | JSON: `{\"plan\": {\"name\": \"Төлөвлөлт\", \"repo\": \"эзэн/нэр\", \"site\": \"https://…\", \"paths\": [\"plan/\", \"README.md\"]}}`. `paths`-аас өөр файл өөрчлөгдөхгүй |\n| `DEVELOP_DEPLOYER_SECRET` | Deploy хийгчийн нууц, 32-оос доошгүй тэмдэгт |\n| GitHub token | Удирдлага → Түлхүүрүүд, эсвэл `DEVELOP_GITHUB_TOKEN`. Fine-grained, зөвхөн дээрх repo-ууд: Contents, Pull requests нь Read and write, Actions нь Read |\n| Telegram | Удирдлага → Түлхүүрүүд, эсвэл `DEVELOP_TELEGRAM_TOKEN`, `DEVELOP_TELEGRAM_CHAT`. Чатад дугаар, нэр, систем, холбоос л очно; код, лог очихгүй |\n| Эрх | Удирдлага → Хөгжүүлэгчид |\n\nRepo бүр pull request дээр ажилладаг GitHub Actions-той байна: шалгалтгүй код ажиллахгүй.\n\nChatGPT-ийн тохиргоонд Developer mode-ыг асааж, `https://\u003cплатформ\u003e/api/v1/mcp/develop` хаягийг OAuth-тай нэмнэ.\n`/develop` хуудсанд алхам, хуулах жишээ байгаа.",
+  "source": "docs/DEVELOP.md"
+ },
+ {
+  "title": "ChatGPT-ээс хөгжүүлэх › Deploy хийгч",
+  "content": "Систем ажиллаж буй сервер дээрх тусдаа програм. Nexus түүн рүү холбогдохгүй, тэр өөрөө ирж асууна. Гурван хүсэлт,\nбүгд `Authorization: Bearer \u003cDEVELOP_DEPLOYER_SECRET\u003e`-тэй:\n\n| Хүсэлт | |\n| --- | --- |\n| `POST /api/v1/develop/deployer/next` `{\"live\": {\"plan\": \"\u003ccommit\u003e\"}}` | `204`, эсвэл `{\"task\", \"project\", \"commit\"}`. Хариу өгөөгүй ажлыг дахин өгнө |\n| `GET /api/v1/develop/deployer/source/{task}` | Commit-ын файлууд, tar.gz |\n| `POST /api/v1/develop/deployer/result` `{\"task\", \"ok\", \"detail\"}` | `204`. `detail` туслахад очдог тул хүний мэдээлэл бүхий лог бүү илгээ |\n\n`live` нь яг ажиллаж байгаа commit. Түүнээс даалгаврын commit хүртэл `paths`-аас гадуурх өөрчлөлт байвал (migration, `go.mod` гэх мэт)\ndeploy хийхгүй: түүнийг баг өөрөө эхлээд гаргана.",
+  "source": "docs/DEVELOP.md"
+ },
+ {
+  "title": "ChatGPT-ээс хөгжүүлэх › Юуг хийж чадахгүй вэ",
+  "content": "- `.sql`, `go.mod`, `go.sum`, `Dockerfile`, `.github/` зэрэг цэгээр эхэлсэн файлыг `paths`-д бичсэн ч өөрчлөхгүй. Migration өгөгдлийн сангийн бүх эрхтэй ажилладаг.\n- Нэг системд нэг удаад нэг л deploy явна.\n- Хөгжүүлэгчийн эрхийг авмагц туслахынх нь холболт зогсоно: эрхийг дуудлага бүрт шалгана.\n\n**Анхаар.** Шалгалтад тэнцсэн код хүн уншаагүй ч ажиллана. Тэр код тухайн системийн өгөгдөлд хүрдэг. Тиймээс эрхийг кодын\nүр дагаврыг хариуцах хүнд л өгч, туслахад итгэлгүй баримт, вэб хуудас бүү уншуул.",
+  "source": "docs/DEVELOP.md"
  },
  {
   "title": "GovStack: requirements and evidence",
@@ -1306,7 +1356,7 @@
  },
  {
   "title": "Security: threat model › STRIDE",
-  "content": "x to the shell | Another origin, a sandbox, no top navigation | `Tab.test.tsx` |\n| Elevation | SSRF: a manifest URL into the internal network | `netguard`, `mcp_url` on the launch host | `TestAnAppsToolsAreOnItsOwnHost` |",
+  "content": "x to the shell | Another origin, a sandbox, no top navigation | `Tab.test.tsx` |\n| Elevation | SSRF: a manifest URL into the internal network | `netguard`, `mcp_url` on the launch host | `TestAnAppsToolsAreOnItsOwnHost` |\n| Elevation | Changing a system's code through ChatGPT ([DEVELOP.en.md](DEVELOP.en.md)) | An address of its own, the scope `nexus.develop`, the Developer right read at every call; only the named paths, never `.sql`, `Dockerfile` or CI; the checks must pass | `TestWhoIsLetIn`, `TestWhatTheTeamMustReleaseIsNotDeployedFromHere` |",
   "source": "docs/SECURITY.en.md"
  },
  {
@@ -1421,7 +1471,7 @@
  },
  {
   "title": "Аюулгүй байдал: threat model › STRIDE",
-  "content": "lsAreOnItsOwnHost` |",
+  "content": "lsAreOnItsOwnHost` |\n| Elevation | ChatGPT-ээр системийн код өөрчлөх ([DEVELOP.md](DEVELOP.md)) | Тусдаа хаяг, `nexus.develop` scope, Хөгжүүлэгчийн эрхийг дуудлага бүрт шалгана; зөвхөн заасан зам, `.sql`, `Dockerfile`, CI хэзээ ч үгүй; CI тэнцсэн байх | `TestWhoIsLetIn`, `TestWhatTheTeamMustReleaseIsNotDeployedFromHere` |",
   "source": "docs/SECURITY.md"
  },
  {
@@ -1516,7 +1566,7 @@
  },
  {
   "title": "API маршрут › /api/v1/admin",
-  "content": "DELETE /api/v1/admin/admins/{id}\nDELETE /api/v1/admin/apps/{id}\nDELETE /api/v1/admin/credentials/{name}\nDELETE /api/v1/admin/users/{id}/lock\nDELETE /api/v1/admin/workspaces/{id}/suspension\nGET /api/v1/admin/admins\nGET /api/v1/admin/apps\nGET /api/v1/admin/credentials\nGET /api/v1/admin/settings\nGET /api/v1/admin/settings/history\nGET /api/v1/admin/workspaces\nPOST /api/v1/admin/admins\nPOST /api/v1/admin/users/search\nPOST /api/v1/admin/users/{id}/lock\nPOST /api/v1/admin/workspaces/{id}/suspension\nPUT /api/v1/admin/apps/{id}\nPUT /api/v1/admin/credentials/{name}\nPUT /api/v1/admin/settings/{key}",
+  "content": "DELETE /api/v1/admin/admins/{id}\nDELETE /api/v1/admin/apps/{id}\nDELETE /api/v1/admin/credentials/{name}\nDELETE /api/v1/admin/developers/{id}\nDELETE /api/v1/admin/users/{id}/lock\nDELETE /api/v1/admin/workspaces/{id}/suspension\nGET /api/v1/admin/admins\nGET /api/v1/admin/apps\nGET /api/v1/admin/credentials\nGET /api/v1/admin/developers\nGET /api/v1/admin/settings\nGET /api/v1/admin/settings/history\nGET /api/v1/admin/workspaces\nPOST /api/v1/admin/admins\nPOST /api/v1/admin/developers\nPOST /api/v1/admin/users/search\nPOST /api/v1/admin/users/{id}/lock\nPOST /api/v1/admin/workspaces/{id}/suspension\nPUT /api/v1/admin/apps/{id}\nPUT /api/v1/admin/credentials/{name}\nPUT /api/v1/admin/settings/{key}",
   "source": "backend/internal/server/testdata/routes.txt"
  },
  {
@@ -1600,8 +1650,13 @@
   "source": "backend/internal/server/testdata/routes.txt"
  },
  {
+  "title": "API маршрут › /api/v1/develop",
+  "content": "GET /api/v1/develop/deployer/source/{id}\nGET /api/v1/develop/report\nGET /api/v1/develop/tasks\nGET /api/v1/develop/tasks/{number}\nPOST /api/v1/develop/deployer/next\nPOST /api/v1/develop/deployer/result\nPOST /api/v1/develop/tasks\nPOST /api/v1/develop/tasks/{number}/cancel\nPOST /api/v1/develop/tasks/{number}/undo",
+  "source": "backend/internal/server/testdata/routes.txt"
+ },
+ {
   "title": "API маршрут › /api/v1/mcp",
-  "content": "GET /api/v1/mcp/metadata\nPOST /api/v1/mcp",
+  "content": "GET /api/v1/mcp/develop/metadata\nGET /api/v1/mcp/metadata\nPOST /api/v1/mcp\nPOST /api/v1/mcp/develop",
   "source": "backend/internal/server/testdata/routes.txt"
  },
  {
@@ -1706,12 +1761,12 @@
  },
  {
   "title": "Платформын нууц түлхүүрүүд (credentials, /admin)",
-  "content": "- auth.google_client_id (env GOOGLE_LOGIN_CLIENT_ID): Google-ээр нэвтрэх товчны OAuth Client ID (Drive, Meet холбогчийн client-оос тусдаа). Буцах хаяг (Authorized redirect URI): суулгацын хаяг + /api/v1/auth/google/callback. Байхгүй бол Google-ээр нэвтрэх товч гарахгүй.\n\n- auth.google_client_secret (env GOOGLE_LOGIN_CLIENT_SECRET): Google-ээр нэвтрэх товчны OAuth Client Secret.\n\n- auth.x_client_id (env X_LOGIN_CLIENT_ID): X (Twitter) аппын OAuth 2.0 Client ID. Байхгүй бол X-ээр нэвтрэх товч гарахгүй.\n\n- auth.x_client_secret (env X_LOGIN_CLIENT_SECRET): X аппын OAuth 2.0 Client Secret (confidential client).\n\n- eid.rp_secret (env EID_RP_SECRET): Relying party-ийн API нууц. EID_ACCOUNT_KEY тавиагүй суулгацад e-ID дансны түлхүүр болдог тул солихоос өмнө EID_ACCOUNT_KEY-г одоогийн утгаар тавина.\n\n- eid.rp_uuid (env EID_RP_UUID): e-ID Mongolia-д бүртгүүлсэн relying party-ийн UUID. Байхгүй бол e-ID-ээр нэвтрэх, гарын үсэг зурах унтарна.\n\n- email.verify_api_key (env EMAIL_VERIFY_API_KEY): И-мэйл баталгаажуулах үйлчилгээний түлхүүр. Урилга, нууц үг сэргээх, и-мэйл баталгаажуулалт үүгээр илгээгдэнэ; байхгүй бол юу ч илгээгдэхгүй.\n\n- gerege.api_key (env GEREGE_API_KEY): Gerege API Gateway (api.gerege.mn)-ийн түлхүүр. Байгууллагыг регистрээр бүртгэх, админыг хайх, платформын и-мэйл, утас баталгаажуулах SMS үүгээр явна; байхгүй бол байгууллага нээгдэхгүй, и-мэйл, SMS илгээгдэхгүй.\n\n- gerege.email_sender_id (env GEREGE_EMAIL_SENDER_ID): Gerege API Gateway-ийн и-мэйл илгээгчийн дугаар (sender_id). Байхгүй бол тайлан, мэдэгдэл, и-мэйл солих код илгээгдэхгүй.",
+  "content": "- auth.google_client_id (env GOOGLE_LOGIN_CLIENT_ID): Google-ээр нэвтрэх товчны OAuth Client ID (Drive, Meet холбогчийн client-оос тусдаа). Буцах хаяг (Authorized redirect URI): суулгацын хаяг + /api/v1/auth/google/callback. Байхгүй бол Google-ээр нэвтрэх товч гарахгүй.\n\n- auth.google_client_secret (env GOOGLE_LOGIN_CLIENT_SECRET): Google-ээр нэвтрэх товчны OAuth Client Secret.\n\n- auth.x_client_id (env X_LOGIN_CLIENT_ID): X (Twitter) аппын OAuth 2.0 Client ID. Байхгүй бол X-ээр нэвтрэх товч гарахгүй.\n\n- auth.x_client_secret (env X_LOGIN_CLIENT_SECRET): X аппын OAuth 2.0 Client Secret (confidential client).\n\n- develop.github_token (env DEVELOP_GITHUB_TOKEN): Хөгжүүлэлтийн даалгаврын GitHub token (fine-grained). Зөвхөн хөгжүүлэх repo-уудад, эрх нь: Contents, Pull requests — Read and write; Actions — Read. Байхгүй бол даалгавар гүйцэтгэгдэхгүй.\n\n- develop.telegram_chat (env DEVELOP_TELEGRAM_CHAT): Явцыг хүлээн авах Telegram чатын дугаар (chat_id). Bot тэр чатад нэмэгдсэн байх ёстой.\n\n- develop.telegram_token (env DEVELOP_TELEGRAM_TOKEN): Даалгаврын явцыг мэдээлэх Telegram bot-ын token (@BotFather). Байхгүй бол Telegram руу юу ч явахгүй.\n\n- eid.rp_secret (env EID_RP_SECRET): Relying party-ийн API нууц. EID_ACCOUNT_KEY тавиагүй суулгацад e-ID дансны түлхүүр болдог тул солихоос өмнө EID_ACCOUNT_KEY-г одоогийн утгаар тавина.\n\n- eid.rp_uuid (env EID_RP_UUID): e-ID Mongolia-д бүртгүүлсэн relying party-ийн UUID. Байхгүй бол e-ID-ээр нэвтрэх, гарын үсэг зурах унтарна.\n\n- email.verify_api_key (env EMAIL_VERIFY_API_KEY): И-мэйл баталгаажуулах үйлчилгээний түлхүүр. Урилга, нууц үг сэргээх, и-мэйл баталгаажуулалт үүгээр илгээгдэнэ; байхгүй бол юу ч илгээгдэхгүй.",
   "source": "backend/internal/platform/credentials"
  },
  {
   "title": "Платформын нууц түлхүүрүүд (credentials, /admin)",
-  "content": "- google.oauth_client_id (env GOOGLE_OAUTH_CLIENT_ID): Google Drive, Meet, Gmail, Docs, Sheets холбоход хэрэглэх OAuth Client ID. Буцах хаяг (Authorized redirect URI): платформын хаяг + /connectors/callback. Байхгүй бол эдгээр холболт ажиллахгүй.\n\n- google.oauth_client_secret (env GOOGLE_OAUTH_CLIENT_SECRET): Google Drive, Meet, Gmail, Docs, Sheets холбоход хэрэглэх OAuth Client Secret.",
+  "content": "- gerege.api_key (env GEREGE_API_KEY): Gerege API Gateway (api.gerege.mn)-ийн түлхүүр. Байгууллагыг регистрээр бүртгэх, админыг хайх, платформын и-мэйл, утас баталгаажуулах SMS үүгээр явна; байхгүй бол байгууллага нээгдэхгүй, и-мэйл, SMS илгээгдэхгүй.\n\n- gerege.email_sender_id (env GEREGE_EMAIL_SENDER_ID): Gerege API Gateway-ийн и-мэйл илгээгчийн дугаар (sender_id). Байхгүй бол тайлан, мэдэгдэл, и-мэйл солих код илгээгдэхгүй.\n\n- google.oauth_client_id (env GOOGLE_OAUTH_CLIENT_ID): Google Drive, Meet, Gmail, Docs, Sheets холбоход хэрэглэх OAuth Client ID. Буцах хаяг (Authorized redirect URI): платформын хаяг + /connectors/callback. Байхгүй бол эдгээр холболт ажиллахгүй.\n\n- google.oauth_client_secret (env GOOGLE_OAUTH_CLIENT_SECRET): Google Drive, Meet, Gmail, Docs, Sheets холбоход хэрэглэх OAuth Client Secret.",
   "source": "backend/internal/platform/credentials"
  }
 ]

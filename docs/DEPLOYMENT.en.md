@@ -99,6 +99,8 @@ The process refuses to start in production without the ones marked **required**.
 | `EID_ACCOUNT_KEY` | **Secret.** Ties an e-ID to an account. Set it before `EID_RP_SECRET` is ever rotated | `EID_RP_SECRET` |
 | `EID_ROOT_CA_FILE` | PEM file with extra roots for e-ID signatures | built in |
 | `METRICS_TOKEN` | **Secret.** Bearer token for `/metrics` | not served in production |
+| `DEVELOP_PROJECTS`, `DEVELOP_DEPLOYER_SECRET` | The systems to develop from ChatGPT (JSON), and the deployer's **secret** ([DEVELOP.en.md](DEVELOP.en.md)) | no such part |
+| `DEVELOP_GITHUB_TOKEN`, `DEVELOP_TELEGRAM_TOKEN`, `DEVELOP_TELEGRAM_CHAT` | **Secret.** Their GitHub token, and the Telegram bot and chat told of progress. May be entered under Administration → Keys | |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Where traces go | off |
 | `SENTRY_DSN`, `RELEASE_VERSION` | Where errors go, and the release they are filed under | off |
 | `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Size of the connection pools | built in |

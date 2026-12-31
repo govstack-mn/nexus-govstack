@@ -22,7 +22,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -33,21 +32,23 @@ import (
 
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/config"
 	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/httpx"
+	"github.com/govstack-mn/nexus-govstack/backend/internal/platform/mcpserver"
 	"github.com/govstack-mn/nexus-govstack/backend/pkg/nexus"
 )
 
-// Connector is the authorization server's half: who holds a token, and the
+// Connector is the authorization server's half: who holds a token of a scope, and the
 // issuer a client signs in at. Handed in by the host (server.go), like the
 // session gate, so this package does not import the workspace plane.
 type Connector interface {
 	Issuer() string
-	ConnectorUser(ctx context.Context, token string) (userID, assistant string, ok bool)
+	ConnectorUser(ctx context.Context, token, scope string) (userID, assistant string, ok bool)
 }
 
 const (
 	receivedTitleMax = 200
 	receivedBodyMax  = 200000
 	mcpPath          = "/api/v1/mcp"
+	scopeSend        = "nexus.send"
 )
 
 // Received is one thing an assistant sent.
@@ -176,7 +177,7 @@ func (s *Store) MCPRoutes(r chi.Router, c Connector) {
 			"resource":                 resource,
 			"resource_name":            config.BrandName(),
 			"authorization_servers":    []string{c.Issuer()},
-			"scopes_supported":         []string{"nexus.send", "offline_access"},
+			"scopes_supported":         []string{scopeSend, "offline_access"},
 			"bearer_methods_supported": []string{"header"},
 			// Not RFC 9728's: the address a person pastes into an assistant,
 			// which the «AI-аас ирсэн» page shows.
@@ -212,14 +213,6 @@ func mcpEndpoint(r *http.Request, c Connector) (resource, metadata string) {
 	return c.Issuer() + mcpPath, c.Issuer() + mcpPath + "/metadata"
 }
 
-type rpcRequest struct {
-	ID     json.RawMessage `json:"id"`
-	Method string          `json:"method"`
-	Params json.RawMessage `json:"params"`
-}
-
-var mcpVersions = []string{"2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"}
-
 // sendToolName stays what it is under every brand: an assistant a person has
 // already connected calls the tool by this name, and renaming it would break
 // that connector.
@@ -229,23 +222,36 @@ const sendToolName = "send_to_nexus"
 // (config.BrandName): an assistant picks a tool by what its description says,
 // and a person on a deployment called something else says «send it to» that
 // name, not to Nexus.
-func sendTool() map[string]any {
+func (s *Store) sendTool(c Connector, userID, assistant string) mcpserver.Tool {
 	name, short := config.BrandName(), config.BrandShortName()
-	return map[string]any{
-		"name":  sendToolName,
-		"title": "Send to " + short,
-		"description": "Save something from this conversation into the user's " + name + ", where they read it under " +
+	return mcpserver.Tool{
+		Name:  sendToolName,
+		Title: "Send to " + short,
+		Description: "Save something from this conversation into the user's " + name + ", where they read it under " +
 			"«Ирсэн» (Received). Use it when the user asks to send, save or put something into " + short + ". " +
 			"Send the finished text itself, in Markdown, not a summary of it.",
-		"inputSchema": map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"title":   map[string]any{"type": "string", "maxLength": receivedTitleMax, "description": "A short title, in the conversation's language"},
-				"content": map[string]any{"type": "string", "maxLength": receivedBodyMax, "description": "The content, in Markdown"},
-			},
-			"required": []string{"title", "content"},
+		Properties: map[string]any{
+			"title":   map[string]any{"type": "string", "maxLength": receivedTitleMax, "description": "A short title, in the conversation's language"},
+			"content": map[string]any{"type": "string", "maxLength": receivedBodyMax, "description": "The content, in Markdown"},
 		},
-		"annotations": map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+		Required:    []string{"title", "content"},
+		Annotations: map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+		Call: func(ctx context.Context, arguments json.RawMessage) (string, error) {
+			var p struct {
+				Title   string `json:"title"`
+				Content string `json:"content"`
+			}
+			if json.Unmarshal(arguments, &p) != nil {
+				return "", mcpserver.Refusal("title and content are texts")
+			}
+			id, err := s.Receive(ctx, userID, assistant, p.Title, p.Content)
+			if errors.Is(err, errReceivedInvalid) {
+				return "", mcpserver.Refusal(err.Error())
+			} else if err != nil {
+				return "", err
+			}
+			return "Saved in " + short + ": " + c.Issuer() + "/account/received/" + id, nil
+		},
 	}
 }
 
@@ -253,88 +259,17 @@ func (s *Store) handleMCP(w http.ResponseWriter, r *http.Request, c Connector) {
 	token, found := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	userID, assistant, ok := "", "", false
 	if found {
-		userID, assistant, ok = c.ConnectorUser(r.Context(), strings.TrimSpace(token))
+		userID, assistant, ok = c.ConnectorUser(r.Context(), strings.TrimSpace(token), scopeSend)
 	}
 	if !ok {
 		_, metadata := mcpEndpoint(r, c)
-		w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata="%s", scope="nexus.send offline_access"`, metadata))
+		w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata="%s", scope="%s offline_access"`, metadata, scopeSend))
 		httpx.Error(w, http.StatusUnauthorized, "sign in to "+config.BrandShortName()+" first")
 		return
 	}
-	var req rpcRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
-		rpcReply(w, nil, nil, &rpcError{-32700, "parse error"})
-		return
-	}
-	if len(req.ID) == 0 { // a notification: nothing to answer
-		w.WriteHeader(http.StatusAccepted)
-		return
-	}
-	switch req.Method {
-	case "initialize":
-		var p struct {
-			ProtocolVersion string `json:"protocolVersion"`
-		}
-		_ = json.Unmarshal(req.Params, &p)
-		version := mcpVersions[1]
-		if slices.Contains(mcpVersions, p.ProtocolVersion) {
-			version = p.ProtocolVersion
-		}
-		rpcReply(w, req.ID, map[string]any{
-			"protocolVersion": version,
-			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "gerege-nexus", "title": config.BrandName(), "version": config.PlatformVersion},
-			"instructions":    config.BrandName() + " is the user's own workspace. " + sendToolName + " puts what they ask for into it.",
-		}, nil)
-	case "ping":
-		rpcReply(w, req.ID, map[string]any{}, nil)
-	case "tools/list":
-		rpcReply(w, req.ID, map[string]any{"tools": []any{sendTool()}}, nil)
-	case "tools/call":
-		var p struct {
-			Name      string `json:"name"`
-			Arguments struct {
-				Title   string `json:"title"`
-				Content string `json:"content"`
-			} `json:"arguments"`
-		}
-		if json.Unmarshal(req.Params, &p) != nil || p.Name != sendToolName {
-			rpcReply(w, req.ID, nil, &rpcError{-32602, "unknown tool"})
-			return
-		}
-		id, err := s.Receive(r.Context(), userID, assistant, p.Arguments.Title, p.Arguments.Content)
-		if err != nil {
-			text := config.BrandShortName() + " could not save it."
-			if errors.Is(err, errReceivedInvalid) {
-				text = err.Error()
-			}
-			rpcReply(w, req.ID, toolText(text, true), nil)
-			return
-		}
-		rpcReply(w, req.ID, toolText("Saved in "+config.BrandShortName()+": "+c.Issuer()+"/account/received/"+id, false), nil)
-	default:
-		rpcReply(w, req.ID, nil, &rpcError{-32601, "method not found"})
-	}
-}
-
-func toolText(text string, isError bool) map[string]any {
-	return map[string]any{"content": []any{map[string]any{"type": "text", "text": text}}, "isError": isError}
-}
-
-type rpcError struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
-}
-
-func rpcReply(w http.ResponseWriter, id json.RawMessage, result any, rpcErr *rpcError) {
-	if id == nil {
-		id = json.RawMessage("null")
-	}
-	out := map[string]any{"jsonrpc": "2.0", "id": id}
-	if rpcErr != nil {
-		out["error"] = rpcErr
-	} else {
-		out["result"] = result
-	}
-	httpx.JSON(w, http.StatusOK, out)
+	mcpserver.Server{
+		Instructions: config.BrandName() + " is the user's own workspace. " + sendToolName + " puts what they ask for into it.",
+		Failed:       config.BrandShortName() + " could not save it.",
+		Tools:        []mcpserver.Tool{s.sendTool(c, userID, assistant)},
+	}.Serve(w, r)
 }

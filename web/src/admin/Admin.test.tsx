@@ -21,4 +21,15 @@ describe('Admin', () => {
     expect(await screen.findByRole('button', { name: 'Эрхийг цуцлах: Бат' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Удирдлага' })).toHaveAttribute('href', '/admin');
   });
+
+  it('gives and takes the Developer right', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (input) =>
+        json(String(input).includes('developers') ? { developers: [{ id: 'd', email: 'od@example.mn', name: 'Од' }] } : { admins: [] }),
+      );
+    renderWith(<Admin />, '/admin?part=developers');
+    await userEvent.click(await screen.findByRole('button', { name: 'Эрхийг цуцлах: Од' }));
+    expect(fetch.mock.calls.some(([u, i]) => i?.method === 'DELETE' && String(u) === '/api/v1/admin/developers/d')).toBe(true);
+  });
 });

@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** the Developer right and `/develop`, tasks given from ChatGPT: the assistant changes the code, and once the checks pass it is in use. Tasks,
+  progress and reports are recorded, and Telegram is told ([docs/DEVELOP.en.md](docs/DEVELOP.en.md)). Absent unless set up. One migration.
 - **Changed:** a home page after sign-in: what is here, what can be added, the systems to open and the assistant to ask, on one screen. The places
   moved from the head to a blue menu on the left. The assistant is at `/chat`; conversations stay at `/c/…`. Blocks have plain names and pictures.
 - **Added:** Gate: a new block with which an administrator opens systems to the internet and closes them ([apps/gate](apps/gate/README.en.md)).

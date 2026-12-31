@@ -102,6 +102,7 @@ export function Places({ me, slim = false }: { me: Me; slim?: boolean }) {
           {to('/developer', 'code', t('dev.title'))}
         </>
       )}
+      {me.develops && to('/develop', 'compose', t('develop.title'), '/develop/')}
       <hr className="mx-3 my-1 border-white/25" />
       {to('/settings', 'sliders', t('settings.title'), '/settings/')}
       {me.administers && to('/admin', 'shield', t('shell.admin'))}

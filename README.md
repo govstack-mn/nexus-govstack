@@ -117,6 +117,7 @@ dev/local.sh stop     # зогсоох
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Бүтэц, хүсэлтийн зам, өгөгдөл хэрхэн тусгаарлагддаг |
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Суулгах, тохируулах, шинэчлэх, буцаах |
 | [OPERATIONS.md](docs/OPERATIONS.md) | Нөөцлөх, сэргээх, түлхүүр, лог, хяналт, гэмтэл засах |
+| [DEVELOP.md](docs/DEVELOP.md) | ChatGPT-ээс даалгавар өгч, системийг шууд сайжруулах |
 | [APPS.md](docs/APPS.md) | App бичиж холбох |
 | [BLOCKS.md](docs/BLOCKS.md) | GovStack-ийн building block үүсгэж ажиллуулах |
 | [LINK](docs/LINK.md) | Хоёр платформ шууд харилцах, нэг нь унтарсан ч алдагдахгүй мэдээ |

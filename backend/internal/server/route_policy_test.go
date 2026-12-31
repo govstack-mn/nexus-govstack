@@ -44,6 +44,8 @@ var publicRoutes = []string{
 	// Where an AI assistant learns where to sign in for the MCP endpoint
 	// (RFC 9728): read before it holds a token (person/received.go).
 	"/api/v1/mcp/metadata",
+	// The same for the Developers' work (domain/develop).
+	"/api/v1/mcp/develop/metadata",
 
 	// Other Nexus platforms (domain/link). They have no session: every request
 	// carries the peer's signature, and without one gets 401.

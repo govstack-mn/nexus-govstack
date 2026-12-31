@@ -153,7 +153,7 @@ func (s *SSOProvider) HandleAuthorize(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	scopes, err := resolveScopes(q.Get("scope"), client)
+	scopes, err := resolveScopes(q, client)
 	if err != nil {
 		fail("invalid_scope", err.Error())
 		return
@@ -203,6 +203,11 @@ func (s *SSOProvider) HandleAuthorize(w http.ResponseWriter, r *http.Request) {
 		slog.Info("refused an authorization request: the user's workspace has not installed this app",
 			"client_id", client.ClientID, "workspace_id", claims.WorkspaceID)
 		fail("access_denied", "your workspace has not installed this application")
+		return
+	}
+
+	if !s.mayGrant(ctx, claims.UserID, scopes) {
+		fail("access_denied", notDeveloper)
 		return
 	}
 
@@ -343,10 +348,14 @@ func verifyPKCE(verifier, challenge string) bool {
 
 // resolveScopes narrows a request to what the client is registered for,
 // defaulting to the client's full set when the request names none.
-func resolveScopes(requested string, client *Client) ([]string, error) {
-	// An assistant's grant is its registration's (connector.go), whatever it
-	// asks for: assistants ask for scopes of their own naming.
-	if strings.TrimSpace(requested) == "" || dynamicallyRegistered(client.ClientID) {
+func resolveScopes(q url.Values, client *Client) ([]string, error) {
+	// An assistant's grant is one of two (connector.go), whatever else it asks
+	// for: assistants ask for scopes of their own naming.
+	if dynamicallyRegistered(client.ClientID) {
+		return connectorGrant(q), nil
+	}
+	requested := q.Get("scope")
+	if strings.TrimSpace(requested) == "" {
 		return client.Scopes, nil
 	}
 	asked := strings.Fields(requested)

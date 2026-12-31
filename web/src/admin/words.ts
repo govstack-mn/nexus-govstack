@@ -332,6 +332,28 @@ export const providers: Provider[] = [
     docs: 'https://github.com/settings/developers',
   },
   {
+    id: 'develop-github',
+    icon: 'code',
+    title: say('Хөгжүүлэлтийн GitHub', 'GitHub for development'),
+    text: say(
+      'ChatGPT-ээс өгсөн даалгаврын кодыг бичих fine-grained token. Зөвхөн хөгжүүлэх repo-уудыг сонгож, Contents, Pull requests-ийг Read and write, Actions-ыг Read болгоно.',
+      'The fine-grained token that writes the code of tasks given from ChatGPT. Choose only the repositories to develop; Contents and Pull requests read and write, Actions read.',
+    ),
+    fields: { 'develop.github_token': 'Token' },
+    docs: 'https://github.com/settings/personal-access-tokens/new',
+  },
+  {
+    id: 'develop-telegram',
+    icon: 'send',
+    title: say('Даалгаврын явц Telegram-д', 'Task progress in Telegram'),
+    text: say(
+      'Даалгаврын алхам бүрийг нэг чатад мэдээлнэ. @BotFather-ээр bot үүсгэж, чатдаа нэмээд, чатынхаа дугаарыг оруулна.',
+      'Tells one chat of every step of a task. Make a bot with @BotFather, add it to the chat, and enter the chat’s id.',
+    ),
+    fields: { 'develop.telegram_token': 'Bot token', 'develop.telegram_chat': 'Chat ID' },
+    docs: 'https://core.telegram.org/bots/features#botfather',
+  },
+  {
     id: 'gerege',
     icon: 'bell',
     title: say('Мэдэгдэл илгээх', 'Sending messages'),

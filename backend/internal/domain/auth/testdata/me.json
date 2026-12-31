@@ -12,6 +12,7 @@
   "is_admin": false,
   "is_root": false,
   "administers": false,
+  "develops": false,
   "permissions": [],
   "notices": [
     { "kind": "maintenance", "title": "Засвар 22:00 цаг хүртэл: одоогоор зөвхөн унших боломжтой.", "body": "" },
