@@ -12,3 +12,6 @@ export function stamp(iso: string): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
   return `${get('year')}.${get('month')}.${get('day')} ${get('hour')}:${get('minute')}`;
 }
+
+/** day is the date alone: 2026.12.20. */
+export const day = (iso: string) => stamp(iso).slice(0, 10);

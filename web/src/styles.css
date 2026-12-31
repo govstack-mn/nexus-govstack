@@ -12,6 +12,10 @@
   --color-link: #0a43e0;
   --color-brand: #0a43e0;
   --color-highlight: #ffc21a;
+  /* The other depths of the blue, for surfaces: deep under white, sky and pale under deep. The same light and dark. */
+  --color-deep: #0b1442;
+  --color-sky: #6a9dff;
+  --color-pale: #bfd4ff;
   --color-accent: #e8efff;
   --color-page: #f6f7f9;
   --color-muted: #eceef1;
@@ -96,6 +100,9 @@
   h3 {
     font-family: var(--font-head);
   }
+  .places :focus-visible {
+    outline-color: var(--color-highlight);
+  }
   :where(a, button, summary, [tabindex], input[type='checkbox'], input[type='radio']):focus-visible {
     outline: 3px solid var(--color-ink);
     outline-offset: 2px;
@@ -110,6 +117,18 @@ body,
 
 body {
   @apply bg-page text-ink font-sans antialiased;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-tile {
+    animation: home-rise 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+}
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -24,7 +24,7 @@ describe('Library', () => {
     renderWith(<Library />);
     expect(await screen.findByText('/Тайлан')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Prompt нэмэх' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Асуулт нэмэх' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Нэр' }), 'Орчуулга');
     await userEvent.type(screen.getByRole('textbox', { name: 'Текст' }), 'Англи руу орчуул');
     await userEvent.click(screen.getByRole('button', { name: 'Хадгалах' }));

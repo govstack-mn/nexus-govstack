@@ -50,7 +50,7 @@ export function Failure({ error, className = 'text-sm' }: { error: unknown; clas
 export function Page({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-5xl space-y-6 px-4 pt-1 pb-8 md:px-8">
+      <div className="mx-auto max-w-6xl space-y-6 px-4 pt-1 pb-8 md:px-6">
         <header>
           <h1 className="text-3xl font-extrabold tracking-tight wrap-anywhere">{title}</h1>
           {hint && <p className="mt-1 text-ink-muted">{hint}</p>}
@@ -84,7 +84,7 @@ export function Way({ to, icon, title, text, badge }: { to: string; icon: IconNa
   return (
     <Link to={to} className={`${tile} hover:border-link hover:ring-1 hover:ring-link`}>
       <span className="flex items-start justify-between gap-2">
-        <span className="grid size-11 place-items-center rounded-2xl bg-accent text-link">
+        <span className="grid size-11 place-items-center rounded-full bg-primary text-white">
           <Icon name={icon} className="size-[22px]" />
         </span>
         {badge}

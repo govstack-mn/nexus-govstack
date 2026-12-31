@@ -37,6 +37,16 @@ const paths = {
   note: 'M6 3h9l4 4v14H6Z M14 3v5h5 M9 13h7 M9 17h5',
   copy: 'M9 9h11v11H9Z M5 15H4V4h11v1',
   plus: 'M12 5v14 M5 12h14',
+  home: 'M4 11l8-7 8 7 M6 9.5V20h12V9.5 M10 20v-6h4v6',
+  next: 'M9 6l6 6-6 6',
+  flow: 'M4 4h6v5H4Z M14 15h6v5h-6Z M7 9v5a3.5 3.5 0 0 0 3.5 3.5H14',
+  consent: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6Z M8.5 12l2.5 2.5 4.5-5',
+  records: 'M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3Z M4 6v12c0 1.700 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.700 3.6 3 8 3s8-1.3 8-3',
+  money: 'M9 4v16 M15 4v16 M5 12l14-4 M5 16l14-4',
+  calendar: 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z M4 10h16 M8 3v4 M16 3v4 M8.5 15l2 2 4-4',
+  wallet: 'M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h11v3 M16 13.5h.01',
+  site: 'M4 5h16v14H4Z M4 9h16 M8 13h5 M8 16h8',
+  door: 'M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17 M3 21h18 M14.5 12h.01',
 } as const;
 
 export type IconName = keyof typeof paths;

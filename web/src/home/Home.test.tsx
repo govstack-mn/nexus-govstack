@@ -1,0 +1,86 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { App } from '../App';
+import { json, renderWith, sse } from '../test/render';
+
+const me = {
+  id: '1',
+  name: 'Дорж',
+  email: 'd@example.mn',
+  workspace_id: 'w',
+  workspace_name: 'Жишээ газар',
+  workspace_type: 'team',
+  is_admin: true,
+  administers: false,
+};
+const block = (slug: string, name: string, installed: boolean) => ({
+  id: slug,
+  slug,
+  name,
+  description: 'Тайлбар',
+  icon_url: '',
+  installed,
+  enabled: installed,
+  manifest: { block: true, external: { launch_url: `https://${slug}.example.mn/`, embed: 'new_tab' } },
+});
+
+const message = { parent_id: null, content: 'Сайн уу', tools: [], created_at: '2026-12-20T10:00:00Z' };
+const said = [
+  { ...message, id: 'q', role: 'user' },
+  { ...message, id: 'a', role: 'assistant', parent_id: 'q', content: 'Хариу' },
+];
+
+let asked: string[];
+function serve(over: Record<string, unknown> = {}) {
+  asked = [];
+  const answers: Record<string, unknown> = {
+    '/auth/sso/config': { enabled: true, places: ['assistant', 'apps'] },
+    '/me': me,
+    '/me/apps': [],
+    '/catalog/apps': [block('payments', 'Payments', true), block('gate', 'Gate', false)],
+    '/workspace/members': { members: [{ member_id: 'm', user_id: '1', name: 'Дорж', email: 'd@example.mn', role: 'owner', joined_at: '' }] },
+    '/workspace/plan': { hard: true, limits: [{ metric: 'ai_calls', max: 200, used: 50 }], actions_this_month: 0 },
+    '/conversations': { conversations: [{ id: 'c9', title: 'Хурлын тэмдэглэл', pinned: false, created_at: '', updated_at: '2026-12-20T10:00:00Z' }] },
+    ...over,
+  };
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    const path = String(input).replace('/api/v1', '');
+    if (init?.method === 'POST' && path === '/conversations') return Promise.resolve(json({ id: 'c1', title: '', messages: [] }));
+    if (init?.method === 'POST' && path.startsWith('/conversations/c1/messages')) {
+      asked.push(JSON.parse(String(init.body)).text);
+      return Promise.resolve(sse(['question', { question: said[0] }], ['answer', { answer: said[1] }]));
+    }
+    if (path === '/conversations/c1') return Promise.resolve(json({ id: 'c1', title: '', messages: asked.length ? said : [] }));
+    return Promise.resolve(json(answers[path] ?? {}));
+  });
+}
+afterEach(() => vi.restoreAllMocks());
+
+describe('Home', () => {
+  it('says where the person is, what they have, and opens it by a name that says what it does', async () => {
+    serve();
+    renderWith(<App />);
+    expect(await screen.findByRole('heading', { name: 'Жишээ газар' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Блокууд.*1.*Дахиад 1-г нэмж болно/ })).toHaveAttribute('href', '/blocks');
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: /Аппууд/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Төлбөр/ })).toHaveAttribute('href', 'https://payments.example.mn/');
+    expect(screen.queryByRole('link', { name: /Гадаад хандалт/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Туслахын хэрэглээ.*25%/ })).toHaveAttribute('href', '/settings/usage');
+    expect(await screen.findByRole('link', { name: /Хурлын тэмдэглэл/ })).toHaveAttribute('href', '/c/c9');
+  });
+
+  it('sends a question to the assistant once', async () => {
+    serve();
+    renderWith(<App />);
+    await userEvent.type(await screen.findByRole('textbox'), 'Сайн уу{Enter}');
+    expect(await screen.findByText('Хариу')).toBeInTheDocument();
+    expect(asked).toEqual(['Сайн уу']);
+  });
+
+  it('tells a person outside a team where the systems are', async () => {
+    serve({ '/me': { ...me, workspace_type: 'personal' }, '/me/workspaces': { current: 'w', workspaces: [] } });
+    renderWith(<App />);
+    expect(await screen.findByText(/системийг багаар ашиглана/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Блок сонгох' })).not.toBeInTheDocument();
+  });
+});

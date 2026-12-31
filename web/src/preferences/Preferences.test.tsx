@@ -39,6 +39,6 @@ describe('Preferences', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ content: '' }));
     renderWith(<Preferences me={{ ...me, is_admin: true }} />);
     await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(2));
-    expect(screen.getByRole('textbox', { name: 'Workspace-ийн заавар' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Багийн заавар' })).toBeInTheDocument();
   });
 });

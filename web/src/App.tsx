@@ -16,7 +16,7 @@ import { ConnectorCallback } from './connectors/Connectors';
 import { settingsPath } from './settings/path';
 import { safeNext } from './apps/protocol';
 import { apply, applyLook, lookAtom, themeAtom } from './lib/theme';
-import { Header, useMenu } from './shell/Header';
+import { Header, Places, useMenu } from './shell/Header';
 import { Loading } from './ui';
 import { usePlatform } from './lib/platform';
 import { TrialKeys } from './apps/SandboxKeys';
@@ -24,6 +24,7 @@ import { TrialKeys } from './apps/SandboxKeys';
 // The larger pages come when they are opened, so that the first one is quick.
 const Admin = lazy(() => import('./admin/Admin').then((m) => ({ default: m.Admin })));
 const Apps = lazy(() => import('./apps/Apps').then((m) => ({ default: m.Apps })));
+const Home = lazy(() => import('./home/Home').then((m) => ({ default: m.Home })));
 const Chat = lazy(() => import('./chat/Chat').then((m) => ({ default: m.Chat })));
 const Developer = lazy(() => import('./apps/Developer').then((m) => ({ default: m.Developer })));
 const ReceivedPage = lazy(() => import('./received/Received').then((m) => ({ default: m.ReceivedPage })));
@@ -141,7 +142,8 @@ export function App() {
           }
         />
       ))}
-      {!platform.has('assistant') && ['/', '/c/:id', '*'].map((path) => <Route key={path} path={path} element={<Navigate to={platform.home} replace />} />)}
+      {!platform.has('assistant') &&
+        ['/', '/chat', '/c/:id', '*'].map((path) => <Route key={path} path={path} element={<Navigate to={platform.home} replace />} />)}
       {Object.entries(moved).map(([from, part]) => (
         <Route key={from} path={from} element={<Navigate to={settingsPath(part)} replace />} />
       ))}
@@ -173,7 +175,22 @@ export function App() {
           </Shell>
         }
       />
-      {platform.has('assistant') && ['/c/:id', '*'].map((path) => <Route key={path} path={path} element={<Shell me={me.data} onSignOut={signOut} />} />)}
+      {platform.has('assistant') && (
+        <>
+          <Route
+            path="/"
+            element={
+              <Shell me={me.data} onSignOut={signOut}>
+                <Home key={me.data.workspace_id} me={me.data} />
+              </Shell>
+            }
+          />
+          {['/chat', '/c/:id'].map((path) => (
+            <Route key={path} path={path} element={<Shell me={me.data} onSignOut={signOut} />} />
+          ))}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </>
+      )}
     </Routes>
   );
 }
@@ -197,16 +214,24 @@ function Back({ to }: { to: string }) {
   return loading;
 }
 
-/** Shell is the head over a page. A wide screen has the conversations beside the assistant; a phone has them, and all else, in the menu. */
+/**
+ * Shell is the head over a page and the places beside it, under them the
+ * conversations when the page is the assistant's. A phone has all of it in the
+ * menu.
+ */
 function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; children?: ReactNode }) {
   const t = useT();
   const { id = null } = useParams();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  // A question asked on the home page, to be sent once.
+  const ask = typeof state?.ask === 'string' ? state.ask : undefined;
+  // An app in a frame needs the room more than the words of the places.
+  const slim = /^\/apps\/./.test(pathname);
   const menu = useMenu(pathname);
   const go = (next: string | null) => {
     menu.close();
-    navigate(next ? `/c/${next}` : '/');
+    navigate(next ? `/c/${next}` : '/chat');
   };
   return (
     <div className="flex h-full flex-col bg-page">
@@ -230,20 +255,25 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
       )}
       <div className="relative flex min-h-0 flex-1">
         {menu.open && (
-          <aside ref={menu.box} className="absolute inset-y-0 left-0 z-35 w-80 max-w-full border-t border-line bg-card">
+          <aside ref={menu.box} className="absolute inset-y-0 left-0 z-35 w-80 max-w-full border-t border-line bg-page">
             <Sidebar me={me} current={id} onOpen={go} />
           </aside>
         )}
-        {menu.wide && !children && (
-          <aside className="w-80 shrink-0 overflow-y-auto border-r border-line bg-card p-4">
-            <Conversations current={id} onOpen={go} />
+        {menu.wide && (
+          <aside className={`flex shrink-0 flex-col gap-3 overflow-y-auto py-4 pl-4 ${slim ? 'w-20' : 'w-68'}`}>
+            <Places me={me} slim={slim} />
+            {!children && (
+              <div className="min-h-64 flex-1 overflow-y-auto rounded-card border border-line bg-card p-3">
+                <Conversations current={id} onOpen={go} />
+              </div>
+            )}
           </aside>
         )}
         {menu.open && (
           <button type="button" tabIndex={-1} aria-label={t('shell.closeMenu')} className="absolute inset-0 z-34 bg-black/45" onClick={menu.close} />
         )}
         <main className="min-w-0 flex-1 overflow-hidden">
-          <Suspense fallback={loading}>{children ?? <Chat id={id} onStarted={(started) => navigate(`/c/${started}`, { replace: true })} />}</Suspense>
+          <Suspense fallback={loading}>{children ?? <Chat id={id} ask={ask} onStarted={(started) => navigate(`/c/${started}`, { replace: true })} />}</Suspense>
         </main>
       </div>
     </div>

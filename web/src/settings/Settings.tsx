@@ -73,7 +73,7 @@ export function Settings({ me }: { me: Me }) {
   if (current) {
     return (
       <main className="flex h-full flex-col bg-page">
-        <div className="mx-auto w-full max-w-5xl shrink-0 px-4 pt-3 md:px-8">
+        <div className="mx-auto w-full max-w-6xl shrink-0 px-4 pt-3 md:px-6">
           <Up to="/settings">{t('settings.title')}</Up>
         </div>
         <div className="min-h-0 flex-1">
@@ -84,7 +84,7 @@ export function Settings({ me }: { me: Me }) {
   }
   return (
     <main className="h-full overflow-y-auto bg-page">
-      <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+      <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
         <header className="flex items-center gap-4">
           <Face name={me.name || me.email} />
           <div className="min-w-0">

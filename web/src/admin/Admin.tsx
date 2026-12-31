@@ -59,7 +59,7 @@ export function Admin() {
   const code = gate.error instanceof ApiError ? gate.error.code : '';
   return (
     <main className="h-full overflow-y-auto bg-page">
-      <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+      <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
         {code === 'second_factor_required' ? (
           <div role="alert" className="space-y-3 rounded-card border border-highlight bg-warn-soft p-5">
             <p>{t('admin.secondFactor')}</p>
