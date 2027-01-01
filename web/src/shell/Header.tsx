@@ -17,11 +17,12 @@ import { renews, share, usePlan } from '../settings/plan';
 import { HeaderTwoTone } from '../parts/header/two-tone';
 import type { HeaderItem, HeaderResult } from '../parts/header/shared';
 import { Icon } from './icons';
+import { Mark } from './Mark';
 import { usePlaces } from './Menu';
 import { WorkspaceSwitcher } from './Sidebar';
 
 /**
- * Header is over every page: the team one is in and the way to another, a
+ * Header is the top edge of every page: the platform, which leads home, the team one is in and the way to another, a
  * search over the places, the systems and the conversations, what needs the
  * person, and the person. ⌘, (Ctrl+, elsewhere) opens the settings. The
  * language is chosen on the front page (auth/SignIn).
@@ -57,16 +58,22 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
       navigate(href);
     },
   });
+  const { label: name, ...home } = to(platform.name, platform.home);
   const role = t(roleKey[me.is_root ? 'owner' : me.is_admin ? 'admin' : 'member']);
 
   return (
     <HeaderTwoTone
       locale="mn"
       before={
-        menu && (
+        menu ? (
           <button type="button" data-menu aria-label={t('shell.menu')} aria-expanded={menu.open} className="frame-open" onClick={menu.toggle}>
             <Icon name={menu.open ? 'close' : 'menu'} />
           </button>
+        ) : (
+          <a className="frame-brand" {...home}>
+            <Mark className="size-10" />
+            <span>{name}</span>
+          </a>
         )
       }
       title={<WorkspaceSwitcher me={me} />}

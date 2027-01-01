@@ -55,6 +55,14 @@ const show = (over: Partial<Me> = {}, out = () => undefined as void) =>
 const person = () => screen.getByRole('button', { name: 'Бат Болд' });
 
 describe('Header', () => {
+  it('has the platform, which leads home, and on a phone the button of the menu in its place', () => {
+    const { unmount } = show();
+    expect(screen.getByRole('link', { name: 'Nexus' })).toHaveAttribute('href', '/');
+    unmount();
+    renderWith(<Header me={me} onSignOut={() => undefined} menu={{ open: false, toggle: () => undefined }} />);
+    expect(screen.queryByRole('link', { name: 'Nexus' })).toBeNull();
+  });
+
   it('opens the menu of the person, closes it with Escape, and signs out', async () => {
     const out = vi.fn();
     show({}, out);
