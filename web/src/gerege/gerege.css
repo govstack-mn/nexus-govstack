@@ -63,29 +63,7 @@
   font-size: 12px;
   line-height: 18px;
 }
-/* What waits and the new conversation are round; the words stay for those who hear the page. */
-[data-look='gerege'] .header-two-tone .header-card-action {
-  order: 1;
-  position: relative;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--ui-c1);
-}
-[data-look='gerege'] .header-two-tone .header-card-action > .header-card-icon {
-  width: auto;
-  background: none;
-  color: var(--ui-on-c1);
-}
-[data-look='gerege'] .header-two-tone .header-card-action > :last-child {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
+/* What waits is round; the words stay for those who hear the page. */
 [data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) {
   order: 2;
 }

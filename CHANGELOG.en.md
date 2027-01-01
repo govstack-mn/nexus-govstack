@@ -7,7 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
-- **Changed:** the search, the notices, the person and *New conversation* in the header, and the rows of a table, are one piece each instead of two.
+- **Removed:** the *New conversation* button in the header. A new conversation starts in *Assistant* or from the home page.
+- **Changed:** the search, the notices and the person in the header, and the rows of a table, are one piece each instead of two.
   Every design and colour is on the page of the settings, without a dialog. Pages fill the width of the work area.
 - **Fixed:** the spike at the corner of the frame when the first entry of the menu is the open one.
 - **Changed:** Administration is no longer a menu entry of its own but the tab *Platform* of the settings, which are one screen: Personal, Team,
