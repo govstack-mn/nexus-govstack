@@ -353,17 +353,11 @@ button.topbar-piece:hover {
   background: none;
 }
 .frame-bar .frame-ai button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: auto;
+  width: var(--high);
   height: var(--high);
-  padding: 0 18px 0 14px;
   border-radius: var(--round);
   background: var(--ui-c5);
   color: var(--ui-on-c5);
-  font: 700 16px/22px var(--ui-font);
-  white-space: nowrap;
 }
 .frame-bar .frame-ai svg {
   color: var(--ui-c2);
@@ -381,16 +375,6 @@ button.topbar-piece:hover {
   .topbar > .frame-brand {
     width: 224px;
     border: 0;
-  }
-}
-@media (max-width: 84.99rem) {
-  .frame-bar .frame-ai button {
-    justify-content: center;
-    width: var(--high);
-    padding: 0;
-  }
-  .frame-bar .frame-ai button > span {
-    display: none;
   }
 }
 /* The name of the person is there in full, or not at all. */

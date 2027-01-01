@@ -325,10 +325,6 @@
   color: var(--color-link);
   cursor: pointer;
 }
-/* Its words stand in the blue bar only (bar.css). */
-.frame:not(:has(.frame-bar)) .frame-ai button > span {
-  display: none;
-}
 .frame-ai button:is(:hover, [aria-expanded='true']) {
   background: var(--ui-c1);
   color: var(--ui-on-c1);
