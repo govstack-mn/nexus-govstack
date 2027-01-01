@@ -7,6 +7,7 @@
 @import './shell/frame.css';
 @import './parts/look.css';
 @import './look/look.css';
+@import './look/crystal.css';
 @import './gerege/gerege.css';
 
 /* One blue, one yellow for the one thing that waits, neutral words. The blocks

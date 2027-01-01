@@ -1,4 +1,4 @@
-/* The design "Gerege": a white head over the window, the places as the tabs of a blue folder, one's own things in the
+/* The design "Social" (gerege in the code): a white head over the window, the places as the tabs of a blue folder, one's own things in the
    middle and the day beside them. Its colours are in ../look/palettes.ts, and a chosen pair of colours takes their place. */
 [data-look='gerege'] .frame {
   --left: clamp(212px, 18vw, 250px);

@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** the design *Crystal*: every surface is glass that blurs the coloured balls behind it. *Bold* is now called *Classic* and *Gerege* *Social*;
+  one changes between the three in one's own menu. The values of the setting (`bold`, `gerege`) stay.
 - **Changed:** The light blue of the open place in the menu runs into a frame of the same colour round the page.
 - **Added:** The assistant's panel grows over the whole work area, with the earlier conversations beside it, and shrinks back with a button or Esc.
 - **Changed:** «Documents» left the places of the menu: it is a link over «Fold the menu» that opens a new tab. The AI assistant left the menu

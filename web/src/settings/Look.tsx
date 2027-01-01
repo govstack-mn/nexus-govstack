@@ -150,6 +150,7 @@ function Sample({ look, tint, dark }: { look: Look; tint: string; dark: boolean 
   const round = calm(look) ? 5 : Number(n.corner) * 5;
   const edge = look === 'neubrutalism' ? 1.5 : n.border === '1px' || look === 'soft' ? 0.8 : 0;
   const shape = { rx: round, stroke: look === 'glass' ? n['line-strong'] : n.line, strokeWidth: edge };
+  if (look === 'crystal') return <Glass n={n} dark={dark} />;
   return (
     <svg viewBox="0 0 160 100" aria-hidden className="block w-full rounded-lg">
       <rect width="160" height="100" fill={n.page} />
@@ -180,6 +181,29 @@ function Sample({ look, tint, dark }: { look: Look; tint: string; dark: boolean 
           ))}
         </>
       )}
+    </svg>
+  );
+}
+
+/** Glass is the same for Crystal: clear panes before coloured balls. */
+function Glass({ n, dark }: { n: Record<string, string>; dark: boolean }) {
+  const pane = { fill: dark ? n.card : '#fff', fillOpacity: dark ? 0.55 : 0.6, stroke: '#fff', strokeOpacity: dark ? 0.3 : 0.9, strokeWidth: 0.8 };
+  return (
+    <svg viewBox="0 0 160 100" aria-hidden className="block w-full rounded-lg">
+      <rect width="160" height="100" fill={dark ? n.page : n.c3} />
+      <circle cx="138" cy="24" r="25" fill={n.c4} />
+      <circle cx="52" cy="88" r="28" fill={n.c2} />
+      <circle cx="96" cy="52" r="17" fill={n.c1} opacity="0.7" />
+      <rect width="160" height="14" {...pane} />
+      <rect x="8" y="5" width="36" height="4" rx="2" fill={n.text} />
+      <rect x="6" y="20" width="34" height="74" rx="8" fill={n.c1} fillOpacity="0.86" />
+      {[30, 41, 52].map((y, i) => (
+        <rect key={y} x="12" y={y} width={[22, 17, 20][i]} height="4" rx="2" fill="#fff" opacity={i ? 0.6 : 1} />
+      ))}
+      {[46, 83, 120].map((x) => (
+        <rect key={x} x={x} y="20" width="34" height="32" rx="6" {...pane} />
+      ))}
+      <rect x="46" y="58" width="108" height="36" rx="6" {...pane} />
     </svg>
   );
 }

@@ -43,17 +43,17 @@ function serve(over: Record<string, unknown> = {}) {
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
-describe('the design Gerege', () => {
+describe('the design Social', () => {
   it('is worn from the person’s menu, and taken off there again', async () => {
     serve();
     renderWith(<App />);
     const person = () => screen.findByRole('button', { name: 'Дорж' });
     await userEvent.click(await person());
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Gerege загвар руу' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Social загвар руу' }));
     expect(await screen.findByRole('heading', { name: 'Сайн байна уу, Дорж' })).toBeInTheDocument();
     expect(document.documentElement.dataset.look).toBe('gerege');
     await userEvent.click(await person());
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Өмнөх загвар руу' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Classic загвар руу' }));
     expect(await screen.findByRole('columnheader', { name: /Юунд хэрэглэх/ })).toBeInTheDocument();
     expect(document.documentElement.dataset.look).toBe('bold');
   });
@@ -63,7 +63,7 @@ describe('the design Gerege', () => {
     renderWith(<App />);
     await screen.findByRole('heading', { name: 'Сайн байна уу, Дорж' });
     await userEvent.click(screen.getByRole('button', { name: 'Дорж' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Өмнөх загвар руу' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Classic загвар руу' }));
     expect(document.documentElement.dataset.look).toBe('bold');
   });
 
@@ -75,7 +75,7 @@ describe('the design Gerege', () => {
     expect(await main.findByRole('link', { name: 'Төлбөр' })).toHaveAttribute('href', 'https://payments.example.mn/');
     expect(main.queryByRole('link', { name: 'Гадаад хандалт' })).not.toBeInTheDocument();
     expect(main.getByRole('link', { name: /Блокууд.*1 \/ 2/ })).toHaveAttribute('href', '/blocks');
-    expect(main.getByRole('link', { name: /AI туслахын хэрэглээ.*25%/ })).toHaveAttribute('href', '/settings/usage');
+    expect(main.getByRole('link', { name: /AI хэрэглээ.*25%/ })).toHaveAttribute('href', '/settings/usage');
     // Among the recent ones, and on the day it was begun.
     expect(main.getAllByRole('link', { name: 'Хурлын тэмдэглэл' })).toHaveLength(2);
     await userEvent.click(main.getByRole('button', { name: 'Дараагийн өдөр' }));
