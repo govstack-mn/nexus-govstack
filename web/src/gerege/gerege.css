@@ -310,6 +310,11 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
+.gerege-samples {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 4px clamp(12px, 2.2vw, 32px) 20px clamp(15px, 1.75vw, 26px);
+}
 .gerege-beside {
   position: sticky;
   top: 0;

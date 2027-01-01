@@ -51,6 +51,11 @@ export const settingWords: Record<string, SettingWords> = {
     title: say('Платформын нэр', 'Platform name'),
     text: say('Нэвтрэх үед хүнд харагдах нэр.', 'The name people see when they sign in.'),
   },
+  'brand.samples': {
+    group: 'look',
+    title: say('Жишээ чарт', 'Sample charts'),
+    text: say('Нүүр хуудсанд бүх төрлийн чартыг жишээ өгөгдлөөр харуулна.', 'The home page shows all kinds of chart with made-up data.'),
+  },
   'brand.look': {
     group: 'look',
     title: say('Загвар', 'Design'),

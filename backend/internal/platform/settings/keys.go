@@ -92,6 +92,10 @@ const (
 	// one of the looks of web/src/lib/theme.ts.
 	BrandLook = "brand.look"
 
+	// BrandSamples is whether its home page shows the sample charts: made-up
+	// figures, for a platform that people only try out.
+	BrandSamples = "brand.samples"
+
 	// The addresses of this deployment's own monitoring stack: where an
 	// operator's dashboards and alerts live. Nothing in the shell reads them yet.
 	//
@@ -370,6 +374,14 @@ func init() {
 		Env:     "BRAND_LOOK",
 		Description: "Платформын загвар: bold (Тод), soft (Зөөлөн), gerege (өөрийн цэс, нүүртэй) эсвэл Dashmason-ы найман загварын нэг. " +
 			"Хүн Тохиргоо → Харагдах байдал хэсэгт өөртөө өөр загвар, өнгө сонгож болно.",
+	})
+	Register(Spec{
+		Key:     BrandSamples,
+		Kind:    KindBool,
+		Default: "false",
+		Env:     "BRAND_SAMPLES",
+		Description: "Нүүр хуудсанд бүх төрлийн чартыг жишээ өгөгдлөөр харуулах эсэх. " +
+			"Туршилтын платформд зориулсан: тоо нь зохиомол гэдгээ дэлгэцэн дээрээ хэлнэ.",
 	})
 	Register(Spec{
 		Key:  PrometheusURL,

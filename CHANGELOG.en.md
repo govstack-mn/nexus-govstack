@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** 20 kinds of chart with made-up data on the home page: over time, compared, parts of a whole, at work. Off at first; `BRAND_SAMPLES`, or
+  Settings → Platform → General, switches them on.
 - **Added:** a panel on the right: the AI button in the header opens it, to ask the assistant without leaving the page. A large screen makes room for
   it, a smaller one has it over the page. Closed, the page has the whole width.
 - **Changed:** the assistant is called *AI assistant* and has a sign of its own. The blue ground is under the menu only; the work area stands beside it.

@@ -4,8 +4,11 @@ import { BrowserRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from './App';
 import { LinkError } from './auth/LinkError';
+import { teach } from './lib/mongolian';
 import './styles.css';
 import './soft.css';
+
+teach();
 
 const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } } });
 
