@@ -3,8 +3,30 @@
 type Names = Record<string, string>;
 export type Both = [light: Names, dark: Names];
 
+/**
+ * fold is a sheet of coloured glass that hangs behind the page: clear at its middle, full towards its edge, and a line of light along it.
+ * Glass is seen by what it bends, so there has to be a shape behind it and not an even colour.
+ */
+const fold = (size: string, at: string, colour: string, share: number, night: boolean) => {
+  // Words stand on it in any colour that is worn, so it is never darker by day, or lighter by night, than they can be read on.
+  const body = `oklch(from color-mix(in oklab, ${colour} ${share}%, ${night ? 'black' : 'white'}) ${night ? 'min(l, 0.34)' : 'max(l, 0.9)'} c h)`;
+  const light = night ? `oklch(from ${colour} 0.46 calc(c * 0.6) h)` : `color-mix(in oklab, ${colour} 12%, white)`;
+  const clear = (part: number, of: string) => `color-mix(in srgb, ${of} ${part}%, transparent)`;
+  return `radial-gradient(${size} at ${at}, transparent 34%, ${clear(46, body)} 72%, ${clear(92, body)} 97%, ${clear(night ? 60 : 95, light)} 99.3%, transparent 99.8%)`;
+};
+const folds = (night: boolean, last: string) => {
+  return [
+    fold('calc(46% * var(--fold, 1)) 74%', '104% 4%', 'var(--ui-c4)', night ? 42 : 58, night),
+    fold('calc(78% * var(--fold, 1)) 62%', '84% 112%', 'var(--ui-c1)', night ? 54 : 42, night),
+    fold('calc(52% * var(--fold, 1)) 96%', '-8% 62%', 'var(--ui-c2)', night ? 46 : 78, night),
+    fold('calc(74% * var(--fold, 1)) 58%', '34% -16%', 'var(--ui-c1)', night ? 46 : 30, night),
+    fold('calc(60% * var(--fold, 1)) 50%', '22% 116%', last, night ? 40 : 56, night),
+    'var(--ui-page)',
+  ].join(', ');
+};
+
 export const STYLES: Record<string, { own: Both; kept: Both }> = {
-  // Our own, after Apple's Liquid Glass (crystal.css). What is behind it is a soft picture in the colours that are worn.
+  // Our own, after Apple's Liquid Glass (crystal.css). What is behind it are folds of glass in the colours that are worn.
   crystal: {
     own: [
       {
@@ -27,8 +49,7 @@ export const STYLES: Record<string, { own: Both; kept: Both }> = {
         text: '#15143a',
         muted: '#45436e',
         'line-strong': '#6b6996',
-        behind:
-          'radial-gradient(75% 65% at 80% 0%, color-mix(in oklab, var(--ui-c4) 44%, white) 0%, transparent 72%), radial-gradient(60% 75% at 2% 24%, color-mix(in oklab, var(--ui-c2) 60%, white) 0%, transparent 74%), radial-gradient(70% 65% at 98% 86%, color-mix(in oklab, var(--ui-c1) 38%, white) 0%, transparent 72%), radial-gradient(75% 60% at 28% 108%, color-mix(in oklab, #35d3c6 46%, white) 0%, transparent 70%), var(--ui-page)',
+        behind: folds(false, '#35d3c6'),
         accent: 'var(--ui-lead)',
         'on-accent': '#ffffff',
         edge: 'var(--ui-line-strong)',
@@ -69,8 +90,7 @@ export const STYLES: Record<string, { own: Both; kept: Both }> = {
         text: '#f3f4ff',
         muted: '#c6caec',
         'line-strong': '#8588c4',
-        behind:
-          'radial-gradient(75% 65% at 80% 0%, color-mix(in oklab, var(--ui-c4) 40%, black) 0%, transparent 72%), radial-gradient(60% 75% at 2% 24%, color-mix(in oklab, var(--ui-c2) 44%, black) 0%, transparent 74%), radial-gradient(70% 65% at 98% 86%, color-mix(in oklab, var(--ui-c1) 46%, black) 0%, transparent 72%), radial-gradient(75% 60% at 28% 108%, color-mix(in oklab, #35d3c6 38%, black) 0%, transparent 70%), var(--ui-page)',
+        behind: folds(true, '#35d3c6'),
         accent: 'var(--ui-lead)',
         'on-accent': '#ffffff',
         edge: 'var(--ui-line-strong)',
@@ -96,8 +116,7 @@ export const STYLES: Record<string, { own: Both; kept: Both }> = {
       {
         soft: 'var(--pair-soft)',
         'on-c1': '#ffffff',
-        behind:
-          'radial-gradient(75% 65% at 80% 0%, color-mix(in oklab, var(--ui-c4) 44%, white) 0%, transparent 72%), radial-gradient(60% 75% at 2% 24%, color-mix(in oklab, var(--ui-c2) 60%, white) 0%, transparent 74%), radial-gradient(70% 65% at 98% 86%, color-mix(in oklab, var(--ui-c1) 38%, white) 0%, transparent 72%), radial-gradient(75% 60% at 28% 108%, color-mix(in oklab, #35d3c6 46%, white) 0%, transparent 70%), var(--ui-page)',
+        behind: folds(false, 'color-mix(in oklab, var(--ui-c3), var(--ui-c2))'),
         accent: 'var(--ui-lead)',
         'on-accent': '#ffffff',
         edge: 'var(--ui-line-strong)',
@@ -122,8 +141,7 @@ export const STYLES: Record<string, { own: Both; kept: Both }> = {
         soft: 'var(--pair-soft)',
         c1: 'oklch(from var(--pair-c1) calc(l - 0.04) c h)',
         lead: 'var(--ui-c1)',
-        behind:
-          'radial-gradient(75% 65% at 80% 0%, color-mix(in oklab, var(--ui-c4) 40%, black) 0%, transparent 72%), radial-gradient(60% 75% at 2% 24%, color-mix(in oklab, var(--ui-c2) 44%, black) 0%, transparent 74%), radial-gradient(70% 65% at 98% 86%, color-mix(in oklab, var(--ui-c1) 46%, black) 0%, transparent 72%), radial-gradient(75% 60% at 28% 108%, color-mix(in oklab, #35d3c6 38%, black) 0%, transparent 70%), var(--ui-page)',
+        behind: folds(true, 'color-mix(in oklab, var(--ui-c3), var(--ui-c2))'),
         accent: 'var(--ui-lead)',
         'on-accent': '#ffffff',
         edge: 'var(--ui-line-strong)',

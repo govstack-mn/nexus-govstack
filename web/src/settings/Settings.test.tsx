@@ -32,7 +32,7 @@ describe('Settings', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ look: 'soft' }));
     at('/settings/look');
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Зөөлөн' })).toBeChecked());
-    await userEvent.click(screen.getByRole('radio', { name: 'Шил' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Цантсан шил' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Улаан, алтлаг' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Бага' }));
     expect(['look', 'tint', 'amount'].map((k) => localStorage.getItem(`nexus.${k}`))).toEqual(['"glass"', '"china"', '"quiet"']);

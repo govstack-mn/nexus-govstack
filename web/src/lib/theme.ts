@@ -36,9 +36,10 @@ export function useDark(): boolean {
  * looks are the designs a platform can wear: bold is the one in styles.css,
  * soft (soft.css) the one of docs.nexus.gerege.net, and the others are
  * Dashmason's styles (../look). gerege has a menu and a home of its own too
- * (../gerege), and crystal is glass (../look/crystal.css). People know the first
- * three as Classic, Social and Crystal. A new one is a name here and among the options
- * of the setting brand.look.
+ * (../gerege). People know the first three as Classic, Social and Glass:
+ * crystal (../look/crystal.css) is the one shown as Glass, and glass, which is
+ * Dashmason's, as Frosted. The names here are saved in browsers and settings, so
+ * they stay. A new one is a name here and among the options of brand.look.
  */
 export const looks = [
   'bold',
