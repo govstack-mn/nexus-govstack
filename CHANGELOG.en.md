@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** In the design “Glass” the glass of the header, the menu, the buttons and the signs can be seen: a thick edge of two lines, light at the top,
+  colour at the foot, and a line round it that breaks into colours. Each sign in the menu stands in a drop, the open place's in the platform's colour.
 - **Changed:** The design “Crystal” is now called “Glass”, and looks more like it: folds of colour with a lit edge stand behind it, each card lies in a
   clear rim, and the main buttons are lit from within. The value of the setting (`crystal`) stays. The earlier “Glass” (`glass`) is now “Frosted”.
 - **Fixed:** The blue band no longer covers the top of the card on the consent, first-setup and e-ID return pages ([web/src/auth/Frame.tsx](web/src/auth/Frame.tsx)).
