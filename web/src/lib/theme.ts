@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+import { useAtomValue } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -15,6 +17,20 @@ export function apply(theme: Theme) {
 export const dark = () =>
   document.documentElement.dataset.theme === 'dark' ||
   (document.documentElement.dataset.theme !== 'light' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+
+const DARK = '(prefers-color-scheme: dark)';
+const follow = (changed: () => void) => {
+  const media = window.matchMedia?.(DARK);
+  media?.addEventListener('change', changed);
+  return () => media?.removeEventListener('change', changed);
+};
+
+/** useDark is dark, kept up to date with the person's choice and the device. */
+export function useDark(): boolean {
+  const theme = useAtomValue(themeAtom);
+  const device = useSyncExternalStore(follow, () => !!window.matchMedia?.(DARK).matches);
+  return theme === 'dark' || (theme !== 'light' && device);
+}
 
 /**
  * looks are the designs a platform can wear, each light and dark: bold is the

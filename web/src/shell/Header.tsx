@@ -1,137 +1,155 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router';
+import type { MouseEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import type { Me, StoreApp } from '../lib/types';
+import type { Conversation, Me } from '../lib/types';
 import { useT } from '../lib/i18n';
+import { finds } from '../lib/find';
 import { request } from '../lib/api';
 import { usePlatform } from '../lib/platform';
-import { Account } from './Account';
+import { opens, useStore } from '../apps/store';
+import { titled } from '../apps/known';
+import { conversationsKey } from '../chat/keys';
+import { useAttention } from '../connectors/Connectors';
+import { roleKey } from '../settings/Members';
+import { settingsPath } from '../settings/path';
+import { renews, share, usePlan } from '../settings/plan';
+import { HeaderTwoTone } from '../parts/header/two-tone';
+import type { HeaderItem, HeaderResult } from '../parts/header/shared';
 import { Icon } from './icons';
-import type { IconName } from './icons';
-import { Mark } from './Mark';
+import { usePlaces } from './Menu';
+import { WorkspaceSwitcher } from './Sidebar';
 
 /**
- * Header is over every page of the platform, and is the head that every site
- * has (backend/pkg/blocksdk/look/head.css): the sign and the name on the left,
- * the workspace (team) and the person on the right. The places are beside the
- * page (Places); on a phone they and the workspace are behind the menu button.
- * The language is chosen on the front page (auth/SignIn).
+ * Header is over every page: the team one is in and the way to another, a
+ * search over the places, the systems and the conversations, what needs the
+ * person, and the person. ⌘, (Ctrl+, elsewhere) opens the settings. The
+ * language is chosen on the front page (auth/SignIn).
  */
-export function Header(props: { me: Me; onSignOut: () => void; wide: boolean; open: boolean; onMenu: () => void; team: ReactNode }) {
-  const { me, onSignOut, wide, open, onMenu, team } = props;
+export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void; menu?: { open: boolean; toggle: () => void } }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const platform = usePlatform();
+  const assistant = platform.has('assistant');
+  const attention = useAttention();
+  const [typed, setTyped] = useState('');
+  const results = useResults(me, typed);
+  const used = useUsed(assistant);
+  const team = me.workspace_type === 'team';
+
+  useEffect(() => {
+    const comma = (e: KeyboardEvent) => {
+      if (e.key !== ',' || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      e.preventDefault();
+      navigate(settingsPath('general'));
+    };
+    document.addEventListener('keydown', comma);
+    return () => document.removeEventListener('keydown', comma);
+  }, [navigate]);
+
+  /** A link of this platform, which a plain click opens without loading the page anew. */
+  const to = (label: string, href: string): HeaderItem => ({
+    label,
+    href,
+    onClick: (e: MouseEvent) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      navigate(href);
+    },
+  });
+  const role = t(roleKey[me.is_root ? 'owner' : me.is_admin ? 'admin' : 'member']);
+
+  return (
+    <HeaderTwoTone
+      locale="mn"
+      before={
+        menu && (
+          <button type="button" data-menu aria-label={t('shell.menu')} aria-expanded={menu.open} className="frame-open" onClick={menu.toggle}>
+            <Icon name={menu.open ? 'close' : 'menu'} />
+          </button>
+        )
+      }
+      title={<WorkspaceSwitcher me={me} />}
+      note={team ? t('home.role', { role }) : t('home.ownNote')}
+      search={{
+        placeholder: t('shell.find'),
+        value: typed,
+        onChange: setTyped,
+        results: results?.map(({ href, external, ...r }) =>
+          external ? { ...r, href, onClick: (e) => (e.preventDefault(), window.open(href, '_blank', 'noopener')) } : { ...r, ...to(r.label, href) },
+        ),
+      }}
+      notice={
+        assistant
+          ? {
+              count: attention,
+              label: t('shell.waiting'),
+              emptyText: t('shell.nothing'),
+              items: attention > 0 ? [to(t('home.attention', { n: String(attention) }), settingsPath('connectors'))] : [],
+            }
+          : undefined
+      }
+      user={{
+        name: me.name || me.email,
+        note: me.email,
+        items: [
+          ...(used ? [to(used, settingsPath('usage'))] : []),
+          ...(assistant ? [to(t('shell.connectors'), settingsPath('connectors'))] : []),
+          to(t('settings.title'), settingsPath('general')),
+          ...(me.administers ? [to(t('shell.admin'), '/admin')] : []),
+          { label: t('shell.signout'), onClick: onSignOut },
+        ],
+      }}
+      action={assistant ? { ...to(t('shell.new'), '/chat'), short: t('shell.newShort'), icon: <Icon name="plus" /> } : undefined}
+      labels={{ search: t('shell.find'), found: t('shell.found'), more: t('shell.more'), noResult: t('shell.noResult'), noNotice: t('shell.nothing') }}
+    />
+  );
+}
+
+/** useUsed is this month's AI use in the workspace, in words. */
+function useUsed(enabled: boolean): string {
+  const t = useT();
+  const ai = usePlan(enabled).data?.limits?.find((l) => l.metric === 'ai_calls');
+  if (!ai) return '';
+  const part = share(ai);
+  return part === null ? t('usage.aiCount', { n: String(ai.used) }) : `${t('usage.aiShare', { n: String(part) })}. ${t('usage.renews', { date: renews() })}`;
+}
+
+type Found = HeaderResult & { href: string; external?: boolean };
+
+/** useResults are the places, systems and conversations the typed words are in; undefined while nothing is typed. */
+function useResults(me: Me, typed: string): Found[] | undefined {
   const t = useT();
   const platform = usePlatform();
-  return (
-    <header className="look-header relative z-40 flex h-16 shrink-0 items-center gap-2 bg-card px-4 shadow-[0_1px_4px_rgb(23_24_28/14%)] sm:gap-3 sm:px-6">
-      {!wide && (
-        <button
-          type="button"
-          data-menu
-          aria-label={t('shell.menu')}
-          aria-expanded={open}
-          className="-ml-2.5 grid size-11 shrink-0 place-content-center rounded-full hover:bg-muted"
-          onClick={onMenu}
-        >
-          <Icon name={open ? 'close' : 'menu'} className="size-7" />
-        </button>
-      )}
-      <Link
-        to={platform.home}
-        className="flex min-w-0 items-center gap-2.5 font-head text-[1.0625rem] font-extrabold tracking-tight sm:gap-3 sm:text-[1.1875rem]"
-      >
-        <Mark />
-        <span className="truncate">{platform.name}</span>
-      </Link>
-      <span className="flex-1" />
-      {wide && team}
-      <Account me={me} onSignOut={onSignOut} />
-    </header>
-  );
+  const places = usePlaces(me).flat();
+  const store = useStore(me, platform.has('apps'));
+  const asked = typed.trim();
+  const talks = useQuery({
+    queryKey: [...conversationsKey, ''],
+    queryFn: () => request<{ conversations: Conversation[] }>('GET', '/conversations'),
+    enabled: platform.has('assistant') && asked !== '',
+  });
+  if (!asked) return undefined;
+  return [
+    ...places.filter((p) => finds(asked, p.label)).map((p) => ({ label: p.label, href: p.href, external: p.href === platform.docs })),
+    ...store.entries
+      .filter(opens)
+      .filter((a) => a.manifest!.external!.embed !== 'iframe')
+      .filter((a) => finds(asked, titled(a, t).title, a.name, a.description))
+      .map((a) => ({ label: titled(a, t).title, value: t('home.system'), href: a.manifest!.external!.launch_url!, external: true })),
+    ...(talks.data?.conversations ?? [])
+      .filter((c) => finds(asked, c.title))
+      .map((c) => ({ label: c.title || t('shell.new'), value: t('home.talk'), href: `/c/${c.id}` })),
+  ];
 }
 
 /**
- * Places are where one can go on this platform, on a blue panel: beside the
- * page on a wide screen, in the menu on a phone. slim leaves only the pictures,
- * where an app needs the room.
- */
-export function Places({ me, slim = false }: { me: Me; slim?: boolean }) {
-  const t = useT();
-  const platform = usePlatform();
-  const { pathname } = useLocation();
-  const shape = `flex min-h-11 items-center gap-3 rounded-pin font-semibold ${slim ? 'justify-center px-2.5' : 'px-3'}`;
-  const inside = (icon: IconName, text: string) => (
-    <>
-      <Icon name={icon} />
-      <span className={slim ? 'sr-only' : 'min-w-0 truncate'}>{text}</span>
-    </>
-  );
-  // within are the other addresses of the same place: a conversation is the assistant's.
-  const to = (path: string, icon: IconName, text: string, within?: string) => {
-    const here = pathname === path || (!!within && pathname.startsWith(within));
-    return (
-      <Link
-        key={path}
-        to={path}
-        title={slim ? text : undefined}
-        aria-current={here ? 'page' : undefined}
-        className={`${shape} ${here ? 'bg-white text-deep' : 'hover:bg-white/15'}`}
-      >
-        {inside(icon, text)}
-      </Link>
-    );
-  };
-  return (
-    <nav aria-label={t('shell.places')} className="places flex flex-col gap-1 rounded-card bg-primary p-2.5 text-white">
-      {platform.has('assistant') && (
-        <>
-          {to('/', 'home', t('home.title'))}
-          {to('/chat', 'chat', t('shell.assistant'), '/c/')}
-        </>
-      )}
-      {platform.has('apps') && (
-        <>
-          {to('/blocks', 'blocks', t('shell.blocks'))}
-          {to('/apps', 'apps', t('shell.apps'))}
-          <Framed team={me.workspace_type === 'team'} link={to} />
-        </>
-      )}
-      {platform.has('developer') && (
-        <>
-          {to('/keys', 'key', t('sandbox.title'))}
-          {to('/developer', 'code', t('dev.title'))}
-        </>
-      )}
-      {me.develops && to('/develop', 'compose', t('develop.title'), '/develop/')}
-      <hr className="mx-3 my-1 border-white/25" />
-      {to('/settings', 'sliders', t('settings.title'), '/settings/')}
-      {me.administers && to('/admin', 'shield', t('shell.admin'))}
-      {platform.docs && (
-        <a href={platform.docs} title={slim ? t('shell.docs') : undefined} className={`${shape} hover:bg-white/15`}>
-          {inside('note', t('shell.docs'))}
-        </a>
-      )}
-    </nav>
-  );
-}
-
-/** Framed are the apps a person has that open in a tab here, one after another. */
-function Framed({ team, link }: { team: boolean; link: (path: string, icon: IconName, text: string) => ReactNode }) {
-  const mine = useQuery({ queryKey: ['apps', 'me'], queryFn: () => request<StoreApp[]>('GET', '/me/apps') });
-  const theirs = useQuery({ queryKey: ['apps', 'workspace'], queryFn: () => request<StoreApp[]>('GET', '/catalog/apps'), enabled: team });
-  return [mine.data, theirs.data]
-    .flatMap((list) => (Array.isArray(list) ? list : []))
-    .filter((a) => a.installed && a.enabled && a.manifest?.external?.launch_url && a.manifest.external.embed === 'iframe')
-    .map((a) => link(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name));
-}
-
-/**
- * useMenu is whether the menu is open over the page: it closes with Escape and
- * a click beside it. A wide screen has no menu, its places are in the header.
+ * useMenu is whether the menu is open over the page on a phone: it closes with
+ * Escape and a click beside it. A wide screen has its menu beside the page.
  */
 export function useMenu(at: string) {
   const [over, setOver] = useState(false);
-  const wide = useWide();
+  const wide = useWide('(min-width: 64rem)');
   const box = useRef<HTMLElement>(null);
   useEffect(() => setOver(false), [at]);
   useEffect(() => {
@@ -154,16 +172,16 @@ export function useMenu(at: string) {
   };
 }
 
-/** The same width as in head.css. */
-const WIDE = '(min-width: 64rem)';
-function useWide() {
-  const [wide, setWide] = useState(() => !!window.matchMedia?.(WIDE).matches);
+/** useWide follows a media query. */
+export function useWide(query: string) {
+  const [wide, setWide] = useState(() => !!window.matchMedia?.(query).matches);
   useEffect(() => {
-    const media = window.matchMedia?.(WIDE);
+    const media = window.matchMedia?.(query);
     if (!media) return;
     const change = () => setWide(media.matches);
+    change();
     media.addEventListener('change', change);
     return () => media.removeEventListener('change', change);
-  }, []);
+  }, [query]);
   return wide;
 }

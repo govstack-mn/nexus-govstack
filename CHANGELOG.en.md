@@ -7,6 +7,9 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** the home page, the menu and the head after sign-in were taken out and made anew: a menu on a blue case, cards in colour, a chart of the
+  week and a table of the systems. The head searches systems and conversations. The menu can be folded in. The drawings are free parts of
+  [Dashmason](https://dashmason.com) (MIT, [web/src/parts](web/src/parts/LICENSE)).
 - **Changed:** every search takes Cyrillic and Latin alike, with words in any order: Мөнхцэцэг, Munkhtsetseg and monhceceg are the same
   ([backend/pkg/find](backend/pkg/find/find.go), and `/look/find.js` for a page). The lists of Registries have a `find` parameter; one migration in
   the block's database.

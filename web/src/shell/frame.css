@@ -1,0 +1,389 @@
+/* The frame round every page, and the home page in it. The drawings are in ../parts; what differs from them here is ours. */
+.frame {
+  --radius-card: 1.25rem;
+  --radius-pin: 0.875rem;
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  background: var(--ui-page);
+  color: var(--ui-text);
+}
+:root:not([data-look='soft']) .frame[data-theme='light'] {
+  --color-page: #edeff5;
+}
+.frame > .side-menu {
+  height: 100%;
+}
+@media (min-width: 64rem) {
+  .frame {
+    padding: 12px;
+  }
+}
+.frame .side-menu-page {
+  overflow: hidden;
+}
+.frame-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.frame-head {
+  position: relative;
+  z-index: 20;
+  flex: none;
+  padding-top: 16px;
+  padding-inline: 16px;
+}
+.frame-head .header-card {
+  padding: 14px 18px;
+}
+/* The one thing to do is the dark one. */
+.frame-head .header-two-tone .header-card-action > :last-child {
+  background: var(--ui-c5);
+  color: var(--ui-on-c5);
+}
+.frame-head .header-card-action > .header-card-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The team is the name of the page, and the way to another one. */
+.frame-team {
+  display: flex;
+  max-width: 280px;
+}
+.frame-team select {
+  field-sizing: content;
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  height: 28px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: 800 20px/28px var(--ui-font);
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  margin-left: -4px;
+  cursor: pointer;
+}
+.frame-team option {
+  background: var(--ui-card);
+  color: var(--ui-text);
+  font-size: 16px;
+}
+.header-card-bar .frame-sheet {
+  position: absolute;
+  z-index: 30;
+  top: -14px;
+  left: -10px;
+  display: grid;
+  gap: 10px;
+  width: min(320px, calc(100vw - 48px));
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--ui-card);
+  box-shadow: 0 12px 40px rgb(21 23 42 / 0.25);
+}
+.header-card-bar .frame-team .frame-sheet {
+  top: 100%;
+}
+.header-card-bar .frame-sheet input {
+  height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ui-line-strong);
+  border-radius: 12px;
+}
+.header-card-bar .frame-sheet button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--ui-card-2);
+  font-weight: 600;
+}
+.header-card-bar .frame-sheet button[type='submit']:not(:disabled) {
+  background: var(--ui-c1);
+  color: var(--ui-on-c1);
+}
+.header-card-bar .frame-sheet button:disabled {
+  color: var(--ui-muted);
+  cursor: default;
+}
+.frame-head .header-card-person {
+  width: 300px;
+}
+.frame-head .header-card-person .header-card-text > span {
+  white-space: normal;
+}
+.header-card-title:has(form) {
+  min-width: 160px;
+  min-height: 46px;
+}
+.header-card-bar .frame-open {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--ui-c1);
+  color: var(--ui-on-c1);
+}
+
+/* A phone has one line: the menu, the team, what waits and the person. The rest is in the menu. */
+@media (max-width: 47.99rem) {
+  .frame-head {
+    padding-top: 8px;
+    padding-inline: 8px;
+  }
+  .frame-head .header-card {
+    padding: 10px;
+  }
+  .frame-head .header-card-bar {
+    flex-wrap: nowrap;
+  }
+  .frame-head .header-card-bar::after,
+  .frame-head :is(.header-card-search, .header-card-action) {
+    display: none;
+  }
+  .frame-head .header-card-title {
+    order: 0;
+    flex: 1 1 0;
+    margin: 0;
+  }
+  .header-card-title:has(form) {
+    min-width: 0;
+    position: static;
+  }
+  .header-card-bar .frame-sheet {
+    top: -4px;
+    left: -4px;
+    right: -4px;
+    width: auto;
+  }
+  .frame-team select {
+    font-size: 17px;
+  }
+}
+
+.frame-drawer {
+  position: absolute;
+  z-index: 35;
+  inset: 0 auto 0 0;
+  width: 320px;
+  max-width: calc(100% - 48px);
+  background: var(--ui-page);
+}
+.frame-drawer .side-menu {
+  flex: none;
+  width: 100%;
+  height: auto;
+}
+.frame-drawer .side-menu-nav {
+  max-width: none;
+  grid-template-rows: var(--head) auto 12px;
+}
+.frame-drawer .side-menu-window {
+  margin-right: 10px;
+}
+.frame-drawer .side-menu-mark {
+  border-radius: var(--row-corner);
+}
+.frame-drawer .side-menu-mark::before,
+.frame-drawer .side-menu-mark::after {
+  display: none;
+}
+.frame-drawer .side-menu-group::before {
+  right: 10px;
+}
+.frame-drawer .side-menu-foot {
+  display: none;
+}
+
+/* The menu's own head is the sign of the platform. */
+.frame .side-menu-brand {
+  color: inherit;
+  text-decoration: none;
+}
+.frame .side-menu-brand:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -2px;
+}
+
+/* ---- Home ---- */
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.home-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.home-row > * {
+  display: grid;
+  min-width: 0;
+}
+.home-narrow {
+  flex: 2 1 340px;
+}
+.home-wide {
+  flex: 3 1 560px;
+}
+.home-beside {
+  flex: 3 1 380px;
+}
+.home-whole {
+  flex: 1 0 100%;
+}
+.home-card {
+  padding: 24px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+}
+.home-card h2 {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.home-ask {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px;
+}
+.home-ask h3 {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+/* As the lines of the header's lists: a name and its date, joined. */
+.home-talk {
+  display: flex;
+  gap: 3px;
+  margin-top: 5px;
+}
+.home-talk > * {
+  min-width: 0;
+  padding: 10px 14px;
+  background: var(--ui-card-2);
+}
+.home-talk > span {
+  flex: 1;
+  overflow: hidden;
+  border-radius: 14px 5px 5px 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-talk > b {
+  flex: none;
+  border-radius: 5px 14px 14px 5px;
+  background: light-dark(var(--ui-c3), color-mix(in oklab, var(--ui-c2) 26%, var(--ui-card-2)));
+  color: light-dark(var(--ui-on-c3), var(--ui-text));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.home-talk:hover > * {
+  background: var(--ui-c2);
+  color: var(--ui-on-c2);
+}
+.home-launch {
+  text-decoration: none;
+}
+.home-launch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.home-about {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Four solid cards in turn: blue, sky, pale and navy, with their things in the other blues. */
+.home .stat-drums [data-ground='deep'] {
+  --front: var(--sky);
+  --side: color-mix(in oklab, var(--sky) 72%, var(--dark));
+  --top: var(--ice);
+}
+.home .stat-drums [data-ground='sky'] {
+  --front: var(--deep);
+  --side: color-mix(in oklab, var(--deep) 75%, var(--dark));
+  --top: color-mix(in oklab, var(--deep) 55%, var(--ice));
+}
+.home .stat-drums [data-ground='ice'] {
+  --front: color-mix(in oklab, var(--deep) 84%, var(--sky));
+  --side: var(--deep);
+  --top: var(--sky);
+}
+.home .stat-drums [data-ground='ink'] {
+  --front: var(--sky);
+  --side: var(--middle);
+  --top: var(--ice);
+}
+/* The glass is pale on every card, so its words are dark. */
+.home .stat-drums .stat-drums-target {
+  fill: light-dark(var(--dark), var(--white));
+  stroke: none;
+  font-weight: 700;
+}
+.home .stat-drums .stat-drums-target[data-in-water] {
+  fill: var(--on-water, var(--dark));
+}
+.home .stat-drums [data-ground='sky'] {
+  --on-water: var(--white);
+}
+.home .bar-chart,
+.home .bar-chart > .bar-card {
+  height: 100%;
+}
+/* On a phone two cards stand side by side, without their signs. */
+@container stat-row (max-width: 519px) {
+  .home .stat-drums .stat-charts-row:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .home .stat-drums .stat-charts-row:has(> :nth-child(2)) {
+    .stat-charts-icon {
+      display: none;
+    }
+    .stat-charts-words {
+      --beside: 0px;
+      left: 14px;
+      right: 10px;
+    }
+    .stat-charts-name {
+      font-size: 14px;
+      line-height: 28px;
+    }
+    .stat-charts-change {
+      font-size: 14px;
+      line-height: 18px;
+    }
+  }
+}
+@media (max-width: 47.99rem) {
+  .home {
+    gap: 12px;
+    padding: 12px 8px;
+  }
+  .home-row {
+    gap: 12px;
+  }
+  .home-card {
+    padding: 18px;
+  }
+}
+/* With the words left out the last column is the second and the last block. */
+@container (max-width: 639px) {
+  .home .table-two-tone tbody td:last-child:last-child {
+    border-radius: 4px 16px 16px 4px;
+  }
+}
