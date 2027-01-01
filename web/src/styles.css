@@ -40,6 +40,7 @@
   --color-warn-soft: #fff4d6;
 }
 :root {
+  --rings: url(/rings.svg);
   --radius-card: 1.25rem 1.25rem 1.25rem 0.25rem;
   --radius-pin: 0.875rem 0.875rem 0.875rem 0.1875rem;
   --radius-mine: 1.25rem 1.25rem 0.25rem;

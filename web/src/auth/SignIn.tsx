@@ -100,7 +100,7 @@ export function SignIn({ onSignedIn, next = '/' }: { onSignedIn: () => void; nex
         )}
         <Language />
       </div>
-      <div className="look-band bg-brand bg-[url(/rings.svg)] bg-[length:auto_110%] bg-[position:right_-15rem_bottom] bg-no-repeat px-6 pt-3 pb-6 text-white lg:row-span-2 lg:flex lg:flex-col lg:bg-[length:auto_52%] lg:bg-right-bottom lg:px-16 lg:py-14">
+      <div className="look-band bg-brand bg-(image:--rings) bg-[length:auto_110%] bg-[position:right_-15rem_bottom] bg-no-repeat px-6 pt-3 pb-6 text-white lg:row-span-2 lg:flex lg:flex-col lg:bg-[length:auto_52%] lg:bg-right-bottom lg:px-16 lg:py-14">
         <a href="/" className="flex items-center gap-3 self-start font-head text-xl font-extrabold">
           <Mark className="size-10" />
           {platform.name}

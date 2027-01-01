@@ -34,6 +34,17 @@ export function names(look: Look, tint: string, dark: boolean): Names | undefine
 const SERIF = "'Source Serif 4 Variable', Georgia, serif";
 const ROUND = "'Nunito Variable', 'Manrope Variable', sans-serif";
 
+/** rings is public/rings.svg, the drawing of the sign-in page, in other colours. */
+function rings(brand: string, now: string) {
+  const near = `color-mix(in srgb, ${brand} 86%, white)`;
+  const far = `color-mix(in srgb, ${brand} 93%, white)`;
+  const ring = (r: number, colour: string, width: number) => `<circle cx="400" cy="300" r="${r}" stroke="${colour}" stroke-width="${width}"/>`;
+  const drawing =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none"><circle cx="400" cy="300" r="90" fill="${near}"/>` +
+    `${ring(165, near, 46)}${ring(262, far, 54)}<path d="M235 300a165 165 0 0 1 165-165" stroke="${now}" stroke-width="46"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(drawing)}")`;
+}
+
 /** variables are the same as the page's own: --ui-… for the parts, --color-… and the corners for everything else. */
 export function variables(look: Look, tint: string, dark: boolean): Names {
   const n = names(look, tint, dark);
@@ -46,6 +57,7 @@ export function variables(look: Look, tint: string, dark: boolean): Names {
     '--color-primary-strong': `oklch(from ${n.c1} calc(l - 0.06) c h)`,
     '--color-link': dark || look === 'modern-dark' ? (n.done ?? n.c2) : n.c1,
     '--color-highlight': n.c4,
+    '--rings': rings(n.c1!, n.c4!),
     '--color-deep': n.c5,
     '--color-sky': n.c2,
     '--color-pale': n.c3,
