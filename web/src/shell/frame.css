@@ -68,13 +68,14 @@
   .frame-head .header-card-bar:has(.header-card-action) .header-card-name {
     display: none;
   }
-  .frame-head .header-card-bar:has(.header-card-action) .header-card-face {
-    border-radius: calc(16px * var(--ui-corner, 1));
+  :root:not([data-look='gerege']) .frame-head .header-two-tone:has(.header-card-action) .header-card-piece > .header-card-icon.header-card-face {
+    margin: 0 6px;
   }
 }
 /* The menu has its places only; the platform's name is over it. */
 .side-menu-frame[data-bare] {
-  --head: 8px;
+  /* The first row leaves room above it for the round corner of the page (10 + --page-corner) and its own joint, less the 12 of the list: nearer, the two cross in a spike */
+  --head: calc(var(--page-corner) + var(--joint) - 2px);
 }
 .side-menu-frame[data-bare] .side-menu-room {
   grid-row: 2;
@@ -82,10 +83,103 @@
 .side-menu-frame[data-bare] .side-menu-foot {
   grid-row: 3;
 }
-/* The one thing to do is the dark one. */
-.frame-head .header-two-tone .header-card-action > :last-child {
-  background: var(--ui-c5);
-  color: var(--ui-on-c5);
+/* An icon and its words are one thing, not two pieces side by side. Gerege has shapes of its own for the same (gerege.css). */
+:root:not([data-look='gerege']) .frame-head .header-two-tone {
+  .header-card-piece,
+  .header-card-action {
+    gap: 0;
+    height: 48px;
+    border-radius: calc(16px * var(--ui-corner, 1));
+  }
+  .header-card-piece {
+    background: var(--ui-card-2);
+  }
+  .header-card-piece > :is(.header-card-icon, .header-card-text) {
+    background: none;
+    box-shadow: none;
+    color: inherit;
+  }
+  .header-card-piece > .header-card-icon {
+    width: 48px;
+  }
+  .header-card-piece > .header-card-text {
+    padding: 0 16px 0 0;
+  }
+  .header-card-search .header-card-piece {
+    box-shadow: inset 0 0 0 1.5px var(--ui-line-strong);
+    background: var(--ui-card);
+  }
+  button.header-card-piece:hover {
+    background: var(--pale);
+    color: var(--on-pale);
+  }
+  [data-open] > .header-card-piece,
+  .header-card-piece:has(input:focus) {
+    box-shadow: inset 0 0 0 2px var(--ui-c1);
+  }
+  .header-card-piece > .header-card-icon.header-card-face {
+    align-self: center;
+    width: 36px;
+    height: 36px;
+    margin: 0 10px 0 6px;
+    border-radius: calc(12px * var(--ui-corner, 1));
+    background: var(--pale);
+    color: var(--on-pale);
+  }
+  /* Nothing waits: the bell alone */
+  .header-card-piece > [data-none] {
+    display: none;
+  }
+  .header-card-action {
+    background: var(--ui-c5);
+    color: var(--ui-on-c5);
+  }
+  .header-card-action > :is(.header-card-icon, :last-child) {
+    background: none;
+    color: inherit;
+  }
+  .header-card-action > .header-card-icon {
+    width: 46px;
+  }
+  .header-card-action > :last-child {
+    padding: 0 18px 0 0;
+  }
+}
+.frame .frame-head .header-two-tone .header-card-line {
+  border-radius: calc(12px * var(--ui-corner, 1));
+  .header-card-text {
+    gap: 0;
+  }
+  .header-card-text > * {
+    border-radius: 0;
+    background: none;
+    color: inherit;
+  }
+  .header-card-text > b {
+    color: var(--ui-muted);
+  }
+  &:is(:hover, :focus-visible, [aria-selected='true']) {
+    background: var(--ui-card-2);
+  }
+}
+.frame .frame-head .header-two-tone :is(.header-card-line + .header-card-line, li + li) {
+  margin-top: 2px;
+}
+/* So is a row of a table. */
+.frame .table-two-tone tbody {
+  th,
+  tr[data-tone] > th {
+    color: inherit;
+  }
+  th::before,
+  tr[data-tone] > th::before {
+    inset: 0;
+    border-radius: calc(var(--ui-radius) * 0.8) 0 0 calc(var(--ui-radius) * 0.8);
+    background: var(--ui-card-2);
+  }
+  td:not(:last-child, [data-empty] > *) {
+    border-radius: 0;
+  }
 }
 .frame-head .header-card-action > .header-card-icon svg {
   width: 20px;
@@ -306,32 +400,31 @@
 /* As the lines of the header's lists: a name and its date, joined. */
 .home-talk {
   display: flex;
-  gap: 3px;
+  gap: 12px;
   margin-top: 5px;
-}
-.home-talk > * {
-  min-width: 0;
   padding: 10px 14px;
+  border-radius: calc(14px * var(--ui-corner, 1));
   background: var(--ui-card-2);
 }
 .home-talk > span {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
-  border-radius: calc(14px * var(--ui-corner, 1)) calc(5px * var(--ui-corner, 1)) calc(5px * var(--ui-corner, 1)) calc(14px * var(--ui-corner, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .home-talk > b {
   flex: none;
-  border-radius: calc(5px * var(--ui-corner, 1)) calc(14px * var(--ui-corner, 1)) calc(14px * var(--ui-corner, 1)) calc(5px * var(--ui-corner, 1));
-  background: light-dark(var(--ui-c3), color-mix(in oklab, var(--ui-c2) 26%, var(--ui-card-2)));
-  color: light-dark(var(--ui-on-c3), var(--ui-text));
-  font-weight: 600;
+  color: var(--ui-muted);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
-.home-talk:hover > * {
+.home-talk:hover {
   background: var(--ui-c2);
   color: var(--ui-on-c2);
+}
+.home-talk:hover > b {
+  color: inherit;
 }
 .home-launch {
   text-decoration: none;
@@ -422,9 +515,9 @@
     padding: 18px;
   }
 }
-/* With the words left out the last column is the second and the last block. */
+/* With the words left out the last column is the end of the row. */
 @container (max-width: 639px) {
   .home .table-two-tone tbody td:last-child:last-child {
-    border-radius: calc(4px * var(--ui-corner, 1)) calc(16px * var(--ui-corner, 1)) calc(16px * var(--ui-corner, 1)) calc(4px * var(--ui-corner, 1));
+    border-radius: 0 calc(16px * var(--ui-corner, 1)) calc(16px * var(--ui-corner, 1)) 0;
   }
 }

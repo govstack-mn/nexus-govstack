@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import type { Me } from '../lib/types';
@@ -31,17 +31,14 @@ describe('Settings', () => {
     localStorage.clear();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ look: 'soft' }));
     at('/settings/look');
-    await userEvent.click(await screen.findByRole('button', { name: /Загвар.*Зөөлөн/ }));
-    expect(screen.getByRole('radio', { name: 'Зөөлөн' })).toBeChecked();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Зөөлөн' })).toBeChecked());
     await userEvent.click(screen.getByRole('radio', { name: 'Шил' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Өнгө' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Улаан, алтлаг' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Хаах' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Бага' }));
     expect(['look', 'tint', 'amount'].map((k) => localStorage.getItem(`nexus.${k}`))).toEqual(['"glass"', '"china"', '"quiet"']);
     await userEvent.click(screen.getByRole('button', { name: 'Бүгдийг платформынх руу буцаах' }));
-    expect(screen.getByRole('button', { name: /Загвар.*Зөөлөн/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Өнгө.*Загварын өөрийн өнгө/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Зөөлөн' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Загварын өөрийн өнгө' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Бүрэн' })).toBeChecked();
   });
 
