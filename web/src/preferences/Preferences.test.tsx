@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Preferences } from './Preferences';
 import { json, renderWith } from '../test/render';
@@ -25,11 +25,16 @@ describe('Preferences', () => {
     });
     renderWith(<Preferences me={me} />);
     expect(await screen.findByText('Бид трактор зардаг.')).toBeInTheDocument();
-    const box = await screen.findByRole('textbox', { name: 'Танд зориулсан заавар' });
-    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: /Багийн заавар/ }));
+    expect(within(screen.getByRole('dialog')).getByText('Бид трактор зардаг.')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Хаах' }));
+    await userEvent.click(screen.getByRole('button', { name: /Танд зориулсан заавар/ }));
+    const box = screen.getByRole('textbox', { name: 'Танд зориулсан заавар' });
     await userEvent.type(box, 'Би нягтлан бодогч.');
     await userEvent.click(screen.getByRole('button', { name: 'Хадгалах' }));
-    expect(await screen.findByText('Хадгаллаа')).toBeInTheDocument();
+    expect(await screen.findByText('Би нягтлан бодогч.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
     const put = fetch.mock.calls.find(([, i]) => i?.method === 'PUT');
     expect(String(put?.[0])).toBe('/api/v1/me/instructions');
     expect(JSON.parse(String(put?.[1]?.body))).toEqual({ content: 'Би нягтлан бодогч.' });
@@ -38,7 +43,7 @@ describe('Preferences', () => {
   it('lets a workspace administrator edit the workspace’s instructions', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ content: '' }));
     renderWith(<Preferences me={{ ...me, is_admin: true }} />);
-    await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(2));
+    await userEvent.click(screen.getByRole('button', { name: /Багийн заавар/ }));
     expect(screen.getByRole('textbox', { name: 'Багийн заавар' })).toBeInTheDocument();
   });
 });

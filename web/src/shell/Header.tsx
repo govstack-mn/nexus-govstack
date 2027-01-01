@@ -50,7 +50,7 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
       if (e.key === 'k' && !field?.checkVisibility?.()) return;
       e.preventDefault();
       if (e.key === 'k') field!.focus();
-      else navigate(settingsPath('general'));
+      else navigate('/settings');
     };
     document.addEventListener('keydown', keys);
     return () => document.removeEventListener('keydown', keys);
@@ -112,10 +112,8 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
         note: me.email,
         items: [
           ...(used ? [to(used, settingsPath('usage'))] : []),
-          ...(assistant ? [to(t('shell.connectors'), settingsPath('connectors'))] : []),
-          to(t('settings.title'), settingsPath('general')),
+          to(t('settings.title'), '/settings'),
           { label: t(gerege ? 'shell.fromGerege' : 'shell.toGerege'), onClick: change },
-          ...(me.administers ? [to(t('shell.admin'), '/admin')] : []),
           { label: t('shell.signout'), onClick: onSignOut },
         ],
       }}

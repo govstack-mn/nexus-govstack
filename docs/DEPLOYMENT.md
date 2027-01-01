@@ -71,7 +71,7 @@
 | `ALLOWED_ORIGINS` | **Заавал.** Хөтчөөс бичих эрхтэй origin-уудын жагсаалт | |
 | `SSO_DEFAULT_CLIENT_SECRET` | **Заавал, нууц.** Дагалдах client-ийн нууц утга, анхны тохиргоог мөн хамгаална | |
 | `INTEGRATION_ENCRYPTION_KEY` | **Нууц.** Hex эсвэл base64 хэлбэрийн 32 байт. Хадгалсан түлхүүр, гарын үсгийн түлхүүрийг шифрлэнэ | түлхүүр хадгалахаас татгалзана |
-| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Хүн Google Drive, Meet, Gmail, Docs, Sheets-ээ туслахад холбох OAuth client; буцах хаяг нь платформын хаяг + `/connectors/callback`. Админ Удирдлага → Түлхүүрүүд-д оруулж болно | эдгээр холболт «Бэлэн болоогүй» гэж харагдана |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Хүн Google Drive, Meet, Gmail, Docs, Sheets-ээ туслахад холбох OAuth client; буцах хаяг нь платформын хаяг + `/connectors/callback`. Админ Тохиргоо → Платформ → Түлхүүрүүд-д оруулж болно | эдгээр холболт «Бэлэн болоогүй» гэж харагдана |
 | `INTEGRATION_ENCRYPTION_KEY_PREVIOUS` | **Нууц.** Өмнөх түлхүүр, зөвхөн солих үед | |
 | `PORT` | API-ийн порт | 8080 |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | PEM файлууд. Хоёуланг нь өгвөл API өөрөө TLS 1.3-аар үйлчилнэ | энгийн HTTP |
@@ -84,7 +84,7 @@
 | `SESSION_IDLE_TIMEOUT`, `SESSION_TTL` | Session ашиглаагүй үед, хамгийн ихдээ хэдий хугацаанд хүчинтэй | `/admin`-д тохируулна |
 | `BRAND_NAME` | Энэ платформын нэр. Нэг кодоос олон платформ, тус бүр өөрийн нэр, өгөгдлийн сантай | Gerege Nexus |
 | `PLATFORM_PLACES` | Вэбд харагдах хэсэг: `assistant`, `apps`, `developer` (апп бүртгэх, туршилтын түлхүүр). Эхний хоёр нь зөвхөн харагдах байдал, эрхэд нөлөөлөхгүй. `developer` байхгүй бол түүний API ч байхгүй | assistant,apps |
-| `BRAND_LOOK` | Платформын загвар: `bold`, `soft`, `minimal`, `editorial`, `glass`, `soft-tactile`, `playful-clay`, `neubrutalism`, `aurora`, `modern-dark`, `gerege`. `/admin` → Тохиргоо (`brand.look`) дээр сольж болно. Хүн бүр Тохиргоо → Харагдах байдал дээр өөртөө өөр загвар, өнгө сонгож чадна | bold |
+| `BRAND_LOOK` | Платформын загвар: `bold`, `soft`, `minimal`, `editorial`, `glass`, `soft-tactile`, `playful-clay`, `neubrutalism`, `aurora`, `modern-dark`, `gerege`. Тохиргоо → Платформ → Ерөнхий (`brand.look`) дээр сольж болно. Хүн бүр Тохиргоо → Хувийн дээр өөртөө өөр загвар, өнгө сонгож чадна | bold |
 | `DOCS_URL` | «Баримт» цэсний холбоос: https хаяг, эсвэл `/docs/` гэх мэт зам | — |
 | `FRONT_LINKS` | Нэвтрээгүй хүний нүүр хуудасны доод талын холбоос: `Заавар\|Guide\|https://…`, хооронд нь `;` | — |
 | `PLATFORM_TIMEZONE` | Аль өдөр болохыг тогтоох IANA бүс. Цагийн тэмдэглэгээ ямагт UTC | Asia/Ulaanbaatar |
@@ -96,7 +96,7 @@
 | `EID_ROOT_CA_FILE` | e-ID гарын үсгийн нэмэлт root гэрчилгээтэй PEM файл | дотроо байгаа |
 | `METRICS_TOKEN` | **Нууц.** `/metrics`-ийн Bearer token | production-д нээхгүй |
 | `DEVELOP_PROJECTS`, `DEVELOP_DEPLOYER_SECRET` | ChatGPT-ээс хөгжүүлэх системүүд (JSON), deploy хийгчийн **нууц** ([DEVELOP.md](DEVELOP.md)) | ийм хэсэг байхгүй |
-| `DEVELOP_GITHUB_TOKEN`, `DEVELOP_TELEGRAM_TOKEN`, `DEVELOP_TELEGRAM_CHAT` | **Нууц.** Тэдгээрийн GitHub token, явцыг мэдээлэх Telegram bot, чат. Удирдлага → Түлхүүрүүд-д оруулж болно | |
+| `DEVELOP_GITHUB_TOKEN`, `DEVELOP_TELEGRAM_TOKEN`, `DEVELOP_TELEGRAM_CHAT` | **Нууц.** Тэдгээрийн GitHub token, явцыг мэдээлэх Telegram bot, чат. Тохиргоо → Платформ → Түлхүүрүүд-д оруулж болно | |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Trace илгээх хаяг | унтраалттай |
 | `SENTRY_DSN`, `RELEASE_VERSION` | Алдаа илгээх хаяг, хамаарах хувилбар | унтраалттай |
 | `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Өгөгдлийн сангийн холболтын тоо | дотроо тогтоосон |

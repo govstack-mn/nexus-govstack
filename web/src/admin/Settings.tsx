@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
 import { useAtomValue } from 'jotai';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { langAtom, useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { finds } from '../lib/find';
-import { Badge, Failure, Loading, Switch, Up, Way, cards, pill, primary, risky, tile, useAct } from '../ui';
+import { Badge, Failure, Loading, Popup, Row, Section, Sure, Switch, field, primary, rows, rowsWide, useAct } from '../ui';
 import { Icon } from '../shell/icons';
-import { Head } from './parts';
-import { groups, providers, settingWords, type Provider } from './words';
+import { groups, providers, settingWords, type GroupId, type Provider } from './words';
 
 type Setting = {
   key: string;
@@ -21,35 +19,24 @@ type Setting = {
 };
 type Credential = { name: string; env: string; description: string; source: string; hint?: string };
 
-const field = 'w-full min-w-0 rounded-xl border border-line-strong bg-card px-3 py-2';
-
 /**
- * Settings are the deployment's switches and values: a card for each kind of
- * them, and in it a card for each, said in plain words. A search looks through
- * all. A change is kept with its reason and asks for a recent sign-in.
+ * Settings are the deployment's switches and values, each with what it is now,
+ * all on one screen by kind, with a search through them. A row opens the setting; a change is kept with its reason and
+ * asks for a recent sign-in.
  */
 export function Settings() {
   const t = useT();
   const lang = useAtomValue(langAtom);
-  const [params] = useSearchParams();
   const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
   const list = useQuery({ queryKey: ['settings'], queryFn: () => request<{ settings: Setting[] }>('GET', '/admin/settings') });
-  const all = (list.data?.settings ?? []).map((s) => ({ ...s, words: settingWords[s.key] }));
-  const groupOf = (s: (typeof all)[number]) => s.words?.group ?? 'other';
+  const all = (list.data?.settings ?? []).map((s) => ({ ...s, words: settingWords[s.key], group: settingWords[s.key]?.group ?? ('other' as GroupId) }));
   const needle = q.trim();
-  const group = groups.find((g) => g.id === params.get('group'));
-  const shown = needle
-    ? all.filter((s) => finds(needle, s.key, s.description, s.words?.title[lang], s.words?.text[lang]))
-    : group
-      ? all.filter((s) => groupOf(s) === group.id)
-      : [];
+  const found = needle ? all.filter((s) => finds(needle, s.key, s.description, s.words?.title[lang], s.words?.text[lang])) : all;
+  const shown = groups.filter((g) => found.some((s) => s.group === g.id));
+  const one = all.find((s) => s.key === open);
   return (
     <>
-      {group && !needle ? (
-        <Head title={group.title[lang]} hint={group.text[lang]} up={<Up to="/admin?part=settings">{t('admin.settings')}</Up>} />
-      ) : (
-        <Head title={t('admin.settings')} />
-      )}
       <input
         type="search"
         aria-label={t('admin.settingsSearch')}
@@ -60,87 +47,95 @@ export function Settings() {
       />
       {list.isLoading && <Loading />}
       <Failure error={list.error} />
-      <div className={cards}>
-        {!needle && !group
-          ? groups
-              .filter((g) => all.some((s) => groupOf(s) === g.id))
-              .map((g) => <Way key={g.id} to={`/admin?part=settings&group=${g.id}`} icon={g.icon} title={g.title[lang]} text={g.text[lang]} />)
-          : shown.map((s) => <SettingCard key={s.key} setting={s} />)}
+      {list.isSuccess && shown.length === 0 && <p className="text-ink-muted">{t('admin.nothing')}</p>}
+      <div className={shown.length > 1 ? 'gap-4 lg:columns-2 [&>section]:mb-4' : ''}>
+        {shown.map((g) => (
+          <Section key={g.id} title={g.title[lang]}>
+            <ul className={shown.length > 1 ? rows : rowsWide}>
+              {found
+                .filter((s) => s.group === g.id)
+                .map((s) => (
+                  <Row key={s.key} title={s.words?.title[lang] ?? s.key} end={<Now setting={s} />} onOpen={() => setOpen(s.key)} />
+                ))}
+            </ul>
+          </Section>
+        ))}
       </div>
-      {needle && list.isSuccess && shown.length === 0 && <p className="text-ink-muted">{t('admin.nothing')}</p>}
+      {one && <Change key={one.key} setting={one} onClose={() => setOpen(null)} />}
     </>
   );
 }
 
-function SettingCard({ setting }: { setting: Setting }) {
+/** Now is what a setting is at present, in words. */
+function Now({ setting }: { setting: Setting }) {
+  const t = useT();
+  const lang = useAtomValue(langAtom);
+  const { kind, current } = setting;
+  if (kind === 'bool') return <Badge tone={current === 'true' ? 'good' : 'quiet'}>{t(current === 'true' ? 'connectors.on' : 'connectors.off')}</Badge>;
+  const time = kind === 'duration' ? lasting(current) : null;
+  const text = time ? `${time.n} ${t(`admin.unit.${time.unit}`)}` : (settingWords[setting.key]?.options?.[current]?.[lang] ?? current);
+  return <span className="max-w-[45%] truncate text-sm text-ink-muted">{text || t('admin.empty')}</span>;
+}
+
+/** Change is one setting opened: what it does, its value and why it changes. */
+function Change({ setting, onClose }: { setting: Setting; onClose: () => void }) {
   const t = useT();
   const lang = useAtomValue(langAtom);
   const act = useAct(['settings']);
   const [value, setValue] = useState(setting.current);
   const [reason, setReason] = useState('');
-  const [round, setRound] = useState(0);
   const words = settingWords[setting.key];
   const title = words?.title[lang] ?? setting.key;
-  const changed = value !== setting.current;
-  const id = `setting-${setting.key}`;
   return (
-    <form
-      className={tile}
-      onSubmit={(e) => {
-        e.preventDefault();
-        act.mutate(
-          { method: 'PUT', path: `/admin/settings/${encodeURIComponent(setting.key)}`, body: { value, reason: reason.trim() } },
-          { onSuccess: () => setReason('') },
-        );
-      }}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 font-bold wrap-anywhere">{setting.kind === 'bool' ? title : <label htmlFor={id}>{title}</label>}</h3>
-        {setting.kind === 'bool' && <Switch label={title} checked={value === 'true'} disabled={act.isPending} onChange={(on) => setValue(String(on))} />}
-      </div>
-      {words && <p className="text-sm text-ink-muted">{words.text[lang]}</p>}
-      {setting.kind === 'enum' ? (
-        <select id={id} value={value} onChange={(e) => setValue(e.target.value)} className={field}>
-          {(setting.options ?? []).map((o) => (
-            <option key={o} value={o}>
-              {words?.options?.[o]?.[lang] ?? o}
-            </option>
-          ))}
-        </select>
-      ) : setting.kind === 'duration' && lasting(setting.current) ? (
-        <Lasting key={round} id={id} value={value} onChange={setValue} />
-      ) : setting.kind === 'bool' ? null : (
-        <input id={id} inputMode={setting.kind === 'int' ? 'numeric' : undefined} value={value} onChange={(e) => setValue(e.target.value)} className={field} />
-      )}
-      {changed && (
-        <div className="space-y-2">
-          <input aria-label={t('admin.reason')} placeholder={t('admin.reason')} value={reason} onChange={(e) => setReason(e.target.value)} className={field} />
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" className={primary} disabled={act.isPending || !reason.trim()}>
-              {t('admin.save')}
-            </button>
-            <button
-              type="button"
-              className={pill}
-              onClick={() => {
-                setValue(setting.current);
-                setRound((n) => n + 1);
-              }}
-            >
-              {t('common.cancel')}
-            </button>
-          </div>
-        </div>
-      )}
-      <Failure error={act.error} />
-      <details className="mt-auto text-sm text-ink-muted">
+    <Popup title={title} hint={words?.text[lang]} onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          act.mutate(
+            { method: 'PUT', path: `/admin/settings/${encodeURIComponent(setting.key)}`, body: { value, reason: reason.trim() } },
+            { onSuccess: onClose },
+          );
+        }}
+      >
+        {setting.kind === 'enum' ? (
+          <select aria-label={title} value={value} onChange={(e) => setValue(e.target.value)} className={field}>
+            {(setting.options ?? []).map((o) => (
+              <option key={o} value={o}>
+                {words?.options?.[o]?.[lang] ?? o}
+              </option>
+            ))}
+          </select>
+        ) : setting.kind === 'duration' && lasting(setting.current) ? (
+          <Lasting label={title} value={value} onChange={setValue} />
+        ) : setting.kind === 'bool' ? (
+          <p className="flex items-center gap-3">
+            <Switch label={title} checked={value === 'true'} disabled={act.isPending} onChange={(on) => setValue(String(on))} />
+            {t(value === 'true' ? 'connectors.on' : 'connectors.off')}
+          </p>
+        ) : (
+          <input
+            aria-label={title}
+            inputMode={setting.kind === 'int' ? 'numeric' : undefined}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            className={field}
+          />
+        )}
+        <input aria-label={t('admin.reason')} placeholder={t('admin.reason')} value={reason} onChange={(e) => setReason(e.target.value)} className={field} />
+        <Failure error={act.error} />
+        <button type="submit" className={primary} disabled={act.isPending || value === setting.current || !reason.trim()}>
+          {t('admin.save')}
+        </button>
+      </form>
+      <details className="text-sm text-ink-muted">
         <summary className="cursor-pointer py-1">{t('admin.more')}</summary>
         <p className="wrap-anywhere">{setting.description}</p>
         <p className="mt-1 font-mono text-xs wrap-anywhere">
           {setting.key} · {t(`admin.source.${setting.source}` as 'admin.source.default')}
         </p>
       </details>
-    </form>
+    </Popup>
   );
 }
 
@@ -161,7 +156,7 @@ export function lasting(raw: string): { n: number; unit: Unit } | null {
 const spell = (n: number, unit: Unit) => (unit === 'm' ? `${n}m` : `${n * (units[unit] / 60)}h`);
 
 /** Lasting is a length of time: a number and its unit. */
-function Lasting({ id, value, onChange }: { id: string; value: string; onChange: (raw: string) => void }) {
+function Lasting({ label, value, onChange }: { label: string; value: string; onChange: (raw: string) => void }) {
   const t = useT();
   const [unit, setUnit] = useState<Unit>(lasting(value)?.unit ?? 'm');
   const minutes = lasting(value);
@@ -169,7 +164,7 @@ function Lasting({ id, value, onChange }: { id: string; value: string; onChange:
   return (
     <div className="flex gap-2">
       <input
-        id={id}
+        aria-label={label}
         type="number"
         min={0}
         step={1}
@@ -195,16 +190,18 @@ function Lasting({ id, value, onChange }: { id: string; value: string; onChange:
 }
 
 /**
- * Credentials are the keys the platform holds, a card for each service. Their
+ * Credentials are the keys the platform holds, a row for each service. Their
  * values are never shown back: only whether they are set, where one comes from
  * and its last four characters.
  */
 export function Credentials() {
   const t = useT();
+  const lang = useAtomValue(langAtom);
+  const [open, setOpen] = useState<string | null>(null);
   const list = useQuery({ queryKey: ['credentials'], queryFn: () => request<{ credentials: Credential[] }>('GET', '/admin/credentials') });
   const all = list.data?.credentials ?? [];
   const known = new Set(providers.flatMap((p) => Object.keys(p.fields)));
-  // A platform's own key has no words here: a card by the server's.
+  // A platform's own key has no words here: a row by the server's.
   const own = all
     .filter((c) => !known.has(c.name))
     .map((c): Provider => ({
@@ -214,26 +211,43 @@ export function Credentials() {
       text: { mn: c.description, en: c.description },
       fields: { [c.name]: c.name },
     }));
+  const held = (p: Provider) => all.filter((c) => c.name in p.fields);
+  const listed = [...providers, ...own].filter((p) => held(p).length > 0);
+  const one = listed.find((p) => p.id === open);
   return (
-    <>
-      <Head title={t('admin.credentials')} hint={t('admin.credentialsHint')} />
+    <Section title={t('admin.credentials')} hint={t('admin.credentialsHint')}>
       {list.isLoading && <Loading />}
       <Failure error={list.error} />
-      <div className={cards}>
-        {[...providers, ...own].map((p) => {
-          const held = all.filter((c) => c.name in p.fields);
-          return held.length > 0 && <ProviderCard key={p.id} provider={p} held={held} />;
+      <ul className={rowsWide}>
+        {listed.map((p) => {
+          const set = held(p).filter((c) => c.source !== 'unset').length;
+          const whole = set === held(p).length;
+          return (
+            <Row
+              key={p.id}
+              lead={
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-link">
+                  <Icon name={p.icon} className="size-5" />
+                </span>
+              }
+              title={p.title[lang]}
+              text={p.text[lang]}
+              end={<Badge tone={whole ? 'good' : set > 0 ? 'warn' : 'quiet'}>{t(whole ? 'admin.set' : set > 0 ? 'admin.partlySet' : 'admin.unset')}</Badge>}
+              onOpen={() => setOpen(p.id)}
+            />
+          );
         })}
-      </div>
-    </>
+      </ul>
+      {one && <Keys key={one.id} provider={one} held={held(one)} onClose={() => setOpen(null)} />}
+    </Section>
   );
 }
 
-function ProviderCard({ provider, held }: { provider: Provider; held: Credential[] }) {
+/** Keys is one service opened: where its keys come from and the boxes for new ones. */
+function Keys({ provider, held, onClose }: { provider: Provider; held: Credential[]; onClose: () => void }) {
   const t = useT();
   const lang = useAtomValue(langAtom);
   const client = useQueryClient();
-  const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   const refresh = () => void client.invalidateQueries({ queryKey: ['credentials'] });
   const typed = held.filter((c) => values[c.name]?.trim());
@@ -241,109 +255,73 @@ function ProviderCard({ provider, held }: { provider: Provider; held: Credential
     mutationFn: async () => {
       for (const c of typed) await request('PUT', `/admin/credentials/${encodeURIComponent(c.name)}`, { value: values[c.name] });
     },
-    onSuccess: () => {
-      setValues({});
-      setOpen(false);
-    },
+    onSuccess: onClose,
     onSettled: refresh,
   });
   const clear = useAct(['credentials']);
-  const set = held.filter((c) => c.source !== 'unset').length;
   const title = provider.title[lang];
   const back = provider.back && window.location.origin + provider.back;
   return (
-    <section className={`${tile} ${open ? 'sm:col-span-2 xl:col-span-3' : ''}`} aria-label={title}>
-      <div className="flex items-start justify-between gap-2">
-        <span className="grid size-11 place-items-center rounded-2xl bg-accent text-link">
-          <Icon name={provider.icon} className="size-[22px]" />
-        </span>
-        <Badge tone={set === held.length ? 'good' : set > 0 ? 'warn' : 'quiet'}>
-          {t(set === held.length ? 'admin.set' : set > 0 ? 'admin.partlySet' : 'admin.unset')}
-        </Badge>
-      </div>
-      <div className="flex-1">
-        <h3 className="text-lg font-bold wrap-anywhere">{title}</h3>
-        <p className="text-sm text-ink-muted">{provider.text[lang]}</p>
-      </div>
-      {!open ? (
-        <button
-          type="button"
-          className={`${pill} self-start`}
-          aria-label={`${t(set > 0 ? 'admin.change' : 'admin.setUp')}: ${title}`}
-          onClick={() => setOpen(true)}
-        >
-          {t(set > 0 ? 'admin.change' : 'admin.setUp')}
-        </button>
-      ) : (
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            save.mutate();
-          }}
-        >
-          {provider.docs && (
-            <p>
-              <a href={provider.docs} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-link underline">
-                {t('admin.getKey')}
-                <Icon name="external" className="size-4" />
-              </a>
-            </p>
-          )}
-          {back && (
-            <div>
-              <p className="text-sm text-ink-muted">{t('admin.returnAddress')}</p>
-              <p className="mt-1 rounded-xl bg-muted px-3 py-2 font-mono text-sm break-all select-all">{back}</p>
-            </div>
-          )}
-          {held.map((c) => (
-            <div key={c.name}>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <label htmlFor={`credential-${c.name}`} className="font-medium">
-                  {provider.fields[c.name]}
-                </label>
-                <span className="text-sm text-ink-muted">
-                  {c.source === 'unset' ? t('admin.unset') : `${t(`admin.source.${c.source}` as 'admin.source.default')}${c.hint ? ` · …${c.hint}` : ''}`}
-                </span>
-              </div>
-              <div className="mt-1 flex gap-2">
-                <input
-                  id={`credential-${c.name}`}
-                  type="password"
-                  autoComplete="off"
-                  value={values[c.name] ?? ''}
-                  onChange={(e) => setValues((v) => ({ ...v, [c.name]: e.target.value }))}
-                  placeholder={t('admin.newValue')}
-                  className={field}
-                />
-                {c.source === 'database' && (
-                  <button
-                    type="button"
-                    className={risky}
-                    disabled={clear.isPending}
-                    aria-label={`${t('admin.clear')}: ${provider.fields[c.name]}`}
-                    onClick={() =>
-                      window.confirm(t('admin.clearConfirm', { name: `${title}: ${provider.fields[c.name]}` })) &&
-                      clear.mutate({ method: 'DELETE', path: `/admin/credentials/${encodeURIComponent(c.name)}` })
-                    }
-                  >
-                    {t('admin.clear')}
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-          <Failure error={save.error ?? clear.error} />
-          <div className="flex gap-2">
-            <button type="submit" className={primary} disabled={save.isPending || typed.length === 0}>
-              {t('admin.save')}
-            </button>
-            <button type="button" className={pill} onClick={() => setOpen(false)}>
-              {t('common.cancel')}
-            </button>
+    <Popup title={title} hint={provider.text[lang]} onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        {provider.docs && (
+          <p>
+            <a href={provider.docs} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-link underline">
+              {t('admin.getKey')}
+              <Icon name="external" className="size-4" />
+            </a>
+          </p>
+        )}
+        {back && (
+          <div>
+            <p className="text-sm text-ink-muted">{t('admin.returnAddress')}</p>
+            <p className="mt-1 rounded-xl bg-muted px-3 py-2 font-mono text-sm break-all select-all">{back}</p>
           </div>
-        </form>
-      )}
-    </section>
+        )}
+        {held.map((c) => (
+          <div key={c.name}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <label htmlFor={`credential-${c.name}`} className="font-medium">
+                {provider.fields[c.name]}
+              </label>
+              <span className="text-sm text-ink-muted">
+                {c.source === 'unset' ? t('admin.unset') : `${t(`admin.source.${c.source}` as 'admin.source.default')}${c.hint ? ` · …${c.hint}` : ''}`}
+              </span>
+            </div>
+            <div className="mt-1 flex gap-2">
+              <input
+                id={`credential-${c.name}`}
+                type="password"
+                autoComplete="off"
+                value={values[c.name] ?? ''}
+                onChange={(e) => setValues((v) => ({ ...v, [c.name]: e.target.value }))}
+                placeholder={t('admin.newValue')}
+                className={field}
+              />
+            </div>
+            {c.source === 'database' && (
+              <div className="mt-2">
+                <Sure
+                  label={t('admin.clear')}
+                  question={t('admin.clearConfirm', { name: `${title}: ${provider.fields[c.name]}` })}
+                  disabled={clear.isPending}
+                  onYes={() => clear.mutate({ method: 'DELETE', path: `/admin/credentials/${encodeURIComponent(c.name)}` })}
+                />
+              </div>
+            )}
+          </div>
+        ))}
+        <Failure error={save.error ?? clear.error} />
+        <button type="submit" className={primary} disabled={save.isPending || typed.length === 0}>
+          {t('admin.save')}
+        </button>
+      </form>
+    </Popup>
   );
 }

@@ -1,10 +1,12 @@
-import { Link, useNavigate, useParams } from 'react-router';
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, request } from '../lib/api';
 import { stamp } from '../lib/date';
 import { useT } from '../lib/i18n';
 import { Markdown } from '../chat/Markdown';
-import { Badge, Failure, Loading, Page, Up, card, cards, risky, tile } from '../ui';
+import { settingsPath } from '../settings/path';
+import { Badge, Failure, Few, Loading, Popup, Row, Section, Sure } from '../ui';
 
 /** Item is one thing an assistant sent (GET /me/received); body only when it is opened. */
 type Item = { id: string; source: string; title: string; body?: string; created_at: string; read_at: string | null };
@@ -13,59 +15,43 @@ const listKey = ['received'];
 /** LISTED is how many the server lists at once. */
 const LISTED = 200;
 
-/** ReceivedPage is what the person's AI assistants sent here: the list, or one opened by its address. */
-export function ReceivedPage() {
+/** Received is what the person's AI assistants sent here. open is the one a link names (/account/received/:id). */
+export function Received({ open: linked }: { open?: string }) {
   const t = useT();
-  const { id } = useParams();
-  return (
-    <div className="flex h-full flex-col bg-page">
-      <div className="mx-auto w-full max-w-5xl shrink-0 px-4 pt-3 md:px-8">
-        <Up to={id ? '/account/received' : '/settings'}>{t(id ? 'received.title' : 'settings.title')}</Up>
-      </div>
-      <div className="min-h-0 flex-1">{id ? <One key={id} id={id} /> : <List />}</div>
-    </div>
-  );
-}
-
-function List() {
-  const t = useT();
+  const navigate = useNavigate();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const open = chosen ?? linked;
   const list = useQuery({ queryKey: listKey, queryFn: () => request<{ items: Item[] | null }>('GET', '/me/received') });
   const meta = useQuery({ queryKey: ['mcp-metadata'], queryFn: () => request<{ connect_url?: string }>('GET', '/mcp/metadata'), retry: false });
   const items = list.data?.items ?? [];
+  const close = () => {
+    setChosen(null);
+    if (linked) navigate(settingsPath('received'), { replace: true });
+  };
   return (
-    <Page title={t('received.title')} hint={t('received.hint')}>
-      {meta.data?.connect_url && (
-        <p className="text-sm text-ink-muted">
-          {t('received.address')}: <span className="font-mono break-all text-ink select-all">{meta.data.connect_url}</span>
-        </p>
-      )}
-      {list.isPending && <Loading />}
+    <Section id="received" title={t('received.title')} hint={t('received.hint')}>
+      {meta.data?.connect_url && <p className="rounded-xl bg-muted px-3 py-2 font-mono text-sm break-all select-all">{meta.data.connect_url}</p>}
       <Failure error={list.error} />
-      {list.isSuccess && items.length === 0 && <p className="text-ink-muted">{t('received.empty')}</p>}
-      <ul className={cards}>
-        {items.map((item) => (
-          <li key={item.id}>
-            <Link to={`/account/received/${item.id}`} className={`${tile} h-full hover:border-link hover:ring-1 hover:ring-link`}>
-              <span className="flex items-start justify-between gap-2">
-                <span className="line-clamp-3 min-w-0 font-bold wrap-anywhere">{item.title}</span>
-                {!item.read_at && <Badge tone="good">{t('received.new')}</Badge>}
-              </span>
-              <span className="mt-auto text-sm text-ink-muted">
-                {item.source} · {stamp(item.created_at)}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {items.length >= LISTED && <p className="text-sm text-ink-muted">{t('received.full', { count: String(LISTED) })}</p>}
-    </Page>
+      <Few items={items}>
+        {(item) => (
+          <Row
+            key={item.id}
+            title={item.title}
+            text={`${item.source} · ${stamp(item.created_at)}`}
+            end={!item.read_at && <Badge tone="good">{t('received.new')}</Badge>}
+            onOpen={() => setChosen(item.id)}
+          />
+        )}
+      </Few>
+      {items.length >= LISTED && <p className="mt-2 text-sm text-ink-muted">{t('received.full', { count: String(LISTED) })}</p>}
+      {open && <One key={open} id={open} onClose={close} />}
+    </Section>
   );
 }
 
-function One({ id }: { id: string }) {
+function One({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useT();
   const client = useQueryClient();
-  const navigate = useNavigate();
   const item = useQuery({
     queryKey: [...listKey, id],
     queryFn: async () => {
@@ -80,29 +66,27 @@ function One({ id }: { id: string }) {
     mutationFn: () => request('DELETE', `/me/received/${encodeURIComponent(id)}`),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: listKey, exact: true });
-      navigate('/account/received', { replace: true });
+      onClose();
     },
   });
-  if (item.isPending) return <Loading className="p-6" />;
-  if (!item.data) {
-    const missing = item.error instanceof ApiError && item.error.status === 404;
-    return <div className="mx-auto max-w-5xl px-4 pt-3 md:px-8">{missing ? <p>{t('received.missing')}</p> : <Failure error={item.error} />}</div>;
-  }
-  const { title, source, created_at, body } = item.data;
+  const missing = item.error instanceof ApiError && item.error.status === 404;
   return (
-    <Page title={title} hint={`${source} · ${stamp(created_at)}`}>
-      <article className={`${card} wrap-anywhere`}>
-        <Markdown text={body ?? ''} />
-      </article>
-      <button
-        type="button"
-        className={risky}
-        disabled={remove.isPending}
-        onClick={() => window.confirm(t('received.deleteConfirm', { title })) && remove.mutate()}
-      >
-        {t('received.delete')}
-      </button>
-      <Failure error={remove.error} />
-    </Page>
+    <Popup title={item.data?.title ?? t('received.title')} hint={item.data && `${item.data.source} · ${stamp(item.data.created_at)}`} wide onClose={onClose}>
+      {item.isPending && <Loading />}
+      {missing ? <p>{t('received.missing')}</p> : <Failure error={item.error ?? remove.error} />}
+      {item.data && (
+        <>
+          <article className="wrap-anywhere">
+            <Markdown text={item.data.body ?? ''} />
+          </article>
+          <Sure
+            label={t('received.delete')}
+            question={t('received.deleteConfirm', { title: item.data.title })}
+            disabled={remove.isPending}
+            onYes={() => remove.mutate()}
+          />
+        </>
+      )}
+    </Popup>
   );
 }

@@ -69,7 +69,6 @@ describe('Header', () => {
     await userEvent.click(person());
     expect(screen.getByText('bat@example.mn')).toBeInTheDocument();
     expect(await screen.findByRole('menuitem', { name: /6%/ })).toHaveAttribute('href', '/settings/usage');
-    expect(screen.queryByRole('menuitem', { name: 'Удирдлага' })).toBeNull();
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(person()).toHaveFocus();
@@ -81,16 +80,10 @@ describe('Header', () => {
   it('opens the settings from the menu and on ⌘,', async () => {
     show();
     await userEvent.click(person());
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Холболтууд' }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/settings/connectors');
+    await userEvent.click(await screen.findByRole('menuitem', { name: /6%/ }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/usage');
     await userEvent.keyboard('{Meta>},{/Meta}');
-    expect(screen.getByTestId('where')).toHaveTextContent('/settings/general');
-  });
-
-  it('offers the administration only to an administrator of the deployment', async () => {
-    show({ administers: true });
-    await userEvent.click(person());
-    expect(screen.getByRole('menuitem', { name: 'Удирдлага' })).toHaveAttribute('href', '/admin');
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings$/);
   });
 
   it('counts the connectors that need signing in again, and leads to them', async () => {

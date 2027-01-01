@@ -32,7 +32,8 @@ describe('Library', () => {
     const posted = fetch.mock.calls.find(([, i]) => i?.method === 'POST');
     expect(JSON.parse(String(posted?.[1]?.body))).toEqual({ name: 'Орчуулга', body: 'Англи руу орчуул' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Тайлан-г устгах' }));
+    await userEvent.click(screen.getByRole('button', { name: /Тайлан/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Устгах' }));
     await waitFor(() => expect(screen.queryByText('/Тайлан')).toBeNull());
   });
 });

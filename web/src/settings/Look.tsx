@@ -1,107 +1,140 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useAtom, useSetAtom } from 'jotai';
 import { useT, type Key } from '../lib/i18n';
 import { calm, lookAtom, looks, themeAtom, type Look, type Theme } from '../lib/theme';
 import { amountAtom, amounts, isOwn, names, tintAtom, tints, useWorn } from '../look/wear';
-import { Page, card, pill } from '../ui';
+import { Popup, Row, Section, Switcher, pill, rows } from '../ui';
 
 const choice =
   'relative cursor-pointer rounded-2xl border border-line-strong bg-card p-2.5 has-checked:border-link has-checked:ring-2 has-checked:ring-link has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink';
 
-/** LookPage is how the page looks: light or dark, the design, its colours and how strong they are. A choice is worn at once. */
-export function LookPage() {
+/** LookSection is how the page looks: light or dark and how strong the colours are at once, the design and its colours in a popup. A choice is worn at once. */
+export function LookSection() {
   const t = useT();
   const worn = useWorn();
   const [theme, setTheme] = useAtom(themeAtom);
   const [own, setOwn] = useAtom(lookAtom);
-  const [tint, setTint] = useAtom(tintAtom);
+  const setTint = useSetAtom(tintAtom);
   const setAmount = useSetAtom(amountAtom);
+  const [open, setOpen] = useState<Part | null>(null);
   const changed = own !== '' || worn.tint !== '' || worn.amount !== 'full' || theme !== 'system';
   const night = worn.look === 'modern-dark';
   return (
-    <Page title={t('settings.look')} hint={t('settings.lookHint')}>
-      <section className={card}>
+    <Section id="look" title={t('settings.look')} hint={t('settings.lookHint')}>
+      <ul className={`${rows} mb-4 border-b border-line`}>
+        <Row
+          lead={
+            <span className="w-20 shrink-0">
+              <Sample look={worn.look} tint={worn.tint} dark={worn.dark} />
+            </span>
+          }
+          title={t('settings.design')}
+          text={t(`settings.design.${worn.look}` as Key)}
+          onOpen={() => setOpen('design')}
+        />
+        <Row
+          lead={<Swatch look={worn.look} tint={worn.tint} dark={worn.dark} />}
+          title={t('settings.tint')}
+          text={t(`settings.tint.${isOwn(worn.tint) ? 'own' : worn.tint || 'look'}` as Key)}
+          onOpen={() => setOpen('tint')}
+        />
+      </ul>
+      <div className="space-y-4">
         <Choices title={t('settings.theme')} hint={night ? t('settings.themeNight') : undefined}>
-          <div className="flex flex-wrap gap-2">
-            {(['system', 'light', 'dark'] as Theme[]).map((v) => (
-              <Word key={v} name="theme" disabled={night} checked={night ? v === 'dark' : theme === v} onChoose={() => setTheme(v)}>
-                {t(`settings.theme.${v}` as Key)}
-              </Word>
-            ))}
-          </div>
+          {(['system', 'light', 'dark'] as Theme[]).map((v) => (
+            <Word key={v} name="theme" disabled={night} checked={night ? v === 'dark' : theme === v} onChoose={() => setTheme(v)}>
+              {t(`settings.theme.${v}` as Key)}
+            </Word>
+          ))}
         </Choices>
-      </section>
-      <section className={card}>
-        <Choices title={t('settings.design')}>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {looks.map((l) => (
-              <label key={l} className={choice}>
-                <Sample look={l} tint={worn.tint} dark={l === 'modern-dark' || (night ? false : worn.dark)} />
-                <span className="mt-2 flex items-center gap-2 font-medium">
-                  <input type="radio" name="look" className="size-5 shrink-0 accent-primary" checked={worn.look === l} onChange={() => setOwn(l)} />
-                  <span className="min-w-0">{t(`settings.design.${l}` as Key)}</span>
-                </span>
-              </label>
-            ))}
-          </div>
+        <Choices title={t('settings.amount')}>
+          {amounts.map((v) => (
+            <Word key={v} name="amount" checked={worn.amount === v} onChoose={() => setAmount(v)}>
+              {t(`settings.amount.${v}`)}
+            </Word>
+          ))}
         </Choices>
-      </section>
-      <section className={card}>
-        <Choices title={t('settings.tint')}>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {['', ...tints].map((v) => (
-              <label key={v} className={`${choice} flex items-center gap-3`}>
-                <input type="radio" name="tint" className="size-5 shrink-0 accent-primary" checked={worn.tint === v} onChange={() => setTint(v)} />
-                <Swatch look={worn.look} tint={v} dark={worn.dark} />
-                <span className="min-w-0 font-medium">{t(`settings.tint.${v || 'look'}` as Key)}</span>
-              </label>
-            ))}
-            <label className={`${choice} flex items-center gap-3`}>
-              <input
-                type="radio"
-                name="tint"
-                className="size-5 shrink-0 accent-primary"
-                checked={isOwn(worn.tint)}
-                onChange={() => setTint(isOwn(tint) ? tint : '#0f7b4f')}
-              />
-              <input
-                type="color"
-                aria-label={t('settings.tint.pick')}
-                className="h-9 w-20 shrink-0 cursor-pointer rounded-lg border border-line-strong bg-card p-0.5"
-                value={isOwn(worn.tint) ? worn.tint : '#0f7b4f'}
-                onChange={(e) => setTint(e.target.value.toLowerCase())}
-              />
-              <span className="min-w-0 font-medium">{t('settings.tint.own')}</span>
+        {changed && (
+          <button
+            type="button"
+            className={pill}
+            onClick={() => {
+              setOwn('');
+              setTint('');
+              setAmount('full');
+              setTheme('system');
+            }}
+          >
+            {t('settings.designPlatform')}
+          </button>
+        )}
+      </div>
+      {open && <Wardrobe part={open} onPart={setOpen} onClose={() => setOpen(null)} />}
+    </Section>
+  );
+}
+
+type Part = 'design' | 'tint';
+
+/** Wardrobe is every design and every set of colours, one or the other. */
+function Wardrobe({ part, onPart, onClose }: { part: Part; onPart: (part: Part) => void; onClose: () => void }) {
+  const t = useT();
+  const worn = useWorn();
+  const setOwn = useSetAtom(lookAtom);
+  const [tint, setTint] = useAtom(tintAtom);
+  const night = worn.look === 'modern-dark';
+  return (
+    <Popup title={t('settings.look')} wide onClose={onClose}>
+      <Switcher
+        label={t('settings.look')}
+        value={part}
+        onChange={onPart}
+        options={[
+          { id: 'design', text: t('settings.design') },
+          { id: 'tint', text: t('settings.tint') },
+        ]}
+      />
+      {part === 'design' ? (
+        <div role="radiogroup" aria-label={t('settings.design')} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {looks.map((l) => (
+            <label key={l} className={choice}>
+              <Sample look={l} tint={worn.tint} dark={l === 'modern-dark' || (night ? false : worn.dark)} />
+              <span className="mt-2 flex items-center gap-2 font-medium">
+                <input type="radio" name="look" className="size-5 shrink-0 accent-primary" checked={worn.look === l} onChange={() => setOwn(l)} />
+                <span className="min-w-0">{t(`settings.design.${l}` as Key)}</span>
+              </span>
             </label>
-          </div>
-        </Choices>
-      </section>
-      <section className={card}>
-        <Choices title={t('settings.amount')} hint={t('settings.amountHint')}>
-          <div className="flex flex-wrap gap-2">
-            {amounts.map((v) => (
-              <Word key={v} name="amount" checked={worn.amount === v} onChoose={() => setAmount(v)}>
-                {t(`settings.amount.${v}`)}
-              </Word>
-            ))}
-          </div>
-        </Choices>
-      </section>
-      {changed && (
-        <button
-          type="button"
-          className={pill}
-          onClick={() => {
-            setOwn('');
-            setTint('');
-            setAmount('full');
-            setTheme('system');
-          }}
-        >
-          {t('settings.designPlatform')}
-        </button>
+          ))}
+        </div>
+      ) : (
+        <div role="radiogroup" aria-label={t('settings.tint')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {['', ...tints].map((v) => (
+            <label key={v} className={`${choice} flex items-center gap-3`}>
+              <input type="radio" name="tint" className="size-5 shrink-0 accent-primary" checked={worn.tint === v} onChange={() => setTint(v)} />
+              <Swatch look={worn.look} tint={v} dark={worn.dark} />
+              <span className="min-w-0 font-medium">{t(`settings.tint.${v || 'look'}` as Key)}</span>
+            </label>
+          ))}
+          <label className={`${choice} flex items-center gap-3`}>
+            <input
+              type="radio"
+              name="tint"
+              className="size-5 shrink-0 accent-primary"
+              checked={isOwn(worn.tint)}
+              onChange={() => setTint(isOwn(tint) ? tint : '#0f7b4f')}
+            />
+            <input
+              type="color"
+              aria-label={t('settings.tint.pick')}
+              className="h-9 w-20 shrink-0 cursor-pointer rounded-lg border border-line-strong bg-card p-0.5"
+              value={isOwn(worn.tint) ? worn.tint : '#0f7b4f'}
+              onChange={(e) => setTint(e.target.value.toLowerCase())}
+            />
+            <span className="min-w-0 font-medium">{t('settings.tint.own')}</span>
+          </label>
+        </div>
       )}
-    </Page>
+    </Popup>
   );
 }
 
@@ -109,13 +142,13 @@ function Choices({ title, hint, children }: { title: string; hint?: string; chil
   const id = useId();
   return (
     <fieldset aria-describedby={hint ? id : undefined}>
-      <legend className="text-lg font-bold">{title}</legend>
+      <legend className="font-medium">{title}</legend>
       {hint && (
         <p id={id} className="mt-0.5 text-sm text-ink-muted">
           {hint}
         </p>
       )}
-      <div className="mt-3">{children}</div>
+      <div className="mt-2 flex flex-wrap gap-2">{children}</div>
     </fieldset>
   );
 }
@@ -135,7 +168,7 @@ function Word({
 }) {
   return (
     <label
-      className={`flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-4 font-medium has-checked:border-link has-checked:ring-2 has-checked:ring-link has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${disabled ? 'text-ink-muted' : 'cursor-pointer'}`}
+      className={`flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-3 font-medium has-checked:border-link has-checked:ring-2 has-checked:ring-link has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${disabled ? 'text-ink-muted' : 'cursor-pointer'}`}
     >
       <input type="radio" name={name} className="size-5 accent-primary" checked={checked} disabled={disabled} onChange={onChoose} />
       {children}

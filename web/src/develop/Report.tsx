@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { request } from '../lib/api';
 import { day } from '../lib/date';
 import { useT } from '../lib/i18n';
-import { Failure, Loading, Page, Up, card, pill } from '../ui';
+import { Failure, Loading, Switcher, card, pill } from '../ui';
 import { useSpan, type Task } from './Develop';
 
 type Sums = { begun: number; done: number; cancelled: number; open: number; failures: number; minutes: number | null };
@@ -20,6 +20,7 @@ export function Report() {
   const span = useSpan();
   const [from, setFrom] = useState(() => `${today().slice(0, 7)}-01`);
   const [to, setTo] = useState(today);
+  const [view, setView] = useState<'projects' | 'people' | 'tasks'>('projects');
   const made = useQuery({
     queryKey: ['develop', 'report', from, to],
     queryFn: () => request<Made>('GET', `/develop/report?from=${from}&to=${to}`),
@@ -58,9 +59,8 @@ export function Report() {
     URL.revokeObjectURL(link.href);
   };
   return (
-    <Page title={t('develop.report')} hint={t('develop.reportText')}>
+    <>
       <div className="flex flex-wrap items-end gap-3 print:hidden">
-        <Up to="/develop">{t('develop.title')}</Up>
         <label className="text-sm font-semibold">
           <span className="block">{t('develop.from')}</span>
           <input type="date" className={input} value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
@@ -104,9 +104,24 @@ export function Report() {
               </div>
             ))}
           </dl>
-          <Lines title={t('develop.bySystem')} lines={r.projects} time={time} />
-          <Lines title={t('develop.byPerson')} lines={r.people} time={time} />
-          <section className={card}>
+          <Switcher
+            label={t('develop.report')}
+            value={view}
+            onChange={setView}
+            options={[
+              { id: 'projects', text: t('develop.bySystem') },
+              { id: 'people', text: t('develop.byPerson') },
+              { id: 'tasks', text: t('develop.tasks'), count: r.tasks.length },
+            ]}
+          />
+          {/* On paper all three are there. */}
+          <div className={view === 'projects' ? '' : 'hidden print:block'}>
+            <Lines title={t('develop.bySystem')} lines={r.projects} time={time} />
+          </div>
+          <div className={view === 'people' ? '' : 'hidden print:block'}>
+            <Lines title={t('develop.byPerson')} lines={r.people} time={time} />
+          </div>
+          <section className={`${card} ${view === 'tasks' ? '' : 'hidden print:block'}`}>
             <h2 className="text-lg font-extrabold">{t('develop.tasks')}</h2>
             {r.tasks.length === 0 && <p className="text-ink-muted">{t('develop.empty')}</p>}
             <ul className="divide-y divide-line">
@@ -125,7 +140,7 @@ export function Report() {
           </section>
         </>
       )}
-    </Page>
+    </>
   );
 }
 

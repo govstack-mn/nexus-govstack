@@ -2,17 +2,17 @@ import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Conversation } from '../lib/types';
 import { request } from '../lib/api';
-import { errorText, useT } from '../lib/i18n';
+import { useT } from '../lib/i18n';
 import { conversationsKey } from '../chat/keys';
-import { Loading, Page, cards, pill, tile } from '../ui';
+import { Failure, Few, Row, Section, pill } from '../ui';
 
 const archivedKey = ['conversations', 'archived'] as const;
 
-/** Archive lists the conversations put away from the sidebar, to open or bring back. */
+/** Archive lists the conversations put away from the sidebar, to open or bring back; not there while it is empty. */
 export function Archive() {
   const t = useT();
   const client = useQueryClient();
-  const { data, isLoading, error } = useQuery({
+  const { data, error } = useQuery({
     queryKey: archivedKey,
     queryFn: () => request<{ conversations: Conversation[] }>('GET', '/conversations?archived=true'),
   });
@@ -24,24 +24,29 @@ export function Archive() {
     },
   });
   const list = data?.conversations ?? [];
+  const failed = error ?? restore.error;
+  if (list.length === 0 && !failed) return null;
   return (
-    <Page title={t('archive.title')} hint={t('archive.hint')}>
-      {isLoading && <Loading className="" />}
-      {error && <p className="text-danger">{errorText(t, error)}</p>}
-      {data && list.length === 0 && <p className="text-ink-muted">{t('archive.empty')}</p>}
-      <ul className={cards}>
-        {list.map((c) => (
-          <li key={c.id} className={tile}>
-            <Link to={`/c/${c.id}`} className="line-clamp-2 font-bold wrap-anywhere hover:underline">
-              {c.title || t('shell.new')}
-            </Link>
-            <button type="button" className={`${pill} mt-auto self-start`} disabled={restore.isPending} onClick={() => restore.mutate(c.id)}>
-              {t('archive.restore')}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {restore.isError && <p className="text-sm text-danger">{errorText(t, restore.error)}</p>}
-    </Page>
+    <Section id="archive" title={t('archive.title')} hint={t('archive.hint')}>
+      <Failure error={failed} />
+      <Few items={list}>
+        {(c) => (
+          <Row
+            key={c.id}
+            title={c.title || t('shell.new')}
+            deed={
+              <>
+                <Link to={`/c/${c.id}`} className={pill} aria-label={`${t('apps.open')}: ${c.title || t('shell.new')}`}>
+                  {t('apps.open')}
+                </Link>
+                <button type="button" className={pill} disabled={restore.isPending} onClick={() => restore.mutate(c.id)}>
+                  {t('archive.restore')}
+                </button>
+              </>
+            }
+          />
+        )}
+      </Few>
+    </Section>
   );
 }

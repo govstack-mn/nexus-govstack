@@ -4,7 +4,9 @@ import { startRegistration } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
 import { ApiError, request } from '../lib/api';
 import { useT } from '../lib/i18n';
-import { Failure, Page, card, primary, risky } from '../ui';
+import { stamp } from '../lib/date';
+import { Icon } from '../shell/icons';
+import { Failure, Popup, Row, Section, Sure, pill, primary, risky, rows } from '../ui';
 
 type Passkey = {
   id: string;
@@ -25,18 +27,19 @@ const off = (err: unknown) => err instanceof ApiError && (err.status === 404 || 
 export function Security() {
   const t = useT();
   return (
-    <Page title={t('security.title')} hint={t('security.hint')}>
-      <div className="grid items-start gap-3 lg:grid-cols-2">
+    <Section id="security" title={t('security.title')} hint={t('security.hint')}>
+      <ul className={rows}>
         <Passkeys />
         <Authenticator />
-      </div>
-    </Page>
+      </ul>
+    </Section>
   );
 }
 
 function Passkeys() {
   const t = useT();
   const client = useQueryClient();
+  const [opened, setOpened] = useState<string | null>(null);
   const list = useQuery({
     queryKey: ['passkeys'],
     queryFn: () => request<{ passkeys: Passkey[] }>('GET', '/me/authentication/passkeys'),
@@ -63,38 +66,58 @@ function Passkeys() {
     onSuccess: () => void client.invalidateQueries({ queryKey: ['passkeys'] }),
   });
   const passkeys = list.data?.passkeys ?? [];
-  const failed = add.error ?? remove.error ?? list.error;
+  const open = passkeys.find((p) => p.id === opened);
+  const day = (iso: string) => stamp(iso).slice(0, 10);
   return (
-    <section className={card} aria-labelledby="security-passkeys">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="security-passkeys" className="text-lg font-extrabold tracking-tight">
-          {t('security.passkeys')}
-        </h2>
-        {!off(add.error) && (
-          <button type="button" className={primary} disabled={add.isPending} onClick={() => add.mutate()}>
-            {t('security.passkeyAdd')}
-          </button>
-        )}
-      </div>
-      <p className="text-sm text-ink-muted">{t('security.passkeysHint')}</p>
-      {off(add.error) ? <p className="text-sm text-ink-subtle">{t('security.off')}</p> : <Failure error={failed} />}
-      {list.isSuccess && passkeys.length === 0 && <p className="text-sm text-ink-subtle">{t('security.passkeysEmpty')}</p>}
-      <ul>
-        {passkeys.map((p) => (
-          <li key={p.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
-            <span className="min-w-0 flex-1 truncate">{p.name}</span>
-            <button
-              type="button"
-              className={risky}
-              disabled={remove.isPending}
-              onClick={() => window.confirm(t('security.passkeyRemoveConfirm', { name: p.name })) && remove.mutate(p.id)}
-            >
-              {t('security.remove')}
+    <>
+      <Row
+        title={t('security.passkeys')}
+        text={t('security.passkeysHint')}
+        deed={
+          !off(add.error) && (
+            <button type="button" className={pill} aria-label={t('security.passkeyAdd')} disabled={add.isPending} onClick={() => add.mutate()}>
+              {t('security.add')}
             </button>
+          )
+        }
+      />
+      {off(add.error) ? (
+        <li className="py-2 text-sm text-ink-muted">{t('security.off')}</li>
+      ) : (
+        (add.error ?? list.error) && (
+          <li className="py-2">
+            <Failure error={add.error ?? list.error} />
           </li>
-        ))}
-      </ul>
-    </section>
+        )
+      )}
+      {passkeys.map((p) => (
+        <Row
+          key={p.id}
+          lead={<Icon name="key" className="size-5 shrink-0 text-ink-muted" />}
+          title={p.name}
+          text={day(p.created_at)}
+          onOpen={() => setOpened(p.id)}
+        />
+      ))}
+      {open && (
+        <Popup
+          title={open.name}
+          hint={[
+            t('security.addedOn', { date: day(open.created_at) }),
+            open.last_used_at ? t('security.usedOn', { date: day(open.last_used_at) }) : t('security.neverUsed'),
+          ].join(' · ')}
+          onClose={() => setOpened(null)}
+        >
+          <Failure error={remove.error} />
+          <Sure
+            label={t('security.remove')}
+            question={t('security.passkeyRemoveConfirm', { name: open.name })}
+            disabled={remove.isPending}
+            onYes={() => remove.mutate(open.id)}
+          />
+        </Popup>
+      )}
+    </>
   );
 }
 
@@ -103,6 +126,7 @@ function Authenticator() {
   const client = useQueryClient();
   const [code, setCode] = useState('');
   const [codes, setCodes] = useState<string[] | null>(null);
+  const [open, setOpen] = useState(false);
   const status = useQuery({
     queryKey: ['totp'],
     queryFn: () => request<TwoFactor>('GET', '/me/authentication/totp'),
@@ -124,10 +148,13 @@ function Authenticator() {
   });
   const disable = useMutation({
     mutationFn: () => request('POST', '/me/authentication/totp/disable', { code: code.trim() }),
-    onSuccess: done,
+    onSuccess: () => {
+      done();
+      setOpen(false);
+    },
   });
   const enabled = status.data?.enabled ?? false;
-  const failed = setup.error ?? confirm.error ?? disable.error ?? status.error;
+  const failed = setup.error ?? confirm.error ?? disable.error;
   const input = (
     <input
       inputMode="numeric"
@@ -139,72 +166,91 @@ function Authenticator() {
       className="w-40 rounded-xl border border-line-strong bg-card px-3 py-2"
     />
   );
+  const show = () => {
+    setOpen(true);
+    if (!enabled) setup.mutate();
+  };
+  const close = () => {
+    setOpen(false);
+    setCode('');
+    setCodes(null);
+    setup.reset();
+    confirm.reset();
+    disable.reset();
+  };
   return (
-    <section className={card} aria-labelledby="security-totp">
-      <h2 id="security-totp" className="text-lg font-extrabold tracking-tight">
-        {t('security.totp')}
-      </h2>
-      <p className="text-sm text-ink-muted">{t('security.totpHint')}</p>
-      {status.isSuccess && (
-        <p className={`text-sm ${enabled ? 'text-success' : 'text-ink-subtle'}`}>
-          {enabled
-            ? t('security.totpOn', {
-                count: String(status.data.recovery_codes_remaining),
-              })
-            : t('security.totpOffState')}
-        </p>
-      )}
-      {off(setup.error) ? <p className="text-sm text-ink-subtle">{t('security.off')}</p> : <Failure error={failed} />}
-      {codes && (
-        <div className="rounded-2xl border border-highlight bg-warn-soft p-4">
-          <p className="text-sm">{t('security.recovery')}</p>
-          <ul className="mt-2 grid grid-cols-2 gap-1 font-mono text-sm">
-            {codes.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {status.isSuccess && !enabled && !setup.data && !off(setup.error) && (
-        <button type="button" className={primary} disabled={setup.isPending} onClick={() => setup.mutate()}>
-          {t('security.totpSetup')}
-        </button>
-      )}
-      {setup.data && (
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            confirm.mutate();
-          }}
-        >
-          <p className="text-sm">{t('security.totpScan')}</p>
-          <p className="font-mono text-sm break-all select-all rounded-xl bg-muted px-3 py-2">{setup.data.secret}</p>
-          <a href={setup.data.otpauth_uri} className="text-sm text-link underline">
-            {t('security.totpOpen')}
-          </a>
-          <div className="flex flex-wrap gap-2">
-            {input}
-            <button type="submit" className={primary} disabled={code.trim().length < 6 || confirm.isPending}>
-              {t('security.confirm')}
+    <>
+      <Row
+        title={t('security.totp')}
+        text={enabled ? t('security.totpOn', { count: String(status.data?.recovery_codes_remaining) }) : t('security.totpHint')}
+        deed={
+          status.isSuccess && (
+            <button type="button" className={enabled ? risky : pill} onClick={show}>
+              {t(enabled ? 'security.totpDisable' : 'security.totpSetup')}
             </button>
-          </div>
-        </form>
+          )
+        }
+      />
+      {status.error && (
+        <li className="py-2">
+          <Failure error={status.error} />
+        </li>
       )}
-      {enabled && (
-        <form
-          className="flex flex-wrap gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            disable.mutate();
-          }}
-        >
-          {input}
-          <button type="submit" className={risky} disabled={code.trim().length < 6 || disable.isPending}>
-            {t('security.totpDisable')}
-          </button>
-        </form>
+      {open && (
+        <Popup title={t('security.totp')} hint={t('security.totpHint')} onClose={close}>
+          {off(setup.error) ? <p>{t('security.off')}</p> : <Failure error={failed} />}
+          {codes ? (
+            <>
+              <div className="rounded-2xl border border-highlight bg-warn-soft p-4">
+                <p>{t('security.recovery')}</p>
+                <ul className="mt-2 grid grid-cols-2 gap-1 font-mono text-sm select-all">
+                  {codes.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              </div>
+              <button type="button" className={primary} onClick={close}>
+                {t('dev.saved')}
+              </button>
+            </>
+          ) : setup.data ? (
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                confirm.mutate();
+              }}
+            >
+              <p>{t('security.totpScan')}</p>
+              <p className="rounded-xl bg-muted px-3 py-2 font-mono text-sm break-all select-all">{setup.data.secret}</p>
+              <a href={setup.data.otpauth_uri} className="block text-sm text-link underline">
+                {t('security.totpOpen')}
+              </a>
+              <div className="flex flex-wrap gap-2">
+                {input}
+                <button type="submit" className={primary} disabled={code.trim().length < 6 || confirm.isPending}>
+                  {t('security.confirm')}
+                </button>
+              </div>
+            </form>
+          ) : (
+            enabled && (
+              <form
+                className="flex flex-wrap gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  disable.mutate();
+                }}
+              >
+                {input}
+                <button type="submit" className={risky} disabled={code.trim().length < 6 || disable.isPending}>
+                  {t('security.totpDisable')}
+                </button>
+              </form>
+            )
+          )}
+        </Popup>
       )}
-    </section>
+    </>
   );
 }
