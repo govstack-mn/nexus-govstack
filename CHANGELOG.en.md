@@ -8,6 +8,8 @@ What changes for people who run the platform or call its API. Versions follow
 ## [Unreleased]
 
 - **Fixed:** in Crystal the small words on a phone and the cards of the consent and the first set-up read clearly on the colours.
+- **Changed:** The design “Crystal” now follows Apple's Liquid Glass. The pieces of the header, the menu and what opens are clear glass that floats;
+  the cards one reads are nearly solid. A device that asks for less transparency or more contrast gets no glass.
 - **Changed:** The header is in the blue of the menu. What one opens turns light blue, runs down out of the bar and is one shape with its list.
   The teams have a menu of their own, the search shows the places and the newest conversations before anything is typed, and the person's menu
   has the AI use and the choice of light or dark. The header of the design “Social” stays as it is.
