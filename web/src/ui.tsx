@@ -110,7 +110,7 @@ export function Tabs({ label, tabs }: { label: string; tabs: TabLink[] }) {
 export function Board({ title, lead, text, tabs, children }: { title: string; lead?: ReactNode; text?: string; tabs: TabLink[]; children: ReactNode }) {
   return (
     <div className="h-full overflow-y-auto bg-page">
-      <div className="mx-auto max-w-6xl space-y-4 p-4 pb-8 md:p-6">
+      <div className="space-y-4 p-4 pb-8 md:p-5">
         <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="flex min-w-0 items-center gap-3">
             {lead}
@@ -165,9 +165,9 @@ export function Labelled({ text, hint, children }: { text: string; hint?: string
   );
 }
 
-/** rows is a list of Row; rowsWide is one in two columns where there is the room. */
+/** rows is a list of Row; rowsWide is one in as many columns as there is room for. */
 export const rows = 'divide-y divide-line';
-export const rowsWide = 'grid gap-x-10 lg:grid-cols-2 [&>li]:border-b [&>li]:border-line';
+export const rowsWide = 'grid gap-x-10 lg:grid-cols-2 min-[110rem]:grid-cols-3 [&>li]:border-b [&>li]:border-line';
 
 /** Row is one thing of a list. What more there is to it, and to do with it, opens over the page (onOpen). */
 export function Row({

@@ -78,16 +78,18 @@ export function Settings({ me, at, open }: { me: Me; at?: string; open?: string 
       ]}
     >
       {tab === 'me' && (
-        <div className={columns}>
-          <div>
-            <LookSection />
-            {!team && assistant && <Usage />}
+        <>
+          <LookSection />
+          <div className={columns}>
+            <div>
+              <Security />
+            </div>
+            <div>
+              {!team && assistant && <Usage />}
+              <Notifications />
+            </div>
           </div>
-          <div>
-            <Security />
-            <Notifications />
-          </div>
-        </div>
+        </>
       )}
       {tab === 'platform' && (
         <Suspense fallback={<Loading />}>
