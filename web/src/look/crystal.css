@@ -58,6 +58,15 @@
   background: color-mix(in srgb, var(--ui-card) 42%, transparent);
 }
 
+/* Without the menu (a phone) the page has no clear sheet of its own: small words would stand on the balls. */
+[data-look='crystal'] .frame-main:not(:has(.side-menu-page)) {
+  background: color-mix(in srgb, var(--ui-card) 46%, transparent);
+}
+/* A card outside the frame lies half on the coloured band: it is nearly solid. */
+[data-look='crystal'] .bg-page:not(.frame, .frame *) .rounded-card.bg-card {
+  background-color: color-mix(in srgb, var(--ui-card) 92%, transparent);
+}
+
 @media (prefers-reduced-transparency: reduce) {
   [data-look='crystal'] {
     --blur: none;
