@@ -7,6 +7,7 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** The menu of a phone has the places only. The earlier conversations open from “Recent” over the AI assistant.
 - **Changed:** In “Glass” what opens (team, person, news, search, AI assistant) is clear glass one sees the page through. The chosen row and the signs are drops
   of glass, not grey.
 - **Fixed:** In the dark, the names of table rows stood light on light in some designs.
