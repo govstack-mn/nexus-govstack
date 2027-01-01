@@ -307,7 +307,6 @@ export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; 
           {steps.length === 0 && !pending && (
             <div className="space-y-4 pt-[16vh] text-center">
               <p className="font-head text-4xl font-extrabold tracking-tight">{t('chat.hello')}</p>
-              <span aria-hidden className="khee-line text-link" />
               <div className="flex flex-wrap justify-center gap-2">
                 {tries.map((k) => (
                   <button

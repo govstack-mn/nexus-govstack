@@ -1,178 +1,21 @@
 /*
- * The small things of every design, in one manner: the ornaments, and the signs on what one presses. Their colours and corners are those of
- * the design and the chosen pair (wear.ts), so nothing here names a colour.
- *
- * The ornaments are Mongolian: the hammer (алхан хээ) for the designs with straight edges, the horn (угалз) for the round ones, and a lattice
- * of crossed bands, after the knot of ulzii, for the clear ones. They are masks: an ornament takes the colour of the words where it stands.
+ * The small things of every design, in one manner: the signs on what one presses and how it answers the hand. Their colours and corners are
+ * those of the design and the chosen pair (wear.ts), so nothing here names a colour. No ornaments: they were tried and taken out.
  * The tick on the switch and the signs before a state follow Dashmason's free designs Sheet and Soft (../parts/LICENSE).
  */
 :root {
-  --khee-hammer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='27' viewBox='0 -7 24 27' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M0 18h21V2H4v11h12V7H9'/%3E%3Cpath d='M20 18h4'/%3E%3C/svg%3E");
-  --khee-horn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='27' viewBox='0 -7 40 27' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M20 18C20 7 14 2 8.5 2 4 2 1.5 5 1.5 8.500S4 14 7 14s4.5-2 4.5-4.200S9.8 6.8 8 7.300M20 18C20 7 26 2 31.5 2 36 2 38.5 5 38.5 8.500S36 14 33 14s-4.5-2-4.5-4.2 1.7-3 3.5-2.500M0 18h40'/%3E%3C/svg%3E");
-  --khee-lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M0 10 10 0l10 10-10 10zM5 5l3.5 3.500M11.5 11.5 15 15M15 5 5 15'/%3E%3C/svg%3E");
-  --khee: var(--khee-hammer);
-  --khee-width: 24px;
-  --khee-height: 27px; /* with the room between two rows */
   --sign-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E");
   --sign-look: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M8 3v5.500M8 12.800v.1'/%3E%3C/svg%3E");
   --sign-stop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='m4.5 4.5 7 7m0-7-7 7'/%3E%3C/svg%3E");
   --swift: 0.2s cubic-bezier(0.3, 0.8, 0.3, 1);
 }
-:root:is([data-look='gerege'], [data-look='soft'], [data-look='playful-clay'], [data-look='soft-tactile']) {
-  --khee: var(--khee-horn);
-  --khee-width: 40px;
-}
-:root:is([data-look='crystal'], [data-look='glass'], [data-look='aurora']) {
-  --khee: var(--khee-lattice);
-  --khee-width: 20px;
-  --khee-height: 20px;
-}
-
-/* ---- The ornaments ---- */
-
-/* One line of it, as the hem of a garment. */
-.khee-line {
-  display: block;
-  width: calc(var(--khee-width) * 5);
-  height: 20px;
-  margin-inline: auto;
-  background: currentColor;
-  mask: var(--khee) 0 100% / var(--khee-width) var(--khee-height) repeat-x;
-}
-
-/* On the menu it stands over the foot and fades upwards, so no word lies on it. */
-.frame .side-menu-nav::after,
-.gerege-places::after,
-.ui-popup-head::after,
-.ui-empty::after,
-.look-band::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  background: currentColor;
-  mask:
-    var(--khee) 0 100% / var(--khee-width) var(--khee-height) round repeat,
-    var(--fade);
-  mask-composite: intersect;
-}
-.frame .side-menu-nav::after {
-  --fade: linear-gradient(to top, #000, transparent);
-  inset: auto 16px 116px;
-  height: min(180px, 26%);
-  opacity: 0.24;
-}
-.gerege-places {
-  position: relative;
-}
-.gerege-places::after {
-  --fade: linear-gradient(to top, #000, transparent);
-  inset: auto 14px 180px;
-  height: min(160px, 20%);
-  opacity: 0.24;
-}
-.frame-drawer :is(.side-menu-nav, .gerege-places)::after {
-  display: none;
-}
-/* A corner of a figure's card, at the far end of its name. */
-.stat-charts-card::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  right: 0;
-  width: min(54%, 170px);
-  height: 80px;
-  background: currentColor;
-  mask:
-    var(--khee) 100% 0 / var(--khee-width) var(--khee-height),
-    radial-gradient(farthest-side at 100% 0, #000, transparent);
-  mask-composite: intersect;
-  opacity: 0.3;
-}
-/* The blue half of the sign-in page and the band behind a question: a hem along the lower edge. */
-.look-band {
-  position: relative;
-}
-.look-band::after {
-  --fade: linear-gradient(to right, #000 20%, transparent 78%);
-  inset: auto 0 12px;
-  height: 20px;
-  opacity: 0.38;
-}
-
-/* ---- What opens over the page ---- */
-.ui-popup-head {
-  position: relative;
-  isolation: isolate;
-  background: var(--color-accent);
-}
-.ui-popup-head::after {
-  --fade: linear-gradient(to left, #000, transparent 70%);
-  inset: auto 0 0 40%;
-  z-index: -1;
-  height: 60px;
-  color: var(--color-link);
-  opacity: 0.2;
-}
-
-/* ---- Where there is nothing yet: a box in a box, and the ornament round the words ---- */
+/* ---- Where there is nothing yet ---- */
 .ui-empty {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  place-items: center;
-  min-height: 132px;
-  padding: 26px;
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  background: var(--color-accent);
-  color: var(--color-link);
-  text-align: center;
-}
-.ui-empty::after {
-  --fade: linear-gradient(#000, #000);
-  inset: 6px;
-  z-index: -1;
-  opacity: 0.17;
-}
-.ui-empty > * {
-  max-width: 34rem;
-  padding: 14px 22px;
+  padding: 28px 20px;
   border-radius: calc(var(--radius-card) * 0.7);
-  background: var(--color-card);
+  background: var(--color-accent);
   color: var(--color-ink);
-  font-weight: 500;
-}
-
-/* ---- Waiting: the hammer draws itself ---- */
-.ui-loading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.ui-loading > svg {
-  flex: none;
-  color: var(--color-link);
-}
-.ui-loading path {
-  stroke-dasharray: 64;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ui-loading path {
-    animation: khee-draw 1.5s ease-in-out infinite;
-  }
-}
-@keyframes khee-draw {
-  from {
-    stroke-dashoffset: 64;
-  }
-  55%,
-  75% {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -64;
-  }
+  text-align: center;
 }
 
 /* ---- On and off: a line round what is off, a tick on what is on ---- */
@@ -429,35 +272,10 @@ select.ui-field {
   scrollbar-color: color-mix(in srgb, var(--color-ink-muted) 45%, transparent) transparent;
 }
 
-/* Who asks for more contrast reads without ornaments; and the system's own colours keep what one presses. */
-@media (prefers-contrast: more) {
-  :is(.side-menu-nav, .gerege-places, .ui-popup-head, .ui-empty, .look-band)::after,
-  .stat-charts-card::before,
-  .khee-line {
-    display: none !important;
-  }
-}
+/* The system's own colours keep what one presses. */
 @media (forced-colors: active) {
-  :is(.side-menu-nav, .gerege-places, .ui-popup-head, .ui-empty, .look-band)::after,
-  .stat-charts-card::before,
-  .khee-line {
-    display: none !important;
-  }
   input:is([type='radio'], [type='checkbox']):not(.sr-only) {
     appearance: auto !important;
-  }
-}
-
-/* A phone's band has room for the name alone. */
-@media (max-width: 63.99rem) {
-  .look-band::after {
-    display: none;
-  }
-}
-/* A low window has the places right down to the foot of the menu. */
-@media (max-height: 47rem) {
-  :is(.side-menu-nav, .gerege-places)::after {
-    display: none !important;
   }
 }
 /* A word on the colour for what waits: dark or light, as that colour asks. */
