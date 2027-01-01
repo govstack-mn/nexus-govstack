@@ -48,23 +48,12 @@ export function Failure({ error, className = 'text-sm' }: { error: unknown; clas
 
 export function Loading({ className = 'text-sm' }: { className?: string }) {
   const t = useT();
-  return (
-    <p className={`ui-loading ${className} text-ink-muted`}>
-      <svg viewBox="0 0 24 20" width="24" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-        <path d="M0 18h21V2H4v11h12V7H9" />
-      </svg>
-      {t('common.loading')}
-    </p>
-  );
+  return <p className={`${className} text-ink-muted`}>{t('common.loading')}</p>;
 }
 
 /** Empty stands where there is nothing yet, and says so. */
 export function Empty({ children }: { children: ReactNode }) {
-  return (
-    <div className="ui-empty">
-      <p>{children}</p>
-    </div>
-  );
+  return <p className="ui-empty">{children}</p>;
 }
 
 /** Badge is a card's state in a word or two; the colour only repeats it. */
@@ -284,7 +273,7 @@ export function Popup({ title, hint, wide, onClose, children }: { title: string;
       className={`mx-auto mt-auto mb-0 w-full max-w-none rounded-t-3xl border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-black/45 sm:my-auto sm:rounded-3xl ${wide ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`}
     >
       <div className="flex max-h-[88dvh] flex-col">
-        <div className="ui-popup-head flex items-start justify-between gap-3 px-5 py-4">
+        <div className="flex items-start justify-between gap-3 px-5 pt-5">
           <div className="min-w-0">
             <h2 id={id} className="text-xl font-bold wrap-anywhere">
               {title}
