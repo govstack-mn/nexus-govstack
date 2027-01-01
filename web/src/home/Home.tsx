@@ -5,13 +5,11 @@ import { useQuery } from '@tanstack/react-query';
 import type { Conversation, Me, Member } from '../lib/types';
 import { errorText, useT } from '../lib/i18n';
 import { request } from '../lib/api';
-import { day } from '../lib/date';
 import { usePlatform } from '../lib/platform';
 import { Launch } from '../apps/Apps';
 import { has, opens, useStore, type Entry } from '../apps/store';
 import { titled } from '../apps/known';
 import { conversationsKey } from '../chat/keys';
-import { Composer } from '../chat/Composer';
 import { renews, share, usePlan } from '../settings/plan';
 import { settingsPath } from '../settings/path';
 import { BarDrums } from '../parts/bar-chart/drums';
@@ -29,9 +27,8 @@ const Samples = lazy(() => import('../samples/Samples').then((m) => ({ default: 
 
 /**
  * Home is what a person sees first: what they have in a few figures, their
- * week with the assistant, their systems to open, and the assistant to ask.
- * Every figure is the way to the page it counts. The drawings are Dashmason's
- * (../parts).
+ * week with the assistant and their systems to open. Every figure is the way to
+ * the page it counts. The drawings are Dashmason's (../parts).
  */
 export function Home({ me }: { me: Me }) {
   const t = useT();
@@ -51,7 +48,6 @@ export function Home({ me }: { me: Me }) {
   });
   const people = members.data?.members ?? [];
   const conversations = talks.data?.conversations ?? [];
-  const recent = conversations.slice(0, 5);
   const own = perDay(conversations.map((c) => c.created_at));
   // On a platform to try out, what would stand empty has made-up figures too, and says so.
   const tried = (empty: boolean) => !!platform.samples && empty;
@@ -198,28 +194,6 @@ export function Home({ me }: { me: Me }) {
             <Samples />
           </Suspense>
         )}
-        <section className="home-card home-ask">
-          <div>
-            <h2>{t('home.ask')}</h2>
-            <p className="mb-3 text-ink-muted">{t('home.askText')}</p>
-            <Composer label={t('chat.send')} onSend={(ask) => void navigate('/chat', { state: { ask } })} />
-          </div>
-          {recent.length > 0 && (
-            <div>
-              <h3>{t('shell.recent')}</h3>
-              <ul>
-                {recent.map((c) => (
-                  <li key={c.id}>
-                    <Link to={`/c/${c.id}`} className="home-talk">
-                      <span>{c.title || t('shell.new')}</span>
-                      <b>{day(c.updated_at)}</b>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
       </div>
     </div>
   );

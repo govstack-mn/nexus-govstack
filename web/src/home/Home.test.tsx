@@ -66,7 +66,8 @@ describe('Home', () => {
     expect(screen.getByRole('link', { name: /Төлбөр/ })).toHaveAttribute('href', 'https://payments.example.mn/');
     expect(screen.queryByRole('link', { name: /Гадаад хандалт/ })).not.toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /AI хэрэглээ.*25%/ })).toHaveAttribute('href', '/settings/usage');
-    expect(await screen.findByRole('link', { name: /Хурлын тэмдэглэл/ })).toHaveAttribute('href', '/c/c9');
+    // The assistant is asked from its button in the header.
+    expect(within(screen.getByRole('main')).queryByRole('textbox')).not.toBeInTheDocument();
   });
 
   it('shows all kinds of chart with made-up data only where the platform says so, and says what they are', async () => {
@@ -102,10 +103,10 @@ describe('Home', () => {
     Reflect.deleteProperty(document, 'fonts');
   });
 
-  it('sends a question to the assistant once', async () => {
-    serve();
+  it('of the design Social sends a question to the assistant once', async () => {
+    serve({ '/auth/sso/config': { enabled: true, places: ['assistant', 'apps'], look: 'gerege' } });
     renderWith(<App />);
-    await userEvent.type(await screen.findByRole('textbox'), 'Сайн уу{Enter}');
+    await userEvent.type(await screen.findByRole('textbox', { name: 'AI туслахаас юу асуух вэ?' }), 'Сайн уу{Enter}');
     expect(await screen.findByText('Хариу')).toBeInTheDocument();
     expect(asked).toEqual(['Сайн уу']);
   });
