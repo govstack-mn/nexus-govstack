@@ -104,7 +104,7 @@ describe('a platform for one thing', () => {
     expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Нүүр', 'Системүүд', 'Тохиргоо', 'Баримт']);
     expect(places.getByRole('link', { name: 'Системүүд' })).toHaveAttribute('aria-current', 'page');
     expect(places.getByRole('link', { name: 'Баримт' })).toHaveAttribute('target', '_blank');
-    expect(head.getByRole('combobox', { name: 'Баг солих' })).toBeInTheDocument();
+    expect(head.getByRole('button', { name: /^Баг солих/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Цэс' })).not.toBeInTheDocument();
   });
 

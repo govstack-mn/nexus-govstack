@@ -34,6 +34,15 @@ beforeEach(() => {
     const path = String(input).replace('/api/v1', '');
     if (path === '/workspace/plan') return json({ hard: false, limits: [{ metric: 'ai_calls', max: 200, used: 13 }], actions_this_month: 0 });
     if (path === '/catalog/apps') return json([payments]);
+    if (path === '/me/workspaces')
+      return json({
+        current: 'w1',
+        workspaces: [
+          { id: 'w1', name: 'Жишээ газар', slug: 'a', type: 'team' },
+          { id: 'w2', name: 'Өөр баг', slug: 'b', type: 'team' },
+        ],
+      });
+    if (path === '/auth/workspace') return json({}, 403);
     if (path === '/me/apps') return json([]);
     if (path === '/conversations') return json({ conversations: [{ id: 'c1', title: 'Төлөвлөгөө', pinned: false, created_at: '', updated_at: '' }] });
     return json({ items: [lapsed] });
@@ -102,6 +111,39 @@ describe('Header', () => {
     await screen.findByRole('option', { name: /Төлөвлөгөө/ });
     await userEvent.keyboard('{Enter}');
     expect(screen.getByTestId('where')).toHaveTextContent('/c/c1');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('shows the places and the newest conversations before anything is typed', async () => {
+    show();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Систем, яриа хайх' }));
+    expect(await screen.findByRole('option', { name: 'Төлөвлөгөө' })).toHaveAttribute('href', '/c/c1');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(screen.getByTestId('where')).toHaveTextContent('/blocks');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('lists the teams, says when one cannot be entered, and starts a new one', async () => {
+    show();
+    const team = screen.getByRole('button', { name: 'Баг солих: Жишээ газар' });
+    await userEvent.click(team);
+    expect(screen.getByRole('menuitemradio', { name: 'Жишээ газар' })).toBeChecked();
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Өөр баг' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Баг үүсгэх' }));
+    expect(screen.getByRole('textbox', { name: 'Багийн нэр' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(team).toHaveFocus();
+  });
+
+  it('changes between light and dark', async () => {
+    show();
+    await userEvent.click(person());
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Бараан' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Бараан' })).toBeChecked();
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Төхөөрөмжийг дагах' }));
   });
 });
 

@@ -7,14 +7,8 @@
 }
 
 /* The surfaces. Glass in glass does not blur, so only the outer one does. */
-[data-look='crystal'] .frame .frame-head .header-card.header-two-tone,
-[data-look='crystal'] .frame .frame-ai {
-  background: none;
-  border-bottom-color: transparent;
-}
 [data-look='crystal'] .frame-head {
-  border-bottom: 1px solid var(--ui-line);
-  background: var(--ui-pane);
+  background: color-mix(in srgb, var(--deep) 86%, transparent);
   backdrop-filter: var(--blur);
 }
 [data-look='crystal'] .frame :is(.home-card, .bar-card, .table-two-tone, .rounded-card.bg-card),

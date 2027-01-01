@@ -1,0 +1,461 @@
+/* The header in the blue of the menu (its colours are in ../parts/side-menu/frame.css). What is open is light blue, as the open place there, and one shape with its list. */
+.frame-bar {
+  --high: 52px;
+  --under: 12px; /* from a piece to the lower edge of the bar */
+  --joint: 12px;
+  --round: calc(14px * var(--ui-corner, 1));
+  background: var(--deep);
+  color: var(--on-deep);
+}
+.topbar {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: var(--under) 8px var(--under) 16px;
+  font: 500 16px/22px var(--ui-font);
+}
+.topbar :where(button, a) {
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.topbar svg {
+  flex: none;
+}
+.topbar b {
+  font-weight: 700;
+}
+.topbar > .frame-brand {
+  margin-right: 8px;
+  border-radius: var(--round);
+}
+.topbar > .frame-brand img {
+  box-shadow: 0 0 0 2px var(--on-deep);
+}
+.topbar > .frame-open {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 46px;
+  border-radius: var(--round);
+  background: var(--room);
+}
+.topbar :focus-visible,
+.frame-bar .frame-ai button:focus-visible {
+  outline: 3px solid var(--on-deep);
+  outline-offset: 2px;
+}
+.topbar input:focus-visible {
+  outline: none;
+}
+
+/* ---- The pieces ---- */
+.topbar-place {
+  position: relative;
+  flex: none;
+  min-width: 0;
+}
+.topbar-search {
+  flex: 1 1 180px;
+}
+.topbar-piece {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: var(--high);
+  padding: 0 12px 0 7px;
+  border-radius: var(--round);
+  background: var(--room);
+  white-space: nowrap;
+}
+.topbar-team > .topbar-piece {
+  min-width: 196px;
+  max-width: 280px;
+}
+.topbar-notice > .topbar-piece {
+  justify-content: center;
+  width: var(--high);
+  padding: 0;
+}
+.topbar-search > .topbar-piece {
+  padding: 0 12px 0 16px;
+  background: var(--pale);
+  color: var(--on-pale);
+  cursor: text;
+}
+button.topbar-piece:hover {
+  background: var(--raised);
+}
+.topbar-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: calc(11px * var(--ui-corner, 1));
+  background: var(--pale);
+  color: var(--on-pale);
+  font-size: 15px;
+  font-weight: 700;
+}
+.topbar-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.topbar-words > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-words > b {
+  line-height: 20px;
+}
+.topbar-words > small {
+  font-size: 13.5px;
+  line-height: 17px;
+}
+.topbar-person .topbar-words {
+  max-width: 320px;
+}
+.topbar-down {
+  width: 18px;
+  height: 18px;
+}
+[data-open] > .topbar-piece > .topbar-down {
+  rotate: 180deg;
+}
+.topbar input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 44px;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.topbar input::placeholder {
+  color: inherit;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.topbar kbd {
+  flex: none;
+  padding: 0 8px;
+  border-radius: calc(7px * var(--ui-corner, 1));
+  background: light-dark(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.14));
+  font: 600 13px/24px var(--ui-font);
+}
+.topbar-count {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--ui-c4);
+  color: var(--ui-on-c4);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* ---- What opens: the piece turns light, runs out of the bar between two round inner corners, and is one shape with its list ---- */
+.topbar-place[data-open] {
+  z-index: 3;
+}
+.topbar [data-open] > .topbar-piece {
+  background: none;
+  color: var(--on-light);
+}
+.topbar [data-open] > .topbar-piece::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 calc(-1px - var(--under));
+  border-radius: var(--round) var(--round) 0 0;
+  background: var(--light);
+}
+.topbar [data-open] > .topbar-piece::after {
+  --r: calc(var(--joint) * min(1, var(--ui-corner, 1)));
+  content: '';
+  position: absolute;
+  z-index: -1;
+  bottom: calc(-1px - var(--under));
+  left: calc(0.5px - var(--r));
+  right: calc(0.5px - var(--r));
+  height: var(--r);
+  background:
+    radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), var(--light) var(--r)) left / var(--r) 100% no-repeat,
+    radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), var(--light) var(--r)) right / var(--r) 100% no-repeat;
+}
+.topbar-panel {
+  position: absolute;
+  top: calc(100% + var(--under));
+  left: calc(-1 * var(--joint));
+  right: calc(-1 * var(--joint));
+  max-height: calc(100dvh - 120px);
+  padding: 8px;
+  overflow-y: auto;
+  border-radius: 0 0 calc(22px * var(--ui-corner, 1)) calc(22px * var(--ui-corner, 1));
+  background: var(--light);
+  color: var(--on-light);
+  box-shadow:
+    0 0 0 5px var(--color-page),
+    0 18px 44px 4px rgb(8 20 80 / 0.34);
+  clip-path: inset(0 -60px -80px);
+  list-style: none;
+}
+.topbar-team .topbar-panel {
+  right: auto;
+  width: 340px;
+}
+.topbar-notice .topbar-panel,
+.topbar-person .topbar-panel {
+  left: auto;
+  width: 360px;
+  min-width: calc(100% + 2 * var(--joint));
+}
+.topbar-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: calc(14px * var(--ui-corner, 1));
+}
+.topbar-line > span:not(.topbar-face) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.topbar-search .topbar-line > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar-line .topbar-face {
+  width: 34px;
+  height: 34px;
+  margin-left: -4px;
+}
+.topbar-line:is(:hover, :focus-visible, [aria-selected='true'], [aria-checked='true']) {
+  background: var(--pale);
+  color: var(--on-pale);
+}
+.topbar-line:is(:hover, :focus-visible, [aria-selected='true'], [aria-checked='true']) .topbar-face,
+.topbar-line[aria-checked='true'] .topbar-face {
+  background: var(--on-pale);
+  color: var(--pale);
+}
+.topbar .topbar-panel :focus-visible {
+  outline-color: var(--on-light);
+  outline-offset: -3px;
+}
+.topbar-panel p {
+  padding: 10px 12px;
+}
+.topbar-panel .topbar-group {
+  padding: 8px 12px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.topbar-none {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px;
+}
+.topbar-panel .topbar-mail {
+  padding: 4px 12px 10px;
+  overflow-wrap: anywhere;
+}
+.topbar-mail > b {
+  display: none;
+}
+.topbar-used {
+  display: block;
+  height: 8px;
+  margin: 6px 0 2px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.topbar-used > i {
+  display: block;
+  min-width: 8px;
+  height: 100%;
+  border-radius: 4px;
+  background: currentColor;
+}
+.topbar-light {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+  padding: 4px;
+  border-radius: calc(14px * var(--ui-corner, 1));
+  background: var(--pale);
+  color: var(--on-pale);
+}
+.topbar-light > button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: calc(11px * var(--ui-corner, 1));
+}
+.topbar-light > button:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.topbar-light > button[aria-checked='true'] {
+  background: var(--on-pale);
+  color: var(--pale);
+}
+.topbar-panel .frame-sheet {
+  display: grid;
+  gap: 10px;
+  padding: 8px;
+}
+.topbar-panel .frame-sheet input {
+  width: 100%;
+  padding: 0 12px;
+  border: 1.5px solid var(--ui-line-strong);
+  border-radius: calc(12px * var(--ui-corner, 1));
+  background: var(--ui-card);
+  color: var(--ui-text);
+}
+.topbar-panel .frame-sheet button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: calc(12px * var(--ui-corner, 1));
+  background: var(--pale);
+  color: var(--on-pale);
+  font-weight: 600;
+}
+.topbar-panel .frame-sheet button[type='submit']:not(:disabled) {
+  background: var(--ui-c5);
+  color: var(--ui-on-c5);
+}
+
+/* ---- The assistant, last in the bar ---- */
+.frame-bar .frame-ai {
+  padding: 0 16px 0 0;
+  border: 0;
+  background: none;
+}
+.frame-bar .frame-ai button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  height: var(--high);
+  padding: 0 18px 0 14px;
+  border-radius: var(--round);
+  background: var(--ui-c5);
+  color: var(--ui-on-c5);
+  font: 700 16px/22px var(--ui-font);
+  white-space: nowrap;
+}
+.frame-bar .frame-ai svg {
+  color: var(--ui-c2);
+}
+.frame-bar .frame-ai button:is(:hover, [aria-expanded='true']) {
+  background: var(--light);
+  color: var(--on-light);
+}
+.frame-bar .frame-ai button:is(:hover, [aria-expanded='true']) svg {
+  color: inherit;
+}
+
+/* The team begins where the page does, beside the menu. */
+@media (min-width: 64rem) {
+  .topbar > .frame-brand {
+    width: 224px;
+    border: 0;
+  }
+}
+@media (max-width: 84.99rem) {
+  .frame-bar .frame-ai button {
+    justify-content: center;
+    width: var(--high);
+    padding: 0;
+  }
+  .frame-bar .frame-ai button > span {
+    display: none;
+  }
+}
+/* The name of the person is there in full, or not at all. */
+@media (max-width: 71.99rem) {
+  .topbar-person > .topbar-piece {
+    padding: 0 7px;
+  }
+  .topbar-person > .topbar-piece > :is(.topbar-words, .topbar-down) {
+    display: none;
+  }
+  .topbar-mail > b {
+    display: block;
+  }
+}
+/* A phone has one line, and a list takes its whole width. */
+@media (max-width: 47.99rem) {
+  .frame-bar {
+    --high: 46px;
+    --under: 8px;
+  }
+  .topbar {
+    gap: 6px;
+    padding: var(--under) 6px var(--under) 8px;
+  }
+  .frame-bar .frame-ai {
+    padding-right: 8px;
+  }
+  .topbar-search {
+    display: none;
+  }
+  .topbar-team {
+    flex: 1;
+  }
+  .topbar-team > .topbar-piece {
+    min-width: 0;
+    max-width: none;
+  }
+  .topbar-face {
+    width: 34px;
+    height: 34px;
+  }
+  .topbar-place[data-open] {
+    position: static;
+  }
+  .topbar-place[data-open] > .topbar-piece {
+    position: relative;
+  }
+  .frame-bar .topbar-panel {
+    top: 100%;
+    left: 0;
+    right: 0;
+    width: auto;
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .topbar-panel {
+    animation: topbar-grow 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .topbar-down {
+    transition: rotate 0.2s;
+  }
+}
+@keyframes topbar-grow {
+  from {
+    clip-path: inset(0 -60px 100%);
+  }
+}

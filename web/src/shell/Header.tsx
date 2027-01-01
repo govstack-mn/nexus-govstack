@@ -18,11 +18,12 @@ import { roleKey } from '../settings/Members';
 import { settingsPath } from '../settings/path';
 import { renews, share, usePlan } from '../settings/plan';
 import { HeaderTwoTone } from '../parts/header/two-tone';
-import type { HeaderItem, HeaderResult } from '../parts/header/shared';
+import type { HeaderItem, HeaderProps, HeaderResult } from '../parts/header/shared';
 import { Icon } from './icons';
 import { Mark } from './Mark';
 import { usePlaces } from './Menu';
-import { WorkspaceSwitcher } from './Sidebar';
+import { AiGlyph } from './AiMark';
+import { Bar } from './Bar';
 
 /**
  * Header is the top edge of every page: the platform, which leads home, the team one is in and the way to another, a
@@ -39,7 +40,6 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
   const [typed, setTyped] = useState('');
   const results = useResults(me, typed);
   const used = useUsed(assistant);
-  const team = me.workspace_type === 'team';
   const { look } = useWorn();
   const gerege = look === 'gerege';
   const setOwn = useSetAtom(lookAtom);
@@ -70,74 +70,71 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
   const { label: name, ...home } = to(platform.name, platform.home);
   const role = t(roleKey[me.is_root ? 'owner' : me.is_admin ? 'admin' : 'member']);
 
-  return (
-    <HeaderTwoTone
-      locale="mn"
-      before={
-        <>
-          {menu && (
-            <button type="button" data-menu aria-label={t('shell.menu')} aria-expanded={menu.open} className="frame-open" onClick={menu.toggle}>
-              <Icon name={menu.open ? 'close' : 'menu'} />
-            </button>
-          )}
-          {(!menu || gerege) && (
-            <a className="frame-brand" {...home}>
-              <Mark className="size-10" />
-              <span>{name}</span>
-            </a>
-          )}
-        </>
-      }
-      title={gerege ? undefined : <WorkspaceSwitcher me={me} />}
-      note={gerege ? undefined : team ? t('home.role', { role }) : t('home.ownNote')}
-      search={{
-        placeholder: t('shell.find'),
-        value: typed,
-        onChange: setTyped,
-        results: results?.map(({ href, external, ...r }) =>
-          external ? { ...r, href, onClick: (e) => (e.preventDefault(), window.open(href, '_blank', 'noopener')) } : { ...r, ...to(r.label, href) },
-        ),
-      }}
-      notice={
-        assistant
-          ? {
-              count: attention,
-              label: t('shell.waiting'),
-              emptyText: t('shell.nothing'),
-              items: attention > 0 ? [to(t('home.attention', { n: String(attention) }), settingsPath('connectors'))] : [],
-            }
-          : undefined
-      }
-      user={{
-        name: me.name || me.email,
-        note: me.email,
-        items: [
-          ...(used ? [to(used, settingsPath('usage'))] : []),
-          to(t('settings.title'), '/settings'),
-          ...mains
-            .filter((one) => one !== look)
-            .map((one) => ({ label: t('shell.toLook', { name: t(`settings.design.${one}`) }), onClick: () => setOwn(one) })),
-          { label: t('shell.signout'), onClick: onSignOut },
-        ],
-      }}
-      labels={{ search: t('shell.find'), found: t('shell.found'), more: t('shell.more'), noResult: t('shell.noResult'), noNotice: t('shell.nothing') }}
-    />
+  const before = (
+    <>
+      {menu && (
+        <button type="button" data-menu aria-label={t('shell.menu')} aria-expanded={menu.open} className="frame-open" onClick={menu.toggle}>
+          <Icon name={menu.open ? 'close' : 'menu'} />
+        </button>
+      )}
+      {(!menu || gerege) && (
+        <a className="frame-brand" {...home}>
+          <Mark className="size-10" />
+          <span>{name}</span>
+        </a>
+      )}
+    </>
   );
+  const shown = (found: Found[]): HeaderResult[] =>
+    found.map(({ href, external, ...r }) =>
+      external ? { ...r, href, onClick: (e) => (e.preventDefault(), window.open(href, '_blank', 'noopener')) } : { ...r, ...to(r.label, href) },
+    );
+  const parts: HeaderProps = {
+    locale: 'mn',
+    title: undefined,
+    search: { placeholder: t('shell.find'), value: typed, onChange: setTyped, results: typed.trim() ? shown(results) : undefined },
+    notice: assistant
+      ? {
+          count: attention,
+          label: t('shell.waiting'),
+          emptyText: t('shell.nothing'),
+          items: attention > 0 ? [{ ...to(t('home.attention', { n: String(attention) }), settingsPath('connectors')), icon: <Icon name="plug" /> }] : [],
+        }
+      : undefined,
+    user: {
+      name: me.name || me.email,
+      note: me.email,
+      items: [
+        ...(used ? [{ ...to(used.words, settingsPath('usage')), icon: <Icon name="gauge" /> }] : []),
+        { ...to(t('settings.title'), '/settings'), icon: <Icon name="settings" /> },
+        ...mains
+          .filter((one) => one !== look)
+          .map((one) => ({ label: t('shell.toLook', { name: t(`settings.design.${one}`) }), icon: <Icon name="palette" />, onClick: () => setOwn(one) })),
+        { label: t('shell.signout'), icon: <Icon name="logout" />, onClick: onSignOut },
+      ],
+    },
+    labels: { search: t('shell.find'), found: t('shell.found'), more: t('shell.more'), noResult: t('shell.noResult'), noNotice: t('shell.nothing') },
+  };
+  if (gerege) return <HeaderTwoTone {...parts} before={before} />;
+  return <Bar me={me} {...parts} search={{ ...parts.search, start: shown(results) }} before={before} role={role} used={used?.part} />;
 }
 
-/** useUsed is this month's AI use in the workspace, in words. */
-function useUsed(enabled: boolean): string {
+/** useUsed is this month's AI use in the workspace, in words and in percent. */
+function useUsed(enabled: boolean): { words: string; part: number | null } | undefined {
   const t = useT();
   const ai = usePlan(enabled).data?.limits?.find((l) => l.metric === 'ai_calls');
-  if (!ai) return '';
+  if (!ai) return undefined;
   const part = share(ai);
-  return part === null ? t('usage.aiCount', { n: String(ai.used) }) : `${t('usage.aiShare', { n: String(part) })}. ${t('usage.renews', { date: renews() })}`;
+  return {
+    part,
+    words: part === null ? t('usage.aiCount', { n: String(ai.used) }) : `${t('usage.aiShare', { n: String(part) })}. ${t('usage.renews', { date: renews() })}`,
+  };
 }
 
 type Found = HeaderResult & { href: string; external?: boolean };
 
-/** useResults are the places, systems and conversations the typed words are in; undefined while nothing is typed. */
-function useResults(me: Me, typed: string): Found[] | undefined {
+/** useResults are the places, systems and conversations the typed words are in; while nothing is typed, the places and the newest conversations. */
+function useResults(me: Me, typed: string): Found[] {
   const t = useT();
   const platform = usePlatform();
   const places = usePlaces(me).flat();
@@ -146,21 +143,39 @@ function useResults(me: Me, typed: string): Found[] | undefined {
   const talks = useQuery({
     queryKey: [...conversationsKey, ''],
     queryFn: () => request<{ conversations: Conversation[] }>('GET', '/conversations'),
-    enabled: platform.has('assistant') && asked !== '',
+    enabled: platform.has('assistant'),
   });
-  if (!asked) return undefined;
+  const spots: Found[] = places.map((p) => ({ label: p.label, href: p.href, icon: p.icon, group: t('shell.places') }));
+  const conversations: Found[] = (talks.data?.conversations ?? []).map((c) => ({
+    label: c.title || t('shell.new'),
+    href: `/c/${c.id}`,
+    icon: <Icon name="chat" />,
+    group: t('shell.recent'),
+  }));
+  if (!asked) return [...spots, ...conversations.slice(0, 3)];
+  const said = (one: Found) => finds(asked, one.label);
   return [
-    ...places.filter((p) => finds(asked, p.label)).map((p) => ({ label: p.label, href: p.href })),
-    ...(platform.has('assistant') && finds(asked, t('shell.assistant')) ? [{ label: t('shell.assistant'), href: '/chat' }] : []),
-    ...(platform.docs && finds(asked, t('shell.docs')) ? [{ label: t('shell.docs'), href: platform.docs, external: true }] : []),
+    ...spots.filter(said),
+    ...(platform.has('assistant') && finds(asked, t('shell.assistant'))
+      ? [{ label: t('shell.assistant'), href: '/chat', icon: <AiGlyph />, group: t('shell.places') }]
+      : []),
+    ...(platform.docs && finds(asked, t('shell.docs'))
+      ? [{ label: t('shell.docs'), href: platform.docs, external: true, icon: <Icon name="note" />, group: t('shell.places') }]
+      : []),
     ...store.entries
       .filter(opens)
       .filter((a) => a.manifest!.external!.embed !== 'iframe')
-      .filter((a) => finds(asked, titled(a, t).title, a.name, a.description))
-      .map((a) => ({ label: titled(a, t).title, value: t('home.system'), href: a.manifest!.external!.launch_url!, external: true })),
-    ...(talks.data?.conversations ?? [])
-      .filter((c) => finds(asked, c.title))
-      .map((c) => ({ label: c.title || t('shell.new'), value: t('home.talk'), href: `/c/${c.id}` })),
+      .map((a) => ({ a, ...titled(a, t) }))
+      .filter(({ a, title }) => finds(asked, title, a.name, a.description))
+      .map(({ a, title, icon }) => ({
+        label: title,
+        value: t('home.system'),
+        href: a.manifest!.external!.launch_url!,
+        external: true,
+        icon: <Icon name={icon ?? 'blocks'} />,
+        group: t('shell.systems'),
+      })),
+    ...conversations.filter(said).map((c) => ({ ...c, value: t('home.talk') })),
   ];
 }
 

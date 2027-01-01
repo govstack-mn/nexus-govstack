@@ -76,9 +76,6 @@
   .frame-head .header-card-name {
     display: none;
   }
-  :root:not([data-look='gerege']) .frame-head .header-two-tone .header-card-piece > .header-card-icon.header-card-face {
-    margin: 0 6px;
-  }
 }
 /* The menu has its places only; the platform's name is over it. The open place runs out of the menu into a frame of its own light blue round the page; inside that the page stands on the ground of the window. */
 .side-menu-frame[data-bare] {
@@ -154,53 +151,7 @@
 .side-menu-frame[data-bare] .side-menu-foot {
   grid-row: 3;
 }
-/* An icon and its words are one thing, not two pieces side by side. Gerege has shapes of its own for the same (gerege.css). */
-:root:not([data-look='gerege']) .frame-head .header-two-tone {
-  .header-card-piece {
-    gap: 0;
-    height: 48px;
-    border-radius: calc(16px * var(--ui-corner, 1));
-  }
-  .header-card-piece {
-    background: var(--ui-card-2);
-  }
-  .header-card-piece > :is(.header-card-icon, .header-card-text) {
-    background: none;
-    box-shadow: none;
-    color: inherit;
-  }
-  .header-card-piece > .header-card-icon {
-    width: 48px;
-  }
-  .header-card-piece > .header-card-text {
-    padding: 0 16px 0 0;
-  }
-  .header-card-search .header-card-piece {
-    box-shadow: inset 0 0 0 1.5px var(--ui-line-strong);
-    background: var(--ui-card);
-  }
-  button.header-card-piece:hover {
-    background: var(--pale);
-    color: var(--on-pale);
-  }
-  [data-open] > .header-card-piece,
-  .header-card-piece:has(input:focus) {
-    box-shadow: inset 0 0 0 2px var(--ui-c1);
-  }
-  .header-card-piece > .header-card-icon.header-card-face {
-    align-self: center;
-    width: 36px;
-    height: 36px;
-    margin: 0 10px 0 6px;
-    border-radius: calc(12px * var(--ui-corner, 1));
-    background: var(--pale);
-    color: var(--on-pale);
-  }
-  /* Nothing waits: the bell alone */
-  .header-card-piece > [data-none] {
-    display: none;
-  }
-}
+/* An icon and its words, a name and its number are one thing, not two pieces side by side. */
 .frame .frame-head .header-two-tone .header-card-line {
   border-radius: calc(12px * var(--ui-corner, 1));
   .header-card-text {
@@ -238,7 +189,7 @@
   }
 }
 
-/* The team is the name of the page, and the way to another one. */
+/* The team as a field to choose another in (gerege). */
 .frame-team {
   display: flex;
   max-width: 280px;
@@ -265,52 +216,11 @@
   color: var(--ui-text);
   font-size: 16px;
 }
-.header-card-bar .frame-sheet {
-  position: absolute;
-  z-index: 30;
-  top: -14px;
-  left: -10px;
-  display: grid;
-  gap: 10px;
-  width: min(320px, calc(100vw - 48px));
-  padding: 16px;
-  border-radius: calc(16px * var(--ui-corner, 1));
-  background: var(--ui-card);
-  box-shadow: 0 12px 40px rgb(21 23 42 / 0.25);
-}
-.header-card-bar .frame-team .frame-sheet {
-  top: 100%;
-}
-.header-card-bar .frame-sheet input {
-  height: 44px;
-  padding: 0 12px;
-  border: 1.5px solid var(--ui-line-strong);
-  border-radius: calc(12px * var(--ui-corner, 1));
-}
-.header-card-bar .frame-sheet button {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: calc(12px * var(--ui-corner, 1));
-  background: var(--ui-card-2);
-  font-weight: 600;
-}
-.header-card-bar .frame-sheet button[type='submit']:not(:disabled) {
-  background: var(--ui-c1);
-  color: var(--ui-on-c1);
-}
-.header-card-bar .frame-sheet button:disabled {
-  color: var(--ui-muted);
-  cursor: default;
-}
 .frame-head .header-card-person {
   width: 300px;
 }
 .frame-head .header-card-person .header-card-text > span {
   white-space: normal;
-}
-.header-card-title:has(form) {
-  min-width: 160px;
-  min-height: 46px;
 }
 .header-card-bar .frame-open {
   flex: none;
@@ -334,24 +244,6 @@
   .frame-head .header-card-bar::after,
   .frame-head .header-card-search {
     display: none;
-  }
-  .frame-head .header-card-title {
-    order: 0;
-    flex: 1 1 0;
-    margin: 0;
-  }
-  .header-card-title:has(form) {
-    min-width: 0;
-    position: static;
-  }
-  .header-card-bar .frame-sheet {
-    top: -4px;
-    left: -4px;
-    right: -4px;
-    width: auto;
-  }
-  .frame-team select {
-    font-size: 17px;
   }
 }
 
@@ -432,6 +324,10 @@
   background: var(--ui-card-2);
   color: var(--color-link);
   cursor: pointer;
+}
+/* Its words stand in the blue bar only (bar.css). */
+.frame:not(:has(.frame-bar)) .frame-ai button > span {
+  display: none;
 }
 .frame-ai button:is(:hover, [aria-expanded='true']) {
   background: var(--ui-c1);

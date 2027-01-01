@@ -222,30 +222,41 @@ async function switchTo(id: string, clear: () => void) {
   window.location.assign('/');
 }
 
-export function WorkspaceSwitcher({ me }: { me: Me }) {
+/** useTeams are the person's teams and the way into another one. */
+export function useTeams(me: Me) {
   const t = useT();
   const client = useQueryClient();
-  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const { data } = useQuery({
     queryKey: ['workspaces'],
     queryFn: () => request<{ current: string; workspaces: Workspace[] }>('GET', '/me/workspaces'),
   });
-  const workspaces = data?.workspaces ?? [];
-  const name = (w: Workspace) => (w.type === 'personal' ? t('shell.personal') : w.name);
-  if (creating) return <NewTeam onClose={() => setCreating(false)} onCreated={(id) => switchTo(id, () => client.clear())} />;
-  const change = (id: string) => {
-    setError(null);
-    if (id === NEW) setCreating(true);
-    else switchTo(id, () => client.clear()).catch(setError);
+  const listed = data?.workspaces ?? [];
+  const workspaces = listed.length > 0 ? listed : [{ id: me.workspace_id, name: me.workspace_name, type: me.workspace_type }];
+  const enter = (id: string) => switchTo(id, () => client.clear());
+  return {
+    teams: workspaces.map((w) => ({ id: w.id, type: w.type, name: w.type === 'personal' ? t('shell.personal') : w.name })),
+    enter,
+    change: (id: string) => {
+      setError(null);
+      enter(id).catch(setError);
+    },
+    error,
   };
+}
+
+/** WorkspaceSwitcher is the team as a field to choose another in, for the design "Social". */
+export function WorkspaceSwitcher({ me }: { me: Me }) {
+  const t = useT();
+  const [creating, setCreating] = useState(false);
+  const { teams, enter, change, error } = useTeams(me);
+  if (creating) return <NewTeam onClose={() => setCreating(false)} onCreated={enter} />;
   return (
     <div className="frame-team">
-      <select aria-label={t('shell.workspace')} value={me.workspace_id} onChange={(e) => change(e.target.value)}>
-        {workspaces.length === 0 && <option value={me.workspace_id}>{me.workspace_type === 'personal' ? t('shell.personal') : me.workspace_name}</option>}
-        {workspaces.map((w) => (
+      <select aria-label={t('shell.workspace')} value={me.workspace_id} onChange={(e) => (e.target.value === NEW ? setCreating(true) : change(e.target.value))}>
+        {teams.map((w) => (
           <option key={w.id} value={w.id}>
-            {name(w)}
+            {w.name}
           </option>
         ))}
         <option value={NEW}>+ {t('shell.newTeam')}</option>
@@ -260,7 +271,7 @@ export function WorkspaceSwitcher({ me }: { me: Me }) {
 }
 
 /** NewTeam starts a team: a name, and the person who starts it is its owner. */
-function NewTeam({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => Promise<void> }) {
+export function NewTeam({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => Promise<void> }) {
   const t = useT();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
