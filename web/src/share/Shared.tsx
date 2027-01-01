@@ -22,7 +22,7 @@ export function Shared() {
     retry: false,
   });
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="ui-talk h-full overflow-y-auto">
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
         {isLoading && <Loading className="" />}
         <Failure error={error} className="" />

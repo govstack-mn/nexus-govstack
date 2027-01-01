@@ -185,7 +185,7 @@ function Sample({ look, tint, dark }: { look: Look; tint: string; dark: boolean 
   );
 }
 
-/** Glass is the same for Crystal: clear drops and a clear menu over a soft picture, and sheets to read on. */
+/** Glass is the same for the design of that name (crystal): clear drops and a clear menu over folds of colour, and sheets to read on. */
 function Glass({ n, dark }: { n: Record<string, string>; dark: boolean }) {
   const glass = { fill: '#fff', fillOpacity: dark ? 0.16 : 0.45, stroke: '#fff', strokeOpacity: dark ? 0.45 : 1, strokeWidth: 0.8 };
   const sheet = { fill: n.card, fillOpacity: 0.86 };
@@ -193,7 +193,7 @@ function Glass({ n, dark }: { n: Record<string, string>; dark: boolean }) {
   return (
     <svg viewBox="0 0 160 100" aria-hidden className="block w-full rounded-lg">
       <filter id={id} x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur stdDeviation="14" />
+        <feGaussianBlur stdDeviation="2" />
       </filter>
       <rect width="160" height="100" fill={n.page} />
       <g filter={`url(#${id})`} opacity={dark ? 0.55 : 0.8}>

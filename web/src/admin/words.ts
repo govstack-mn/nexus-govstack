@@ -63,11 +63,11 @@ export const settingWords: Record<string, SettingWords> = {
     options: {
       bold: say('Classic', 'Classic'),
       gerege: say('Social', 'Social'),
-      crystal: say('Crystal', 'Crystal'),
+      crystal: say('Glass', 'Glass'),
       soft: say('Зөөлөн', 'Soft'),
       minimal: say('Цэвэр', 'Minimal'),
       editorial: say('Сонин', 'Editorial'),
-      glass: say('Шил', 'Glass'),
+      glass: say('Цантсан шил', 'Frosted'),
       'soft-tactile': say('Товгор', 'Tactile'),
       'playful-clay': say('Шавар', 'Clay'),
       neubrutalism: say('Зузаан хүрээ', 'Thick lines'),

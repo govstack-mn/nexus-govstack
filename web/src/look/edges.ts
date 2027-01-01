@@ -1,5 +1,5 @@
 // The lit edges of Dashmason's styles (../parts/LICENSE): filters for the drawings with data-ui-edge. Safari takes a filter from the page alone.
-// Our own, for Crystal: the rim of the glass is a lens. Red moves what is behind it sideways, green up and down; the middle stands still.
+// Our own, for Glass (crystal): the rim of the glass is a lens. Red moves what is behind it sideways, green up and down; the middle stands still.
 const stops = (colour: string, rim: number) =>
   `<stop stop-color='${colour === 'r' ? '#f00' : '#0f0'}'/><stop offset='${rim}' stop-color='${colour === 'r' ? '#800000' : '#008000'}'/><stop offset='${1 - rim}' stop-color='${colour === 'r' ? '#800000' : '#008000'}'/><stop offset='1' stop-color='#000'/>`;
 const lens = encodeURIComponent(

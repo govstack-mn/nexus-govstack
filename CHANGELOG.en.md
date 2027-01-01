@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** The design “Crystal” is now called “Glass”, and looks more like it: folds of colour with a lit edge stand behind it, each card lies in a
+  clear rim, and the main buttons are lit from within. The value of the setting (`crystal`) stays. The earlier “Glass” (`glass`) is now “Frosted”.
 - **Fixed:** The blue band no longer covers the top of the card on the consent, first-setup and e-ID return pages ([web/src/auth/Frame.tsx](web/src/auth/Frame.tsx)).
 - **Changed:** Switches, choices and states carry their own sign; progress bars, tabs and fields are new ([web/src/look/details.css](web/src/look/details.css)).
   Mongolian ornaments were tried and taken out again.

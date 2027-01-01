@@ -1,4 +1,4 @@
-/* The design "Crystal", after Apple's Liquid Glass. What one works with is glass that floats over the page: the header, the menu, and what opens.
+/* The design "Glass" (its id is crystal: people and platforms have it saved), after Apple's Liquid Glass. What one works with is glass that floats over the page: the header, the menu, and what opens.
    What one reads is not glass: a card is a nearly solid sheet. So are Apple's own rules (Human Interface Guidelines, Materials). */
 [data-look='crystal'] {
   --glass: light-dark(rgb(255 255 255 / 0.36), rgb(70 74 110 / 0.34));
@@ -9,7 +9,18 @@
   /* The light on the rim: bright where it comes in and where it goes out, and a shade under the glass */
   --rim-light:
     inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.2)), inset 1.5px 1.5px 1.5px -1px light-dark(#fff, rgb(255 255 255 / 0.7)),
-    inset -1.5px -1.5px 1.5px -1px light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.42)), inset 0 0 12px light-dark(rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06));
+    inset -1.5px -1.5px 1.5px -1px light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.42)),
+    /* and a breath of the rainbow where the light breaks */
+    inset 3px 3px 4px -3px light-dark(rgb(0 190 255 / 0.5), rgb(90 210 255 / 0.5)), inset -3px -3px 4px -3px light-dark(rgb(255 70 170 / 0.45), rgb(255 120 200 / 0.45)),
+    inset 0 0 12px light-dark(rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06));
+  --tray:
+    inset 0 0 0 0.5px light-dark(#fff, rgb(255 255 255 / 0.16)), 0 0 0 2px light-dark(rgb(255 255 255 / 0.3), rgb(130 140 255 / 0.12)),
+    0 0 0 2.5px light-dark(rgb(255 255 255 / 0.9), rgb(170 180 255 / 0.3)), 0 10px 30px light-dark(rgb(30 34 80 / 0.12), rgb(0 0 0 / 0.34));
+  /* Light that falls over a sheet from the upper left */
+  --sheen: linear-gradient(118deg, light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.13)), transparent 34% 72%, light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.06)));
+  /* What one presses in the colour of the platform is lit from within */
+  --lit: radial-gradient(120% 90% at 50% 118%, rgb(255 255 255 / 0.2), transparent 62%), linear-gradient(rgb(255 255 255 / 0.1), transparent 46%);
+  --lit-rim: inset 0 1px 1px rgb(255 255 255 / 0.5), inset 0 -1px 1px rgb(255 255 255 / 0.22), 0 4px 16px color-mix(in srgb, var(--ui-c1) 38%, transparent);
   --afloat: 0 0 0 0.5px light-dark(rgb(30 34 80 / 0.07), rgb(0 0 0 / 0.4)), 0 8px 26px light-dark(rgb(30 34 80 / 0.14), rgb(0 0 0 / 0.36));
 }
 [data-look='crystal'] .frame {
@@ -73,7 +84,7 @@
   left: 0;
   right: 0;
   border-radius: 30px;
-  background: var(--glass-thick);
+  background: var(--sheen), var(--glass-thick);
   box-shadow: var(--rim-light), 0 0 0 0.5px light-dark(rgb(30 34 80 / 0.1), rgb(0 0 0 / 0.5)), 0 24px 60px light-dark(rgb(30 34 80 / 0.28), rgb(0 0 0 / 0.55));
   backdrop-filter: var(--blur-thick);
   clip-path: none;
@@ -130,7 +141,7 @@
   position: absolute;
   inset: 0;
   border-radius: 30px;
-  background: var(--glass);
+  background: var(--sheen), var(--glass);
   box-shadow: var(--rim-light), var(--afloat);
   backdrop-filter: var(--blur);
 }
@@ -152,14 +163,14 @@
   background: none;
 }
 
-/* ---- What one reads: nearly solid, without a blur ---- */
+/* ---- What one reads: a nearly solid sheet, without a blur, that lies in a clear tray ---- */
 [data-look='crystal'] .frame :is(.home-card, .bar-card, .table-two-tone, .rounded-card.bg-card),
 [data-look='crystal'] .samples-charts section:is([class*='-card '], [class$='-card']),
 [data-look='crystal'] .samples-charts section > [class$='-card'],
 [data-look='crystal'] .frame .stat-charts-card {
   border: 0;
-  background-color: color-mix(in srgb, var(--ui-card) 84%, transparent);
-  box-shadow: 0 0 0 0.5px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.12)), 0 6px 24px light-dark(rgb(30 34 80 / 0.08), rgb(0 0 0 / 0.24));
+  background-color: light-dark(color-mix(in srgb, var(--ui-card) 78%, transparent), color-mix(in srgb, var(--ui-card) 86%, transparent));
+  box-shadow: var(--tray);
 }
 /* The figures stand on the same sheets; the colour is in their drawings. */
 [data-look='crystal'] .frame .stat-charts .stat-charts-item[data-ground] {
@@ -181,7 +192,7 @@
 [data-look='crystal'] .frame-beside {
   border: 0;
   border-radius: 30px;
-  background: var(--glass-thick);
+  background: var(--sheen), var(--glass-thick);
   box-shadow: var(--rim-light), var(--afloat);
   backdrop-filter: var(--blur-thick);
 }
@@ -190,7 +201,48 @@
   background-color: color-mix(in srgb, var(--ui-card) 92%, transparent);
 }
 
+/* ---- What one presses ---- */
+[data-look='crystal'] :is(.ui-button, .ui-tab, button, a).bg-primary:not(:disabled) {
+  background-image: var(--lit);
+  box-shadow: var(--lit-rim);
+}
+[data-look='crystal'] .frame .frame-bar .frame-ai button {
+  background-image: var(--lit);
+  box-shadow: var(--lit-rim);
+}
+/* A row of tabs on the page is a pane with its drop; on a card it stays as it is. */
+[data-look='crystal'] .ui-tabs:not(.rounded-card *) {
+  border-color: transparent;
+  border-radius: 24px;
+  background: light-dark(rgb(255 255 255 / 0.6), rgb(50 54 92 / 0.6));
+  box-shadow: var(--rim-light), var(--afloat);
+}
+[data-look='crystal'] .ui-tab {
+  border-radius: 20px;
+}
+/* A conversation stands on the page itself: a veil without edges keeps the folds from running through its words. */
+[data-look='crystal'] .frame .ui-talk {
+  --veil: color-mix(in srgb, var(--ui-page) 78%, transparent);
+  background: linear-gradient(to right, transparent, var(--veil) max(0px, 50% - 23rem), var(--veil) min(100%, 50% + 23rem), transparent);
+}
+/* A window over the page: thick glass round it, a sheet to read on inside. */
+[data-look='crystal'] dialog.bg-card {
+  border: 0;
+  background: var(--sheen), color-mix(in srgb, var(--ui-card) 94%, transparent);
+  box-shadow:
+    inset 0 0 0 0.5px light-dark(#fff, rgb(255 255 255 / 0.2)), 0 0 0 7px light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.12)),
+    0 0 0 8px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.3)), 0 30px 80px rgb(10 12 40 / 0.45);
+}
+[data-look='crystal'] dialog.bg-card::backdrop {
+  background: light-dark(rgb(30 32 90 / 0.3), rgb(4 5 20 / 0.55));
+  backdrop-filter: blur(8px) saturate(1.3);
+}
+
 @media (max-width: 47.99rem) {
+  /* A narrow screen shows a part of the folds (palettes.ts), not all of them squeezed. */
+  [data-look='crystal'] {
+    --fold: 2.1;
+  }
   [data-look='crystal'] .frame-bar .topbar .topbar-place .topbar-panel {
     top: calc(100% + 2px);
     left: 8px;
@@ -224,6 +276,9 @@
     --glass-over: var(--ui-card-2);
     --blur: none;
     --blur-thick: none;
+    --sheen: none;
+    --tray: 0 0 0 1px var(--ui-line-strong);
+    --ui-behind: var(--ui-page) !important;
     --ui-pane: var(--ui-card) !important;
   }
 }

@@ -293,7 +293,7 @@ export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; 
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex-1 overflow-y-auto">
+      <div className="ui-talk flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
           {current && steps.length > 0 && (
             <Actions key={current} conversation={current} title={data?.title ?? ''} messages={steps.map((step) => step.message)} />
