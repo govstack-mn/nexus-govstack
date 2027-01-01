@@ -9,7 +9,7 @@ export type Both = [light: Names, dark: Names];
  */
 const fold = (size: string, at: string, colour: string, share: number, night: boolean) => {
   // Words stand on it in any colour that is worn, so it is never darker by day, or lighter by night, than they can be read on.
-  const body = `oklch(from color-mix(in oklab, ${colour} ${share}%, ${night ? 'black' : 'white'}) ${night ? 'min(l, 0.34)' : 'max(l, 0.9)'} c h)`;
+  const body = `oklch(from color-mix(in oklab, ${colour} ${share}%, ${night ? 'black' : 'white'}) ${night ? 'min(l, 0.34)' : 'max(l, 0.92)'} c h)`;
   const light = night ? `oklch(from ${colour} 0.46 calc(c * 0.6) h)` : `color-mix(in oklab, ${colour} 12%, white)`;
   const clear = (part: number, of: string) => `color-mix(in srgb, ${of} ${part}%, transparent)`;
   return `radial-gradient(${size} at ${at}, transparent 34%, ${clear(46, body)} 72%, ${clear(92, body)} 97%, ${clear(night ? 60 : 95, light)} 99.3%, transparent 99.8%)`;
