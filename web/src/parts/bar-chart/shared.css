@@ -1,7 +1,7 @@
 /* The bones of all bar charts: where things stand and how large words are, and the two colours of a bar. */
 .bar-chart {
-  --bar: light-dark(var(--ui-c1), var(--ui-c2));
-  --on-bar: light-dark(var(--ui-on-c1), var(--ui-on-c2));
+  --bar: var(--ui-done, light-dark(var(--ui-c1), var(--ui-c2)));
+  --on-bar: var(--ui-on-done, light-dark(var(--ui-on-c1), var(--ui-on-c2)));
   /* The bar you are on */
   --lit: light-dark(var(--ui-c2), var(--ui-c3));
   --on-lit: light-dark(var(--ui-on-c2), var(--ui-on-c3));
@@ -148,7 +148,7 @@
   content: '';
   position: absolute;
   inset: -2px -7px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--ui-corner, 1));
   box-shadow: 0 0 0 2.5px currentColor;
 }
 .bar-empty {

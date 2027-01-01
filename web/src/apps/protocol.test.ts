@@ -32,6 +32,9 @@ describe('the tab wire', () => {
     expect(url.search).toBe('?a=1');
     expect(new URLSearchParams(url.hash.slice(1)).get('nexus_launch')).toBe('tok');
     expect(new URLSearchParams(url.hash.slice(1)).get('nexus_look')).toBe('soft');
+    expect(url.hash).not.toContain('nexus_colours');
+    const worn = new URL(frameURL('https://app.example.mn/', 'https://nexus.example.mn', 'tok', 'glass', { page: '#ffffff' }));
+    expect(new URLSearchParams(worn.hash.slice(1)).get('nexus_colours')).toBe('{"page":"#ffffff"}');
   });
 
   it('goes back after sign-in only to this origin', () => {

@@ -1,0 +1,400 @@
+/* What Dashmason's styles, colours and amounts change in the parts that are here (LICENSE). Each rule is as it comes, behind what it is for. */
+:root:where([data-tint='ake']) .frame .side-menu-frame {
+  --light: var(--ui-lead);
+  --on-light: #fff;
+}
+:root:where([data-tint='magnolia']) .frame .side-menu-frame {
+  --light: var(--ui-lead);
+  --on-light: #fff;
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where(:not([data-tint]), [data-tint='own']) .frame .stat-charts,
+:root:where(:not([data-look='bold'], [data-look='soft'])):where(:not([data-tint]), [data-tint='own']) .frame .bar-drums {
+  --ui-c1: var(--ui-lead);
+  --ui-on-c1: #fff;
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where(:not([data-tint]), [data-tint='own']) .frame .side-menu-frame .side-menu-tip {
+  box-shadow: var(--ui-up);
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where(:not([data-tint]), [data-tint='own']) .frame .stat-charts-note {
+  box-shadow:
+    0 0 0 1px var(--ui-line-strong),
+    var(--ui-up);
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where(:not([data-tint]), [data-tint='own']) .frame .header-two-tone,
+:root:where(:not([data-look='bold'], [data-look='soft'])):where(:not([data-tint]), [data-tint='own']) .frame .table-two-tone {
+  --ui-done: light-dark(var(--ui-accent), var(--ui-c2));
+  --ui-on-done: light-dark(var(--ui-on-accent), var(--ui-on-c2));
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where(:not([data-tint]), [data-tint='own']) .frame .side-menu-frame {
+  --raised: oklch(from color-mix(in oklab, var(--on-deep) var(--ui-badge, 18%), var(--deep)) min(l, 0.535) c h);
+  --lighter: color-mix(in oklab, var(--deep) max(78%, var(--ui-between, 78%)), var(--light));
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .stat-charts,
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .bar-drums {
+  --ui-c1: var(--ui-lead);
+  --ui-on-c1: #fff;
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .side-menu-frame {
+  --deep: light-dark(var(--ui-c1), var(--ui-deep, color-mix(in oklab, var(--ui-c1) 44%, var(--ui-card))));
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .stat-charts {
+  --middle: oklch(from var(--ui-c1) calc(l + 0.16) c h);
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .side-menu-frame .side-menu-face {
+  background: light-dark(var(--on-deep), var(--raised));
+  color: light-dark(var(--deep), var(--on-deep));
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .bar-drums .is-5 .bar-rim,
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .bar-drums .is-5 .bar-lid {
+  fill: oklch(from var(--ui-c5) calc(l + 0.1) c h);
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .side-menu-frame .side-menu-tip {
+  box-shadow: var(--ui-up);
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .stat-charts-note {
+  box-shadow:
+    0 0 0 1px var(--ui-line-strong),
+    var(--ui-up);
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .header-two-tone,
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .table-two-tone {
+  --ui-done: light-dark(var(--ui-accent), var(--ui-c2));
+  --ui-on-done: light-dark(var(--ui-on-accent), var(--ui-on-c2));
+}
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .side-menu-frame {
+  --lighter: light-dark(oklch(from var(--deep) calc(l - 0.04) c h), oklch(from var(--deep) calc(l + 0.05) c h));
+}
+:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .stat-charts,
+:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .bar-drums {
+  --ui-c1: var(--ui-lead);
+  --ui-on-c1: #fff;
+}
+:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .side-menu-frame {
+  --deep: light-dark(var(--ui-c1), var(--ui-deep, var(--ui-card-2)));
+}
+:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .stat-charts {
+  --ink: light-dark(var(--ui-c5), var(--ui-card-2));
+  --middle: oklch(from var(--ui-c1) calc(l + 0.16) c h);
+  --ice-ground: oklch(from var(--ui-card-2) calc(l + 0.09) c h);
+  --ice-track: oklch(from var(--ui-card-2) calc(l + 0.2) c h);
+}
+:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .stat-charts-item[data-ground='ice'] {
+  --ground: light-dark(var(--ui-c3), var(--ice-ground));
+  --track: light-dark(color-mix(in oklab, var(--ui-c3) 55%, #fff), var(--ice-track));
+}
+:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .side-menu-frame .side-menu-face {
+  background: light-dark(var(--on-deep), var(--raised));
+  color: light-dark(var(--deep), var(--on-deep));
+}
+:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .bar-drums .is-5 .bar-rim,
+:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .bar-drums .is-5 .bar-lid {
+  fill: oklch(from var(--ui-c5) calc(l + 0.1) c h);
+}
+:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .side-menu-frame {
+  --lighter: light-dark(oklch(from var(--deep) calc(l - 0.04) c h), oklch(from var(--deep) calc(l + 0.05) c h));
+}
+:root:where([data-tint], :not([data-look='bold'], [data-look='soft'])) .frame .header-two-tone .header-card-text,
+:root:where([data-tint], :not([data-look='bold'], [data-look='soft'])) .frame .header-two-tone .header-card-line .header-card-text > *,
+:root:where([data-tint], :not([data-look='bold'], [data-look='soft'])) .frame .table-two-tone tbody td,
+:root:where([data-tint], :not([data-look='bold'], [data-look='soft'])) .frame .table-two-tone tbody [data-empty] > td {
+  --ui-card-2: var(--ui-mist);
+}
+:root:where([data-tint], :not([data-look='bold'], [data-look='soft'])) .frame .header-two-tone,
+:root:where([data-tint], :not([data-look='bold'], [data-look='soft'])) .frame .table-two-tone {
+  --ui-c1: var(--ui-accent);
+  --ui-on-c1: var(--ui-on-accent);
+}
+:root:where([data-tint], :not([data-look='bold'], [data-look='soft'])) .frame .header-two-tone {
+  --lift: var(--ui-up);
+  --divider: var(--ui-hair);
+}
+:root:where([data-tint], :not([data-look='bold'], [data-look='soft'])) .frame .bar-chart:not(.bar-everyday) .is-5 {
+  --part: var(--ui-fifth, var(--ui-c5));
+}
+:root:where([data-tint], :not([data-look='bold'], [data-look='soft']))
+  .frame
+  .table-two-tone
+  tbody
+  tr:not([data-tone='now'], [data-tone='done'], [data-tone='bad'])
+  > th::before {
+  background: var(--ui-ice);
+}
+:root:where([data-look]) .frame .stat-drums .stat-charts-name {
+  min-height: 44px;
+  line-height: 22px;
+}
+:root:where([data-look]) .frame .stat-drums .stat-charts-name > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  text-wrap: balance;
+}
+:root:where([data-amount='white']) .frame .side-menu-frame {
+  --calm-big: var(--ui-card);
+  --calm-here: light-dark(
+    oklch(from var(--ui-c2) calc(0.9 + 0.05 * var(--ui-c2-yellow, 0)) min(c, 0.05 + 0.005 * var(--ui-c2-yellow, 0), var(--ui-c2-most-white, 1)) h),
+    oklch(from var(--ui-c2) 0.42 min(c, 0.12, 0.42 * var(--ui-c2-dim, 1)) h)
+  );
+  --calm-rest: var(--ui-card-2);
+}
+:root:where([data-amount='white']) .frame .side-menu-frame {
+  --deep: var(--calm-big);
+  --on-deep: var(--ui-text);
+  --light: var(--calm-here);
+  --on-light: var(--ui-text);
+  --pale: var(--calm-rest);
+  --on-pale: var(--ui-text);
+}
+:root:where([data-amount='white']) .frame .stat-charts .stat-charts-item[data-ground='deep'] {
+  --ground: light-dark(var(--ui-card), var(--ui-card-2));
+  --on-ground: light-dark(var(--ui-text), var(--white));
+  --bar: light-dark(var(--deep), var(--sky));
+  --on-bar: light-dark(var(--white), var(--dark));
+  --track: light-dark(color-mix(in oklab, var(--ice) 42%, var(--ui-card)), color-mix(in oklab, var(--ui-c1) 30%, var(--ui-c5)));
+  --ribbon: light-dark(var(--deep), var(--ice));
+  --shine: light-dark(var(--ice), var(--white));
+  --badge: light-dark(var(--deep), var(--ice));
+  --on-badge: light-dark(var(--white), var(--dark));
+  --now: light-dark(var(--coral), var(--sky));
+  --on-now: light-dark(transparent, var(--dark));
+  --bar-2: light-dark(var(--bar), var(--middle));
+  --body: light-dark(var(--sky), var(--deep));
+  --rim: light-dark(var(--ice), var(--sky));
+  --ridge: transparent;
+  --shade-1: var(--ink);
+  --shade-2: light-dark(var(--sky), var(--deep));
+  --shade-3: light-dark(color-mix(in oklab, var(--sky) 55%, var(--ice)), var(--sky));
+  --shade-4: light-dark(var(--ice), color-mix(in oklab, var(--sky) 50%, var(--ice)));
+  --shade-5: light-dark(color-mix(in oklab, var(--ice) 25%, var(--white)), color-mix(in oklab, var(--ice) 40%, var(--white)));
+}
+:root:where([data-amount='white']) .frame .stat-charts .stat-charts-item[data-ground='sky'] {
+  --ground: light-dark(var(--ui-card), var(--ui-card-2));
+  --on-ground: light-dark(var(--ui-text), var(--white));
+  --bar: light-dark(var(--deep), var(--sky));
+  --on-bar: light-dark(var(--white), var(--dark));
+  --track: light-dark(color-mix(in oklab, var(--ice) 42%, var(--ui-card)), color-mix(in oklab, var(--ui-c1) 30%, var(--ui-c5)));
+  --ribbon: light-dark(var(--deep), var(--ice));
+  --shine: light-dark(var(--ice), var(--white));
+  --badge: light-dark(var(--deep), var(--ice));
+  --on-badge: light-dark(var(--white), var(--dark));
+  --now: light-dark(var(--dark), var(--sky));
+  --on-now: light-dark(var(--white), var(--dark));
+  --bar-2: light-dark(color-mix(in oklab, var(--deep) 78%, var(--dark)), var(--middle));
+  --body: var(--deep);
+  --rim: light-dark(light-dark(var(--ink), var(--dark)), var(--sky));
+  --ridge: light-dark(light-dark(var(--ink), var(--dark)), transparent);
+  --shade-1: var(--ink);
+  --shade-2: var(--deep);
+  --shade-3: light-dark(color-mix(in oklab, var(--sky) 40%, var(--ice)), var(--sky));
+  --shade-4: light-dark(var(--ice), color-mix(in oklab, var(--sky) 50%, var(--ice)));
+  --shade-5: light-dark(color-mix(in oklab, var(--ice) 25%, var(--white)), color-mix(in oklab, var(--ice) 40%, var(--white)));
+}
+:root:where([data-amount='white']) .frame .stat-charts .stat-charts-item[data-ground='ink'] {
+  --ground: light-dark(var(--ui-card), var(--ink));
+  --on-ground: light-dark(var(--ui-text), var(--white));
+  --bar: light-dark(var(--deep), var(--sky));
+  --on-bar: light-dark(var(--white), var(--dark));
+  --track: light-dark(color-mix(in oklab, var(--ice) 42%, var(--ui-card)), color-mix(in oklab, var(--ink) 78%, var(--sky)));
+  --ribbon: light-dark(var(--deep), var(--sky));
+  --shine: light-dark(var(--ice), color-mix(in oklab, var(--ice) 48%, var(--white)));
+  --badge: light-dark(var(--deep), light-dark(var(--ice), var(--sky)));
+  --on-badge: light-dark(var(--white), var(--dark));
+}
+:root:where([data-amount='white']) .frame .stat-charts .stat-charts-item[data-ground='ice'] {
+  --ground: light-dark(var(--ui-card), var(--ice-ground, color-mix(in oklab, var(--ui-c1) 36%, var(--ui-card-2))));
+  --on-ground: light-dark(var(--ui-text), light-dark(var(--dark), var(--white)));
+  --bar: light-dark(var(--deep), light-dark(var(--deep), color-mix(in oklab, var(--sky) 60%, var(--deep))));
+  --on-bar: light-dark(var(--white), light-dark(var(--white), var(--dark)));
+  --track: light-dark(color-mix(in oklab, var(--ice) 42%, var(--ui-card)), var(--ice-track, color-mix(in oklab, var(--ui-c1) 30%, var(--ui-c5))));
+  --ribbon: light-dark(var(--deep), light-dark(var(--deep), var(--ice)));
+  --shine: light-dark(var(--ice), light-dark(color-mix(in oklab, var(--deep) 40%, var(--ice)), var(--white)));
+  --badge: light-dark(var(--deep), light-dark(var(--ink), var(--ice)));
+  --on-badge: light-dark(var(--white), light-dark(var(--white), var(--dark)));
+}
+:root:where([data-amount='white']) .frame .side-menu-frame {
+  --raised: light-dark(
+    color-mix(in oklab, var(--on-deep) 18%, var(--deep)),
+    oklch(from color-mix(in oklab, var(--on-deep) 18%, var(--deep)) min(l, 0.535) c h)
+  );
+  --room: light-dark(var(--lighter), oklch(from var(--lighter) min(l, 0.57) c h));
+}
+:root:where([data-amount='quiet']) .frame .side-menu-frame {
+  --calm-big: light-dark(
+    oklch(from var(--ui-lead, var(--ui-c1)) 0.965 min(c, 0.014) h),
+    oklch(from var(--ui-lead, var(--ui-c1)) 0.25 min(c, 0.03, 0.25 * var(--ui-c1-dim, 1)) h)
+  );
+  --calm-here: light-dark(
+    oklch(from var(--ui-c2) calc(0.84 + 0.1 * var(--ui-c2-yellow, 0)) min(c, 0.085 + 0.0085 * var(--ui-c2-yellow, 0), var(--ui-c2-most-quiet, 1)) h),
+    oklch(from var(--ui-c2) 0.42 min(c, 0.12, 0.42 * var(--ui-c2-dim, 1)) h)
+  );
+  --calm-rest: var(--ui-card-2);
+}
+:root:where([data-amount='quiet']) .frame .side-menu-frame {
+  --deep: var(--calm-big);
+  --on-deep: var(--ui-text);
+  --light: var(--calm-here);
+  --on-light: var(--ui-text);
+  --pale: var(--calm-rest);
+  --on-pale: var(--ui-text);
+}
+:root:where([data-amount='quiet']) .frame .stat-charts .stat-charts-item[data-ground='deep'] {
+  --ground: light-dark(var(--ui-card), oklch(from var(--ui-lead, var(--ui-c1)) 0.29 min(c, 0.05, 0.29 * var(--ui-c1-dim, 1)) h));
+  --on-ground: light-dark(var(--ui-text), var(--white));
+  --bar: light-dark(var(--deep), var(--sky));
+  --on-bar: light-dark(var(--white), var(--dark));
+  --track: light-dark(color-mix(in oklab, var(--ice) 42%, var(--ui-card)), color-mix(in oklab, var(--ui-c1) 30%, var(--ui-c5)));
+  --ribbon: light-dark(var(--deep), var(--ice));
+  --shine: light-dark(var(--ice), var(--white));
+  --badge: light-dark(var(--deep), var(--ice));
+  --on-badge: light-dark(var(--white), var(--dark));
+  --now: light-dark(var(--coral), var(--sky));
+  --on-now: light-dark(transparent, var(--dark));
+  --bar-2: light-dark(var(--bar), var(--middle));
+  --body: light-dark(var(--sky), var(--deep));
+  --rim: light-dark(var(--ice), var(--sky));
+  --ridge: transparent;
+  --shade-1: var(--ink);
+  --shade-2: light-dark(var(--sky), var(--deep));
+  --shade-3: light-dark(color-mix(in oklab, var(--sky) 55%, var(--ice)), var(--sky));
+  --shade-4: light-dark(var(--ice), color-mix(in oklab, var(--sky) 50%, var(--ice)));
+  --shade-5: light-dark(color-mix(in oklab, var(--ice) 25%, var(--white)), color-mix(in oklab, var(--ice) 40%, var(--white)));
+}
+:root:where([data-amount='quiet']) .frame .stat-charts .stat-charts-item[data-ground='sky'] {
+  --ground: light-dark(var(--ui-card), oklch(from var(--ui-lead, var(--ui-c1)) 0.29 min(c, 0.05, 0.29 * var(--ui-c1-dim, 1)) h));
+  --on-ground: light-dark(var(--ui-text), var(--white));
+  --bar: light-dark(var(--deep), var(--sky));
+  --on-bar: light-dark(var(--white), var(--dark));
+  --track: light-dark(color-mix(in oklab, var(--ice) 42%, var(--ui-card)), color-mix(in oklab, var(--ui-c1) 30%, var(--ui-c5)));
+  --ribbon: light-dark(var(--deep), var(--ice));
+  --shine: light-dark(var(--ice), var(--white));
+  --badge: light-dark(var(--deep), var(--ice));
+  --on-badge: light-dark(var(--white), var(--dark));
+  --now: light-dark(var(--dark), var(--sky));
+  --on-now: light-dark(var(--white), var(--dark));
+  --bar-2: light-dark(color-mix(in oklab, var(--deep) 78%, var(--dark)), var(--middle));
+  --body: var(--deep);
+  --rim: light-dark(light-dark(var(--ink), var(--dark)), var(--sky));
+  --ridge: light-dark(light-dark(var(--ink), var(--dark)), transparent);
+  --shade-1: var(--ink);
+  --shade-2: var(--deep);
+  --shade-3: light-dark(color-mix(in oklab, var(--sky) 40%, var(--ice)), var(--sky));
+  --shade-4: light-dark(var(--ice), color-mix(in oklab, var(--sky) 50%, var(--ice)));
+  --shade-5: light-dark(color-mix(in oklab, var(--ice) 25%, var(--white)), color-mix(in oklab, var(--ice) 40%, var(--white)));
+}
+:root:where([data-amount='quiet']) .frame .stat-charts .stat-charts-item[data-ground='ink'] {
+  --ground: light-dark(var(--ui-card), var(--ink));
+  --on-ground: light-dark(var(--ui-text), var(--white));
+  --bar: light-dark(var(--deep), var(--sky));
+  --on-bar: light-dark(var(--white), var(--dark));
+  --track: light-dark(color-mix(in oklab, var(--ice) 42%, var(--ui-card)), color-mix(in oklab, var(--ink) 78%, var(--sky)));
+  --ribbon: light-dark(var(--deep), var(--sky));
+  --shine: light-dark(var(--ice), color-mix(in oklab, var(--ice) 48%, var(--white)));
+  --badge: light-dark(var(--deep), light-dark(var(--ice), var(--sky)));
+  --on-badge: light-dark(var(--white), var(--dark));
+}
+:root:where([data-amount='quiet']) .frame .stat-charts .stat-charts-item[data-ground='ice'] {
+  --ground: light-dark(var(--ui-card), var(--ice-ground, color-mix(in oklab, var(--ui-c1) 36%, var(--ui-card-2))));
+  --on-ground: light-dark(var(--ui-text), light-dark(var(--dark), var(--white)));
+  --bar: light-dark(var(--deep), light-dark(var(--deep), color-mix(in oklab, var(--sky) 60%, var(--deep))));
+  --on-bar: light-dark(var(--white), light-dark(var(--white), var(--dark)));
+  --track: light-dark(color-mix(in oklab, var(--ice) 42%, var(--ui-card)), var(--ice-track, color-mix(in oklab, var(--ui-c1) 30%, var(--ui-c5))));
+  --ribbon: light-dark(var(--deep), light-dark(var(--deep), var(--ice)));
+  --shine: light-dark(var(--ice), light-dark(color-mix(in oklab, var(--deep) 40%, var(--ice)), var(--white)));
+  --badge: light-dark(var(--deep), light-dark(var(--ink), var(--ice)));
+  --on-badge: light-dark(var(--white), light-dark(var(--white), var(--dark)));
+}
+:root:where([data-amount='quiet']) .frame .side-menu-frame {
+  --raised: light-dark(
+    color-mix(in oklab, var(--on-deep) 18%, var(--deep)),
+    oklch(from color-mix(in oklab, var(--on-deep) 18%, var(--deep)) min(l, 0.535) c h)
+  );
+  --room: light-dark(var(--lighter), oklch(from var(--lighter) min(l, 0.57) c h));
+}
+:root:where([data-amount='soft']) .frame .side-menu-frame {
+  --calm-big: light-dark(
+    oklch(from var(--ui-lead, var(--ui-c1)) calc(0.9 + 0.05 * var(--ui-c1-yellow, 0)) min(c, 0.05 + 0.005 * var(--ui-c1-yellow, 0), var(--ui-c1-most, 1)) h),
+    oklch(from var(--ui-lead, var(--ui-c1)) 0.29 min(c, 0.06, 0.29 * var(--ui-c1-dim, 1)) h)
+  );
+  --calm-here: light-dark(
+    oklch(from var(--ui-c2) calc(0.78 + 0.1 * var(--ui-c2-yellow, 0)) min(c, 0.12 + 0.012 * var(--ui-c2-yellow, 0), var(--ui-c2-most-soft, 1)) h),
+    oklch(from var(--ui-c2) 0.42 min(c, 0.12, 0.42 * var(--ui-c2-dim, 1)) h)
+  );
+  --calm-rest: light-dark(var(--ui-card), var(--ui-card-2));
+}
+:root:where([data-amount='soft']) .frame .side-menu-frame {
+  --deep: var(--calm-big);
+  --on-deep: var(--ui-text);
+  --light: var(--calm-here);
+  --on-light: var(--ui-text);
+  --pale: var(--calm-rest);
+  --on-pale: var(--ui-text);
+}
+:root:where([data-amount='soft']) .frame .stat-charts:not(.stat-index) .stat-charts-item[data-ground='deep'] {
+  --ground: light-dark(var(--ice), oklch(from var(--ui-lead, var(--ui-c1)) 0.33 min(c, 0.09, 0.33 * var(--ui-c1-dim, 1)) h));
+  --on-ground: light-dark(var(--dark), var(--white));
+  --bar: light-dark(var(--deep), var(--sky));
+  --on-bar: light-dark(var(--white), var(--dark));
+  --ribbon: light-dark(var(--deep), var(--ice));
+  --shine: light-dark(color-mix(in oklab, var(--deep) 40%, var(--ice)), var(--white));
+  --track: light-dark(color-mix(in oklab, var(--ice) 55%, var(--white)), color-mix(in oklab, var(--ui-c1) 30%, var(--ui-c5)));
+  --badge: light-dark(var(--ink), var(--ice));
+  --on-badge: light-dark(var(--white), var(--dark));
+  --ridge: light-dark(var(--ink), transparent);
+  --shade-1: var(--ink);
+  --shade-2: var(--deep);
+  --shade-3: light-dark(var(--middle), var(--sky));
+  --shade-4: light-dark(var(--sky), color-mix(in oklab, var(--sky) 50%, var(--ice)));
+  --shade-5: light-dark(color-mix(in oklab, var(--sky) 42%, var(--white)), color-mix(in oklab, var(--ice) 40%, var(--white)));
+  --now: light-dark(var(--coral), var(--sky));
+  --on-now: light-dark(transparent, var(--dark));
+  --bar-2: light-dark(var(--bar), var(--middle));
+  --body: light-dark(var(--sky), var(--deep));
+  --rim: light-dark(var(--ice), var(--sky));
+}
+:root:where([data-amount='soft']) .frame .stat-charts:not(.stat-index) .stat-charts-item[data-ground='sky'] {
+  --ground: light-dark(var(--ice), oklch(from var(--ui-lead, var(--ui-c1)) 0.33 min(c, 0.09, 0.33 * var(--ui-c1-dim, 1)) h));
+  --on-ground: light-dark(var(--dark), var(--white));
+  --bar: light-dark(var(--deep), var(--sky));
+  --on-bar: light-dark(var(--white), var(--dark));
+  --ribbon: light-dark(var(--deep), var(--ice));
+  --shine: light-dark(color-mix(in oklab, var(--deep) 40%, var(--ice)), var(--white));
+  --track: light-dark(color-mix(in oklab, var(--ice) 55%, var(--white)), color-mix(in oklab, var(--ui-c1) 30%, var(--ui-c5)));
+  --badge: light-dark(var(--ink), var(--ice));
+  --on-badge: light-dark(var(--white), var(--dark));
+  --ridge: light-dark(var(--ink), transparent);
+  --shade-1: var(--ink);
+  --shade-2: var(--deep);
+  --shade-3: light-dark(var(--middle), var(--sky));
+  --shade-4: light-dark(var(--sky), color-mix(in oklab, var(--sky) 50%, var(--ice)));
+  --shade-5: light-dark(color-mix(in oklab, var(--sky) 42%, var(--white)), color-mix(in oklab, var(--ice) 40%, var(--white)));
+  --now: light-dark(var(--dark), var(--sky));
+  --on-now: light-dark(var(--white), var(--dark));
+  --bar-2: light-dark(color-mix(in oklab, var(--deep) 78%, var(--dark)), var(--middle));
+  --body: var(--deep);
+  --rim: light-dark(light-dark(var(--ink), var(--dark)), var(--sky));
+}
+:root:where([data-amount='soft']) .frame .stat-charts:not(.stat-index) .stat-charts-item[data-ground='ink'] {
+  --ground: light-dark(var(--ice), var(--ink));
+  --on-ground: light-dark(var(--dark), var(--white));
+  --bar: light-dark(var(--deep), var(--sky));
+  --on-bar: light-dark(var(--white), var(--dark));
+  --ribbon: light-dark(var(--deep), var(--sky));
+  --shine: light-dark(color-mix(in oklab, var(--deep) 40%, var(--ice)), color-mix(in oklab, var(--ice) 48%, var(--white)));
+  --track: light-dark(color-mix(in oklab, var(--ice) 55%, var(--white)), color-mix(in oklab, var(--ink) 78%, var(--sky)));
+  --badge: light-dark(var(--ink), light-dark(var(--ice), var(--sky)));
+  --on-badge: light-dark(var(--white), var(--dark));
+  --ridge: light-dark(var(--ink), transparent);
+  --shade-1: light-dark(var(--ink), var(--deep));
+  --shade-2: light-dark(var(--deep), var(--middle));
+  --shade-3: light-dark(var(--middle), var(--sky));
+  --shade-4: light-dark(var(--sky), color-mix(in oklab, var(--sky) 50%, var(--ice)));
+  --shade-5: light-dark(color-mix(in oklab, var(--sky) 42%, var(--white)), var(--ice));
+}
+:root:where([data-amount='soft']) .frame .side-menu-frame {
+  --raised: light-dark(
+    color-mix(in oklab, var(--on-deep) 18%, var(--deep)),
+    oklch(from color-mix(in oklab, var(--on-deep) 18%, var(--deep)) min(l, 0.535) c h)
+  );
+  --room: light-dark(var(--lighter), oklch(from var(--lighter) min(l, 0.57) c h));
+}

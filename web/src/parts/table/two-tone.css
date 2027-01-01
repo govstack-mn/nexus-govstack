@@ -106,7 +106,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--ui-corner, 1));
 }
 .table-two-tone thead svg {
   width: 16px;

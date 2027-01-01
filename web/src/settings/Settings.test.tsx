@@ -27,15 +27,19 @@ const at = (path: string) =>
   );
 
 describe('Settings', () => {
-  it('changes the design, and goes back to the platform’s', async () => {
+  it('has a page for the design and its colours, and goes back to the platform’s', async () => {
     localStorage.clear();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ look: 'soft' }));
-    at('/settings/general');
+    at('/settings/look');
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Зөөлөн' })).toBeChecked());
-    await userEvent.click(screen.getByRole('radio', { name: 'Тод' }));
-    expect(localStorage.getItem('nexus.look')).toBe('"bold"');
-    await userEvent.click(screen.getByRole('button', { name: 'Платформын загварыг дагах' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Шил' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Улаан, алтлаг' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Бага' }));
+    expect(['look', 'tint', 'amount'].map((k) => localStorage.getItem(`nexus.${k}`))).toEqual(['"glass"', '"china"', '"quiet"']);
+    await userEvent.click(screen.getByRole('button', { name: 'Бүгдийг платформынх руу буцаах' }));
     expect(screen.getByRole('radio', { name: 'Зөөлөн' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Загварын өөрийн өнгө' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Бүрэн' })).toBeChecked();
   });
 
   it('is a card for each part in its group', async () => {
@@ -69,12 +73,12 @@ describe('Settings', () => {
     expect(screen.getByRole('heading', { name: 'Гишүүд' })).toBeInTheDocument();
   });
 
-  it('chooses the theme in General; the language is the front page’s', async () => {
+  it('chooses light or dark; the language is the front page’s', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ items: [] }));
-    at('/settings/general');
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Өнгө' }), 'dark');
-    expect(screen.getByRole('combobox', { name: 'Өнгө' })).toHaveValue('dark');
+    localStorage.clear();
+    at('/settings/look');
+    await userEvent.click(screen.getByRole('radio', { name: 'Бараан' }));
+    expect(localStorage.getItem('nexus.theme')).toBe('"dark"');
     expect(screen.queryByRole('combobox', { name: 'Хэл' })).toBeNull();
-    expect(screen.getByText('bat@example.mn')).toBeInTheDocument();
   });
 });

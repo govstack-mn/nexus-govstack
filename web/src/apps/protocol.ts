@@ -76,12 +76,13 @@ export function ownSite(launch: string, hostname: string): boolean {
  * frameURL is the address the frame loads: the launch URL with the launch token
  * this shell's origin and what it wears in the fragment, which is never sent to a server.
  */
-export function frameURL(launch: string, host: string, token?: string, look?: string): string {
+export function frameURL(launch: string, host: string, token?: string, look?: string, colours?: Record<string, string>): string {
   const url = new URL(launch);
   const fragment = new URLSearchParams();
   if (token) fragment.set('nexus_launch', token);
   fragment.set('nexus_host', host);
   if (look) fragment.set('nexus_look', look);
+  if (colours) fragment.set('nexus_colours', JSON.stringify(colours));
   url.hash = fragment.toString();
   return url.href;
 }

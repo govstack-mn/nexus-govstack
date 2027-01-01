@@ -111,7 +111,7 @@
   z-index: 3;
   grid-area: 1 / 2;
   margin: 10px 10px 10px calc(var(--to-page) + 10px);
-  border-radius: 16px;
+  border-radius: calc(16px * var(--ui-corner, 1));
   background: var(--ui-page);
 }
 
@@ -159,7 +159,7 @@
 }
 
 .side-menu-frame .side-menu-brand .side-menu-face {
-  border-radius: 12px;
+  border-radius: calc(12px * var(--ui-corner, 1));
 }
 
 .side-menu-frame .side-menu-list {
@@ -225,7 +225,7 @@
   position: absolute;
   z-index: 3;
   inset: var(--inset);
-  border-radius: 12px;
+  border-radius: calc(12px * var(--ui-corner, 1));
 }
 
 .side-menu-frame .side-menu-link[aria-current]::before {
@@ -259,7 +259,7 @@
   height: 28px;
   margin-left: auto;
   padding: 0 8px;
-  border-radius: 14px;
+  border-radius: calc(14px * var(--ui-corner, 1));
   background: var(--pale);
   color: var(--on-pale);
   line-height: 28px;
@@ -294,7 +294,7 @@
   left: calc(100% - 1px);
   height: 36px;
   padding: 0 16px;
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 calc(12px * var(--ui-corner, 1)) calc(12px * var(--ui-corner, 1)) 0;
   background: var(--deep);
   color: var(--on-deep);
   box-shadow: 0 12px 32px light-dark(color-mix(in oklab, var(--ui-text) 14%, transparent), color-mix(in oklab, var(--ui-page) 70%, transparent));
@@ -329,7 +329,7 @@
   min-width: 24px;
   height: 18px;
   padding: 0 2px;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--ui-corner, 1));
   font-size: 13px;
   font-weight: 700;
   line-height: 18px;

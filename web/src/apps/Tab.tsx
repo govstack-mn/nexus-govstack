@@ -6,6 +6,7 @@ import type { Scope } from '../lib/types';
 import { request } from '../lib/api';
 import { errorText, langAtom, scopeTitle, useT } from '../lib/i18n';
 import { dark, look } from '../lib/theme';
+import { colours } from '../look/wear';
 import { event, frameURL, ownSite, parse, reply, safeLink } from './protocol';
 
 type Launch = { app_id: string; name: string; launch_url: string; origin: string; block?: boolean; token?: string; isolation?: 'warn' | 'enforce' };
@@ -35,7 +36,8 @@ async function launch(slug: string, approve: boolean): Promise<State> {
   return { kind: 'open', launch: body as Launch };
 }
 
-const scheme = () => (dark() ? 'dark' : 'light');
+/** worn is what the page wears, for the app in the frame. */
+const worn = () => ({ scheme: dark() ? 'dark' : 'light', look: look(), colours: colours() });
 
 /** REFRESH_EVERY is the least time between two launch tokens an app gets. */
 const REFRESH_EVERY = 30_000;
@@ -125,7 +127,7 @@ function Opened({ slug }: { slug: string }) {
           setTitle(params.title.slice(0, 80));
           return null;
         case 'theme':
-          return { scheme: scheme(), look: look() };
+          return worn();
         case 'openLink': {
           const url = safeLink(params.url);
           if (!url) throw new Error('only http, https, mailto and tel links open');
@@ -147,7 +149,7 @@ function Opened({ slug }: { slug: string }) {
       );
     }
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
-    const changed = () => send(event('theme-changed', { scheme: scheme(), look: look() }));
+    const changed = () => send(event('theme-changed', worn()));
     media?.addEventListener?.('change', changed);
     window.addEventListener('message', onMessage);
     return () => {
@@ -206,7 +208,7 @@ function Opened({ slug }: { slug: string }) {
           <iframe
             ref={frame}
             title={title || current.name}
-            src={frameURL(current.launch_url, window.location.origin, current.token, look())}
+            src={frameURL(current.launch_url, window.location.origin, current.token, look(), colours())}
             className="size-full border-0"
             // Its own origin, scripts and forms; no top navigation, no device
             // permissions. Popups leave the sandbox so a link it opens works.

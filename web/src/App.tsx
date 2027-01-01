@@ -15,7 +15,8 @@ import { takeShareToken } from './share/token';
 import { ConnectorCallback } from './connectors/Connectors';
 import { settingsPath } from './settings/path';
 import { safeNext } from './apps/protocol';
-import { apply, applyLook, lookAtom, themeAtom, useDark } from './lib/theme';
+import { apply, themeAtom } from './lib/theme';
+import { useWorn, wear } from './look/wear';
 import { Header, useMenu, useWide } from './shell/Header';
 import { Menu, foldedAtom } from './shell/Menu';
 import { Loading } from './ui';
@@ -62,7 +63,7 @@ export function App() {
   }, [client]);
   const signedOut = me.error instanceof ApiError && me.error.status === 401;
   const platform = usePlatform();
-  applyLook(useAtomValue(lookAtom), platform.look);
+  wear(useWorn());
   if (me.isLoading || platform.isPending) return loading;
   // The first administrator's page stands on its own, signed in or not (auth/Setup).
   if (window.location.pathname === '/setup')
@@ -271,8 +272,9 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
       </div>
     </div>
   );
+  const worn = useWorn();
   return (
-    <div className="frame" data-theme={useDark() ? 'dark' : 'light'}>
+    <div className="frame" data-theme={worn.dark ? 'dark' : 'light'} style={worn.style}>
       {menu.wide ? (
         <Menu me={me} folded={slim ? here : folded} onFolded={slim ? setHere : setFolded}>
           {page}
