@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import type { Me } from '../lib/types';
@@ -31,46 +31,55 @@ describe('Settings', () => {
     localStorage.clear();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ look: 'soft' }));
     at('/settings/look');
-    await waitFor(() => expect(screen.getByRole('radio', { name: 'Зөөлөн' })).toBeChecked());
+    await userEvent.click(await screen.findByRole('button', { name: /Загвар.*Зөөлөн/ }));
+    expect(screen.getByRole('radio', { name: 'Зөөлөн' })).toBeChecked();
     await userEvent.click(screen.getByRole('radio', { name: 'Шил' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Өнгө' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Улаан, алтлаг' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Хаах' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Бага' }));
     expect(['look', 'tint', 'amount'].map((k) => localStorage.getItem(`nexus.${k}`))).toEqual(['"glass"', '"china"', '"quiet"']);
     await userEvent.click(screen.getByRole('button', { name: 'Бүгдийг платформынх руу буцаах' }));
-    expect(screen.getByRole('radio', { name: 'Зөөлөн' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Загварын өөрийн өнгө' })).toBeChecked();
+    expect(screen.getByRole('button', { name: /Загвар.*Зөөлөн/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Өнгө.*Загварын өөрийн өнгө/ })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Бүрэн' })).toBeChecked();
   });
 
-  it('is a card for each part in its group', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ items: [] }));
-    at('/settings');
-    expect(screen.getByRole('heading', { name: 'Туслах' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Хамгаалалт/ })).toHaveAttribute('href', '/settings/security');
-    // Members is a team's part: a personal workspace does not list it.
-    expect(screen.queryByRole('link', { name: /Гишүүд/ })).toBeNull();
-  });
+  const tabs = () => within(screen.getByRole('navigation', { name: 'Тохиргоо' })).getAllByRole('link');
 
-  it('shows the part in the address, with the way back', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
-      json({ hard: false, limits: [{ metric: 'ai_calls', max: 200, used: 13 }], actions_this_month: 0 }),
-    );
-    at('/settings/usage');
-    expect(await screen.findByRole('progressbar', { name: 'AI хүсэлт энэ сард' })).toHaveAttribute('aria-valuenow', '6');
-    expect(screen.getByRole('link', { name: 'Тохиргоо' })).toHaveAttribute('href', '/settings');
-  });
-
-  it('shows a team its members, with the person’s role beside the team', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ members: [] }));
+  it('is one screen with tabs: the team’s for a team, the platform’s for its administrators', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ items: [], members: [] }));
+    const one = at('/settings');
+    expect(tabs().map((a) => a.textContent)).toEqual(['Хувийн', 'Туслах']);
+    expect(screen.getByRole('heading', { name: 'Хамгаалалт' })).toBeInTheDocument();
+    one.unmount();
     renderWith(
       <Routes>
-        <Route path="/settings/:part?" element={<Settings me={{ ...me, workspace_type: 'team', workspace_name: 'Баг', is_admin: false }} />} />
+        <Route
+          path="/settings/:part?"
+          element={<Settings me={{ ...me, workspace_type: 'team', workspace_name: 'Баг', is_admin: false, administers: true }} />}
+        />
       </Routes>,
       '/settings',
     );
-    expect(screen.getByText(/Баг · Гишүүн/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('link', { name: /Гишүүд/ }));
+    expect(tabs().map((a) => a.getAttribute('href'))).toEqual(['/settings', '/settings/team', '/settings/assistant', '/admin']);
+    expect(screen.getByText(/Баг \(Гишүүн\)/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Баг' }));
     expect(screen.getByRole('heading', { name: 'Гишүүд' })).toBeInTheDocument();
+  });
+
+  it('opens the tab an older address is on, and the first for one it does not know', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      json({ hard: false, limits: [{ metric: 'ai_calls', max: 200, used: 13 }], actions_this_month: 0 }),
+    );
+    const usage = at('/settings/usage');
+    expect(await screen.findByRole('progressbar', { name: 'AI хүсэлт энэ сард' })).toHaveAttribute('aria-valuenow', '6');
+    usage.unmount();
+    const connectors = at('/settings/connectors');
+    expect(screen.getByRole('link', { name: 'Туслах' })).toHaveAttribute('aria-current', 'page');
+    connectors.unmount();
+    at('/settings/nothing');
+    expect(screen.getByRole('link', { name: 'Хувийн' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('chooses light or dark; the language is the front page’s', async () => {

@@ -143,10 +143,10 @@ and nothing else: every address in it can choose which client it claims to be.
 
 | Task | How |
 | --- | --- |
-| Make somebody an administrator | `/admin`, Administrators; or on the server `docker compose … exec backend /app/bootstrap -email person@example.org` |
-| Lock an account | `/admin`, Users. Their sessions and tokens end at once |
-| Suspend an organisation | `/admin`, Team workspaces. Reversible, and nothing is deleted |
-| Change a setting | `/admin`, Settings, with a reason. The history says who changed what |
+| Make somebody an administrator | Settings → Platform → People; or on the server `docker compose … exec backend /app/bootstrap -email person@example.org` |
+| Lock an account | Settings → Platform → People. Their sessions and tokens end at once |
+| Suspend an organisation | Settings → Platform → Teams. Reversible, and nothing is deleted |
+| Change a setting | Settings → Platform → General, with a reason. The history says who changed what |
 | Find one failing request | Take the `X-Request-Id` header of the answer, and search the log for that `request_id` |
 | See who did something | `workspace.audit_events`, by time, person or `action` |
 

@@ -48,7 +48,7 @@ describe('Connectors', () => {
     const assign = vi.fn();
     vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, origin: 'https://nexus.example', assign } as Location);
     const fetch = show([one]);
-    expect(await screen.findByRole('heading', { name: 'Google Drive' })).toBeInTheDocument();
+    expect(await screen.findByText('Google Drive')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Холбох: Google Drive' }));
     const call = fetch.mock.calls.find(([u]) => String(u) === '/api/v1/me/connectors/catalog%3Agoogle-drive/connect');
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ redirect: 'https://nexus.example/connectors/callback' });
@@ -57,8 +57,9 @@ describe('Connectors', () => {
 
   it('says who sets up a service that cannot be connected yet, and sends an administrator there', async () => {
     show([{ ...one, ready: false }]);
-    expect(await screen.findByText('Администратор тохируулсны дараа холбоно.')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Холбох/ })).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: /Google Drive/ }));
+    expect(screen.getByText('Администратор тохируулсны дараа холбоно.')).toBeInTheDocument();
   });
 
   it('gives an administrator the way to its keys', async () => {
@@ -67,10 +68,14 @@ describe('Connectors', () => {
   });
 
   it('switches a connected one off, and disconnects it', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const fetch = show([{ ...one, installed: true, connected: true, enabled: true }]);
     await userEvent.click(await screen.findByRole('switch', { name: 'Асаалттай: Google Drive' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Салгах: Google Drive' }));
+    await userEvent.click(screen.getByRole('button', { name: /Google Drive/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Салгах' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Болих' }));
+    expect(fetch.mock.calls.some(([, i]) => i?.method === 'DELETE')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Салгах' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Салгах' }));
     expect(fetch.mock.calls.map(([, i]) => i?.method).filter((m) => m && m !== 'GET')).toEqual(['PATCH', 'DELETE']);
   });
 
@@ -80,16 +85,16 @@ describe('Connectors', () => {
     expect(screen.getByRole('button', { name: 'Дахин холбох: Google Drive' })).toBeInTheDocument();
   });
 
-  it('goes back to the cards when the person changed their mind at the service', async () => {
+  it('goes back to the list when the person changed their mind at the service', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
     renderWith(
       <Routes>
         <Route path="/connectors/callback" element={<ConnectorCallback />} />
-        <Route path="/settings/connectors" element={<p>картууд</p>} />
+        <Route path="/settings/connectors" element={<p>жагсаалт</p>} />
       </Routes>,
       '/connectors/callback',
     );
-    expect(await screen.findByText('картууд')).toBeInTheDocument();
+    expect(await screen.findByText('жагсаалт')).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
   });
 });

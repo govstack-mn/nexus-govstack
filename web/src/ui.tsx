@@ -1,14 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { errorText, useT } from './lib/i18n';
 import { request } from './lib/api';
 import { needsSignIn, signInAgain } from './auth/again';
-import { Icon, type IconName } from './shell/icons';
+import { Icon } from './shell/icons';
 
 /** The shared looks: one card, one list row and three buttons for the whole app. */
 export const card = 'space-y-3 rounded-card border border-line bg-card p-5 md:p-6';
-export const row = 'flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2.5 last:border-0';
 export const pill =
   'shrink-0 rounded-xl border border-line-strong bg-card px-3.5 py-1.5 text-sm font-semibold text-link hover:bg-accent disabled:border-line disabled:bg-muted disabled:text-ink-muted';
 /** risky is a small button for a deed that takes something away. */
@@ -46,30 +45,10 @@ export function Failure({ error, className = 'text-sm' }: { error: unknown; clas
   );
 }
 
-/** Page is one settings page: a title, a hint under it, and its cards. */
-export function Page({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl space-y-6 px-4 pt-1 pb-8 md:px-6">
-        <header>
-          <h1 className="text-3xl font-extrabold tracking-tight wrap-anywhere">{title}</h1>
-          {hint && <p className="mt-1 text-ink-muted">{hint}</p>}
-        </header>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export function Loading({ className = 'text-sm' }: { className?: string }) {
   const t = useT();
   return <p className={`${className} text-ink-muted`}>{t('common.loading')}</p>;
 }
-
-/** cards lays cards side by side, as many as fit. */
-export const cards = 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3';
-/** tile is one card of many: smaller than card, its action at the bottom. */
-export const tile = 'flex min-w-0 flex-col gap-3 rounded-card border border-line bg-card p-5';
 
 /** Badge is a card's state in a word or two; the colour only repeats it. */
 export function Badge({ tone = 'quiet', children }: { tone?: 'good' | 'warn' | 'bad' | 'quiet'; children: ReactNode }) {
@@ -79,31 +58,272 @@ export function Badge({ tone = 'quiet', children }: { tone?: 'good' | 'warn' | '
   return <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-sm font-medium ${look}`}>{children}</span>;
 }
 
-/** Way is a card that is the way to a page: an icon, a name and a line on what is there. */
-export function Way({ to, icon, title, text, badge }: { to: string; icon: IconName; title: string; text?: string; badge?: ReactNode }) {
+const segment = 'flex min-h-10 items-center gap-2 rounded-xl px-2 sm:px-3.5 text-sm font-semibold';
+const chosen = 'bg-primary text-white';
+
+/** Switcher shows one of several lists of the same kind, in the same place. */
+export function Switcher<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { id: T; text: string; count?: number }[];
+  value: T;
+  onChange: (id: T) => void;
+}) {
   return (
-    <Link to={to} className={`${tile} hover:border-link hover:ring-1 hover:ring-link`}>
-      <span className="flex items-start justify-between gap-2">
-        <span className="grid size-11 place-items-center rounded-full bg-primary text-white">
-          <Icon name={icon} className="size-[22px]" />
-        </span>
-        {badge}
-      </span>
-      <span>
-        <span className="block font-head text-lg font-bold">{title}</span>
-        {text && <span className="block text-sm text-ink-muted">{text}</span>}
-      </span>
-    </Link>
+    <div role="group" aria-label={label} className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-2xl sm:gap-1 border border-line bg-card p-1 print:hidden">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          aria-pressed={o.id === value}
+          className={`${segment} ${o.id === value ? chosen : 'hover:bg-accent'}`}
+          onClick={() => onChange(o.id)}
+        >
+          {o.text} {o.count !== undefined && <span className="tabular-nums opacity-75">{o.count}</span>}
+        </button>
+      ))}
+    </div>
   );
 }
 
-/** Up is the way from a page back to the cards it was chosen from. */
-export function Up({ to, children }: { to: string; children: ReactNode }) {
+export type TabLink = { to: string; label: string; current: boolean; badge?: ReactNode };
+
+/** Tabs are the ways to the parts of a screen; the address says which one is open. */
+export function Tabs({ label, tabs }: { label: string; tabs: TabLink[] }) {
   return (
-    <Link to={to} className="-ml-2 inline-flex items-center gap-2 rounded-xl px-2 py-2 font-medium text-link hover:bg-accent">
-      <Icon name="back" className="size-[18px]" />
+    <nav aria-label={label} className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-2xl sm:gap-1 border border-line bg-card p-1 print:hidden">
+      {tabs.map((tab) => (
+        <Link key={tab.to} to={tab.to} aria-current={tab.current ? 'page' : undefined} className={`${segment} ${tab.current ? chosen : 'hover:bg-accent'}`}>
+          {tab.label}
+          {tab.badge}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Board is a screen that holds everything of its kind: what it is, its parts as tabs, and the part that is open. */
+export function Board({ title, lead, text, tabs, children }: { title: string; lead?: ReactNode; text?: string; tabs: TabLink[]; children: ReactNode }) {
+  return (
+    <div className="h-full overflow-y-auto bg-page">
+      <div className="mx-auto max-w-6xl space-y-4 p-4 pb-8 md:p-6">
+        <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="flex min-w-0 items-center gap-3">
+            {lead}
+            <div className="min-w-0">
+              <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
+              {text && <p className="text-sm text-ink-muted wrap-anywhere">{text}</p>}
+            </div>
+          </div>
+          {tabs.length > 1 && (
+            <div className="md:ml-auto">
+              <Tabs label={title} tabs={tabs} />
+            </div>
+          )}
+        </header>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** columns are the two stacks of sections of a board; one under the other on a phone. */
+export const columns = 'grid items-start gap-4 lg:grid-cols-2 [&>div]:min-w-0 [&>div]:space-y-4';
+
+/** Section is one subject on a board: its name, its own deed beside it, and its rows. An address that ends in its id opens at it. */
+export function Section({ id, title, hint, action, children }: { id?: string; title: string; hint?: ReactNode; action?: ReactNode; children: ReactNode }) {
+  const own = useId();
+  return (
+    <section id={id} aria-labelledby={own} className="min-w-0 scroll-mt-4 break-inside-avoid rounded-card border border-line bg-card p-4 md:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h2 id={own} className="text-lg font-bold">
+          {title}
+        </h2>
+        {action}
+      </div>
+      {hint && <p className="mt-0.5 text-sm text-ink-muted">{hint}</p>}
+      <div className="mt-2">{children}</div>
+    </section>
+  );
+}
+
+/** field is a box to type or choose in. */
+export const field = 'w-full min-w-0 rounded-xl border border-line-strong bg-card px-3 py-2';
+
+/** Labelled is a field with its name over it. */
+export function Labelled({ text, hint, children }: { text: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="block space-y-1">
+      <span className="block text-sm font-semibold">{text}</span>
       {children}
-    </Link>
+      {hint && <span className="block text-sm text-ink-muted">{hint}</span>}
+    </label>
+  );
+}
+
+/** rows is a list of Row; rowsWide is one in two columns where there is the room. */
+export const rows = 'divide-y divide-line';
+export const rowsWide = 'grid gap-x-10 lg:grid-cols-2 [&>li]:border-b [&>li]:border-line';
+
+/** Row is one thing of a list. What more there is to it, and to do with it, opens over the page (onOpen). */
+export function Row({
+  lead,
+  title,
+  text,
+  end,
+  deed,
+  onOpen,
+}: {
+  lead?: ReactNode;
+  title: string;
+  text?: ReactNode;
+  end?: ReactNode;
+  /** The one thing done most, a press away: a switch, a way in. */
+  deed?: ReactNode;
+  onOpen?: () => void;
+}) {
+  const inside = (
+    <>
+      {lead}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{title}</span>
+        {text && <span className="block truncate text-sm text-ink-muted">{text}</span>}
+      </span>
+    </>
+  );
+  const look = 'flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left';
+  return (
+    <li className="flex min-w-0 items-center gap-3">
+      {onOpen ? (
+        <button type="button" aria-haspopup="dialog" className={`${look} -mx-2 rounded-xl px-2 hover:bg-accent`} onClick={onOpen}>
+          {inside}
+          {end}
+          {!deed && <Icon name="next" className="size-4 shrink-0 text-ink-subtle" />}
+        </button>
+      ) : (
+        <>
+          <span className={look}>{inside}</span>
+          {end}
+        </>
+      )}
+      {deed}
+    </li>
+  );
+}
+
+/** Few shows the first rows of a long list, and the rest when asked. */
+export function Few<T>({ items, most = 5, children }: { items: T[]; most?: number; children: (item: T) => ReactNode }) {
+  const t = useT();
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <ul className={rows}>{(all ? items : items.slice(0, most)).map(children)}</ul>
+      {items.length > most && (
+        <button type="button" className={`${pill} mt-2`} onClick={() => setAll(!all)}>
+          {all ? t('shell.fewer') : `${t('shell.all')} (${items.length})`}
+        </button>
+      )}
+    </>
+  );
+}
+
+/**
+ * Popup is a thing opened over the page: its details and its deeds. On a phone
+ * it comes from the bottom. Esc and the cross close it, and so does a press
+ * beside it, unless something was typed that would be lost.
+ */
+export function Popup({ title, hint, wide, onClose, children }: { title: string; hint?: ReactNode; wide?: boolean; onClose: () => void; children: ReactNode }) {
+  const t = useT();
+  const box = useRef<HTMLDialogElement>(null);
+  const typed = useRef(false);
+  const id = useId();
+  useEffect(() => {
+    const dialog = box.current!;
+    dialog.showModal();
+    return () => dialog.close(); // gives the focus back to what opened it
+  }, []);
+  return (
+    <dialog
+      ref={box}
+      aria-labelledby={id}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onInput={() => (typed.current = true)}
+      onMouseDown={(e) => e.target === e.currentTarget && !typed.current && onClose()}
+      className={`mx-auto mt-auto mb-0 w-full max-w-none rounded-t-3xl border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-black/45 sm:my-auto sm:rounded-3xl ${wide ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`}
+    >
+      <div className="flex max-h-[88dvh] flex-col">
+        <div className="flex items-start justify-between gap-3 px-5 pt-5">
+          <div className="min-w-0">
+            <h2 id={id} className="text-xl font-bold wrap-anywhere">
+              {title}
+            </h2>
+            {hint && <p className="mt-0.5 text-sm text-ink-muted wrap-anywhere">{hint}</p>}
+          </div>
+          <button
+            type="button"
+            aria-label={t('common.close')}
+            className="grid size-11 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-muted"
+            onClick={onClose}
+          >
+            <Icon name="close" className="size-5" />
+          </button>
+        </div>
+        <div className="min-h-0 space-y-4 overflow-y-auto p-5">{children}</div>
+      </div>
+    </dialog>
+  );
+}
+
+/** Sure is a deed that asks once more, in its place, before it is done. */
+export function Sure({
+  label,
+  question,
+  look = risky,
+  disabled,
+  onYes,
+}: {
+  label: string;
+  question: string;
+  look?: string;
+  disabled?: boolean;
+  onYes: () => void;
+}) {
+  const t = useT();
+  const [asked, setAsked] = useState(false);
+  if (!asked)
+    return (
+      <button type="button" className={look} disabled={disabled} onClick={() => setAsked(true)}>
+        {label}
+      </button>
+    );
+  return (
+    <div role="group" aria-label={question} className="w-full space-y-3 rounded-2xl bg-muted p-4">
+      <p className="font-medium wrap-anywhere">{question}</p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          autoFocus
+          className={look}
+          disabled={disabled}
+          onClick={() => {
+            setAsked(false);
+            onYes();
+          }}
+        >
+          {label}
+        </button>
+        <button type="button" className={pill} onClick={() => setAsked(false)}>
+          {t('common.cancel')}
+        </button>
+      </div>
+    </div>
   );
 }
 

@@ -41,7 +41,7 @@ one can do:
    app through that platform. Anybody can, in their
    personal workspace. In a team workspace it takes the `sso_clients.manage` permission.
 2. The redirect address must be HTTPS, on a domain in the `oauth.redirect_hosts` setting
-   (`/admin`, Settings; its default is the variable `OAUTH_REDIRECT_HOSTS`, whose own
+   (Settings → Platform → General; its default is the variable `OAUTH_REDIRECT_HOSTS`, whose own
    default is `open.gerege.mn`). `localhost` is allowed while developing.
 3. Sign-in is authorization code with PKCE (S256). Somebody not signed in goes to
    `/login?next=`, and somebody who has not consented to `/oauth/consent`. The consent

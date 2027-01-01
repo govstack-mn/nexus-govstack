@@ -5,7 +5,7 @@ import { ApiError, request } from '../lib/api';
 import { day, stamp } from '../lib/date';
 import { useT, type Key } from '../lib/i18n';
 import { Icon } from '../shell/icons';
-import { Badge, Failure, Loading, Page, Up, card, pill, primary, risky } from '../ui';
+import { Badge, Failure, Labelled, Loading, Popup, Sure, Switcher, field, pill, primary } from '../ui';
 import { Report } from './Report';
 
 export type Status = 'open' | 'checking' | 'queued' | 'deploying' | 'landing' | 'done' | 'cancelled';
@@ -35,20 +35,25 @@ type Event = { id: number; at: string; kind: string; person: string; detail: str
 type Opened = { task: Task; events: Event[]; repo: string; site: string; can_undo: boolean };
 
 const listKey = ['develop'];
-const field = 'w-full rounded-xl border border-line-strong bg-card px-3 py-2';
 
-/** Develop is a Developer's place: the tasks, one task by its number, or the report. */
+/** Develop is a Developer's place: the tasks, with the one the address names open over them, or the report. */
 export function Develop() {
   const { part } = useParams();
-  return <div className="h-full pt-4 md:pt-5">{part === 'report' ? <Report /> : part ? <One key={part} number={part} /> : <List />}</div>;
+  if (part === 'report') return <Report />;
+  return (
+    <>
+      <List />
+      {part && <One key={part} number={part} />}
+    </>
+  );
 }
 
 /** The groups a person looks for, each with one colour everywhere it is seen. */
 const groups = [
-  { id: 'open', title: 'develop.open', of: ['open'], tile: 'bg-primary text-white', edge: 'border-l-primary' },
-  { id: 'moving', title: 'develop.moving', of: ['checking', 'queued', 'deploying', 'landing'], tile: 'bg-highlight text-deep', edge: 'border-l-highlight' },
-  { id: 'done', title: 'develop.done', of: ['done'], tile: 'bg-pale text-deep', edge: 'border-l-success' },
-  { id: 'cancelled', title: 'develop.cancelled', of: ['cancelled'], tile: 'bg-muted text-ink', edge: 'border-l-line-strong' },
+  { id: 'open', title: 'develop.open', of: ['open'], edge: 'border-l-primary' },
+  { id: 'moving', title: 'develop.moving', of: ['checking', 'queued', 'deploying', 'landing'], edge: 'border-l-highlight' },
+  { id: 'done', title: 'develop.done', of: ['done'], edge: 'border-l-success' },
+  { id: 'cancelled', title: 'develop.cancelled', of: ['cancelled'], edge: 'border-l-line-strong' },
 ] as const;
 const groupOf = (s: Status) => groups.find((g) => (g.of as readonly string[]).includes(s))!;
 const tone = (s: Status) => (s === 'done' ? 'good' : s === 'cancelled' ? 'quiet' : 'warn');
@@ -66,43 +71,38 @@ export function useSpan() {
 
 function List() {
   const t = useT();
-  const [group, setGroup] = useState<string>('');
+  const [group, setGroup] = useState<(typeof groups)[number]['id'] | 'all'>('all');
+  const [open, setOpen] = useState<'new' | 'connect' | null>(null);
+  const close = () => setOpen(null);
   const all = useQuery({ queryKey: listKey, queryFn: () => request<Overview>('GET', '/develop/tasks'), refetchInterval: 10_000 });
   const data = all.data;
-  const shown = data?.tasks.filter((x) => !group || groupOf(x.status).id === group) ?? [];
+  const shown = data?.tasks.filter((x) => group === 'all' || groupOf(x.status).id === group) ?? [];
   return (
-    <Page title={t('develop.title')} hint={t('develop.lede')}>
+    <>
       {data && !data.github && <Warn>{t('develop.noGithub')}</Warn>}
       {data && !data.deployer && <Warn>{t('develop.noDeployer')}</Warn>}
       {all.isPending && <Loading />}
       <Failure error={all.error} />
       {data && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {groups.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                aria-pressed={group === g.id}
-                onClick={() => setGroup(group === g.id ? '' : g.id)}
-                className={`flex min-h-28 flex-col justify-between gap-2 rounded-card p-4 text-left ${g.tile} ${group === g.id ? 'ring-3 ring-link ring-offset-2 ring-offset-page' : ''}`}
-              >
-                <span className="font-head text-4xl font-extrabold tabular-nums">{data.tasks.filter((x) => groupOf(x.status) === g).length}</span>
-                <span className="leading-tight font-semibold">{t(g.title)}</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Switcher
+              label={t('develop.state')}
+              value={group}
+              onChange={setGroup}
+              options={[
+                { id: 'all' as typeof group, text: t('develop.all'), count: data.tasks.length },
+                ...groups.map((g) => ({ id: g.id, text: t(g.title), count: data.tasks.filter((x) => groupOf(x.status) === g).length })),
+              ]}
+            />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={pill} onClick={() => setOpen('connect')}>
+                {t('develop.connect')}
               </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {group && (
-              <button type="button" className={pill} onClick={() => setGroup('')}>
-                {t('develop.all')}
+              <button type="button" className={primary} onClick={() => setOpen('new')}>
+                {t('develop.new')}
               </button>
-            )}
-            <Link to="/develop/report" className={`${pill} inline-flex items-center gap-2`}>
-              <Icon name="gauge" className="size-4" />
-              {t('develop.report')}
-            </Link>
-            <span className="text-sm text-ink-muted">{t(data.telegram ? 'develop.telegram' : 'develop.noTelegram')}</span>
+            </div>
           </div>
           {shown.length === 0 && <p className="text-ink-muted">{t('develop.empty')}</p>}
           <ul className="space-y-2">
@@ -126,13 +126,12 @@ function List() {
               </li>
             ))}
           </ul>
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <New projects={data.projects} />
-            <Connect address={data.connect_url} project={data.projects[0]?.name ?? ''} />
-          </div>
+          <p className="text-sm text-ink-muted">{t(data.telegram ? 'develop.telegram' : 'develop.noTelegram')}</p>
+          {open === 'new' && <New projects={data.projects} onClose={close} />}
+          {open === 'connect' && <Connect address={data.connect_url} project={data.projects[0]?.name ?? ''} onClose={close} />}
         </>
       )}
-    </Page>
+    </>
   );
 }
 
@@ -145,7 +144,7 @@ function Warn({ children }: { children: ReactNode }) {
   );
 }
 
-function New({ projects }: { projects: Project[] }) {
+function New({ projects, onClose }: { projects: Project[]; onClose: () => void }) {
   const t = useT();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -156,68 +155,59 @@ function New({ projects }: { projects: Project[] }) {
     mutationFn: () => request<Opened>('POST', '/develop/tasks', draft),
     onSuccess: ({ task }) => {
       void client.invalidateQueries({ queryKey: listKey });
+      onClose();
       navigate(`/develop/${task.number}`);
     },
   });
   return (
-    <form
-      className={card}
-      onSubmit={(e) => {
-        e.preventDefault();
-        create.mutate();
-      }}
-    >
-      <h2 className="text-lg font-extrabold">{t('develop.new')}</h2>
-      <p className="text-sm text-ink-muted">{t('develop.newText')}</p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Labelled text={t('develop.project')}>
-          <select className={field} value={draft.project} onChange={(e) => set({ project: e.target.value })}>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+    <Popup title={t('develop.new')} hint={t('develop.newText')} onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          create.mutate();
+        }}
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Labelled text={t('develop.project')}>
+            <select className={field} value={draft.project} onChange={(e) => set({ project: e.target.value })}>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </Labelled>
+          <Labelled text={t('develop.priority')}>
+            <select className={field} value={draft.priority} onChange={(e) => set({ priority: e.target.value })}>
+              {(['high', 'medium', 'low'] as const).map((p) => (
+                <option key={p} value={p}>
+                  {t(`develop.${p}`)}
+                </option>
+              ))}
+            </select>
+          </Labelled>
+        </div>
+        <Labelled text={t('develop.name')}>
+          <input className={field} maxLength={200} required value={draft.title} onChange={(e) => set({ title: e.target.value })} />
         </Labelled>
-        <Labelled text={t('develop.priority')}>
-          <select className={field} value={draft.priority} onChange={(e) => set({ priority: e.target.value })}>
-            {(['high', 'medium', 'low'] as const).map((p) => (
-              <option key={p} value={p}>
-                {t(`develop.${p}`)}
-              </option>
-            ))}
-          </select>
+        <Labelled text={t('develop.goal')}>
+          <textarea className={field} rows={4} maxLength={8000} required value={draft.goal} onChange={(e) => set({ goal: e.target.value })} />
         </Labelled>
-      </div>
-      <Labelled text={t('develop.name')}>
-        <input className={field} maxLength={200} required value={draft.title} onChange={(e) => set({ title: e.target.value })} />
-      </Labelled>
-      <Labelled text={t('develop.goal')}>
-        <textarea className={field} rows={4} maxLength={8000} required value={draft.goal} onChange={(e) => set({ goal: e.target.value })} />
-      </Labelled>
-      <button type="submit" className={primary} disabled={!draft.title.trim() || !draft.goal.trim() || create.isPending}>
-        {t('develop.create')}
-      </button>
-      <Failure error={create.error} />
-    </form>
+        <button type="submit" className={primary} disabled={!draft.title.trim() || !draft.goal.trim() || create.isPending}>
+          {t('develop.create')}
+        </button>
+        <Failure error={create.error} />
+      </form>
+    </Popup>
   );
 }
 
-function Labelled({ text, children }: { text: string; children: ReactNode }) {
-  return (
-    <label className="block space-y-1">
-      <span className="text-sm font-semibold">{text}</span>
-      {children}
-    </label>
-  );
-}
-
-function Connect({ address, project }: { address: string; project: string }) {
+function Connect({ address, project, onClose }: { address: string; project: string; onClose: () => void }) {
   const t = useT();
   const prompt = t('develop.prompt', { project });
   return (
-    <section className={card}>
-      <h2 className="text-lg font-extrabold">{t('develop.connect')}</h2>
+    <Popup title={t('develop.connect')} hint={t('develop.lede')} onClose={onClose}>
       <ol className="list-decimal space-y-1.5 pl-5">
         {(['develop.step1', 'develop.step2', 'develop.step3', 'develop.step4'] as const).map((k) => (
           <li key={k}>{t(k)}</li>
@@ -225,7 +215,7 @@ function Connect({ address, project }: { address: string; project: string }) {
       </ol>
       <Copied title={t('develop.address')} text={address} code />
       <Copied title={t('develop.example')} text={prompt} />
-    </section>
+    </Popup>
   );
 }
 
@@ -272,23 +262,25 @@ function One({ number }: { number: string }) {
       if (String(task.number) !== number) navigate(`/develop/${task.number}`);
     },
   });
-  if (one.isPending) return <Loading className="p-6" />;
+  const close = () => navigate('/develop');
   if (!one.data) {
     const missing = one.error instanceof ApiError && one.error.status === 404;
     return (
-      <Page title={t('develop.title')}>
-        <Up to="/develop">{t('develop.title')}</Up>
-        {missing ? <p>{t('develop.missing')}</p> : <Failure error={one.error} />}
-      </Page>
+      <Popup title={`#${number}`} onClose={close}>
+        {one.isPending ? <Loading /> : missing ? <p>{t('develop.missing')}</p> : <Failure error={one.error} />}
+      </Popup>
     );
   }
   const { task: x, events, repo, site, can_undo } = one.data;
   const n = String(x.number);
-  const ask = (deed: 'cancel' | 'undo', words: Key) => window.confirm(t(words, { n })) && act.mutate(deed);
   return (
-    <Page title={`#${n} ${x.title}`} hint={[x.system, x.person, x.source || t('develop.byHand'), stamp(x.created_at)].filter(Boolean).join(' · ')}>
+    <Popup
+      wide
+      onClose={close}
+      title={`#${n} ${x.title}`}
+      hint={[x.system, x.person, x.source || t('develop.byHand'), stamp(x.created_at)].filter(Boolean).join(' · ')}
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <Up to="/develop">{t('develop.title')}</Up>
         <Badge tone={tone(x.status)}>{t(`develop.${x.status}`)}</Badge>
         {x.failures > 0 && <Badge>{t('develop.failures', { n: String(x.failures) })}</Badge>}
         {x.finished_at && <Badge>{t('develop.took', { time: span((Date.parse(x.finished_at) - Date.parse(x.created_at)) / 60_000) })}</Badge>}
@@ -298,7 +290,7 @@ function One({ number }: { number: string }) {
           {stages.map((s, i) => {
             const state = i < at[x.status] ? 'bg-primary text-white' : i === at[x.status] ? 'bg-highlight text-deep' : 'bg-muted text-ink-muted';
             return (
-              <li key={s} aria-current={i === at[x.status] ? 'step' : undefined} className={`rounded-card px-4 py-3 font-semibold ${state}`}>
+              <li key={s} aria-current={i === at[x.status] ? 'step' : undefined} className={`rounded-xl px-3 py-2 text-sm font-semibold ${state}`}>
                 {i + 1}. {t(s)}
               </li>
             );
@@ -306,7 +298,7 @@ function One({ number }: { number: string }) {
         </ol>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
-        <section className={card}>
+        <section className="space-y-3">
           <h2 className="text-lg font-extrabold">{t('develop.steps')}</h2>
           <ol className="space-y-4 border-l-2 border-line pl-4">
             {[...events].reverse().map((e) => (
@@ -322,7 +314,7 @@ function One({ number }: { number: string }) {
           </ol>
         </section>
         <div className="space-y-4">
-          <section className={card}>
+          <section className="space-y-3">
             <h2 className="text-lg font-extrabold">{t('develop.goalTitle')}</h2>
             <p className="whitespace-pre-wrap wrap-anywhere">{x.goal}</p>
             {x.summary && (
@@ -344,20 +336,16 @@ function One({ number }: { number: string }) {
               </a>
             )}
             {can_undo && (
-              <button type="button" className={risky} disabled={act.isPending} onClick={() => ask('undo', 'develop.undoConfirm')}>
-                {t('develop.undo')}
-              </button>
+              <Sure label={t('develop.undo')} question={t('develop.undoConfirm', { n })} disabled={act.isPending} onYes={() => act.mutate('undo')} />
             )}
             {['open', 'checking', 'queued'].includes(x.status) && (
-              <button type="button" className={risky} disabled={act.isPending} onClick={() => ask('cancel', 'develop.cancelConfirm')}>
-                {t('develop.cancel')}
-              </button>
+              <Sure label={t('develop.cancel')} question={t('develop.cancelConfirm', { n })} disabled={act.isPending} onYes={() => act.mutate('cancel')} />
             )}
           </div>
           <Failure error={act.error} />
         </div>
       </div>
-    </Page>
+    </Popup>
   );
 }
 

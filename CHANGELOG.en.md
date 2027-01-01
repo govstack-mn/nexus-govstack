@@ -7,6 +7,10 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** Administration is no longer a menu entry of its own but the tab *Platform* of the settings, which are one screen: Personal, Team,
+  Assistant, Platform. Administrators, developers and users are one list with a switcher. Blocks, apps and access are together under *Systems*;
+  sandbox keys, registered apps, tasks and the report under *Development*. Details and actions open in a dialog, not on another page. Old
+  addresses still work.
 - **Added:** the design *Gerege*: a blue folder menu, one's systems and conversations in the middle, and the day, what to look at and the people of the
   team on the right. One press in one's own menu changes between it and the design before. It can be the platform's too (`brand.look`).
 - **Changed:** The header is the top edge of the window, full width, with the menu and the page under it. The platform's name moved into it, and the

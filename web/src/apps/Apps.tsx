@@ -1,117 +1,111 @@
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Grant, Me, StoreApp } from '../lib/types';
 import { langAtom, scopeTitle, useT } from '../lib/i18n';
-import { Failure, Loading, pill, risky, useAct } from '../ui';
+import { Board, Failure, Loading, Popup, Row, Section, Sure, pill, primary, rowsWide, useAct, type TabLink } from '../ui';
 import { request } from '../lib/api';
 import { Icon } from '../shell/icons';
 import { titled } from './known';
 import { has, useStore, type Entry } from './store';
 
-const row = 'flex items-center gap-3 border-b border-line py-3 last:border-0';
-const grid = 'mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3';
-const tile = 'flex flex-col gap-4 rounded-card border border-line bg-card p-5';
-/** The deeds of a card stand in one row at its foot. */
-const deeds = 'mt-auto flex flex-wrap items-center gap-2';
+/** useSystemTabs are the lists of the systems: the same screen, one of three. */
+function useSystemTabs(current: string): TabLink[] {
+  const t = useT();
+  return [
+    { to: '/blocks', label: t('blocks.title') },
+    { to: '/apps', label: t('apps.title') },
+    { to: '/access', label: t('apps.access') },
+  ].map((tab) => ({ ...tab, current: tab.to === current }));
+}
 
 /**
- * Apps is where a person finds what the platform can do beside chat: the apps
- * they have (opened in a tab here or on their own site), the ones they can add,
- * and the applications they let in and can take back. A person adds an app
- * for themselves; a team's apps are its administrator's to add. The building
- * blocks are the same list on a page of their own (blocks).
+ * Apps is where a person finds what the platform can do beside chat, the
+ * building blocks (blocks) or the apps: what they have, opened in a tab here or
+ * on its own site, and then what they can add. A person adds an app for
+ * themselves; a team's apps are its administrator's to add. A row opens what
+ * more there is to one.
  */
 export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
   const t = useT();
-  const team = me.workspace_type === 'team';
   const store = useStore(me);
   const act = useAct(['apps']);
-  const entries = store.entries.filter((a) => !!a.manifest?.block === blocks);
+  const [open, setOpen] = useState<string | null>(null);
+  const idOf = (a: Entry) => a.store + a.id;
   const words = blocks ? 'blocks' : 'apps';
-  const have = entries.filter(has);
-  const add = entries.filter((a) => !a.installed);
-  const { loading, error: failed } = store;
+  const entries = store.entries.filter((a) => !!a.manifest?.block === blocks && (has(a) || !a.installed)).sort((a, b) => Number(has(b)) - Number(has(a)));
+  const one = entries.find((a) => idOf(a) === open);
+  const close = () => setOpen(null);
 
   const install = (a: Entry) =>
     act.mutate({
       method: 'POST',
       path: a.store === 'me' ? `/me/apps/${encodeURIComponent(a.slug)}/install` : `/workspace/apps/${encodeURIComponent(a.slug)}/install`,
     });
-  const remove = (a: Entry) => {
-    if (!window.confirm(t('apps.removeConfirm', { name: titled(a, t).title }))) return;
-    act.mutate({
-      method: 'DELETE',
-      path: `/me/apps/${encodeURIComponent(a.slug)}`,
-    });
+  const deed = (a: Entry) => {
+    const { title } = titled(a, t);
+    if (has(a))
+      return (
+        <Launch app={a} label={`${t('apps.open')}: ${title}`} className={`${primary} flex min-h-10 items-center gap-2`}>
+          {t('apps.open')}
+          {a.manifest?.external?.embed !== 'iframe' && <Icon name="external" className="size-4" />}
+        </Launch>
+      );
+    if (a.store === 'me' || me.is_admin)
+      return (
+        <button type="button" className={pill} disabled={act.isPending} aria-label={`${t('apps.install')}: ${title}`} onClick={() => install(a)}>
+          {t('apps.install')}
+        </button>
+      );
+    return <span className="shrink-0 text-sm text-ink-muted">{t('apps.askAdmin')}</span>;
   };
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl space-y-8 p-4 md:p-6">
-        <header>
-          <h1 className="text-3xl font-extrabold tracking-tight">{t(`${words}.title`)}</h1>
-          {blocks && <p className="mt-1 text-ink-muted">{t('blocks.lede')}</p>}
-        </header>
-        <Failure error={failed ?? act.error} />
-
-        <section aria-labelledby="apps-have">
-          <h2 id="apps-have" className="text-xl font-extrabold tracking-tight">
-            {t(`${words}.have`)}
-          </h2>
-          {loading && <Loading className="py-3 text-sm" />}
-          {!loading && have.length === 0 && <p className="py-3 text-sm text-ink-subtle">{t(`${words}.haveEmpty`)}</p>}
-          <div className={grid}>
-            {have.map((a) => (
-              <div key={a.store + a.id} className={tile}>
-                <Text app={a} />
-                <div className={deeds}>
-                  <Launch app={a} className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-white hover:bg-primary-strong">
-                    {t('apps.open')}
-                    {a.manifest?.external?.embed !== 'iframe' && <Icon name="external" className="size-4" />}
-                  </Launch>
-                  {a.store === 'workspace' && me.is_admin && a.manifest?.external?.sso_client_id && (
-                    <ForEverybody client={a.manifest.external.sso_client_id} scopes={a.manifest.external.scopes ?? ['openid']} />
-                  )}
-                  {a.store === 'me' && !a.core && (
-                    <button type="button" className={risky} disabled={act.isPending} onClick={() => remove(a)}>
-                      {t('apps.remove')}
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
+    <Board title={t('shell.systems')} text={t('blocks.lede')} tabs={useSystemTabs(`/${words}`)}>
+      <Section title={t(`${words}.title`)}>
+        <Failure error={store.error ?? act.error} />
+        {store.loading && <Loading />}
+        {!store.loading && !store.error && entries.length === 0 && <p className="py-3 text-ink-muted">{t(`${words}.haveEmpty`)}</p>}
+        <ul className={rowsWide}>
+          {entries.map((a) => (
+            <Row key={idOf(a)} lead={<AppSign app={a} />} title={titled(a, t).title} text={a.description} onOpen={() => setOpen(idOf(a))} deed={deed(a)} />
+          ))}
+        </ul>
+      </Section>
+      {one && (
+        <Popup title={titled(one, t).title} hint={titled(one, t).also} onClose={close}>
+          {one.description && <p className="wrap-anywhere">{one.description}</p>}
+          {one.manifest?.external?.mcp_url && <p className="text-sm text-ink-muted">{t('apps.tools')}</p>}
+          <Failure error={act.error} />
+          <div className="flex flex-wrap items-center gap-2">
+            {deed(one)}
+            {has(one) && one.store === 'workspace' && me.is_admin && one.manifest?.external?.sso_client_id && (
+              <ForEverybody client={one.manifest.external.sso_client_id} scopes={one.manifest.external.scopes ?? ['openid']} />
+            )}
+            {has(one) && one.store === 'me' && !one.core && (
+              <Sure
+                label={t('apps.remove')}
+                question={t('apps.removeConfirm', { name: titled(one, t).title })}
+                disabled={act.isPending}
+                onYes={() => act.mutate({ method: 'DELETE', path: `/me/apps/${encodeURIComponent(one.slug)}` }, { onSuccess: close })}
+              />
+            )}
           </div>
-        </section>
+        </Popup>
+      )}
+    </Board>
+  );
+}
 
-        <section aria-labelledby="apps-add">
-          <h2 id="apps-add" className="text-xl font-extrabold tracking-tight">
-            {t('apps.add')}
-          </h2>
-          {!loading && add.length === 0 && <p className="py-3 text-sm text-ink-subtle">{t(`${words}.addEmpty`)}</p>}
-          <div className={grid}>
-            {add.map((a) => (
-              <div key={a.store + a.id} className={tile}>
-                <Text app={a} />
-                <div className={deeds}>
-                  {a.store === 'me' || me.is_admin ? (
-                    <button type="button" className={pill} disabled={act.isPending} onClick={() => install(a)}>
-                      {t('apps.install')}
-                    </button>
-                  ) : (
-                    <span className="shrink-0 text-sm text-ink-subtle">{t('apps.askAdmin')}</span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {!blocks && team && me.is_admin && <Everybody />}
-        {!blocks && <Grants />}
-      </div>
-    </div>
+/** Access is what was let in to read on somebody's behalf: by the person themselves, and by the team's administrator for every member. */
+export function Access({ me }: { me: Me }) {
+  const t = useT();
+  return (
+    <Board title={t('shell.systems')} text={t('blocks.lede')} tabs={useSystemTabs('/access')}>
+      <Revocable id="grants" query="grants" path="/oauth2/grants" field="grants" />
+      {me.workspace_type === 'team' && me.is_admin && <Revocable id="everybody" query="workspace-consents" path="/workspace/consents" field="consents" />}
+    </Board>
   );
 }
 
@@ -119,43 +113,27 @@ export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
 export function AppSign({ app }: { app: StoreApp }) {
   const t = useT();
   const { title, icon } = titled(app, t);
-  if (app.icon_url) return <img src={app.icon_url} alt="" className="size-12 shrink-0 rounded-pin" />;
+  if (app.icon_url) return <img src={app.icon_url} alt="" className="size-10 shrink-0 rounded-pin" />;
   return (
-    <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-pin bg-primary font-head text-xl font-extrabold text-white">
+    <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-pin bg-primary font-head text-lg font-extrabold text-white">
       {icon ? <Icon name={icon} className="size-6" /> : title.slice(0, 1)}
     </span>
   );
 }
 
-function Text({ app }: { app: StoreApp }) {
-  const t = useT();
-  const { title, also } = titled(app, t);
-  return (
-    <div className="flex items-start gap-4">
-      <AppSign app={app} />
-      <div className="min-w-0">
-        <h3 className="font-head text-lg/6 font-extrabold wrap-anywhere">{title}</h3>
-        {also && <p className="text-sm text-ink-muted">{also}</p>}
-        {app.description && <p className="mt-1.5">{app.description}</p>}
-        {app.manifest?.external?.mcp_url && <p className="mt-1 text-sm text-ink-muted">{t('apps.tools')}</p>}
-      </div>
-    </div>
-  );
-}
-
 /** Launch is an app's way in: a tab here for a framed app, its own site otherwise. */
-export function Launch({ app, className, children }: { app: StoreApp; className: string; children: ReactNode }) {
+export function Launch({ app, className, label, children }: { app: StoreApp; className: string; label?: string; children: ReactNode }) {
   const external = app.manifest?.external;
   if (!external?.launch_url) return null;
   if (external.embed === 'iframe') {
     return (
-      <Link to={`/apps/${encodeURIComponent(app.slug)}`} className={className}>
+      <Link to={`/apps/${encodeURIComponent(app.slug)}`} className={className} aria-label={label}>
         {children}
       </Link>
     );
   }
   return (
-    <a href={external.launch_url} target="_blank" rel="noopener noreferrer" className={className}>
+    <a href={external.launch_url} target="_blank" rel="noopener noreferrer" className={className} aria-label={label}>
       {children}
     </a>
   );
@@ -177,27 +155,16 @@ export function ForEverybody({ client, scopes }: { client: string; scopes: strin
   });
   return (
     <>
-      <button
-        type="button"
-        className={pill}
+      <Sure
+        label={t(allow.isSuccess ? 'apps.everybodyDone' : 'apps.everybody')}
+        question={t('apps.everybodyConfirm', { scopes: scopes.join(', ') })}
+        look={pill}
         disabled={allow.isPending || allow.isSuccess}
-        onClick={() => window.confirm(t('apps.everybodyConfirm', { scopes: scopes.join(', ') })) && allow.mutate()}
-      >
-        {allow.isSuccess ? t('apps.everybodyDone') : t('apps.everybody')}
-      </button>
+        onYes={() => allow.mutate()}
+      />
       <Failure error={allow.error} />
     </>
   );
-}
-
-/** Everybody lists what the team's administrator let in for every member. */
-function Everybody() {
-  return <Revocable id="everybody" query="workspace-consents" path="/workspace/consents" field="consents" />;
-}
-
-/** Grants are the applications the person let in here, each one theirs to take back. */
-export function Grants() {
-  return <Revocable id="grants" query="grants" path="/oauth2/grants" field="grants" />;
 }
 
 const texts = {
@@ -213,33 +180,29 @@ function Revocable({ id, query, path, field }: { id: keyof typeof texts; query: 
   const act = useAct([query]);
   const items = list.data?.[field] ?? [];
   const text = texts[id];
+  const [open, setOpen] = useState<string | null>(null);
+  const one = items.find((g) => g.client_id === open);
+  const may = (g: Grant) => g.scopes.map((s) => scopeTitle(s, lang)).join(' · ');
   return (
-    <section className="rounded-card border border-line bg-card p-5" aria-labelledby={`apps-${id}`}>
-      <h2 id={`apps-${id}`} className="text-lg font-extrabold tracking-tight">
-        {t(text.title)}
-      </h2>
-      <p className="text-sm text-ink-muted">{t(text.hint)}</p>
-      <Failure error={list.error ?? act.error} />
-      {list.isSuccess && items.length === 0 && <p className="py-3 text-sm text-ink-subtle">{t(text.empty)}</p>}
-      {items.map((g) => (
-        <div key={g.client_id} className={row}>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-medium">{g.name}</p>
-            <p className="text-sm text-ink-muted">{g.scopes.map((s) => scopeTitle(s, lang)).join(' · ')}</p>
-          </div>
-          <button
-            type="button"
-            className={risky}
+    <Section title={t(text.title)} hint={t(text.hint)}>
+      <Failure error={list.error} />
+      {list.isSuccess && items.length === 0 && <p className="py-3 text-ink-muted">{t(text.empty)}</p>}
+      <ul className={rowsWide}>
+        {items.map((g) => (
+          <Row key={g.client_id} title={g.name} text={may(g)} onOpen={() => setOpen(g.client_id)} />
+        ))}
+      </ul>
+      {one && (
+        <Popup title={one.name} hint={may(one)} onClose={() => setOpen(null)}>
+          <Failure error={act.error} />
+          <Sure
+            label={t('apps.withdraw')}
+            question={t('apps.withdrawConfirm', { name: one.name })}
             disabled={act.isPending}
-            onClick={() =>
-              window.confirm(t('apps.withdrawConfirm', { name: g.name })) &&
-              act.mutate({ method: 'DELETE', path: `${path}/${encodeURIComponent(g.client_id)}` })
-            }
-          >
-            {t('apps.withdraw')}
-          </button>
-        </div>
-      ))}
-    </section>
+            onYes={() => act.mutate({ method: 'DELETE', path: `${path}/${encodeURIComponent(one.client_id)}` })}
+          />
+        </Popup>
+      )}
+    </Section>
   );
 }

@@ -4,7 +4,7 @@ import type { Me } from '../lib/types';
 import { useT } from '../lib/i18n';
 import { usePlatform } from '../lib/platform';
 import { Icon } from '../shell/icons';
-import { usePlaces } from '../shell/Menu';
+import { isHere, usePlaces } from '../shell/Menu';
 import { WorkspaceSwitcher } from '../shell/Sidebar';
 import { Person } from './Person';
 
@@ -19,7 +19,7 @@ export function Places({ me, folded = false, onFolded }: { me: Me; folded?: bool
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const groups = usePlaces(me);
-  const here = groups.flat().find((p) => p.href === pathname || (p.within && pathname.startsWith(p.within)));
+  const here = groups.flat().find((p) => isHere(p, pathname));
   const open = (href: string) => (e: MouseEvent) => {
     if (!href.startsWith('/') || href === platform.docs || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();

@@ -46,9 +46,11 @@ describe('Develop', () => {
     at('/develop');
     expect(await screen.findByText(/GitHub-ын token оруулаагүй/)).toBeInTheDocument();
     expect(screen.queryByText(/Deploy хийгч хариу/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'ChatGPT холбох' }));
     expect(screen.getByText('https://nexus.example/api/v1/mcp/develop')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Хаах' }));
     expect(screen.getByRole('link', { name: /#2 Огноогоор шүүх/ })).toHaveTextContent('Яаралтай');
-    await userEvent.click(screen.getByRole('button', { name: /1\s*Дууссан/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Дууссан 1' }));
     expect(screen.queryByRole('link', { name: /#2/ })).toBeNull();
     expect(screen.getByRole('link', { name: /#1 Дууссан ажил/ })).toHaveAttribute('href', '/develop/1');
   });
@@ -59,7 +61,8 @@ describe('Develop', () => {
       return json(String(input).endsWith('/3') ? { task: task({ number: 3 }), events: [], repo: '', site: '', can_undo: false } : overview);
     });
     at('/develop');
-    await userEvent.type(await screen.findByLabelText('Нэр'), 'Шинэ');
+    await userEvent.click(await screen.findByRole('button', { name: 'Шинэ даалгавар' }));
+    await userEvent.type(screen.getByLabelText('Нэр'), 'Шинэ');
     await userEvent.type(screen.getByLabelText(/Юу хийх/), 'Ингэж');
     await userEvent.click(screen.getByRole('button', { name: 'Бүртгэх' }));
     expect(await screen.findByRole('heading', { name: '#3 Огноогоор шүүх' })).toBeInTheDocument();
@@ -75,13 +78,15 @@ describe('Develop', () => {
     ];
     const fetch = vi
       .spyOn(globalThis, 'fetch')
-      .mockImplementation(async () => json({ task: done, events, repo: 'o/plan', site: 'https://plan.example', can_undo: true }));
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+      .mockImplementation(async (input) =>
+        json(String(input).endsWith('/tasks') ? overview : { task: done, events, repo: 'o/plan', site: 'https://plan.example', can_undo: true }),
+      );
     at('/develop/1');
     expect(await screen.findByText('--- FAIL: TestX')).toBeInTheDocument();
     expect(screen.getByText('60 минут зарцуулсан')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Кодын өөрчлөлт' })).toHaveAttribute('href', 'https://github.com/o/plan/pull/7/files');
     expect(screen.queryByRole('button', { name: 'Цуцлах' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Буцаах' }));
     await userEvent.click(screen.getByRole('button', { name: 'Буцаах' }));
     await waitFor(() => expect(fetch.mock.calls.some(([u, i]) => i?.method === 'POST' && String(u) === '/api/v1/develop/tasks/1/undo')).toBe(true));
   });

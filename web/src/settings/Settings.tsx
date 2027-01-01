@@ -1,151 +1,128 @@
+import { Suspense, lazy, useEffect } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ComponentType } from 'react';
 import type { Me } from '../lib/types';
-import type { IconName } from '../shell/icons';
-import { errorText, useT } from '../lib/i18n';
-import type { Key } from '../lib/i18n';
+import { useT } from '../lib/i18n';
 import { Preferences } from '../preferences/Preferences';
+import { Library } from '../prompts/Library';
 import { Connectors, useAttention } from '../connectors/Connectors';
 import { Security } from '../security/Security';
 import { Archive } from '../archive/Archive';
+import { Received } from '../received/Received';
 import { renews, share, usePlan } from './plan';
-import { usePlatform, type Place } from '../lib/platform';
+import { usePlatform } from '../lib/platform';
 import { request } from '../lib/api';
 import { settingsPath } from './path';
-import { Badge, Face, Loading, Page, Switch, Up, Way, card, cards, tile } from '../ui';
+import { Board, Face, Failure, Loading, Row, Section, Switch, columns, rows } from '../ui';
 import { Members, roleKey } from './Members';
-import { LookPage } from './Look';
+import { LookSection } from './Look';
 
-/** of is the place a part belongs to: a platform without it does not have the part either. */
-type Section = { id: string; icon: IconName; label: Key; text: Key; group: Key | ''; Page: ComponentType<{ me: Me }>; of?: Place };
+// Only administrators need it, so only they load it.
+const Admin = lazy(() => import('../admin/Admin').then((m) => ({ default: m.Admin })));
 
-/** sections are the parts of the settings, in the order and groups the left side lists them. */
-const sections: Section[] = [
-  { id: 'general', icon: 'sliders', label: 'settings.general', text: 'settings.generalText', group: '', Page: General },
-  { id: 'look', icon: 'palette', label: 'settings.look', text: 'settings.lookText', group: '', Page: LookPage },
-  { id: 'notifications', icon: 'bell', label: 'settings.notifications', text: 'settings.notificationsText', group: '', Page: Notifications },
-  { id: 'members', icon: 'users', label: 'settings.members', text: 'settings.membersText', group: '', Page: Members },
-  { id: 'usage', icon: 'gauge', label: 'settings.usage', text: 'settings.usageText', group: '', Page: Usage, of: 'assistant' },
-  { id: 'security', icon: 'key', label: 'shell.security', text: 'settings.securityText', group: '', Page: () => <Security /> },
-  {
-    id: 'instructions',
-    icon: 'note',
-    label: 'settings.instructions',
-    text: 'settings.instructionsText',
-    group: 'settings.assistant',
-    Page: Preferences,
-    of: 'assistant',
-  },
-  {
-    id: 'connectors',
-    icon: 'plug',
-    label: 'shell.connectors',
-    text: 'settings.connectorsText',
-    group: 'settings.assistant',
-    Page: Connectors,
-    of: 'assistant',
-  },
-  {
-    id: 'archive',
-    icon: 'archive',
-    label: 'archive.title',
-    text: 'settings.archiveText',
-    group: 'settings.assistant',
-    Page: () => <Archive />,
-    of: 'assistant',
-  },
-];
+/** tabs are the parts of the settings, with what is on each: an address with any of these names opens its tab. */
+const tabs = {
+  me: ['general', 'look', 'security', 'notifications'],
+  team: ['members', 'usage'],
+  assistant: ['connectors', 'instructions', 'prompts', 'received', 'archive'],
+  platform: [],
+} as const;
+type Tab = keyof typeof tabs;
+const tabOf = (part: string) => (Object.keys(tabs) as Tab[]).find((tab) => tab === part || (tabs[tab] as readonly string[]).includes(part));
 
 /**
- * Settings is everything about the person and their assistant: a card for
- * each part, in groups, and the part chosen in the address (/settings/:part).
+ * Settings is everything about the person, their team, their assistant and, for
+ * its administrators, the platform (/admin), on one screen with a tab for each. Nothing in it leads to another page: details and
+ * deeds open over it. open is one thing an assistant sent, named by a link.
  */
-export function Settings({ me }: { me: Me }) {
+export function Settings({ me, at, open }: { me: Me; at?: string; open?: string }) {
   const t = useT();
-  const { part } = useParams();
+  const { part: named = '' } = useParams();
+  const part = at ?? named;
   const attention = useAttention();
-  const platform = usePlatform();
-  // Members is a team's: a personal workspace has nobody else in it.
-  const mine = sections.filter((s) => (s.id !== 'members' || me.workspace_type === 'team') && (!s.of || platform.has(s.of)));
-  const current = mine.find((s) => s.id === part);
-  if (part && !current) return <Navigate to="/settings" replace />;
-  if (current) {
-    return (
-      <main className="flex h-full flex-col bg-page">
-        <div className="mx-auto w-full max-w-6xl shrink-0 px-4 pt-3 md:px-6">
-          <Up to="/settings">{t('settings.title')}</Up>
-        </div>
-        <div className="min-h-0 flex-1">
-          <current.Page me={me} />
-        </div>
-      </main>
-    );
-  }
+  const assistant = usePlatform().has('assistant');
+  const team = me.workspace_type === 'team';
+  useEffect(() => {
+    if (part && !(part in tabs)) document.getElementById(part)?.scrollIntoView?.();
+  }, [part]);
+  const wanted = part ? tabOf(part) : 'me';
+  // Alone in one's own space there is no team: its use is one's own.
+  const tab = wanted === 'team' && !team ? 'me' : wanted;
+  if (!tab || (tab === 'platform' && !me.administers)) return <Navigate to="/settings" replace />;
+  const link = (id: Tab, label: string, badge?: React.ReactNode) => ({
+    to: id === 'me' ? '/settings' : id === 'platform' ? '/admin' : settingsPath(id),
+    label,
+    current: id === tab,
+    badge,
+  });
   return (
-    <main className="h-full overflow-y-auto bg-page">
-      <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
-        <header className="flex items-center gap-4">
-          <Face name={me.name || me.email} />
-          <div className="min-w-0">
-            <h1 className="text-3xl font-extrabold tracking-tight">{t('settings.title')}</h1>
-            <p className="truncate text-ink-muted">
-              {me.name || me.email}
-              {' · '}
-              {me.workspace_type === 'personal'
-                ? t('shell.personal')
-                : `${me.workspace_name} · ${t(roleKey[me.is_root ? 'owner' : me.is_admin ? 'admin' : 'member'])}`}
-            </p>
+    <Board
+      title={t('settings.title')}
+      lead={<Face name={me.name || me.email} />}
+      text={[me.name, me.email, team ? `${me.workspace_name} (${t(roleKey[me.is_root ? 'owner' : me.is_admin ? 'admin' : 'member'])})` : t('shell.personal')]
+        .filter(Boolean)
+        .join(' · ')}
+      tabs={[
+        link('me', t('settings.me')),
+        ...(team ? [link('team', t('settings.workspace'))] : []),
+        link(
+          'assistant',
+          t(assistant ? 'settings.assistant' : 'received.title'),
+          assistant && attention > 0 && (
+            <span className="grid min-w-5 place-items-center rounded-full bg-highlight px-1.5 text-xs text-deep" title={t('connectors.needsSignIn')}>
+              {attention}
+            </span>
+          ),
+        ),
+        ...(me.administers ? [link('platform', t('settings.platform'))] : []),
+      ]}
+    >
+      {tab === 'me' && (
+        <div className={columns}>
+          <div>
+            <LookSection />
+            {!team && assistant && <Usage />}
           </div>
-        </header>
-        {[...new Set(mine.map((s) => s.group))].map((g) => (
-          <nav key={g} aria-label={t(g || 'settings.title')} className="space-y-3">
-            {g !== '' && <h2 className="text-lg font-bold">{t(g)}</h2>}
-            <div className={cards}>
-              {mine
-                .filter((s) => s.group === g)
-                .map((s) => (
-                  <Way
-                    key={s.id}
-                    to={settingsPath(s.id)}
-                    icon={s.icon}
-                    title={t(s.label)}
-                    text={t(s.text)}
-                    badge={s.id === 'connectors' && attention > 0 && <Badge tone="warn">{t('connectors.needsSignIn')}</Badge>}
-                  />
-                ))}
-              {g === '' && <Way to="/account/received" icon="download" title={t('received.title')} text={t('settings.receivedText')} />}
-              {g === '' && me.administers && <Way to="/admin" icon="shield" title={t('shell.admin')} text={t('settings.adminText')} />}
+          <div>
+            <Security />
+            <Notifications />
+          </div>
+        </div>
+      )}
+      {tab === 'platform' && (
+        <Suspense fallback={<Loading />}>
+          <Admin />
+        </Suspense>
+      )}
+      {tab === 'team' && (
+        <>
+          <Usage />
+          <Members me={me} />
+        </>
+      )}
+      {tab === 'assistant' &&
+        (assistant ? (
+          <div className={columns}>
+            <div>
+              <Connectors me={me} />
+              <Archive />
             </div>
-          </nav>
+            <div>
+              <Preferences me={me} />
+              <Library />
+              <Received open={open} />
+            </div>
+          </div>
+        ) : (
+          <Received open={open} />
         ))}
-      </div>
-    </main>
-  );
-}
-
-/** General is who is signed in. */
-function General({ me }: { me: Me }) {
-  const t = useT();
-  return (
-    <Page title={t('settings.general')}>
-      <section className={card} aria-label={t('shell.account')}>
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
-          <dt className="text-ink-muted">{t('settings.name')}</dt>
-          <dd>{me.name || '—'}</dd>
-          <dt className="text-ink-muted">{t('settings.email')}</dt>
-          <dd className="break-all">{me.email}</dd>
-          <dt className="text-ink-muted">{t('settings.workspace')}</dt>
-          <dd>{me.workspace_type === 'personal' ? t('shell.personal') : me.workspace_name}</dd>
-        </dl>
-      </section>
-    </Page>
+    </Board>
   );
 }
 
 type Kind = { kind: string; app: string; title: string; send_email: boolean; muted: boolean };
 
-/** Notifications is which kinds of message also come by e-mail. */
+/** Notifications is which kinds of message also come by e-mail; not there while none do. */
 function Notifications() {
   const t = useT();
   const client = useQueryClient();
@@ -156,23 +133,21 @@ function Notifications() {
     onSuccess: () => void client.invalidateQueries({ queryKey: key }),
   });
   const kinds = (list.data?.kinds ?? []).filter((k) => k.send_email);
+  if (kinds.length === 0 && !list.error) return null;
   return (
-    <Page title={t('settings.notifications')} hint={t('settings.notificationsHint')}>
-      {list.isLoading && <Loading />}
-      {(list.error ?? mute.error) && <p className="text-sm text-danger">{errorText(t, list.error ?? mute.error)}</p>}
-      {list.isSuccess && kinds.length === 0 && <p className="text-ink-muted">{t('settings.notificationsEmpty')}</p>}
-      <ul className={cards}>
+    <Section id="notifications" title={t('settings.notifications')} hint={t('settings.notificationsHint')}>
+      <Failure error={list.error ?? mute.error} />
+      <ul className={rows}>
         {kinds.map((k) => (
-          <li key={k.kind} className={tile}>
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="min-w-0 font-bold wrap-anywhere">{k.title || k.kind}</h2>
-              <Switch label={k.title || k.kind} checked={!k.muted} disabled={mute.isPending} onChange={() => mute.mutate(k)} />
-            </div>
-            <p className="text-sm text-ink-muted">{k.app}</p>
-          </li>
+          <Row
+            key={k.kind}
+            title={k.title || k.kind}
+            text={k.app}
+            deed={<Switch label={k.title || k.kind} checked={!k.muted} disabled={mute.isPending} onChange={() => mute.mutate(k)} />}
+          />
         ))}
       </ul>
-    </Page>
+    </Section>
   );
 }
 
@@ -184,21 +159,19 @@ function Usage() {
   const t = useT();
   const plan = usePlan();
   return (
-    <Page title={t('settings.usage')} hint={t('settings.usageHint', { date: renews() })}>
+    <Section id="usage" title={t('settings.usage')} action={<span className="text-sm text-ink-muted">{t('usage.renews', { date: renews() })}</span>}>
       {plan.isLoading && <Loading />}
-      {plan.error && <p className="text-sm text-danger">{errorText(t, plan.error)}</p>}
-      <section className={cards} aria-label={t('settings.usage')}>
-        {plan.data?.limits.map((l) => {
+      <Failure error={plan.error} />
+      <div className="grid gap-x-8 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+        {plan.data?.limits?.map((l) => {
           const part = share(l);
           return (
-            <div key={l.metric} className={tile}>
-              <div>
-                <h2 className="text-ink-muted">{metric(t, l.metric)}</h2>
-                <p className="mt-1 text-2xl font-bold tabular-nums">{l.max === null ? `${l.used}` : `${l.used} / ${l.max}`}</p>
-              </div>
+            <div key={l.metric}>
+              <h3 className="text-sm text-ink-muted">{metric(t, l.metric)}</h3>
+              <p className="text-xl font-bold tabular-nums">{l.max === null ? `${l.used}` : `${l.used} / ${l.max}`}</p>
               {part !== null && (
                 <div
-                  className="h-2.5 overflow-hidden rounded-full bg-muted"
+                  className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"
                   role="progressbar"
                   aria-label={metric(t, l.metric)}
                   aria-valuenow={part}
@@ -211,7 +184,7 @@ function Usage() {
             </div>
           );
         })}
-      </section>
-    </Page>
+      </div>
+    </Section>
   );
 }

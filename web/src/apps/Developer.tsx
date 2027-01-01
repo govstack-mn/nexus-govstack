@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import type { Me, Scope } from '../lib/types';
 import { langAtom, useT } from '../lib/i18n';
 import { ApiError, request } from '../lib/api';
-import { ForEverybody, Grants } from './Apps';
-import { Failure } from '../ui';
+import { ForEverybody } from './Apps';
+import { Failure, Labelled, Loading, Popup, Row, Section, Sure, field, pill, primary, rowsWide } from '../ui';
 
 type Client = {
   client_id: string;
@@ -19,9 +19,6 @@ type Client = {
 type Vocabulary = { scopes: Scope[] };
 type Endpoints = Record<string, string>;
 
-const field = 'w-full rounded-xl border border-line-strong bg-card px-3 py-2 outline-none focus:border-link';
-const small = 'rounded-lg border border-line-strong px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-40';
-
 /**
  * Developer is where anybody registers an app in the workspace they are in
  * (their own one always; a team's with its permission): a sign-in client
@@ -30,16 +27,10 @@ const small = 'rounded-lg border border-line-strong px-2.5 py-1 text-sm hover:bg
  */
 export function Developer({ me }: { me: Me }) {
   const t = useT();
-  const lang = useAtomValue(langAtom);
   const client = useQueryClient();
   const list = useQuery({
     queryKey: ['clients'],
     queryFn: () => request<Client[]>('GET', '/oauth-clients/'),
-    retry: false,
-  });
-  const vocabulary = useQuery({
-    queryKey: ['scopes'],
-    queryFn: () => request<Vocabulary>('GET', '/oauth-clients/scopes'),
     retry: false,
   });
   const endpoints = useQuery({
@@ -57,6 +48,111 @@ export function Developer({ me }: { me: Me }) {
     onSuccess: done,
   });
 
+  // What is open over the list: a new app, the addresses, or the id of an app.
+  const [open, setOpen] = useState<string | null>(null);
+  const close = () => setOpen(null);
+  const one = list.data?.find((c) => c.client_id === open);
+  const forbidden = list.error instanceof ApiError && list.error.status === 403;
+  return (
+    <Section
+      title={t('dev.title')}
+      hint={t('dev.hint')}
+      action={
+        !forbidden && (
+          <div className="flex flex-wrap gap-2">
+            {endpoints.data && (
+              <button type="button" className={pill} onClick={() => setOpen('addresses')}>
+                {t('dev.endpoints')}
+              </button>
+            )}
+            <button type="button" className={primary} onClick={() => setOpen('new')}>
+              {t('dev.new')}
+            </button>
+          </div>
+        )
+      }
+    >
+      {secret && (
+        <div role="status" className="my-2 rounded-2xl border border-primary bg-accent p-4 text-sm">
+          <p className="font-semibold">{t('dev.secretOnce')}</p>
+          <p className="mt-2 font-mono break-all">client_id: {secret.id}</p>
+          <p className="font-mono break-all">client_secret: {secret.secret}</p>
+          <button type="button" className={`${pill} mt-2`} onClick={() => setSecret(null)}>
+            {t('dev.saved')}
+          </button>
+        </div>
+      )}
+      {forbidden ? <p>{t('dev.forbidden')}</p> : <Failure error={list.error} />}
+      {list.isLoading && <Loading />}
+      {list.isSuccess && list.data.length === 0 && <p className="py-3 text-ink-muted">{t('dev.empty')}</p>}
+      <ul className={rowsWide}>
+        {list.data?.map((c) => (
+          <Row key={c.client_id} title={c.client_name} text={c.client_id} onOpen={() => setOpen(c.client_id)} />
+        ))}
+      </ul>
+      {one && (
+        <Popup title={one.client_name} hint={t(one.client_type === 'confidential' ? 'dev.server' : 'dev.browser')} onClose={close}>
+          <dl className="space-y-2 text-sm">
+            {[
+              ['client_id', one.client_id],
+              [t('dev.redirects.short'), one.redirect_uris.join(' · ')],
+              [t('dev.scopes'), one.scopes.join(', ')],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-ink-muted">{k}</dt>
+                <dd className="font-mono break-all select-all">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <Failure error={act.error} />
+          <div className="flex flex-wrap gap-2">
+            {me.workspace_type === 'team' && me.is_admin && <ForEverybody client={one.client_id} scopes={one.scopes} />}
+            {one.client_type === 'confidential' && (
+              <Sure
+                label={t('dev.rotate')}
+                question={t('dev.rotateConfirm')}
+                look={pill}
+                disabled={act.isPending}
+                onYes={() => act.mutate({ method: 'POST', path: `/oauth-clients/${encodeURIComponent(one.client_id)}/rotate-secret` }, { onSuccess: close })}
+              />
+            )}
+            <Sure
+              label={t('dev.delete')}
+              question={t('dev.deleteConfirm', { name: one.client_name })}
+              disabled={act.isPending}
+              onYes={() => act.mutate({ method: 'DELETE', path: `/oauth-clients/${encodeURIComponent(one.client_id)}` }, { onSuccess: close })}
+            />
+          </div>
+        </Popup>
+      )}
+      {open === 'new' && <New act={act} onClose={close} />}
+      {open === 'addresses' && (
+        <Popup title={t('dev.endpoints')} wide onClose={close}>
+          <dl className="space-y-2 text-sm">
+            {[...Object.entries(endpoints.data ?? {}), [t('dev.sdk'), `${window.location.origin}/app-sdk.js`]].map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-ink-muted">{k}</dt>
+                <dd className="font-mono break-all select-all">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </Popup>
+      )}
+    </Section>
+  );
+}
+
+type Send = UseMutationResult<Client | undefined, Error, { method: string; path: string; body?: unknown }>;
+
+/** New registers an app. */
+function New({ act, onClose }: { act: Send; onClose: () => void }) {
+  const t = useT();
+  const lang = useAtomValue(langAtom);
+  const vocabulary = useQuery({
+    queryKey: ['scopes'],
+    queryFn: () => request<Vocabulary>('GET', '/oauth-clients/scopes'),
+    retry: false,
+  });
   const [name, setName] = useState('');
   const [home, setHome] = useState('');
   const [redirects, setRedirects] = useState('');
@@ -80,102 +176,29 @@ export function Developer({ me }: { me: Me }) {
           scopes,
         },
       },
-      { onSuccess: () => (setName(''), setHome(''), setRedirects('')) },
+      { onSuccess: onClose },
     );
   };
 
-  if (list.error instanceof ApiError && list.error.status === 403) {
-    return (
-      <Page>
-        <p className="text-ink-muted">{t('dev.forbidden')}</p>
-      </Page>
-    );
-  }
   return (
-    <Page>
-      {secret && (
-        <div role="status" className="rounded-2xl border border-primary bg-accent p-4 text-sm">
-          <p className="font-semibold">{t('dev.secretOnce')}</p>
-          <p className="mt-2 break-all font-mono">client_id: {secret.id}</p>
-          <p className="break-all font-mono">client_secret: {secret.secret}</p>
-          <button type="button" className={`${small} mt-2`} onClick={() => setSecret(null)}>
-            {t('dev.saved')}
-          </button>
-        </div>
-      )}
-      <Failure error={act.error} />
-
-      <section className="rounded-card border border-line bg-card p-5" aria-labelledby="dev-list">
-        <h2 id="dev-list" className="text-lg font-extrabold tracking-tight">
-          {t('dev.apps')}
-        </h2>
-        {list.isSuccess && list.data.length === 0 && <p className="py-3 text-sm text-ink-subtle">{t('dev.empty')}</p>}
-        {list.data?.map((c) => (
-          <div key={c.client_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-3 last:border-0">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{c.client_name}</p>
-              <p className="break-all font-mono text-xs text-ink-muted">{c.client_id}</p>
-              <p className="break-all text-xs text-ink-subtle">{c.redirect_uris.join(' · ')}</p>
-            </div>
-            {me.workspace_type === 'team' && me.is_admin && <ForEverybody client={c.client_id} scopes={c.scopes} />}
-            {c.client_type === 'confidential' && (
-              <button
-                type="button"
-                className={small}
-                disabled={act.isPending}
-                onClick={() =>
-                  window.confirm(t('dev.rotateConfirm')) &&
-                  act.mutate({
-                    method: 'POST',
-                    path: `/oauth-clients/${encodeURIComponent(c.client_id)}/rotate-secret`,
-                  })
-                }
-              >
-                {t('dev.rotate')}
-              </button>
-            )}
-            <button
-              type="button"
-              className={small}
-              disabled={act.isPending}
-              onClick={() =>
-                window.confirm(t('dev.deleteConfirm', { name: c.client_name })) &&
-                act.mutate({
-                  method: 'DELETE',
-                  path: `/oauth-clients/${encodeURIComponent(c.client_id)}`,
-                })
-              }
-            >
-              {t('dev.delete')}
-            </button>
-          </div>
-        ))}
-      </section>
-
-      <form onSubmit={create} className="space-y-3 rounded-card border border-line bg-card p-5" aria-labelledby="dev-new">
-        <h2 id="dev-new" className="text-lg font-extrabold tracking-tight">
-          {t('dev.new')}
-        </h2>
-        <label className="block text-sm">
-          {t('dev.name')}
-          <input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} className={`${field} mt-1`} />
-        </label>
-        <label className="block text-sm">
-          {t('dev.home')}
-          <input type="url" value={home} onChange={(e) => setHome(e.target.value)} placeholder="https://example.mn" className={`${field} mt-1`} />
-        </label>
-        <label className="block text-sm">
-          {t('dev.redirects')}
+    <Popup title={t('dev.new')} wide onClose={onClose}>
+      <form onSubmit={create} className="space-y-4">
+        <Labelled text={t('dev.name')}>
+          <input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} className={field} />
+        </Labelled>
+        <Labelled text={t('dev.home')}>
+          <input type="url" value={home} onChange={(e) => setHome(e.target.value)} placeholder="https://example.mn" className={field} />
+        </Labelled>
+        <Labelled text={t('dev.redirects')} hint={t('dev.redirectsHint')}>
           <textarea
             required
             rows={2}
             value={redirects}
             onChange={(e) => setRedirects(e.target.value)}
             placeholder="https://example.mn/callback"
-            className={`${field} mt-1`}
+            className={field}
           />
-          <span className="mt-1 block text-xs text-ink-subtle">{t('dev.redirectsHint')}</span>
-        </label>
+        </Labelled>
         <fieldset className="text-sm">
           <legend>{t('dev.kind')}</legend>
           <label className="mr-4 inline-flex items-center gap-2">
@@ -203,51 +226,11 @@ export function Developer({ me }: { me: Me }) {
             ))}
           </div>
         </fieldset>
-        <button
-          type="submit"
-          disabled={act.isPending}
-          className="rounded-xl bg-primary px-4 py-2.5 font-semibold text-white hover:bg-primary-strong disabled:opacity-50"
-        >
+        <Failure error={act.error} />
+        <button type="submit" disabled={act.isPending} className={primary}>
           {t('dev.register')}
         </button>
       </form>
-
-      {endpoints.data && (
-        <section className="rounded-card border border-line bg-card p-5 text-sm" aria-labelledby="dev-endpoints">
-          <h2 id="dev-endpoints" className="text-lg font-extrabold tracking-tight">
-            {t('dev.endpoints')}
-          </h2>
-          <dl className="mt-2 space-y-1">
-            {Object.entries(endpoints.data).map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-ink-muted">{k}</dt>
-                <dd className="break-all font-mono text-xs">{v}</dd>
-              </div>
-            ))}
-            <div>
-              <dt className="text-ink-muted">{t('dev.sdk')}</dt>
-              <dd className="break-all font-mono text-xs">{`${window.location.origin}/app-sdk.js`}</dd>
-            </div>
-          </dl>
-        </section>
-      )}
-
-      <Grants />
-    </Page>
-  );
-}
-
-function Page({ children }: { children: React.ReactNode }) {
-  const t = useT();
-  return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-8">
-        <header>
-          <h1 className="text-3xl font-extrabold tracking-tight">{t('dev.title')}</h1>
-          <p className="text-sm text-ink-muted">{t('dev.hint')}</p>
-        </header>
-        {children}
-      </div>
-    </div>
+    </Popup>
   );
 }

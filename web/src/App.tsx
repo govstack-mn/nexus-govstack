@@ -22,17 +22,17 @@ import { Menu, foldedAtom } from './shell/Menu';
 import { Places } from './gerege/Places';
 import { Loading } from './ui';
 import { usePlatform } from './lib/platform';
-import { TrialKeys } from './apps/SandboxKeys';
+import { SandboxKeys } from './apps/SandboxKeys';
+import { Workshop } from './develop/Workshop';
 
 // The larger pages come when they are opened, so that the first one is quick.
-const Admin = lazy(() => import('./admin/Admin').then((m) => ({ default: m.Admin })));
+const Access = lazy(() => import('./apps/Apps').then((m) => ({ default: m.Access })));
 const Apps = lazy(() => import('./apps/Apps').then((m) => ({ default: m.Apps })));
 const Develop = lazy(() => import('./develop/Develop').then((m) => ({ default: m.Develop })));
 const Home = lazy(() => import('./home/Home').then((m) => ({ default: m.Home })));
 const GeregeHome = lazy(() => import('./gerege/Home').then((m) => ({ default: m.Home })));
 const Chat = lazy(() => import('./chat/Chat').then((m) => ({ default: m.Chat })));
 const Developer = lazy(() => import('./apps/Developer').then((m) => ({ default: m.Developer })));
-const ReceivedPage = lazy(() => import('./received/Received').then((m) => ({ default: m.ReceivedPage })));
 const Settings = lazy(() => import('./settings/Settings').then((m) => ({ default: m.Settings })));
 const Shared = lazy(() => import('./share/Shared').then((m) => ({ default: m.Shared })));
 const Setup = lazy(() => import('./auth/Setup').then((m) => ({ default: m.Setup })));
@@ -65,6 +65,7 @@ export function App() {
   }, [client]);
   const signedOut = me.error instanceof ApiError && me.error.status === 401;
   const platform = usePlatform();
+  const { pathname } = useLocation();
   const worn = useWorn();
   wear(worn);
   const Front = worn.look === 'gerege' ? GeregeHome : Home;
@@ -107,7 +108,7 @@ export function App() {
         element={
           me.data.administers ? (
             <Shell me={me.data} onSignOut={signOut}>
-              <Admin />
+              <Settings me={me.data} at="platform" />
             </Shell>
           ) : (
             <Navigate to="/" replace />
@@ -119,7 +120,9 @@ export function App() {
         element={
           me.data.develops ? (
             <Shell me={me.data} onSignOut={signOut}>
-              <Develop />
+              <Workshop me={me.data} at={pathname === '/develop/report' ? pathname : '/develop'}>
+                <Develop />
+              </Workshop>
             </Shell>
           ) : (
             <Navigate to={platform.home} replace />
@@ -139,12 +142,12 @@ export function App() {
         path="/account/received/:id?"
         element={
           <Shell me={me.data} onSignOut={signOut}>
-            <ReceivedPage />
+            <Sent me={me.data} />
           </Shell>
         }
       />
       {[
-        { path: '/keys', page: <TrialKeys /> },
+        { path: '/keys', page: <SandboxKeys /> },
         { path: '/developer', page: <Developer me={me.data} /> },
       ].map(({ path, page }) => (
         <Route
@@ -153,7 +156,9 @@ export function App() {
           element={
             platform.has('developer') ? (
               <Shell me={me.data!} onSignOut={signOut}>
-                {page}
+                <Workshop me={me.data!} at={path}>
+                  {page}
+                </Workshop>
               </Shell>
             ) : (
               <Navigate to={platform.home} replace />
@@ -177,6 +182,14 @@ export function App() {
           }
         />
       ))}
+      <Route
+        path="/access"
+        element={
+          <Shell me={me.data} onSignOut={signOut}>
+            <Access me={me.data} />
+          </Shell>
+        }
+      />
       <Route
         path="/apps/:slug"
         element={
@@ -212,6 +225,12 @@ export function App() {
       )}
     </Routes>
   );
+}
+
+/** Sent is the settings with one thing an assistant sent open, by the address the assistant was given. */
+function Sent({ me }: { me: Me }) {
+  const { id } = useParams();
+  return <Settings me={me} at="received" open={id} />;
 }
 
 /** Broken is shown when the platform does not say who is here: not a sign-in page, which would not help. */

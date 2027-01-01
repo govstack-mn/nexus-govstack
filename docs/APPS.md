@@ -38,7 +38,7 @@ App хаана харагдахыг гадаргуу (surface) гэж нэрлэ
    тэр платформоор нэвтэрнэ. Хэрэглэгч бүр хувийн
    workspace-даа бүртгэж чадна. Багийн workspace-д `sso_clients.manage` эрх хэрэгтэй.
 2. Redirect хаяг HTTPS байх ёстой бөгөөд домэйн нь `oauth.redirect_hosts` тохиргоонд
-   (`/admin` → Тохиргоо, анхдагч нь `OAUTH_REDIRECT_HOSTS` env, түүний анхдагч `open.gerege.mn`)
+   (Тохиргоо → Платформ → Ерөнхий, анхдагч нь `OAUTH_REDIRECT_HOSTS` env, түүний анхдагч `open.gerege.mn`)
    байх ёстой. Хөгжүүлэлтийн үед `localhost` зөвшөөрөгдөнө.
 3. Нэвтрэлт: authorization code + PKCE (S256). Нэвтрээгүй хэрэглэгч `/login?next=` руу,
    зөвшөөрөл өгөөгүй бол `/oauth/consent` руу шилжинэ. Consent дэлгэц хүсэлтийг өөрөө

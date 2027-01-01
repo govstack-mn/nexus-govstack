@@ -46,7 +46,7 @@ describe('a platform for one thing', () => {
     expect(await screen.findByRole('heading', { name: 'Туршилтын түлхүүр' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс' }));
     expect(screen.getByRole('link', { name: 'Баримт' })).toHaveAttribute('href', '/docs/');
-    expect(screen.queryByRole('link', { name: 'Аппууд' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Системүүд' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Туслах' })).not.toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe('Хөгжүүлэгч'));
   });
@@ -55,7 +55,7 @@ describe('a platform for one thing', () => {
     serve({ name: 'Хөгжүүлэгч', places: ['developer'] });
     renderWith(<App />, '/developer');
     expect(await screen.findByRole('heading', { name: 'Миний бүртгэсэн апп' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Бүртгэх' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Шинэ апп бүртгэх' })).toBeInTheDocument();
   });
 
   it('leaves developers out of the other platforms', async () => {
@@ -63,8 +63,8 @@ describe('a platform for one thing', () => {
     renderWith(<App />, '/developer');
     expect(await screen.findByRole('heading', { name: 'Аппууд' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс' }));
-    expect(screen.getByRole('link', { name: 'Аппууд' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Миний бүртгэсэн апп' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Системүүд' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Хөгжүүлэлт' })).not.toBeInTheDocument();
   });
 
   it('says on its front page what it is for', async () => {
@@ -84,7 +84,7 @@ describe('a platform for one thing', () => {
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('link', { name: 'Туслах' })).toHaveAttribute('href', '/chat');
-    expect(screen.getByRole('link', { name: 'Аппууд' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Системүүд' })).toHaveAttribute('aria-current', 'page');
     await userEvent.keyboard('{Escape}');
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).toHaveFocus();
@@ -100,8 +100,8 @@ describe('a platform for one thing', () => {
     await screen.findByRole('heading', { name: 'Аппууд' });
     const head = within(screen.getAllByRole('banner')[0]!);
     const places = within(screen.getByRole('navigation', { name: 'Хэсгүүд' }));
-    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Нүүр', 'Туслах', 'Блокууд', 'Аппууд', 'Тохиргоо', 'Баримт']);
-    expect(places.getByRole('link', { name: 'Аппууд' })).toHaveAttribute('aria-current', 'page');
+    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Нүүр', 'Туслах', 'Системүүд', 'Тохиргоо', 'Баримт']);
+    expect(places.getByRole('link', { name: 'Системүүд' })).toHaveAttribute('aria-current', 'page');
     expect(head.getByRole('combobox', { name: 'Баг солих' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Цэс' })).not.toBeInTheDocument();
   });

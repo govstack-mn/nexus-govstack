@@ -24,8 +24,8 @@ describe('the deployment’s settings', () => {
           }),
     );
     renderWith(<Settings />, '/admin?part=settings');
-    await userEvent.click(await screen.findByRole('link', { name: /Хамгаалалт/ }));
-    const input = screen.getByLabelText('Апп буцаж болох домэйн');
+    await userEvent.click(await screen.findByRole('button', { name: /Апп буцаж болох домэйн.*open/ }));
+    const input = screen.getByRole('textbox', { name: 'Апп буцаж болох домэйн' });
     await userEvent.type(input, ', app.example.mn');
     await userEvent.type(screen.getByLabelText('Шалтгаан (заавал)'), 'Хуанли app');
     await userEvent.click(screen.getByRole('button', { name: 'Хадгалах' }));
@@ -46,9 +46,10 @@ describe('the deployment’s settings', () => {
           }),
     );
     renderWith(<Settings />, '/admin?part=settings');
-    await screen.findByRole('link', { name: /Ажиллагаа/ });
+    expect(await screen.findByRole('button', { name: /Ашиглаагүй бол гаргах.*90 минут/ })).toBeInTheDocument();
     await userEvent.type(screen.getByRole('searchbox'), 'засвар');
-    expect(screen.queryByLabelText('Ашиглаагүй бол гаргах')).toBeNull();
+    expect(screen.queryByText('Ашиглаагүй бол гаргах')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Засварын горим.*Унтраалттай/ }));
     await userEvent.click(screen.getByRole('switch', { name: 'Засварын горим' }));
     expect(screen.getByRole('button', { name: 'Хадгалах' })).toBeDisabled();
     await userEvent.type(screen.getByLabelText('Шалтгаан (заавал)'), 'шинэчлэл');
@@ -66,7 +67,8 @@ describe('the deployment’s settings', () => {
           : json({ settings: [{ key: 'session.ttl', kind: 'duration', default: '12h', description: 'y', current: '12h', source: 'default' }] }),
       );
     renderWith(<Settings />, '/admin?part=settings&group=security');
-    const n = await screen.findByLabelText('Нэг нэвтрэлтийн хугацаа');
+    await userEvent.click(await screen.findByRole('button', { name: /Нэг нэвтрэлтийн хугацаа.*12 цаг/ }));
+    const n = screen.getByLabelText('Нэг нэвтрэлтийн хугацаа', { selector: 'input' });
     expect(n).toHaveValue(12);
     await userEvent.selectOptions(screen.getByLabelText('Хугацааны нэгж'), 'хоног');
     await userEvent.type(screen.getByLabelText('Шалтгаан (заавал)'), 'урт');
@@ -88,7 +90,7 @@ describe('the deployment’s settings', () => {
       json({ credentials: [{ name: 'ai.anthropic_api_key', env: 'ANTHROPIC_API_KEY', description: 'Anthropic', source: 'database', hint: 'a1b2' }] }),
     );
     renderWith(<Credentials />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Солих: Claude' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Claude/ }));
     expect(screen.getByText(/…a1b2/)).toBeInTheDocument();
     expect(screen.getByLabelText('API key')).toHaveAttribute('type', 'password');
     expect(screen.getByLabelText('API key')).toHaveValue('');
@@ -107,7 +109,7 @@ describe('the deployment’s settings', () => {
           }),
     );
     renderWith(<Credentials />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Тохируулах: Google холболтууд' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Google холболтууд/ }));
     expect(screen.getByText(`${window.location.origin}/connectors/callback`)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Client ID'), 'an-id');
     await userEvent.type(screen.getByLabelText('Client secret'), 'a-value');

@@ -6,7 +6,7 @@ import type { Me } from '../lib/types';
 import { request } from '../lib/api';
 import { langAtom, useT } from '../lib/i18n';
 import { settingsPath } from '../settings/path';
-import { Badge, Failure, Loading, Page, Switch, Up, cards, pill, primary, risky, tile } from '../ui';
+import { Badge, Failure, Loading, Popup, Row, Section, Sure, Switch, pill, rows } from '../ui';
 import { Logo } from './logos';
 
 export type Connector = {
@@ -42,29 +42,30 @@ export function useAttention(): number {
 }
 
 /**
- * Connectors are the services the person lets their assistant use, a card
- * each: what it does, and one button to connect it with their own account.
- * Each is theirs alone, switched on or off, and disconnected at will.
+ * Connectors are the services the person lets their assistant use, a row each:
+ * one button to connect it with their own account, then a switch. What it does
+ * and the way to disconnect it are in its popup.
  */
 export function Connectors({ me }: { me: Me }) {
   const t = useT();
   const list = useList();
   return (
-    <Page title={t('connectors.title')} hint={t('connectors.hint')}>
+    <Section id="connectors" title={t('connectors.title')} hint={t('connectors.hint')}>
       {list.isLoading && <Loading />}
       <Failure error={list.error} />
-      <ul className={cards}>
+      <ul className={rows}>
         {(list.data?.items ?? []).map((c) => (
-          <Card key={c.id} c={c} administers={me.administers} />
+          <One key={c.id} c={c} administers={me.administers} />
         ))}
       </ul>
-    </Page>
+    </Section>
   );
 }
 
-function Card({ c, administers }: { c: Connector; administers: boolean }) {
+function One({ c, administers }: { c: Connector; administers: boolean }) {
   const t = useT();
   const client = useQueryClient();
+  const [open, setOpen] = useState(false);
   const onSuccess = () => void client.invalidateQueries({ queryKey: key });
   const path = `/me/connectors/${encodeURIComponent(c.id)}`;
   const connect = useMutation({
@@ -72,65 +73,72 @@ function Card({ c, administers }: { c: Connector; administers: boolean }) {
     onSuccess: (res) => (res.authorization_url ? window.location.assign(res.authorization_url) : onSuccess()),
   });
   const toggle = useMutation({ mutationFn: (enabled: boolean) => request('PATCH', path, { enabled }), onSuccess });
-  const remove = useMutation({ mutationFn: () => request('DELETE', path), onSuccess });
+  const remove = useMutation({
+    mutationFn: () => request('DELETE', path),
+    onSuccess: () => {
+      onSuccess();
+      setOpen(false);
+    },
+  });
   const busy = connect.isPending || toggle.isPending || remove.isPending;
   const again = lapsed(c);
+  const word = t(again ? 'connectors.reconnect' : 'connectors.connect');
+  const about = c.description || t('connectors.custom');
+  const failed = connect.error ?? toggle.error ?? remove.error;
   return (
-    <li className={tile}>
-      <div className="flex items-start justify-between gap-2">
-        <Logo id={c.id} />
-        {again ? (
-          <Badge tone="warn">{t('connectors.needsSignIn')}</Badge>
-        ) : c.installed ? (
-          <Badge tone={c.enabled ? 'good' : 'quiet'}>{t(c.enabled ? 'connectors.connected' : 'connectors.off')}</Badge>
-        ) : (
-          !c.ready && <Badge>{t('connectors.notReady')}</Badge>
-        )}
-      </div>
-      <div className="flex-1">
-        <h2 className="text-lg font-bold wrap-anywhere">{c.name}</h2>
-        <p className="text-sm text-ink-muted">{c.description || t('connectors.custom')}</p>
-      </div>
-      <Failure error={connect.error ?? toggle.error ?? remove.error} />
-      <div className="flex min-h-9 flex-wrap items-center gap-3">
-        {c.installed && !again && (
-          <Switch label={`${t('connectors.on')}: ${c.name}`} checked={c.enabled} disabled={busy} onChange={(on) => toggle.mutate(on)} />
-        )}
-        {(!c.installed || again) &&
-          (c.ready ? (
-            <button
-              type="button"
-              className={primary}
-              disabled={busy}
-              aria-label={`${t(again ? 'connectors.reconnect' : 'connectors.connect')}: ${c.name}`}
-              onClick={() => connect.mutate()}
-            >
-              {t(again ? 'connectors.reconnect' : 'connectors.connect')}
+    <>
+      <Row
+        lead={<Logo id={c.id} />}
+        title={c.name}
+        text={again ? <span className="text-warn">{t('connectors.needsSignIn')}</span> : about}
+        onOpen={() => setOpen(true)}
+        deed={
+          c.installed && !again ? (
+            <Switch label={`${t('connectors.on')}: ${c.name}`} checked={c.enabled} disabled={busy} onChange={(on) => toggle.mutate(on)} />
+          ) : c.ready ? (
+            <button type="button" className={pill} disabled={busy} aria-label={`${word}: ${c.name}`} onClick={() => connect.mutate()}>
+              {word}
             </button>
           ) : administers ? (
             <Link to="/admin?part=keys" className={pill}>
               {t('connectors.setUp')}
             </Link>
           ) : (
-            <p className="text-sm text-ink-muted">{t('connectors.askAdmin')}</p>
-          ))}
-        {c.installed && (
-          <button
-            type="button"
-            className={`${risky} ml-auto`}
-            disabled={busy}
-            aria-label={`${t('connectors.remove')}: ${c.name}`}
-            onClick={() => window.confirm(t('connectors.removeConfirm', { name: c.name })) && remove.mutate()}
-          >
-            {t('connectors.remove')}
-          </button>
-        )}
-      </div>
-    </li>
+            <Badge>{t('connectors.notReady')}</Badge>
+          )
+        }
+      />
+      {failed && !open && (
+        <li className="py-2">
+          <Failure error={failed} />
+        </li>
+      )}
+      {open && (
+        <Popup title={c.name} hint={about} onClose={() => setOpen(false)}>
+          <p>
+            {t(
+              again
+                ? 'connectors.needsSignIn'
+                : c.installed
+                  ? c.enabled
+                    ? 'connectors.connected'
+                    : 'connectors.off'
+                  : c.ready
+                    ? 'connectors.hint'
+                    : 'connectors.askAdmin',
+            )}
+          </p>
+          <Failure error={failed} />
+          {c.installed && (
+            <Sure label={t('connectors.remove')} question={t('connectors.removeConfirm', { name: c.name })} disabled={busy} onYes={() => remove.mutate()} />
+          )}
+        </Popup>
+      )}
+    </>
   );
 }
 
-/** Callback finishes a connector's sign-in with the answer in the address, then goes back to the cards; so does a person who changed their mind there. */
+/** Callback finishes a connector's sign-in with the answer in the address, then goes back to the list; so does a person who changed their mind there. */
 export function ConnectorCallback() {
   const t = useT();
   const navigate = useNavigate();
@@ -156,7 +164,9 @@ export function ConnectorCallback() {
       {error ? (
         <>
           <Failure error={error} className="" />
-          <Up to={settingsPath('connectors')}>{t('connectors.title')}</Up>
+          <Link to={settingsPath('connectors')} className="text-link underline">
+            {t('connectors.title')}
+          </Link>
         </>
       ) : (
         <Loading className="" />

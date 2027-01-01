@@ -114,7 +114,7 @@ export const settingWords: Record<string, SettingWords> = {
   'admin.require_second_factor': {
     group: 'security',
     title: say('Админы нэмэлт баталгаа', 'Second factor for administrators'),
-    text: say('Удирдлага зөвхөн нууц үгээс илүү баталгаагаар нээгдэнэ.', 'The administration needs more than a password.'),
+    text: say('«Платформ» таб зөвхөн нууц үгээс илүү баталгаагаар нээгдэнэ.', 'The Platform tab needs more than a password.'),
   },
   'session.idle_timeout': {
     group: 'security',

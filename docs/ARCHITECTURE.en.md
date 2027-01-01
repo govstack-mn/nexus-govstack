@@ -88,8 +88,8 @@ keys and history of settings.
 | Where | What | When it takes effect |
 | --- | --- | --- |
 | Environment variables | What the process needs to start: database, addresses, secrets | On restart |
-| `/admin`, Settings | What can change while it runs, each time with a reason and a history | At once, on every replica |
-| `/admin`, Keys | Keys to other systems, stored sealed | At once |
+| Settings → Platform → General | What can change while it runs, each time with a reason and a history | At once, on every replica |
+| Settings → Platform → Keys | Keys to other systems, stored sealed | At once |
 
 A value saved under `/admin` wins over the environment.
 

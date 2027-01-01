@@ -88,7 +88,7 @@ app tab (other origin)      app MCP / LLM provider / e-ID
 | `GET /` (shell) | 81 487 | 0.31 ms | 1.71 ms | 2.38 ms | 0 |
 
 This was measured before each person had a limit. Now everybody signed in may make
-`api.requests_per_minute` requests a minute (1200 by default, `/admin`, Settings; 0 is no
+`api.requests_per_minute` requests a minute (1200 by default, Settings → Platform → General; 0 is no
 limit). It is counted in Redis over all devices and replicas, and beyond it the answer is
 429 (`TestAPersonHasTheirOwnRequestBudget`). Without Redis this limit does not apply.
 

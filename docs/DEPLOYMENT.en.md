@@ -75,7 +75,7 @@ The process refuses to start in production without the ones marked **required**.
 | `ALLOWED_ORIGINS` | **Required.** List of origins a browser may write from | |
 | `SSO_DEFAULT_CLIENT_SECRET` | **Required, secret.** Secret of the built-in client; also protects first setup | |
 | `INTEGRATION_ENCRYPTION_KEY` | **Secret.** 32 bytes in hex or base64. Seals stored credentials and signing keys | storing them is refused |
-| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | The OAuth client people connect Google Drive, Meet, Gmail, Docs and Sheets to the assistant with; its redirect URI is the platform's address + `/connectors/callback`. An administrator can enter them under Administration → Keys | those connections show as "Not ready" |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | The OAuth client people connect Google Drive, Meet, Gmail, Docs and Sheets to the assistant with; its redirect URI is the platform's address + `/connectors/callback`. An administrator can enter them under Settings → Platform → Keys | those connections show as "Not ready" |
 | `INTEGRATION_ENCRYPTION_KEY_PREVIOUS` | **Secret.** The former key, during a rotation only | |
 | `PORT` | Port the API listens on | 8080 |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | PEM files. Set both to have the API serve TLS 1.3 itself | plain HTTP |
@@ -88,7 +88,7 @@ The process refuses to start in production without the ones marked **required**.
 | `SESSION_IDLE_TIMEOUT`, `SESSION_TTL` | How long a session lasts unused, and at most | set under `/admin` |
 | `BRAND_NAME` | What this platform is called. Many platforms run from one code, each with its name and database | Gerege Nexus |
 | `PLATFORM_PLACES` | The parts of the web it shows: `assistant`, `apps`, `developer` (registering apps, trial keys). The first two are what people see, not what they may do. Without `developer` its API is not there either | assistant,apps |
-| `BRAND_LOOK` | What the platform wears: `bold`, `soft`, `minimal`, `editorial`, `glass`, `soft-tactile`, `playful-clay`, `neubrutalism`, `aurora`, `modern-dark`, `gerege`. It can be changed in `/admin` → Settings (`brand.look`), and everybody can choose another design and colours for themselves under Settings → Appearance | bold |
+| `BRAND_LOOK` | What the platform wears: `bold`, `soft`, `minimal`, `editorial`, `glass`, `soft-tactile`, `playful-clay`, `neubrutalism`, `aurora`, `modern-dark`, `gerege`. It can be changed in Settings → Platform → General (`brand.look`), and everybody can choose another design and colours for themselves under Settings → Personal | bold |
 | `DOCS_URL` | Where the menu item *Documents* leads: an https address, or a path such as `/docs/` | — |
 | `FRONT_LINKS` | The links at the foot of the front page, for who is not signed in: `Заавар\|Guide\|https://…`, with `;` between them | — |
 | `PLATFORM_TIMEZONE` | IANA zone that decides which day it is. Timestamps are UTC regardless | Asia/Ulaanbaatar |
@@ -100,7 +100,7 @@ The process refuses to start in production without the ones marked **required**.
 | `EID_ROOT_CA_FILE` | PEM file with extra roots for e-ID signatures | built in |
 | `METRICS_TOKEN` | **Secret.** Bearer token for `/metrics` | not served in production |
 | `DEVELOP_PROJECTS`, `DEVELOP_DEPLOYER_SECRET` | The systems to develop from ChatGPT (JSON), and the deployer's **secret** ([DEVELOP.en.md](DEVELOP.en.md)) | no such part |
-| `DEVELOP_GITHUB_TOKEN`, `DEVELOP_TELEGRAM_TOKEN`, `DEVELOP_TELEGRAM_CHAT` | **Secret.** Their GitHub token, and the Telegram bot and chat told of progress. May be entered under Administration → Keys | |
+| `DEVELOP_GITHUB_TOKEN`, `DEVELOP_TELEGRAM_TOKEN`, `DEVELOP_TELEGRAM_CHAT` | **Secret.** Their GitHub token, and the Telegram bot and chat told of progress. May be entered under Settings → Platform → Keys | |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Where traces go | off |
 | `SENTRY_DSN`, `RELEASE_VERSION` | Where errors go, and the release they are filed under | off |
 | `DB_MAX_CONNS`, `DB_MIN_CONNS`, `DB_JOB_MAX_CONNS` | Size of the connection pools | built in |
