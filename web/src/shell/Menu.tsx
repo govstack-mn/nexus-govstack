@@ -29,7 +29,7 @@ export function usePlaces(me: Me): Spot[][] {
   const framed = useFramed(me.workspace_type === 'team', platform.has('apps'));
   const to = (href: string, icon: IconName, label: string, within?: string[]): Spot => ({ href, label, within, icon: <Icon name={icon} /> });
   return [
-    platform.has('assistant') ? [to('/', 'home', t('home.title'))] : [],
+    platform.has('assistant') ? [to('/', 'home', t('home.title'), ['/chat', '/c/'])] : [],
     platform.has('apps')
       ? [to('/blocks', 'blocks', t('shell.systems'), ['/apps', '/access']), ...framed.map((a) => to(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name))]
       : [],

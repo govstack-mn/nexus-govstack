@@ -80,11 +80,15 @@
     margin: 0 6px;
   }
 }
-/* The menu has its places only; the platform's name is over it. Its blue is its own: the page beside it stands on the ground of the window, and the open place is a row in the menu. */
+/* The menu has its places only; the platform's name is over it. The open place runs out of the menu into a frame of its own light blue round the page; inside that the page stands on the ground of the window. */
 .side-menu-frame[data-bare] {
   --edge: 16px; /* round the menu, as much as a page has round its cards */
-  --head: 3px; /* with the 12 of the list, less the 5 a group stands out: 10, as at the sides */
-  --to-page: 0px;
+  --joint: 7px;
+  --near: 14px; /* the corner of the frame beside the first place: this and the joint end where that place begins */
+  --head: 9px; /* with the 12 of the list: 21, as the two above */
+  --to-page: 8px;
+  --rim: 9px; /* how wide the frame round the page is */
+  --row-corner: 14px;
 }
 .frame .side-menu-nest[data-bare] {
   border-radius: 0;
@@ -101,15 +105,16 @@
   filter: none;
 }
 .side-menu-nest[data-bare] .side-menu-window {
-  margin: calc(var(--edge) + var(--head)) 15px calc(var(--edge) + var(--foot)) var(--edge);
+  margin: calc(var(--edge) + var(--head)) calc(-1px - var(--to-page)) calc(var(--edge) + var(--foot)) var(--edge);
 }
 .side-menu-nest[data-bare] .side-menu-mark {
-  border-radius: calc(var(--row-corner) * var(--ui-corner, 1));
+  --corner: calc(var(--row-corner) * var(--ui-corner, 1));
+  border-radius: var(--corner) 0 0 var(--corner);
 }
-.side-menu-nest[data-bare] .side-menu-ground,
-.side-menu-nest[data-bare] .side-menu-mark::before,
-.side-menu-nest[data-bare] .side-menu-mark::after {
-  display: none;
+.side-menu-nest[data-bare] .side-menu-ground {
+  margin: var(--edge) var(--edge) var(--edge) var(--to-page);
+  border-radius: calc(26px * var(--ui-corner, 1));
+  border-top-left-radius: calc(var(--near) * var(--ui-corner, 1));
 }
 .side-menu-nest[data-bare] .side-menu-group::before {
   right: 10px;
@@ -119,9 +124,10 @@
   border-radius: calc(12px * var(--ui-corner, 1));
 }
 .side-menu-nest[data-bare] > .side-menu-page {
-  margin: 0;
-  border-radius: 0;
-  background: none;
+  margin: calc(var(--edge) + var(--rim)) calc(var(--edge) + var(--rim)) calc(var(--edge) + var(--rim)) calc(var(--to-page) + var(--rim));
+  border-radius: calc(18px * var(--ui-corner, 1));
+  border-top-left-radius: calc((var(--near) - 5px) * var(--ui-corner, 1));
+  background: var(--color-page);
 }
 .side-menu-frame[data-bare] .side-menu-room {
   grid-row: 2;
@@ -462,6 +468,19 @@
 }
 .frame-main:has(+ .frame-beside[data-whole]) .frame-page {
   opacity: 0;
+}
+/* Beside the menu the grown panel lies in the frame of the page, where the page was. */
+@media (min-width: 64rem) {
+  .frame-main:has(.side-menu-nest):has(+ .frame-beside[data-whole]) {
+    margin-right: 0;
+  }
+  .frame-main:has(.side-menu-nest) + .frame-beside[data-whole] {
+    width: calc(100% - var(--page-from, 0px) - 25px);
+    margin: 25px;
+    border-radius: calc(18px * var(--ui-corner, 1));
+    border-top-left-radius: calc(9px * var(--ui-corner, 1));
+    box-shadow: none;
+  }
 }
 .frame-beside-talks {
   flex: none;
