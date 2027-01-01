@@ -11,11 +11,16 @@
 :root:not([data-look='soft']) .frame[data-theme='light'] {
   --color-page: #edeff5;
 }
-.frame > .side-menu {
-  height: 100%;
+.frame {
+  display: flex;
+  flex-direction: column;
+}
+.frame-body {
+  flex: 1;
+  min-height: 0;
 }
 @media (min-width: 64rem) {
-  .frame {
+  .frame-body {
     padding: 12px;
   }
 }
@@ -27,15 +32,55 @@
   flex-direction: column;
   height: 100%;
 }
+/* The header is the top edge of the window, not a card: no corners and no shadow, a line under it. */
 .frame-head {
   position: relative;
   z-index: 20;
   flex: none;
-  padding-top: 16px;
-  padding-inline: 16px;
 }
-.frame-head .header-card {
-  padding: 14px 18px;
+.frame .frame-head .header-card.header-two-tone {
+  padding: 9px 20px;
+  border: 0;
+  border-bottom: max(1px, var(--ui-border)) solid var(--ui-line);
+  border-radius: 0;
+  background: var(--ui-card);
+  box-shadow: none;
+}
+.frame-brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.header-card-bar .frame-brand {
+  padding-right: 24px;
+  margin-right: 14px;
+  border-right: 1px solid var(--ui-line);
+}
+/* The name of the person is there in full, or on a narrower screen not at all. */
+.frame-head .header-card-name {
+  max-width: 360px;
+}
+@container (max-width: 1100px) {
+  .frame-head .header-card-bar:has(.header-card-action) .header-card-name {
+    display: none;
+  }
+  .frame-head .header-card-bar:has(.header-card-action) .header-card-face {
+    border-radius: calc(16px * var(--ui-corner, 1));
+  }
+}
+/* The menu has its places only; the platform's name is over it. */
+.side-menu-frame[data-bare] {
+  --head: 8px;
+}
+.side-menu-frame[data-bare] .side-menu-room {
+  grid-row: 2;
+}
+.side-menu-frame[data-bare] .side-menu-foot {
+  grid-row: 3;
 }
 /* The one thing to do is the dark one. */
 .frame-head .header-two-tone .header-card-action > :last-child {
@@ -134,12 +179,8 @@
 
 /* A phone has one line: the menu, the team, what waits and the person. The rest is in the menu. */
 @media (max-width: 47.99rem) {
-  .frame-head {
-    padding-top: 8px;
-    padding-inline: 8px;
-  }
-  .frame-head .header-card {
-    padding: 10px;
+  .frame .frame-head .header-card.header-two-tone {
+    padding: 8px;
   }
   .frame-head .header-card-bar {
     flex-wrap: nowrap;

@@ -7,6 +7,8 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** The header is the top edge of the window, full width, with the menu and the page under it. The platform's name moved into it, and the
+  person's name is shown in full.
 - **Added:** a page *Appearance* in the settings: 10 designs, 14 ready colours, a colour of one's own, the strength of colour, light or dark. A choice
   shows at once, also in a system that is open in a tab. The platform's design (`brand.look`) is one of the 10. The new designs and colours are
   [Dashmason](https://dashmason.com)'s (MIT).

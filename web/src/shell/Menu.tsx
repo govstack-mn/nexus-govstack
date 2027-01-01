@@ -46,9 +46,22 @@ export function usePlaces(me: Me): Spot[][] {
 
 /**
  * Menu is the places of the platform on a blue case, and with children the page
- * lies in the same case: the open place and its page are one light shape.
+ * lies in the same case: the open place and its page are one light shape. A bare
+ * one leaves out the platform's name, which the header has.
  */
-export function Menu({ me, folded, onFolded, children }: { me: Me; folded?: boolean; onFolded?: (folded: boolean) => void; children?: ReactNode }) {
+export function Menu({
+  me,
+  bare,
+  folded,
+  onFolded,
+  children,
+}: {
+  me: Me;
+  bare?: boolean;
+  folded?: boolean;
+  onFolded?: (folded: boolean) => void;
+  children?: ReactNode;
+}) {
   const t = useT();
   const platform = usePlatform();
   const navigate = useNavigate();
@@ -57,7 +70,7 @@ export function Menu({ me, folded, onFolded, children }: { me: Me; folded?: bool
   const here = places.flat().find((p) => p.href === pathname || (p.within && pathname.startsWith(p.within)));
   return (
     <SideMenuNest
-      brand={{ name: platform.name, href: platform.home, logo: <Mark className="size-full" /> }}
+      brand={bare ? undefined : { name: platform.name, href: platform.home, logo: <Mark className="size-full" /> }}
       groups={places.map((items) => ({ items }))}
       current={here?.href ?? ''}
       onNavigate={(href) => (href.startsWith('/') && href !== platform.docs ? void navigate(href) : window.location.assign(href))}

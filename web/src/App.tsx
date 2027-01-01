@@ -230,8 +230,8 @@ function Back({ to }: { to: string }) {
 }
 
 /**
- * Shell is the frame round every page: the places on the blue case, and in it
- * the page under its header. The assistant's page has its conversations beside
+ * Shell is the frame round every page: the header along the top edge, and under
+ * it the places on the blue case with the page in it. The assistant's page has its conversations beside
  * it. A phone has the places and the conversations in the menu.
  */
 function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; children?: ReactNode }) {
@@ -254,9 +254,6 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   };
   const page = (
     <div className="frame-page">
-      <div className={/^\/apps\/./.test(pathname) ? 'frame-head pb-3' : 'frame-head'}>
-        <Header me={me} onSignOut={onSignOut} menu={menu.wide ? undefined : menu} />
-      </div>
       <div className="mx-auto w-full max-w-xl px-4 pt-3 empty:hidden">
         <Offers />
       </div>
@@ -275,13 +272,18 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   const worn = useWorn();
   return (
     <div className="frame" data-theme={worn.dark ? 'dark' : 'light'} style={worn.style}>
-      {menu.wide ? (
-        <Menu me={me} folded={slim ? here : folded} onFolded={slim ? setHere : setFolded}>
-          {page}
-        </Menu>
-      ) : (
-        page
-      )}
+      <div className="frame-head">
+        <Header me={me} onSignOut={onSignOut} menu={menu.wide ? undefined : menu} />
+      </div>
+      <div className="frame-body">
+        {menu.wide ? (
+          <Menu me={me} bare folded={slim ? here : folded} onFolded={slim ? setHere : setFolded}>
+            {page}
+          </Menu>
+        ) : (
+          page
+        )}
+      </div>
       {menu.open && (
         <>
           <button type="button" tabIndex={-1} aria-label={t('shell.closeMenu')} className="absolute inset-0 z-34 bg-black/45" onClick={menu.close} />

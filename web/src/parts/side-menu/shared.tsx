@@ -26,7 +26,8 @@ export type MenuFace = {
 };
 
 export type SideMenuProps = {
-  brand: MenuFace & {
+  /** nexus: may be left out where a header has it. */
+  brand?: MenuFace & {
     /** nexus: where the name leads. */
     href?: string;
     /** Stands in place of the letters. */

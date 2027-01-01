@@ -167,16 +167,17 @@ function Sample({ look, tint, dark }: { look: Look; tint: string; dark: boolean 
   return (
     <svg viewBox="0 0 160 100" aria-hidden className="block w-full rounded-lg">
       <rect width="160" height="100" fill={n.page} />
-      <rect x="6" y="6" width="34" height="88" {...shape} rx={round * 1.3} fill={n.c1} />
-      {[18, 30, 42].map((y, i) => (
+      <rect x="6" y="20" width="34" height="74" {...shape} rx={round * 1.3} fill={n.c1} />
+      {[30, 41, 52].map((y, i) => (
         <rect key={y} x="12" y={y} width={[22, 17, 20][i]} height="4" rx="2" fill={n['on-c1'] ?? '#fff'} opacity={i ? 0.6 : 1} />
       ))}
-      <rect x="46" y="6" width="108" height="16" {...shape} fill={n.card} />
-      <rect x="52" y="12" width="36" height="4" rx="2" fill={n.text} />
+      <rect width="160" height="14" fill={n.card} />
+      <rect y="14" width="160" height={Math.max(edge, 0.6)} fill={n.line} />
+      <rect x="8" y="5" width="36" height="4" rx="2" fill={n.text} />
       {[n.c1, n.c2, n.c3].map((fill, i) => (
-        <rect key={i} x={46 + i * 37} y="28" width="34" height="26" {...shape} fill={fill} />
+        <rect key={i} x={46 + i * 37} y="20" width="34" height="32" {...shape} fill={fill} />
       ))}
-      <rect x="46" y="60" width="108" height="34" {...shape} fill={n.card} />
+      <rect x="46" y="58" width="108" height="36" {...shape} fill={n.card} />
       {[14, 22, 10, 26, 18, 23].map((h, i) => (
         <rect key={i} x={54 + i * 16} y={90 - h} width="10" height={h} rx={round / 3} fill={i === 3 ? n.c1 : n.c2} />
       ))}

@@ -100,7 +100,7 @@ describe('a platform for one thing', () => {
     await screen.findByRole('heading', { name: 'Аппууд' });
     const head = within(screen.getAllByRole('banner')[0]!);
     const places = within(screen.getByRole('navigation', { name: 'Хэсгүүд' }));
-    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Nexus', 'Нүүр', 'Туслах', 'Блокууд', 'Аппууд', 'Тохиргоо', 'Баримт']);
+    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Нүүр', 'Туслах', 'Блокууд', 'Аппууд', 'Тохиргоо', 'Баримт']);
     expect(places.getByRole('link', { name: 'Аппууд' })).toHaveAttribute('aria-current', 'page');
     expect(head.getByRole('combobox', { name: 'Баг солих' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Цэс' })).not.toBeInTheDocument();

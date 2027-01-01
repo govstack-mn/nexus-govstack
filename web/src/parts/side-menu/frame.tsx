@@ -79,6 +79,7 @@ export function MenuFrame({ look, behind, mark, inCase, ...props }: Props) {
     <div
       className={`side-menu side-menu-frame ${look}`}
       data-folded={folded || undefined}
+      data-bare={!brand || undefined}
       data-none={row < 0 || undefined}
       style={{ '--row': row, '--group': pages[row]?.group, '--scrolled': `${scrolled}px`, '--cut': cut && `${cut}px` } as CSSProperties}
     >
@@ -95,11 +96,13 @@ export function MenuFrame({ look, behind, mark, inCase, ...props }: Props) {
 
       <nav ref={nav} className="side-menu-nav" aria-label={labels.menu}>
         {behind?.()}
-        {/* nexus: the name leads home */}
-        <a className="side-menu-brand" title={brand.name} href={brand.href} onClick={brand.href ? menu.open(brand.href) : undefined}>
-          <Face {...brand} />
-          <span className="side-menu-who">{brand.name}</span>
-        </a>
+        {/* nexus: the name leads home, or stands in the header */}
+        {brand && (
+          <a className="side-menu-brand" title={brand.name} href={brand.href} onClick={brand.href ? menu.open(brand.href) : undefined}>
+            <Face {...brand} />
+            <span className="side-menu-who">{brand.name}</span>
+          </a>
+        )}
         <div className="side-menu-room">
           <div ref={list} className="side-menu-list" onScroll={({ currentTarget }) => setScrolled(currentTarget.scrollTop)}>
             <div className="side-menu-groups">
