@@ -7,6 +7,9 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** In “Glass” what opens (team, person, news, search, AI assistant) is clear glass one sees the page through. The chosen row and the signs are drops
+  of glass, not grey.
+- **Fixed:** In the dark, the names of table rows stood light on light in some designs.
 - **Fixed:** The edges, light and drops of “Glass” were missing on the live sites: their colours became void in the build.
 - **Changed:** In the design “Glass” the glass of the header, the menu, the buttons and the signs can be seen: a thick edge of two lines, light at the top,
   colour at the foot, and a line round it that breaks into colours. Each sign in the menu stands in a drop, the open place's in the platform's colour.
