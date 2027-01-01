@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useT } from '../lib/i18n';
 import { request } from '../lib/api';
-import { Badge, Face, Failure, Loading, Popup, Row, Section, Sure, Switcher, field, pill, risky, rowsWide, useAct } from '../ui';
+import { Badge, Face, Empty, Failure, Loading, Popup, Row, Section, Sure, Switcher, field, pill, risky, rowsWide, useAct } from '../ui';
 import { Reason } from './Reason';
 
 type Holder = { id: string; email: string; name: string };
@@ -67,7 +67,7 @@ export function People({ first }: { first?: string | null }) {
         )}
         <Failure error={lists.admins.error ?? lists.developers.error ?? found.error} />
         {(searching ? found.isLoading : lists.admins.isLoading) && <Loading />}
-        {searching && listed.length === 0 && found.isSuccess && <p className="text-ink-muted">{t('admin.nothing')}</p>}
+        {searching && listed.length === 0 && found.isSuccess && <Empty>{t('admin.nothing')}</Empty>}
         <ul className={rowsWide}>
           {listed.map((p) => (
             <Row

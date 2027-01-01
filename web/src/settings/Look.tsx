@@ -6,7 +6,7 @@ import { amountAtom, amounts, isOwn, names, tintAtom, tints, useWorn } from '../
 import { Section, pill } from '../ui';
 
 const choice =
-  'relative min-w-0 cursor-pointer rounded-xl border border-line bg-card p-1.5 text-sm/tight font-medium has-checked:border-link has-checked:font-bold has-checked:ring-2 has-checked:ring-link has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink hover:bg-accent';
+  'ui-pick min-w-0 cursor-pointer rounded-xl border border-line bg-card p-1.5 text-sm/tight font-medium has-checked:border-link has-checked:font-bold has-checked:ring-2 has-checked:ring-link has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink hover:bg-accent';
 
 /** LookSection is how the page looks, all of it in sight: light or dark, how strong the colours are, every design and every set of colours. A choice is worn at once. */
 export function LookSection() {
@@ -123,7 +123,7 @@ function Word({
     <label
       className={`flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-3 font-medium has-checked:border-link has-checked:ring-2 has-checked:ring-link has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${disabled ? 'text-ink-muted' : 'cursor-pointer'}`}
     >
-      <input type="radio" name={name} className="size-5 accent-primary" checked={checked} disabled={disabled} onChange={onChoose} />
+      <input type="radio" name={name} checked={checked} disabled={disabled} onChange={onChoose} />
       {children}
     </label>
   );

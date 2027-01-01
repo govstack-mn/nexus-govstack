@@ -5,7 +5,7 @@ import type { Me, Scope } from '../lib/types';
 import { langAtom, useT } from '../lib/i18n';
 import { ApiError, request } from '../lib/api';
 import { ForEverybody } from './Apps';
-import { Failure, Labelled, Loading, Popup, Row, Section, Sure, field, pill, primary, rowsWide } from '../ui';
+import { Empty, Failure, Labelled, Loading, Popup, Row, Section, Sure, field, pill, primary, rowsWide } from '../ui';
 
 type Client = {
   client_id: string;
@@ -84,7 +84,7 @@ export function Developer({ me }: { me: Me }) {
       )}
       {forbidden ? <p>{t('dev.forbidden')}</p> : <Failure error={list.error} />}
       {list.isLoading && <Loading />}
-      {list.isSuccess && list.data.length === 0 && <p className="py-3 text-ink-muted">{t('dev.empty')}</p>}
+      {list.isSuccess && list.data.length === 0 && <Empty>{t('dev.empty')}</Empty>}
       <ul className={rowsWide}>
         {list.data?.map((c) => (
           <Row key={c.client_id} title={c.client_name} text={c.client_id} onOpen={() => setOpen(c.client_id)} />

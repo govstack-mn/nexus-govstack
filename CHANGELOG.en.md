@@ -7,6 +7,9 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** Every design has Mongolian ornaments and new small details: the hammer pattern for straight edges, the horn for round ones, a lattice for
+  clear ones (menu, card corners, dialogs, empty places, sign-in). Switches, choices and states carry their own sign; progress bars, tabs and fields are
+  new ([web/src/look/details.css](web/src/look/details.css)).
 - **Changed:** The sign of the AI assistant is three sparks. Its button in the header has the sign alone; the name shows when one points at it.
 - **Fixed:** in Crystal the small words on a phone and the cards of the consent and the first set-up read clearly on the colours.
 - **Changed:** The design “Crystal” now follows Apple's Liquid Glass. The pieces of the header, the menu and what opens are clear glass that floats;

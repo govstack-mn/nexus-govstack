@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorText, useT } from '../lib/i18n';
 import { ApiError, request } from '../lib/api';
-import { Failure, Labelled, Loading, Popup, Row, Section, Sure, field, pill, primary, rowsWide } from '../ui';
+import { Empty, Failure, Labelled, Loading, Popup, Row, Section, Sure, field, pill, primary, rowsWide } from '../ui';
 
 type Key = { id: string; name: string; expires_at: string; key?: string };
 type Block = { id: string; available: boolean; keys: Key[] };
@@ -82,7 +82,7 @@ export function SandboxKeys() {
             {t('sandbox.down', { block: label(b.id) })}
           </p>
         ))}
-      {keys.length === 0 && blocks.every((b) => b.available) && <p className="py-3 text-ink-muted">{t('sandbox.none')}</p>}
+      {keys.length === 0 && blocks.every((b) => b.available) && <Empty>{t('sandbox.none')}</Empty>}
       <ul className={rowsWide}>
         {keys.map((k) => (
           <Row key={k.id} title={k.name} text={until(k)} onOpen={() => setOpen(k.id)} />

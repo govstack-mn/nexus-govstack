@@ -5,7 +5,7 @@ import { ApiError, request } from '../lib/api';
 import { day, stamp } from '../lib/date';
 import { useT, type Key } from '../lib/i18n';
 import { Icon } from '../shell/icons';
-import { Badge, Failure, Labelled, Loading, Popup, Sure, Switcher, field, pill, primary } from '../ui';
+import { Badge, Empty, Failure, Labelled, Loading, Popup, Sure, Switcher, field, pill, primary } from '../ui';
 import { Report } from './Report';
 
 export type Status = 'open' | 'checking' | 'queued' | 'deploying' | 'landing' | 'done' | 'cancelled';
@@ -104,7 +104,7 @@ function List() {
               </button>
             </div>
           </div>
-          {shown.length === 0 && <p className="text-ink-muted">{t('develop.empty')}</p>}
+          {shown.length === 0 && <Empty>{t('develop.empty')}</Empty>}
           <ul className="space-y-2">
             {shown.map((x) => (
               <li key={x.id}>
