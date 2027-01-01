@@ -61,9 +61,17 @@
   border-radius: var(--radius-mine);
 }
 
+/*
+ * The build writes light-dark() out for older browsers as two variables, and sets them only where color-scheme is written. A design keeps its colours on
+ * <html>, so the scheme stands there too: without it every light-dark() of a design is void in the built page, though not in development.
+ */
+:root {
+  color-scheme: light;
+}
 /* Dark follows the system unless the person chose (data-theme on <html>). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    color-scheme: dark;
     --color-link: #8fb0ff;
     --color-primary: #2f62f5;
     --color-primary-strong: #2857e0;
@@ -85,6 +93,7 @@
   }
 }
 :root[data-theme='dark'] {
+  color-scheme: dark;
   --color-link: #8fb0ff;
   --color-primary: #2f62f5;
   --color-primary-strong: #2857e0;
