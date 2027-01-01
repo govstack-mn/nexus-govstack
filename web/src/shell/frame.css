@@ -5,7 +5,7 @@
   position: relative;
   box-sizing: border-box;
   height: 100%;
-  background: var(--ui-page);
+  background: var(--color-page);
   color: var(--ui-text);
 }
 :root:not([data-look='soft']) .frame[data-theme='light'] {
@@ -16,13 +16,16 @@
   flex-direction: column;
 }
 .frame-body {
+  position: relative;
+  display: flex;
   flex: 1;
   min-height: 0;
+  overflow-x: clip;
 }
-@media (min-width: 64rem) {
-  .frame-body {
-    padding: 12px;
-  }
+.frame-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
 }
 .frame .side-menu-page {
   overflow: hidden;
@@ -36,7 +39,12 @@
 .frame-head {
   position: relative;
   z-index: 20;
+  display: flex;
   flex: none;
+}
+.frame-head > .header-card {
+  flex: 1;
+  min-width: 0;
 }
 .frame .frame-head .header-card.header-two-tone {
   padding: 9px 20px;
@@ -72,10 +80,48 @@
     margin: 0 6px;
   }
 }
-/* The menu has its places only; the platform's name is over it. */
+/* The menu has its places only; the platform's name is over it. Its blue is its own: the page beside it stands on the ground of the window, and the open place is a row in the menu. */
 .side-menu-frame[data-bare] {
-  /* The first row leaves room above it for the round corner of the page (10 + --page-corner) and its own joint, less the 12 of the list: nearer, the two cross in a spike */
-  --head: calc(var(--page-corner) + var(--joint) - 2px);
+  --edge: 16px; /* round the menu, as much as a page has round its cards */
+  --head: 3px; /* with the 12 of the list, less the 5 a group stands out: 10, as at the sides */
+  --to-page: 0px;
+}
+.frame .side-menu-nest[data-bare] {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.side-menu-nest[data-bare] > .side-menu-nav {
+  margin: var(--edge) 0 var(--edge) var(--edge);
+  border-radius: calc(26px * var(--ui-corner, 1));
+  background: var(--deep);
+  box-shadow: var(--ui-lit-box);
+}
+.side-menu-nest[data-bare] .side-menu-shape {
+  filter: none;
+}
+.side-menu-nest[data-bare] .side-menu-window {
+  margin: calc(var(--edge) + var(--head)) 15px calc(var(--edge) + var(--foot)) var(--edge);
+}
+.side-menu-nest[data-bare] .side-menu-mark {
+  border-radius: calc(var(--row-corner) * var(--ui-corner, 1));
+}
+.side-menu-nest[data-bare] .side-menu-ground,
+.side-menu-nest[data-bare] .side-menu-mark::before,
+.side-menu-nest[data-bare] .side-menu-mark::after {
+  display: none;
+}
+.side-menu-nest[data-bare] .side-menu-group::before {
+  right: 10px;
+}
+.side-menu-nest[data-bare] .side-menu-tip {
+  left: calc(100% + 6px);
+  border-radius: calc(12px * var(--ui-corner, 1));
+}
+.side-menu-nest[data-bare] > .side-menu-page {
+  margin: 0;
+  border-radius: 0;
+  background: none;
 }
 .side-menu-frame[data-bare] .side-menu-room {
   grid-row: 2;
@@ -302,7 +348,7 @@
   grid-template-rows: var(--head) auto 12px;
 }
 .frame-drawer .side-menu-window {
-  margin-right: 10px;
+  margin-right: 15px;
 }
 .frame-drawer .side-menu-mark {
   border-radius: var(--row-corner);
@@ -326,6 +372,113 @@
 .frame .side-menu-brand:focus-visible {
   outline: 3px solid currentColor;
   outline-offset: -2px;
+}
+
+/* ---- The assistant ---- */
+.ai-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 32%;
+  background: linear-gradient(140deg, var(--ui-c1), color-mix(in oklab, var(--ui-c1) 62%, var(--ui-c2)));
+  color: var(--ui-on-c1);
+}
+/* The button of the panel, the last thing in the header */
+.frame-ai {
+  display: flex;
+  align-items: center;
+  padding-right: 20px;
+  border-bottom: max(1px, var(--ui-border)) solid var(--ui-line);
+  background: var(--ui-card);
+}
+.frame .frame-head:has(.frame-ai) > .header-card.header-two-tone {
+  padding-right: 10px;
+}
+.frame-ai button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: calc(16px * var(--ui-corner, 1));
+  background: var(--ui-card-2);
+  color: var(--color-link);
+  cursor: pointer;
+}
+.frame-ai button:is(:hover, [aria-expanded='true']) {
+  background: var(--ui-c1);
+  color: var(--ui-on-c1);
+}
+.frame-ai button:focus-visible {
+  outline: 3px solid var(--ui-c1);
+  outline-offset: 2px;
+}
+.frame-beside {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 384px;
+  margin: 16px 16px 16px 0;
+  overflow: hidden;
+  border: var(--ui-border) solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+}
+.frame-beside > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 10px 12px 16px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.frame-beside > header h2 {
+  flex: 1;
+  margin-left: 8px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.frame-beside > header > :is(a, button) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: calc(12px * var(--ui-corner, 1));
+  cursor: pointer;
+}
+.frame-beside > header > :is(a, button):hover {
+  background: var(--ui-card-2);
+}
+@media (max-width: 79.99rem) {
+  .frame-beside {
+    position: absolute;
+    z-index: 12;
+    inset: 0 0 0 auto;
+    width: min(400px, calc(100% - 24px));
+    margin: 12px;
+    box-shadow: 0 12px 40px rgb(21 23 42 / 0.3);
+  }
+}
+/* A phone has the assistant in its menu, on the whole screen. */
+@media (max-width: 47.99rem) {
+  .frame-ai,
+  .frame-beside {
+    display: none;
+  }
+  .frame .frame-head:has(.frame-ai) > .header-card.header-two-tone {
+    padding-right: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frame-beside {
+    animation: beside-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+@keyframes beside-in {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
 }
 
 /* ---- Home ---- */

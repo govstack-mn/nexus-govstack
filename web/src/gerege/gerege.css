@@ -109,6 +109,12 @@
   }
 }
 
+[data-look='gerege'] .frame-ai button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
 /* ---- The places ---- */
 .gerege-body {
   display: grid;
@@ -123,10 +129,16 @@
 }
 @media (min-width: 64rem) {
   [data-look='gerege'] .frame-body {
-    padding: 20px 0 0 clamp(12px, 2.2vw, 32px);
+    padding: 0 0 0 clamp(12px, 2.2vw, 32px);
   }
   .gerege-body > .gerege-places {
-    margin-bottom: 20px;
+    margin-block: 16px;
+  }
+  .gerege-body .gerege-home {
+    padding-top: 16px;
+  }
+  .gerege-beside {
+    top: 16px;
   }
 }
 .gerege-places {

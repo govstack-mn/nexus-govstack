@@ -65,7 +65,7 @@ describe('Home', () => {
     expect(within(screen.getByRole('main')).queryByRole('link', { name: /Аппууд/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Төлбөр/ })).toHaveAttribute('href', 'https://payments.example.mn/');
     expect(screen.queryByRole('link', { name: /Гадаад хандалт/ })).not.toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: /Туслахын хэрэглээ.*25%/ })).toHaveAttribute('href', '/settings/usage');
+    expect(await screen.findByRole('link', { name: /AI туслахын хэрэглээ.*25%/ })).toHaveAttribute('href', '/settings/usage');
     expect(await screen.findByRole('link', { name: /Хурлын тэмдэглэл/ })).toHaveAttribute('href', '/c/c9');
   });
 

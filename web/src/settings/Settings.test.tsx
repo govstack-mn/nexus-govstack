@@ -47,7 +47,7 @@ describe('Settings', () => {
   it('is one screen with tabs: the team’s for a team, the platform’s for its administrators', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ items: [], members: [] }));
     const one = at('/settings');
-    expect(tabs().map((a) => a.textContent)).toEqual(['Хувийн', 'Туслах']);
+    expect(tabs().map((a) => a.textContent)).toEqual(['Хувийн', 'AI туслах']);
     expect(screen.getByRole('heading', { name: 'Хамгаалалт' })).toBeInTheDocument();
     one.unmount();
     renderWith(
@@ -73,7 +73,7 @@ describe('Settings', () => {
     expect(await screen.findByRole('progressbar', { name: 'AI хүсэлт энэ сард' })).toHaveAttribute('aria-valuenow', '6');
     usage.unmount();
     const connectors = at('/settings/connectors');
-    expect(screen.getByRole('link', { name: 'Туслах' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'AI туслах' })).toHaveAttribute('aria-current', 'page');
     connectors.unmount();
     at('/settings/nothing');
     expect(screen.getByRole('link', { name: 'Хувийн' })).toHaveAttribute('aria-current', 'page');

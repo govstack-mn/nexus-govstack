@@ -47,6 +47,6 @@ describe('Actions', () => {
   });
 
   it('writes the branch as Markdown', () => {
-    expect(markdown('Төлөвлөгөө', messages, 'Та', 'Туслах')).toBe('# Төлөвлөгөө\n\n## Та\n\nСайн уу\n\n## Туслах\n\nСайн **байна**\n');
+    expect(markdown('Төлөвлөгөө', messages, 'Та', 'AI туслах')).toBe('# Төлөвлөгөө\n\n## Та\n\nСайн уу\n\n## AI туслах\n\nСайн **байна**\n');
   });
 });

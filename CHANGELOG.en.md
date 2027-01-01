@@ -7,7 +7,10 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
-- **Removed:** the *New conversation* button in the header. A new conversation starts in *Assistant* or from the home page.
+- **Added:** a panel on the right: the AI button in the header opens it, to ask the assistant without leaving the page. A large screen makes room for
+  it, a smaller one has it over the page. Closed, the page has the whole width.
+- **Changed:** the assistant is called *AI assistant* and has a sign of its own. The blue ground is under the menu only; the work area stands beside it.
+- **Removed:** the *New conversation* button in the header. A new conversation starts in *AI assistant* or from the home page.
 - **Changed:** the search, the notices and the person in the header, and the rows of a table, are one piece each instead of two.
   Every design and colour is on the page of the settings, without a dialog. Pages fill the width of the work area.
 - **Fixed:** the spike at the corner of the frame when the first entry of the menu is the open one.

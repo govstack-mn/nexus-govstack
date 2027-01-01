@@ -6,7 +6,8 @@ import { json, renderWith } from '../test/render';
 
 const screenIs = (size: 'wide' | 'phone') =>
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: size === 'wide' && query === '(min-width: 64rem)',
+    // A wide one is 64rem wide.
+    matches: size === 'wide' && ['(min-width: 64rem)', '(min-width: 48rem)'].includes(query),
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
@@ -47,7 +48,7 @@ describe('a platform for one thing', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Цэс' }));
     expect(screen.getByRole('link', { name: 'Баримт' })).toHaveAttribute('href', '/docs/');
     expect(screen.queryByRole('link', { name: 'Системүүд' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Туслах' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'AI туслах' })).not.toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe('Хөгжүүлэгч'));
   });
 
@@ -80,10 +81,10 @@ describe('a platform for one thing', () => {
     await screen.findByRole('heading', { name: 'Аппууд' });
     const button = screen.getByRole('button', { name: 'Цэс' });
     expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('link', { name: 'Туслах' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'AI туслах' })).not.toBeInTheDocument();
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Туслах' })).toHaveAttribute('href', '/chat');
+    expect(screen.getByRole('link', { name: 'AI туслах' })).toHaveAttribute('href', '/chat');
     expect(screen.getByRole('link', { name: 'Системүүд' })).toHaveAttribute('aria-current', 'page');
     await userEvent.keyboard('{Escape}');
     expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -100,10 +101,32 @@ describe('a platform for one thing', () => {
     await screen.findByRole('heading', { name: 'Аппууд' });
     const head = within(screen.getAllByRole('banner')[0]!);
     const places = within(screen.getByRole('navigation', { name: 'Хэсгүүд' }));
-    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Нүүр', 'Туслах', 'Системүүд', 'Тохиргоо', 'Баримт']);
+    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Нүүр', 'AI туслах', 'Системүүд', 'Тохиргоо', 'Баримт']);
     expect(places.getByRole('link', { name: 'Системүүд' })).toHaveAttribute('aria-current', 'page');
     expect(head.getByRole('combobox', { name: 'Баг солих' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Цэс' })).not.toBeInTheDocument();
+  });
+
+  it('has the assistant beside a page when asked for, and not beside its own', async () => {
+    screenIs('wide');
+    serve({ places: ['assistant', 'apps'] });
+    const { unmount } = renderWith(<App />, '/apps');
+    const button = await screen.findByRole('button', { name: 'AI туслах' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(button);
+    const panel = within(screen.getByRole('complementary', { name: 'AI туслах' }));
+    expect(await panel.findByText('Юугаар туслах вэ?')).toBeInTheDocument();
+    expect(panel.getByRole('link', { name: 'Бүтэн дэлгэцээр нээх' })).toHaveAttribute('href', '/chat');
+    await userEvent.click(panel.getByRole('button', { name: 'Хажуугийн самбарыг хаах' }));
+    expect(screen.queryByRole('complementary', { name: 'AI туслах' })).toBeNull();
+    expect(button).toHaveFocus();
+    await userEvent.click(button);
+    unmount();
+    renderWith(<App />, '/chat');
+    expect(await screen.findByText('Юугаар туслах вэ?')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'AI туслах' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'AI туслах' })).toBeNull();
+    localStorage.clear();
   });
 
   it('switches the language on the front page, and only there', async () => {

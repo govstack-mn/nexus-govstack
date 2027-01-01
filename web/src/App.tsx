@@ -19,6 +19,7 @@ import { apply, themeAtom } from './lib/theme';
 import { useWorn, wear } from './look/wear';
 import { Header, useMenu, useWide } from './shell/Header';
 import { Menu, foldedAtom } from './shell/Menu';
+import { Beside, BesideButton, besideAtom } from './shell/Beside';
 import { Places } from './gerege/Places';
 import { Loading } from './ui';
 import { usePlatform } from './lib/platform';
@@ -254,8 +255,8 @@ function Back({ to }: { to: string }) {
 
 /**
  * Shell is the frame round every page: the header along the top edge, and under
- * it the places on the blue case with the page in it. The assistant's page has its conversations beside
- * it. A phone has the places and the conversations in the menu.
+ * it the places on a blue case, the page, and when asked for the panel on the
+ * right. The assistant's page has its conversations beside it. A phone has the places and the conversations in the menu.
  */
 function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; children?: ReactNode }) {
   const t = useT();
@@ -266,8 +267,14 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   const ask = typeof state?.ask === 'string' ? state.ask : undefined;
   const menu = useMenu(pathname);
   const roomy = useWide('(min-width: 80rem)');
-  // An app in a frame, and on a smaller screen a conversation, need the room more than the words of the places.
-  const slim = /^\/apps\/./.test(pathname) || (!children && !roomy);
+  // The conversations' own page has the assistant on the whole of it, so no panel for it.
+  const aside = usePlatform().has('assistant') && !!children;
+  const [asked] = useAtom(besideAtom);
+  const ample = useWide('(min-width: 96rem)');
+  const tablet = useWide('(min-width: 48rem)');
+  const beside = aside && asked && tablet;
+  // An app in a frame, the panel on the right, and on a smaller screen a conversation, need the room more than the words of the places.
+  const slim = /^\/apps\/./.test(pathname) || (!children && !roomy) || (beside && roomy && !ample);
   const [folded, setFolded] = useAtom(foldedAtom);
   const [here, setHere] = useState(true);
   useEffect(() => setHere(true), [slim]);
@@ -297,20 +304,24 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
     <div className="frame" data-theme={worn.dark ? 'dark' : 'light'} style={worn.style}>
       <div className="frame-head">
         <Header me={me} onSignOut={onSignOut} menu={menu.wide ? undefined : menu} />
+        {aside && <BesideButton />}
       </div>
       <div className="frame-body">
-        {menu.wide && worn.look === 'gerege' ? (
-          <div className="gerege-body">
-            <Places me={me} folded={slim ? here : folded} onFolded={slim ? setHere : setFolded} />
-            {page}
-          </div>
-        ) : menu.wide ? (
-          <Menu me={me} bare folded={slim ? here : folded} onFolded={slim ? setHere : setFolded}>
-            {page}
-          </Menu>
-        ) : (
-          page
-        )}
+        <div className="frame-main">
+          {menu.wide && worn.look === 'gerege' ? (
+            <div className="gerege-body">
+              <Places me={me} folded={slim ? here : folded} onFolded={slim ? setHere : setFolded} />
+              {page}
+            </div>
+          ) : menu.wide ? (
+            <Menu me={me} bare folded={slim ? here : folded} onFolded={slim ? setHere : setFolded}>
+              {page}
+            </Menu>
+          ) : (
+            page
+          )}
+        </div>
+        {beside && <Beside me={me} />}
       </div>
       {menu.open && (
         <>
