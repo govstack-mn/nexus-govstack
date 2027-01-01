@@ -18,12 +18,13 @@ FROM golang:1.26-alpine AS api
 ENV GOTOOLCHAIN=auto CGO_ENABLED=0 GOOS=linux
 WORKDIR /src/backend
 COPY backend/go.mod backend/go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY backend/ ./
 # The version manifests are checked against (config.PlatformVersion). It must
 # be semver; the default is the one the source carries.
 ARG VERSION=
-RUN set -eu; \
+RUN --mount=type=cache,target=/root/.cache/go-build --mount=type=cache,target=/go/pkg/mod \
+    set -eu; \
     ld="-w -s"; \
     if [ -n "$VERSION" ]; then ld="$ld -X github.com/govstack-mn/nexus-govstack/backend/internal/platform/config.PlatformVersion=$VERSION"; fi; \
     go build -trimpath -ldflags="$ld" -o /out/api ./cmd/api; \

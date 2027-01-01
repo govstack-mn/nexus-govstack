@@ -8,7 +8,9 @@ ARG BLOCK
 WORKDIR /src
 COPY backend/ backend/
 COPY apps/${BLOCK}/ apps/${BLOCK}/
-RUN cd "apps/${BLOCK}" && go build -trimpath -ldflags="-w -s" -o /out/block .
+# What one block compiled of the shared code, the next one does not compile again.
+RUN --mount=type=cache,target=/root/.cache/go-build --mount=type=cache,target=/go/pkg/mod \
+    cd "apps/${BLOCK}" && go build -trimpath -ldflags="-w -s" -o /out/block .
 
 FROM alpine:3.24
 RUN apk add --no-cache ca-certificates tzdata && addgroup -S app && adduser -S -G app app
