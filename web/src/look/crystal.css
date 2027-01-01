@@ -1,0 +1,66 @@
+/* The design "Crystal": every surface is glass, which blurs the coloured balls behind it. The colours are in palettes.ts. */
+[data-look='crystal'] {
+  --blur: blur(22px) saturate(1.5);
+}
+[data-look='crystal'] .frame {
+  background: var(--ui-behind) fixed;
+}
+
+/* The surfaces. Glass in glass does not blur, so only the outer one does. */
+[data-look='crystal'] .frame .frame-head .header-card.header-two-tone,
+[data-look='crystal'] .frame .frame-ai {
+  background: none;
+  border-bottom-color: transparent;
+}
+[data-look='crystal'] .frame-head {
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-pane);
+  backdrop-filter: var(--blur);
+}
+[data-look='crystal'] .frame :is(.home-card, .bar-card, .table-two-tone, .rounded-card.bg-card),
+[data-look='crystal'] .samples-charts section:is([class*='-card '], [class$='-card']),
+[data-look='crystal'] .samples-charts section > [class$='-card'] {
+  border: 1px solid var(--ui-line);
+  background-color: var(--ui-pane);
+  backdrop-filter: var(--blur);
+}
+[data-look='crystal'] .stat-charts-card {
+  background: color-mix(in srgb, var(--ground) 80%, transparent);
+  backdrop-filter: var(--blur);
+}
+[data-look='crystal'] .frame-beside {
+  background: color-mix(in srgb, var(--ui-card) 76%, transparent);
+  backdrop-filter: var(--blur);
+}
+
+/* The menu is blue glass. The open place and the frame round the page are one light ring, and the page in it a clear sheet. */
+[data-look='crystal'] .frame .side-menu-nest {
+  --light: light-dark(color-mix(in srgb, var(--ui-c2) 86%, transparent), color-mix(in srgb, var(--ui-c1) 88%, transparent));
+  --room: rgb(255 255 255 / 0.09);
+}
+/* The blur is on a sheet of its own: on the menu itself it would put the words under the light ring. */
+[data-look='crystal'] .frame .side-menu-nest > .side-menu-nav {
+  background: none;
+}
+[data-look='crystal'] .frame .side-menu-nest > .side-menu-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: calc(26px * var(--ui-corner));
+  background: color-mix(in srgb, var(--deep) 86%, transparent);
+  backdrop-filter: var(--blur);
+}
+[data-look='crystal'] .frame .side-menu-nest .side-menu-ground {
+  border: var(--rim) solid var(--light);
+  background: none;
+}
+[data-look='crystal'] .frame .side-menu-nest > .side-menu-page {
+  background: color-mix(in srgb, var(--ui-card) 42%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-look='crystal'] {
+    --blur: none;
+    --ui-pane: var(--ui-card) !important;
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAtom } from 'jotai';
+import { useSetAtom } from 'jotai';
 import type { MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -8,7 +8,7 @@ import { useT } from '../lib/i18n';
 import { finds } from '../lib/find';
 import { request } from '../lib/api';
 import { usePlatform } from '../lib/platform';
-import { beforeAtom, lookAtom } from '../lib/theme';
+import { lookAtom, mains } from '../lib/theme';
 import { useWorn } from '../look/wear';
 import { opens, useStore } from '../apps/store';
 import { titled } from '../apps/known';
@@ -40,8 +40,9 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
   const results = useResults(me, typed);
   const used = useUsed(assistant);
   const team = me.workspace_type === 'team';
-  const gerege = useWorn().look === 'gerege';
-  const change = useChange(gerege);
+  const { look } = useWorn();
+  const gerege = look === 'gerege';
+  const setOwn = useSetAtom(lookAtom);
 
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
@@ -113,27 +114,15 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
         items: [
           ...(used ? [to(used, settingsPath('usage'))] : []),
           to(t('settings.title'), '/settings'),
-          { label: t(gerege ? 'shell.fromGerege' : 'shell.toGerege'), onClick: change },
+          ...mains
+            .filter((one) => one !== look)
+            .map((one) => ({ label: t('shell.toLook', { name: t(`settings.design.${one}`) }), onClick: () => setOwn(one) })),
           { label: t('shell.signout'), onClick: onSignOut },
         ],
       }}
       labels={{ search: t('shell.find'), found: t('shell.found'), more: t('shell.more'), noResult: t('shell.noResult'), noNotice: t('shell.nothing') }}
     />
   );
-}
-
-/** useChange goes to the Gerege design, and from it back to the one before. */
-function useChange(gerege: boolean) {
-  const platforms = usePlatform().look;
-  const [own, setOwn] = useAtom(lookAtom);
-  const [before, setBefore] = useAtom(beforeAtom);
-  return () => {
-    if (!gerege) {
-      setBefore(own);
-      setOwn('gerege');
-    } else if (before === 'gerege' || (!before && platforms === 'gerege')) setOwn('bold');
-    else setOwn(before);
-  };
 }
 
 /** useUsed is this month's AI use in the workspace, in words. */

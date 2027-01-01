@@ -84,7 +84,7 @@
 | `SESSION_IDLE_TIMEOUT`, `SESSION_TTL` | Session ашиглаагүй үед, хамгийн ихдээ хэдий хугацаанд хүчинтэй | `/admin`-д тохируулна |
 | `BRAND_NAME` | Энэ платформын нэр. Нэг кодоос олон платформ, тус бүр өөрийн нэр, өгөгдлийн сантай | Gerege Nexus |
 | `PLATFORM_PLACES` | Вэбд харагдах хэсэг: `assistant`, `apps`, `developer` (апп бүртгэх, туршилтын түлхүүр). Эхний хоёр нь зөвхөн харагдах байдал, эрхэд нөлөөлөхгүй. `developer` байхгүй бол түүний API ч байхгүй | assistant,apps |
-| `BRAND_LOOK` | Платформын загвар: `bold`, `soft`, `minimal`, `editorial`, `glass`, `soft-tactile`, `playful-clay`, `neubrutalism`, `aurora`, `modern-dark`, `gerege`. Тохиргоо → Платформ → Ерөнхий (`brand.look`) дээр сольж болно. Хүн бүр Тохиргоо → Хувийн дээр өөртөө өөр загвар, өнгө сонгож чадна | bold |
+| `BRAND_LOOK` | Платформын загвар: `bold` (Classic), `gerege` (Social), `crystal` (Crystal), `soft`, `minimal`, `editorial`, `glass`, `soft-tactile`, `playful-clay`, `neubrutalism`, `aurora`, `modern-dark`. Тохиргоо → Платформ → Ерөнхий (`brand.look`) дээр сольж болно. Хүн бүр Тохиргоо → Хувийн дээр өөртөө өөр загвар, өнгө сонгож чадна | bold |
 | `BRAND_SAMPLES` | Нүүр хуудсанд бүх төрлийн чартыг жишээ (зохиомол) өгөгдлөөр харуулах эсэх. Туршилтын платформд зориулсан. Тохиргоо → Платформ → Ерөнхий (`brand.samples`) дээр сольж болно | false |
 | `DOCS_URL` | «Баримт» цэсний холбоос: https хаяг, эсвэл `/docs/` гэх мэт зам | — |
 | `FRONT_LINKS` | Нэвтрээгүй хүний нүүр хуудасны доод талын холбоос: `Заавар\|Guide\|https://…`, хооронд нь `;` | — |

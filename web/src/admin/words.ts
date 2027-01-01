@@ -61,7 +61,9 @@ export const settingWords: Record<string, SettingWords> = {
     title: say('Загвар', 'Design'),
     text: say('Хүн өөртөө өөрийг сонгож болно.', 'People can choose another for themselves.'),
     options: {
-      bold: say('Тод', 'Bold'),
+      bold: say('Classic', 'Classic'),
+      gerege: say('Social', 'Social'),
+      crystal: say('Crystal', 'Crystal'),
       soft: say('Зөөлөн', 'Soft'),
       minimal: say('Цэвэр', 'Minimal'),
       editorial: say('Сонин', 'Editorial'),
@@ -71,7 +73,6 @@ export const settingWords: Record<string, SettingWords> = {
       neubrutalism: say('Зузаан хүрээ', 'Thick lines'),
       aurora: say('Туяа', 'Aurora'),
       'modern-dark': say('Шөнийн', 'Night'),
-      gerege: say('Gerege', 'Gerege'),
     },
   },
   'platform.edge_views': {

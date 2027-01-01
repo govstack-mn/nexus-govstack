@@ -34,7 +34,7 @@ export function usePlaces(me: Me): Spot[][] {
       ? [to('/blocks', 'blocks', t('shell.systems'), ['/apps', '/access']), ...framed.map((a) => to(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name))]
       : [],
     workshop.length > 0 ? [to(workshop[0]!.to, 'code', t('develop.title'), [...workshop.map((w) => w.to), '/develop/'])] : [],
-    [to('/settings', 'sliders', t('settings.title'), ['/settings/', '/account/', '/admin'])],
+    [to('/settings', 'settings', t('settings.title'), ['/settings/', '/account/', '/admin'])],
   ].filter((group) => group.length > 0);
 }
 

@@ -369,10 +369,10 @@ func init() {
 	Register(Spec{
 		Key:     BrandLook,
 		Kind:    KindEnum,
-		Options: []string{"bold", "soft", "minimal", "editorial", "glass", "soft-tactile", "playful-clay", "neubrutalism", "aurora", "modern-dark", "gerege"},
+		Options: []string{"bold", "gerege", "crystal", "soft", "minimal", "editorial", "glass", "soft-tactile", "playful-clay", "neubrutalism", "aurora", "modern-dark"},
 		Default: "bold",
 		Env:     "BRAND_LOOK",
-		Description: "Платформын загвар: bold (Тод), soft (Зөөлөн), gerege (өөрийн цэс, нүүртэй) эсвэл Dashmason-ы найман загварын нэг. " +
+		Description: "Платформын загвар: bold (Classic), gerege (Social: өөрийн цэс, нүүртэй), crystal (Crystal: шилэн), soft (Зөөлөн) эсвэл Dashmason-ы найман загварын нэг. " +
 			"Хүн Тохиргоо → Харагдах байдал хэсэгт өөртөө өөр загвар, өнгө сонгож болно.",
 	})
 	Register(Spec{
