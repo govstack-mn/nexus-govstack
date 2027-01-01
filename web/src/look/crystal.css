@@ -1,34 +1,63 @@
 /* The design "Glass" (its id is crystal: people and platforms have it saved), after Apple's Liquid Glass. What one works with is glass that floats over the page: the header, the menu, and what opens.
    What one reads is not glass: a card is a nearly solid sheet. So are Apple's own rules (Human Interface Guidelines, Materials). */
 [data-look='crystal'] {
-  --glass: light-dark(rgb(255 255 255 / 0.36), rgb(70 74 110 / 0.34));
+  --glass: light-dark(rgb(255 255 255 / 0.24), rgb(84 90 150 / 0.22));
   --glass-thick: light-dark(rgb(250 250 255 / 0.74), rgb(36 38 64 / 0.72));
   --glass-over: light-dark(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.18));
   --blur: blur(14px) saturate(1.9);
   --blur-thick: blur(34px) saturate(2);
-  /* The light on the rim: bright where it comes in and where it goes out, and a shade under the glass */
+  /*
+   * The body of the glass, from outside in: a dark contour, for a white line alone is not seen on a pale ground; the lit edge; a clear band, which is how
+   * thick the glass is; the line where the band ends; light that comes in at the top and gathers in colour at the foot.
+   */
+  --contour: light-dark(color-mix(in oklab, var(--ui-c1) 46%, transparent), rgb(0 0 0 / 0.7));
+  --band: 5px;
   --rim-light:
-    inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.2)), inset 1.5px 1.5px 1.5px -1px light-dark(#fff, rgb(255 255 255 / 0.7)),
-    inset -1.5px -1.5px 1.5px -1px light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.42)),
-    /* and a breath of the rainbow where the light breaks */
-    inset 3px 3px 4px -3px light-dark(rgb(0 190 255 / 0.5), rgb(90 210 255 / 0.5)), inset -3px -3px 4px -3px light-dark(rgb(255 70 170 / 0.45), rgb(255 120 200 / 0.45)),
-    inset 0 0 12px light-dark(rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06));
+    0 0 0 0.75px var(--contour), inset 0 0 0 1.25px light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.34)),
+    inset 0 0 0 var(--band) light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.07)),
+    inset 0 0 0 calc(var(--band) + 0.75px) light-dark(color-mix(in oklab, var(--ui-c1) 20%, transparent), rgb(255 255 255 / 0.13)),
+    inset 0 8px 9px -7px light-dark(#fff, rgb(255 255 255 / 0.6)),
+    inset 0 -11px 12px -8px light-dark(color-mix(in oklab, var(--ui-c1) 42%, transparent), color-mix(in oklab, var(--ui-c2) 60%, transparent));
+  --afloat: 0 1px 3px light-dark(rgb(30 34 80 / 0.14), rgb(0 0 0 / 0.5)), 0 12px 22px -8px light-dark(color-mix(in oklab, var(--ui-c1) 44%, transparent), rgb(0 0 0 / 0.7));
+  /* The line of light that runs round the edge and breaks into colours at two corners */
+  --ring: conic-gradient(
+    from 300deg,
+    #fff 0deg,
+    rgb(120 230 255 / 0.9) 26deg,
+    rgb(255 255 255 / 0.1) 70deg,
+    light-dark(color-mix(in oklab, var(--ui-c1) 40%, transparent), rgb(255 255 255 / 0.06)) 130deg,
+    #fff 180deg,
+    rgb(255 130 205 / 0.9) 206deg,
+    rgb(255 205 120 / 0.7) 224deg,
+    rgb(255 255 255 / 0.1) 262deg,
+    light-dark(color-mix(in oklab, var(--ui-c1) 40%, transparent), rgb(255 255 255 / 0.06)) 318deg,
+    #fff 360deg
+  );
+  /* A small drop: a sign stands in it */
+  --drop: radial-gradient(90% 60% at 50% 2%, light-dark(#fff, rgb(255 255 255 / 0.34)), transparent 70%), light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.1));
+  --drop-rim:
+    0 0 0 0.75px var(--contour), inset 0 0 0 1px light-dark(#fff, rgb(255 255 255 / 0.3)),
+    inset 0 -6px 7px -5px light-dark(color-mix(in oklab, var(--ui-c1) 50%, transparent), color-mix(in oklab, var(--ui-c2) 60%, transparent)),
+    0 3px 6px -2px light-dark(color-mix(in oklab, var(--ui-c1) 40%, transparent), rgb(0 0 0 / 0.6));
   --tray:
     inset 0 0 0 0.5px light-dark(#fff, rgb(255 255 255 / 0.16)), 0 0 0 2px light-dark(rgb(255 255 255 / 0.3), rgb(130 140 255 / 0.12)),
     0 0 0 2.5px light-dark(rgb(255 255 255 / 0.9), rgb(170 180 255 / 0.3)), 0 10px 30px light-dark(rgb(30 34 80 / 0.12), rgb(0 0 0 / 0.34));
   /* Light that falls over a sheet from the upper left */
   --sheen: linear-gradient(118deg, light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.13)), transparent 34% 72%, light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.06)));
-  /* What one presses in the colour of the platform is lit from within */
-  --lit: radial-gradient(120% 90% at 50% 118%, rgb(255 255 255 / 0.2), transparent 62%), linear-gradient(rgb(255 255 255 / 0.1), transparent 46%);
-  --lit-rim: inset 0 1px 1px rgb(255 255 255 / 0.5), inset 0 -1px 1px rgb(255 255 255 / 0.22), 0 4px 16px color-mix(in srgb, var(--ui-c1) 38%, transparent);
-  --afloat: 0 0 0 0.5px light-dark(rgb(30 34 80 / 0.07), rgb(0 0 0 / 0.4)), 0 8px 26px light-dark(rgb(30 34 80 / 0.14), rgb(0 0 0 / 0.36));
+  /* What one presses in the colour of the platform is coloured glass: a bright bow under the upper edge, light gathered at the foot */
+  --lit:
+    radial-gradient(78% 42% at 50% 0%, rgb(255 255 255 / 0.46), rgb(255 255 255 / 0.05) 82%, transparent 86%),
+    radial-gradient(90% 70% at 50% 120%, color-mix(in oklab, var(--ui-c2) 85%, white), transparent 72%);
+  --lit-rim:
+    0 0 0 0.75px color-mix(in oklab, var(--ui-c1) 80%, black), inset 0 0 0 1px rgb(255 255 255 / 0.42), inset 0 1.5px 1px rgb(255 255 255 / 0.75),
+    inset 0 0 0 3.5px rgb(255 255 255 / 0.1), 0 8px 18px -6px color-mix(in srgb, var(--ui-c1) 70%, transparent);
 }
 [data-look='crystal'] .frame {
   background: var(--ui-behind) fixed;
 }
 /* Where the browser can, the rim bends what is behind it as a lens does (edges.ts). */
 [data-look='crystal']:has(#ui-bend) {
-  --blur: blur(5px) url(#ui-bend) saturate(1.9);
+  --blur: blur(2.5px) url(#ui-bend) saturate(1.9);
 }
 
 /* ---- The header: no bar, its pieces float ---- */
@@ -127,7 +156,7 @@
   --deep: transparent;
   --on-deep: var(--ui-text);
   --light: var(--glass-over);
-  --on-light: var(--color-link);
+  --on-light: light-dark(var(--color-link), var(--ui-text));
   --room: transparent;
   --shade: light-dark(rgb(60 64 110 / 0.08), rgb(255 255 255 / 0.1));
 }
@@ -161,6 +190,56 @@
   margin: 0;
   border-radius: 0;
   background: none;
+}
+
+/* The ring of light. An element that is open has a shape of its own there (bar.css), so it is left out. */
+[data-look='crystal'] .topbar :is(.topbar-place:not([data-open]) > .topbar-piece, .frame-open)::after,
+[data-look='crystal'] .frame .side-menu-nest > .side-menu-nav::after,
+[data-look='crystal'] .ui-tabs:not(.rounded-card *)::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: var(--ring);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+[data-look='crystal'] .topbar .frame-open,
+[data-look='crystal'] .ui-tabs:not(.rounded-card *) {
+  position: relative;
+}
+[data-look='crystal'] .frame .side-menu-nest > .side-menu-nav::after {
+  border-radius: 30px;
+}
+/* A sign stands in a drop of its own; the open place's is in the colour of the platform. */
+[data-look='crystal'] .frame .side-menu-nest .side-menu-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -6px 0 -6px -6px;
+  border-radius: 50%;
+  background: var(--drop);
+  box-shadow: var(--drop-rim);
+}
+[data-look='crystal'] .frame .side-menu-nest .side-menu-icon > svg {
+  width: 19px;
+  height: 19px;
+}
+[data-look='crystal'] .frame .side-menu-nest [aria-current] > .side-menu-icon,
+[data-look='crystal'] .frame .stat-charts-icon,
+[data-look='crystal'] .frame span.grid.bg-primary {
+  background: var(--lit), var(--ui-c1);
+  color: var(--ui-on-c1);
+  box-shadow: var(--lit-rim);
+}
+[data-look='crystal'] .topbar .topbar-piece > .topbar-face {
+  background: var(--drop);
+  box-shadow: var(--drop-rim);
 }
 
 /* ---- What one reads: a nearly solid sheet, without a blur, that lies in a clear tray ---- */
@@ -210,6 +289,34 @@
   background-image: var(--lit);
   box-shadow: var(--lit-rim);
 }
+/* The quiet ones are clear glass. */
+[data-look='crystal'] :is(.ui-button.bg-card, button.bg-pale, button.border.border-line-strong:not(.bg-primary)):not(:disabled) {
+  border-color: transparent;
+  background: var(--drop);
+  box-shadow: var(--drop-rim);
+}
+[data-look='crystal'] :is(.ui-button.bg-card, button.bg-pale, button.border.border-line-strong:not(.bg-primary)):not(:disabled):hover {
+  /* The colour is a layer of its own: a plain colour may only stand last */
+  background: linear-gradient(color-mix(in srgb, var(--ui-c2) 34%, transparent) 0 0), var(--drop);
+}
+[data-look='crystal'] :is(.ui-button, button.bg-pale, button.border.border-line-strong, :is(a, button).rounded-xl.bg-primary) {
+  border-radius: 22px;
+}
+[data-look='crystal'] button.bg-pale {
+  color: var(--ui-text);
+}
+/* By night the glass is lit from above, and words in a colour would be lost on it: they go towards white. */
+[data-look='crystal'] .ui-button.bg-card:is(.text-link, .text-primary) {
+  color: light-dark(var(--color-link), var(--ui-text));
+}
+[data-look='crystal'] .ui-button.bg-card.text-danger {
+  color: light-dark(var(--color-danger), color-mix(in oklab, var(--color-danger) 45%, white));
+}
+/* What I wrote is a drop too: its pale ground is lost on the page by day. */
+[data-look='crystal'] .rounded-mine.bg-accent {
+  background: var(--drop);
+  box-shadow: var(--drop-rim);
+}
 /* A row of tabs on the page is a pane with its drop; on a card it stays as it is. */
 [data-look='crystal'] .ui-tabs:not(.rounded-card *) {
   border-color: transparent;
@@ -223,7 +330,10 @@
 /* A conversation stands on the page itself: a veil without edges keeps the folds from running through its words. */
 [data-look='crystal'] .frame .ui-talk {
   --veil: color-mix(in srgb, var(--ui-page) 78%, transparent);
-  background: linear-gradient(to right, transparent, var(--veil) max(0px, 50% - 23rem), var(--veil) min(100%, 50% + 23rem), transparent);
+  background: radial-gradient(closest-side, var(--veil) 62%, transparent);
+}
+[data-look='crystal'] .frame .frame-beside .ui-talk {
+  background: none;
 }
 /* A window over the page: thick glass round it, a sheet to read on inside. */
 [data-look='crystal'] dialog.bg-card {
@@ -277,6 +387,10 @@
     --blur: none;
     --blur-thick: none;
     --sheen: none;
+    --ring: none;
+    --drop: var(--ui-card);
+    --drop-rim: 0 0 0 1px var(--ui-line-strong);
+    --rim-light: 0 0 0 1px var(--ui-line-strong);
     --tray: 0 0 0 1px var(--ui-line-strong);
     --ui-behind: var(--ui-page) !important;
     --ui-pane: var(--ui-card) !important;
