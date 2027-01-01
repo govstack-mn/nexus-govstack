@@ -33,6 +33,7 @@ export function names(look: Look, tint: string, dark: boolean): Names | undefine
 
 const SERIF = "'Source Serif 4 Variable', Georgia, serif";
 const INTER = "'Inter Variable', 'Manrope Variable', sans-serif";
+const APPLE = `-apple-system, BlinkMacSystemFont, ${INTER}`;
 const ROUND = "'Nunito Variable', 'Manrope Variable', sans-serif";
 
 /** rings is public/rings.svg, the drawing of the sign-in page, in other colours. */
@@ -92,6 +93,7 @@ export function variables(look: Look, tint: string, dark: boolean): Names {
       out['--font-head'] = out['--font-sans'] = INTER;
       out['--keys'] = /Mac|iPhone|iPad/.test(navigator.platform) ? "'⌘ K'" : "'Ctrl K'";
     }
+    if (look === 'crystal') out['--font-head'] = out['--font-sans'] = APPLE;
     if (look === 'playful-clay') out['--font-head'] = out['--font-sans'] = ROUND;
   }
   return Object.fromEntries(Object.entries(out).filter(([, value]) => value !== undefined));
@@ -129,11 +131,17 @@ export function wear({ look, tint, amount, style }: Worn) {
   void edges(look);
 }
 
+/** bends is whether the browser can bend what is behind glass. Only Chromium's can; Safari says so too, and then shows nothing. */
+function bends(): boolean {
+  const { userAgentData } = navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } };
+  return !!userAgentData?.brands.some(({ brand }) => brand === 'Chromium');
+}
+
 /** edges puts the filters of a look with lit edges into the page. */
 async function edges(look: Look) {
   const there = document.getElementById('ui-edges');
   if (there?.dataset.look === look) return;
-  if (calm(look) || !STYLES[look]!.own[0]['lit-edge']) return there?.remove();
+  if (calm(look) || !(look === 'crystal' ? bends() : STYLES[look]!.own[0]['lit-edge'])) return there?.remove();
   const { EDGES } = await import('./edges');
   if (document.documentElement.dataset.look !== look) return;
   document.getElementById('ui-edges')?.remove();

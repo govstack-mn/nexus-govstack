@@ -1,69 +1,228 @@
-/* The design "Crystal": every surface is glass, which blurs the coloured balls behind it. The colours are in palettes.ts. */
+/* The design "Crystal", after Apple's Liquid Glass. What one works with is glass that floats over the page: the header, the menu, and what opens.
+   What one reads is not glass: a card is a nearly solid sheet. So are Apple's own rules (Human Interface Guidelines, Materials). */
 [data-look='crystal'] {
-  --blur: blur(22px) saturate(1.5);
+  --glass: light-dark(rgb(255 255 255 / 0.36), rgb(70 74 110 / 0.34));
+  --glass-thick: light-dark(rgb(250 250 255 / 0.74), rgb(36 38 64 / 0.72));
+  --glass-over: light-dark(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.18));
+  --blur: blur(14px) saturate(1.9);
+  --blur-thick: blur(34px) saturate(2);
+  /* The light on the rim: bright where it comes in and where it goes out, and a shade under the glass */
+  --rim-light:
+    inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.2)), inset 1.5px 1.5px 1.5px -1px light-dark(#fff, rgb(255 255 255 / 0.7)),
+    inset -1.5px -1.5px 1.5px -1px light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.42)), inset 0 0 12px light-dark(rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06));
+  --afloat: 0 0 0 0.5px light-dark(rgb(30 34 80 / 0.07), rgb(0 0 0 / 0.4)), 0 8px 26px light-dark(rgb(30 34 80 / 0.14), rgb(0 0 0 / 0.36));
 }
 [data-look='crystal'] .frame {
   background: var(--ui-behind) fixed;
 }
-
-/* The surfaces. Glass in glass does not blur, so only the outer one does. */
-[data-look='crystal'] .frame-head {
-  background: color-mix(in srgb, var(--deep) 86%, transparent);
-  backdrop-filter: var(--blur);
-}
-[data-look='crystal'] .frame :is(.home-card, .bar-card, .table-two-tone, .rounded-card.bg-card),
-[data-look='crystal'] .samples-charts section:is([class*='-card '], [class$='-card']),
-[data-look='crystal'] .samples-charts section > [class$='-card'] {
-  border: 1px solid var(--ui-line);
-  background-color: var(--ui-pane);
-  backdrop-filter: var(--blur);
-}
-[data-look='crystal'] .stat-charts-card {
-  background: color-mix(in srgb, var(--ground) 80%, transparent);
-  backdrop-filter: var(--blur);
-}
-[data-look='crystal'] .frame-beside {
-  background: color-mix(in srgb, var(--ui-card) 76%, transparent);
-  backdrop-filter: var(--blur);
+/* Where the browser can, the rim bends what is behind it as a lens does (edges.ts). */
+[data-look='crystal']:has(#ui-bend) {
+  --blur: blur(5px) url(#ui-bend) saturate(1.9);
 }
 
-/* The menu is blue glass. The open place and the frame round the page are one light ring, and the page in it a clear sheet. */
-[data-look='crystal'] .frame .side-menu-nest {
-  --light: light-dark(color-mix(in srgb, var(--ui-c2) 86%, transparent), color-mix(in srgb, var(--ui-c1) 88%, transparent));
-  --room: rgb(255 255 255 / 0.09);
-}
-/* The blur is on a sheet of its own: on the menu itself it would put the words under the light ring. */
-[data-look='crystal'] .frame .side-menu-nest > .side-menu-nav {
+/* ---- The header: no bar, its pieces float ---- */
+[data-look='crystal'] .frame .frame-head.frame-bar {
+  --deep: transparent;
+  --on-deep: var(--ui-text);
+  --light: var(--glass-over);
+  --on-light: var(--ui-text);
+  --pale: var(--glass-over);
+  --on-pale: var(--ui-text);
+  --room: var(--glass);
+  --raised: var(--glass-over);
+  --round: 26px;
   background: none;
 }
+[data-look='crystal'] .topbar > .frame-brand img {
+  box-shadow: none;
+}
+[data-look='crystal'] .topbar :is(.topbar-piece, .frame-open),
+[data-look='crystal'] .frame .frame-ai button {
+  border-radius: 26px;
+  box-shadow: var(--rim-light), var(--afloat);
+  backdrop-filter: var(--blur);
+}
+[data-look='crystal'] .topbar .topbar-search > .topbar-piece {
+  background: var(--glass);
+}
+[data-look='crystal'] .topbar-piece > .topbar-face,
+[data-look='crystal'] .topbar-line .topbar-face {
+  border-radius: 50%;
+}
+/* The one thing to do is glass in the colour of the platform. */
+[data-look='crystal'] .frame .frame-bar .frame-ai button {
+  background: color-mix(in srgb, var(--ui-c1) 84%, transparent);
+  color: var(--ui-on-c1);
+}
+[data-look='crystal'] .frame .frame-bar .frame-ai button svg {
+  color: inherit;
+}
+[data-look='crystal'] .frame .frame-bar .frame-ai button:is(:hover, [aria-expanded='true']) {
+  background: var(--ui-c1);
+}
+/* What opens comes out of its piece as a drop of its own. */
+[data-look='crystal'] .topbar [data-open] > .topbar-piece {
+  background: var(--glass-over);
+}
+[data-look='crystal'] .topbar [data-open] > .topbar-piece::before,
+[data-look='crystal'] .topbar [data-open] > .topbar-piece::after {
+  display: none;
+}
+[data-look='crystal'] .topbar .topbar-panel {
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  border-radius: 30px;
+  background: var(--glass-thick);
+  box-shadow: var(--rim-light), 0 0 0 0.5px light-dark(rgb(30 34 80 / 0.1), rgb(0 0 0 / 0.5)), 0 24px 60px light-dark(rgb(30 34 80 / 0.28), rgb(0 0 0 / 0.55));
+  backdrop-filter: var(--blur-thick);
+  clip-path: none;
+  transform-origin: 50% 0;
+}
+[data-look='crystal'] .topbar-team .topbar-panel {
+  right: auto;
+  transform-origin: 60px 0;
+}
+[data-look='crystal'] .topbar :is(.topbar-notice, .topbar-person) .topbar-panel {
+  left: auto;
+  min-width: 100%;
+  transform-origin: calc(100% - 60px) 0;
+}
+[data-look='crystal'] .topbar-panel :is(.topbar-line, .topbar-light, .topbar-light > button) {
+  border-radius: 22px;
+}
+[data-look='crystal'] .topbar-line:is(:hover, :focus-visible, [aria-selected='true'], [aria-checked='true']) {
+  background: light-dark(rgb(60 64 110 / 0.1), rgb(255 255 255 / 0.13));
+}
+[data-look='crystal'] .topbar-light {
+  background: light-dark(rgb(60 64 110 / 0.1), rgb(255 255 255 / 0.1));
+}
+[data-look='crystal'] .topbar-light > button[aria-checked='true'] {
+  background: light-dark(#fff, rgb(255 255 255 / 0.28));
+  color: var(--ui-text);
+  box-shadow: 0 2px 8px rgb(20 24 60 / 0.16);
+}
+[data-look='crystal'] .topbar .topbar-line .topbar-face {
+  background: light-dark(rgb(60 64 110 / 0.1), rgb(255 255 255 / 0.13));
+  color: inherit;
+}
+[data-look='crystal'] .topbar .topbar-line[aria-checked='true'] .topbar-face {
+  background: var(--ui-c1);
+  color: var(--ui-on-c1);
+}
+
+/* ---- The menu: one pane of clear glass, the open place a drop on it, and no frame round the page ---- */
+[data-look='crystal'] .frame .side-menu-frame.side-menu-nest {
+  --deep: transparent;
+  --on-deep: var(--ui-text);
+  --light: var(--glass-over);
+  --on-light: var(--color-link);
+  --room: transparent;
+  --shade: light-dark(rgb(60 64 110 / 0.08), rgb(255 255 255 / 0.1));
+}
+[data-look='crystal'] .frame .side-menu-nest > .side-menu-nav {
+  background: none;
+  box-shadow: none;
+}
+/* The blur is on a sheet of its own: on the menu itself it would put the words under the open place. */
 [data-look='crystal'] .frame .side-menu-nest > .side-menu-nav::before {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: calc(26px * var(--ui-corner));
-  background: color-mix(in srgb, var(--deep) 86%, transparent);
+  border-radius: 30px;
+  background: var(--glass);
+  box-shadow: var(--rim-light), var(--afloat);
   backdrop-filter: var(--blur);
 }
+[data-look='crystal'] .frame .side-menu-nest .side-menu-mark {
+  left: 10px;
+  right: calc(var(--to-page, 8px) + 11px);
+  border-radius: 21px;
+  box-shadow: var(--rim-light), 0 2px 10px light-dark(rgb(30 34 80 / 0.12), rgb(0 0 0 / 0.3));
+}
+[data-look='crystal'] .frame .side-menu-nest .side-menu-mark::before,
+[data-look='crystal'] .frame .side-menu-nest .side-menu-mark::after,
+[data-look='crystal'] .frame .side-menu-nest .side-menu-group::before,
 [data-look='crystal'] .frame .side-menu-nest .side-menu-ground {
-  border: var(--rim) solid var(--light);
-  background: none;
+  display: none;
 }
 [data-look='crystal'] .frame .side-menu-nest > .side-menu-page {
-  background: color-mix(in srgb, var(--ui-card) 42%, transparent);
+  margin: 0;
+  border-radius: 0;
+  background: none;
 }
 
-/* Without the menu (a phone) the page has no clear sheet of its own: small words would stand on the balls. */
-[data-look='crystal'] .frame-main:not(:has(.side-menu-page)) {
-  background: color-mix(in srgb, var(--ui-card) 46%, transparent);
+/* ---- What one reads: nearly solid, without a blur ---- */
+[data-look='crystal'] .frame :is(.home-card, .bar-card, .table-two-tone, .rounded-card.bg-card),
+[data-look='crystal'] .samples-charts section:is([class*='-card '], [class$='-card']),
+[data-look='crystal'] .samples-charts section > [class$='-card'],
+[data-look='crystal'] .frame .stat-charts-card {
+  border: 0;
+  background-color: color-mix(in srgb, var(--ui-card) 84%, transparent);
+  box-shadow: 0 0 0 0.5px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.12)), 0 6px 24px light-dark(rgb(30 34 80 / 0.08), rgb(0 0 0 / 0.24));
+}
+/* The figures stand on the same sheets; the colour is in their drawings. */
+[data-look='crystal'] .frame .stat-charts .stat-charts-item[data-ground] {
+  --ground: var(--ui-card);
+  --on-ground: var(--ui-text);
+  --badge: var(--ui-c1);
+  --on-badge: var(--ui-on-c1);
+  --front: color-mix(in oklab, var(--deep) 84%, var(--sky));
+  --side: var(--deep);
+  --top: color-mix(in oklab, var(--deep) 40%, var(--ice));
+  --track: light-dark(color-mix(in oklab, var(--ice) 46%, var(--ui-card)), color-mix(in oklab, var(--ui-c1) 26%, var(--ui-card-2)));
+  --rim: light-dark(color-mix(in oklab, var(--deep) 60%, var(--ice)), var(--sky));
+}
+[data-look='crystal'] .frame .stat-charts .stat-charts-item:nth-child(2n) {
+  --front: color-mix(in oklab, var(--sky) 88%, var(--ice));
+  --side: color-mix(in oklab, var(--sky) 72%, var(--deep));
+  --top: color-mix(in oklab, var(--sky) 30%, var(--ice));
+}
+[data-look='crystal'] .frame-beside {
+  border: 0;
+  border-radius: 30px;
+  background: var(--glass-thick);
+  box-shadow: var(--rim-light), var(--afloat);
+  backdrop-filter: var(--blur-thick);
 }
 /* A card outside the frame lies half on the coloured band: it is nearly solid. */
 [data-look='crystal'] .bg-page:not(.frame, .frame *) .rounded-card.bg-card {
   background-color: color-mix(in srgb, var(--ui-card) 92%, transparent);
 }
 
-@media (prefers-reduced-transparency: reduce) {
+@media (max-width: 47.99rem) {
+  [data-look='crystal'] .frame-bar .topbar .topbar-place .topbar-panel {
+    top: calc(100% + 2px);
+    left: 8px;
+    right: 8px;
+  }
+}
+@media (min-width: 64rem) {
+  [data-look='crystal'] .frame .frame-beside[data-whole] {
+    margin: 16px;
+    border-radius: 30px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-look='crystal'] .topbar .topbar-panel {
+    animation: crystal-drop 0.34s cubic-bezier(0.3, 1.35, 0.5, 1);
+  }
+}
+@keyframes crystal-drop {
+  from {
+    opacity: 0;
+    scale: 0.72 0.5;
+    border-radius: 60px;
+  }
+}
+/* Who asks for less glass, or more contrast, gets solid sheets. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   [data-look='crystal'] {
+    --glass: var(--ui-card);
+    --glass-thick: var(--ui-card);
+    --glass-over: var(--ui-card-2);
     --blur: none;
+    --blur-thick: none;
     --ui-pane: var(--ui-card) !important;
   }
 }

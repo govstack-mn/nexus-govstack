@@ -4,7 +4,7 @@ type Names = Record<string, string>;
 export type Both = [light: Names, dark: Names];
 
 export const STYLES: Record<string, { own: Both; kept: Both }> = {
-  // Our own: real glass, which blurs what is behind it (crystal.css). In a pair of colours the balls behind it take those.
+  // Our own, after Apple's Liquid Glass (crystal.css). What is behind it is a soft picture in the colours that are worn.
   crystal: {
     own: [
       {
@@ -28,7 +28,7 @@ export const STYLES: Record<string, { own: Both; kept: Both }> = {
         muted: '#45436e',
         'line-strong': '#6b6996',
         behind:
-          'radial-gradient(circle 230px at 88% 16%, #ffb3d9 0%, #d58bff 98%, transparent 100%), radial-gradient(circle 260px at 27% 92%, #8ceaff 0%, #5b9bff 98%, transparent 100%), radial-gradient(circle 170px at 58% 50%, #c6b4ff 0%, #8f82ff 98%, transparent 100%), linear-gradient(135deg, #c9dcff 0%, #ddd2ff 52%, #ffd9ea 100%)',
+          'radial-gradient(75% 65% at 80% 0%, color-mix(in oklab, var(--ui-c4) 44%, white) 0%, transparent 72%), radial-gradient(60% 75% at 2% 24%, color-mix(in oklab, var(--ui-c2) 60%, white) 0%, transparent 74%), radial-gradient(70% 65% at 98% 86%, color-mix(in oklab, var(--ui-c1) 38%, white) 0%, transparent 72%), radial-gradient(75% 60% at 28% 108%, color-mix(in oklab, #35d3c6 46%, white) 0%, transparent 70%), var(--ui-page)',
         accent: 'var(--ui-lead)',
         'on-accent': '#ffffff',
         edge: 'var(--ui-line-strong)',
@@ -70,7 +70,7 @@ export const STYLES: Record<string, { own: Both; kept: Both }> = {
         muted: '#c6caec',
         'line-strong': '#8588c4',
         behind:
-          'radial-gradient(circle 230px at 88% 16%, #9c2f78 0%, #4f2496 98%, transparent 100%), radial-gradient(circle 260px at 27% 92%, #0b6f8c 0%, #1c3a9c 98%, transparent 100%), radial-gradient(circle 170px at 58% 50%, #5b3fc4 0%, #2f2a86 98%, transparent 100%), linear-gradient(135deg, #0c1638 0%, #1a1246 52%, #2a1038 100%)',
+          'radial-gradient(75% 65% at 80% 0%, color-mix(in oklab, var(--ui-c4) 40%, black) 0%, transparent 72%), radial-gradient(60% 75% at 2% 24%, color-mix(in oklab, var(--ui-c2) 44%, black) 0%, transparent 74%), radial-gradient(70% 65% at 98% 86%, color-mix(in oklab, var(--ui-c1) 46%, black) 0%, transparent 72%), radial-gradient(75% 60% at 28% 108%, color-mix(in oklab, #35d3c6 38%, black) 0%, transparent 70%), var(--ui-page)',
         accent: 'var(--ui-lead)',
         'on-accent': '#ffffff',
         edge: 'var(--ui-line-strong)',
@@ -97,7 +97,7 @@ export const STYLES: Record<string, { own: Both; kept: Both }> = {
         soft: 'var(--pair-soft)',
         'on-c1': '#ffffff',
         behind:
-          'radial-gradient(circle 230px at 88% 16%, color-mix(in oklab, var(--ui-c4) 55%, white) 0%, color-mix(in oklab, var(--ui-c2) 70%, white) 98%, transparent 100%), radial-gradient(circle 260px at 27% 92%, color-mix(in oklab, var(--ui-c3) 80%, white) 0%, color-mix(in oklab, var(--ui-c2) 88%, white) 98%, transparent 100%), radial-gradient(circle 170px at 58% 50%, color-mix(in oklab, var(--ui-c2) 45%, white) 0%, color-mix(in oklab, var(--ui-c2) 80%, white) 98%, transparent 100%), linear-gradient(135deg, color-mix(in oklab, var(--ui-c3) 80%, white) 0%, color-mix(in oklab, var(--ui-c2) 30%, white) 52%, color-mix(in oklab, var(--ui-c4) 18%, white) 100%)',
+          'radial-gradient(75% 65% at 80% 0%, color-mix(in oklab, var(--ui-c4) 44%, white) 0%, transparent 72%), radial-gradient(60% 75% at 2% 24%, color-mix(in oklab, var(--ui-c2) 60%, white) 0%, transparent 74%), radial-gradient(70% 65% at 98% 86%, color-mix(in oklab, var(--ui-c1) 38%, white) 0%, transparent 72%), radial-gradient(75% 60% at 28% 108%, color-mix(in oklab, #35d3c6 46%, white) 0%, transparent 70%), var(--ui-page)',
         accent: 'var(--ui-lead)',
         'on-accent': '#ffffff',
         edge: 'var(--ui-line-strong)',
@@ -123,7 +123,7 @@ export const STYLES: Record<string, { own: Both; kept: Both }> = {
         c1: 'oklch(from var(--pair-c1) calc(l - 0.04) c h)',
         lead: 'var(--ui-c1)',
         behind:
-          'radial-gradient(circle 230px at 88% 16%, color-mix(in oklab, var(--ui-c4) 45%, black) 0%, color-mix(in oklab, var(--ui-c1) 50%, black) 98%, transparent 100%), radial-gradient(circle 260px at 27% 92%, color-mix(in oklab, var(--ui-c2) 45%, black) 0%, color-mix(in oklab, var(--ui-c1) 62%, black) 98%, transparent 100%), radial-gradient(circle 170px at 58% 50%, color-mix(in oklab, var(--ui-c1) 70%, black) 0%, color-mix(in oklab, var(--ui-c5) 60%, black) 98%, transparent 100%), linear-gradient(135deg, var(--ui-page) 0%, color-mix(in oklab, var(--ui-c1) 26%, black) 52%, color-mix(in oklab, var(--ui-c4) 16%, black) 100%)',
+          'radial-gradient(75% 65% at 80% 0%, color-mix(in oklab, var(--ui-c4) 40%, black) 0%, transparent 72%), radial-gradient(60% 75% at 2% 24%, color-mix(in oklab, var(--ui-c2) 44%, black) 0%, transparent 74%), radial-gradient(70% 65% at 98% 86%, color-mix(in oklab, var(--ui-c1) 46%, black) 0%, transparent 72%), radial-gradient(75% 60% at 28% 108%, color-mix(in oklab, #35d3c6 38%, black) 0%, transparent 70%), var(--ui-page)',
         accent: 'var(--ui-lead)',
         'on-accent': '#ffffff',
         edge: 'var(--ui-line-strong)',

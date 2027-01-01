@@ -185,25 +185,38 @@ function Sample({ look, tint, dark }: { look: Look; tint: string; dark: boolean 
   );
 }
 
-/** Glass is the same for Crystal: clear panes before coloured balls. */
+/** Glass is the same for Crystal: clear drops and a clear menu over a soft picture, and sheets to read on. */
 function Glass({ n, dark }: { n: Record<string, string>; dark: boolean }) {
-  const pane = { fill: dark ? n.card : '#fff', fillOpacity: dark ? 0.55 : 0.6, stroke: '#fff', strokeOpacity: dark ? 0.3 : 0.9, strokeWidth: 0.8 };
+  const glass = { fill: '#fff', fillOpacity: dark ? 0.16 : 0.45, stroke: '#fff', strokeOpacity: dark ? 0.45 : 1, strokeWidth: 0.8 };
+  const sheet = { fill: n.card, fillOpacity: 0.86 };
+  const id = useId();
   return (
     <svg viewBox="0 0 160 100" aria-hidden className="block w-full rounded-lg">
-      <rect width="160" height="100" fill={dark ? n.page : n.c3} />
-      <circle cx="138" cy="24" r="25" fill={n.c4} />
-      <circle cx="52" cy="88" r="28" fill={n.c2} />
-      <circle cx="96" cy="52" r="17" fill={n.c1} opacity="0.7" />
-      <rect width="160" height="14" {...pane} />
-      <rect x="8" y="5" width="36" height="4" rx="2" fill={n.text} />
-      <rect x="6" y="20" width="34" height="74" rx="8" fill={n.c1} fillOpacity="0.86" />
-      {[30, 41, 52].map((y, i) => (
-        <rect key={y} x="12" y={y} width={[22, 17, 20][i]} height="4" rx="2" fill="#fff" opacity={i ? 0.6 : 1} />
+      <filter id={id} x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="14" />
+      </filter>
+      <rect width="160" height="100" fill={n.page} />
+      <g filter={`url(#${id})`} opacity={dark ? 0.55 : 0.8}>
+        <circle cx="128" cy="8" r="30" fill={n.c4} />
+        <circle cx="10" cy="34" r="34" fill={n.c2} />
+        <circle cx="150" cy="86" r="26" fill={n.c1} />
+      </g>
+      <rect x="46" y="4" width="62" height="11" rx="5.5" {...glass} />
+      <rect x="111" y="4" width="11" height="11" rx="5.5" {...glass} />
+      <rect x="125" y="4" width="29" height="11" rx="5.5" fill={n.c1} />
+      <rect x="8" y="7.5" width="22" height="4" rx="2" fill={n.text} />
+      <rect x="6" y="20" width="34" height="74" rx="9" {...glass} />
+      <rect x="9" y="26" width="28" height="11" rx="5.5" fill="#fff" fillOpacity={dark ? 0.25 : 0.8} />
+      {[29.5, 43, 54].map((y, i) => (
+        <rect key={y} x="14" y={y} width={[17, 14, 16][i]} height="4" rx="2" fill={i ? n.text : n.c1} opacity={i ? 0.6 : 1} />
       ))}
       {[46, 83, 120].map((x) => (
-        <rect key={x} x={x} y="20" width="34" height="32" rx="6" {...pane} />
+        <rect key={x} x={x} y="20" width="34" height="32" rx="8" {...sheet} />
       ))}
-      <rect x="46" y="58" width="108" height="36" rx="6" {...pane} />
+      <rect x="46" y="58" width="108" height="36" rx="8" {...sheet} />
+      {[14, 22, 10, 26, 18, 23].map((h, i) => (
+        <rect key={i} x={54 + i * 16} y={90 - h} width="10" height={h} rx="3" fill={i === 3 ? n.c1 : n.c2} />
+      ))}
     </svg>
   );
 }
