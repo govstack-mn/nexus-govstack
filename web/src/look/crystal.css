@@ -195,6 +195,7 @@
     top: calc(100% + 2px);
     left: 8px;
     right: 8px;
+    min-width: 0;
   }
 }
 @media (min-width: 64rem) {
