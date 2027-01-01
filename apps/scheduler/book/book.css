@@ -1,6 +1,12 @@
 /* What only the booking page has. The rest is in /look/look.css, which the SDK serves. */
+/* One column of 75rem, as on every front page: the head, the page and the foot have the same two edges. */
+@media (min-width: 44.01rem) {
+  .site-head {
+    padding-inline: max(1.5rem, calc((100% - 75rem) / 2));
+  }
+}
 main {
-  max-width: 68rem;
+  max-width: 78rem;
   min-height: 70vh;
   padding-bottom: 4rem;
 }
@@ -392,7 +398,7 @@ p.none {
   border-top: 1px solid var(--line);
 }
 #foot div {
-  max-width: 68rem;
+  max-width: 78rem;
   margin: 0 auto;
   padding: 1.25rem 1.5rem 2.5rem;
 }
@@ -465,5 +471,12 @@ p.none {
   .acts > * {
     flex: 1 0 auto;
     justify-content: center;
+  }
+}
+@media (min-width: 44.01rem) {
+  #main > .band {
+    margin: 1rem 0 0;
+    padding: 3.5rem clamp(1.5rem, 4vw, 3rem);
+    border-radius: 1.75rem;
   }
 }
