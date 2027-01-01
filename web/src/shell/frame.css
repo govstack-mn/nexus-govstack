@@ -383,7 +383,7 @@
 }
 /* With the words left out the last column is the second and the last block. */
 @container (max-width: 639px) {
-  .home .table-two-tone tbody td:last-child {
+  .home .table-two-tone tbody td:last-child:last-child {
     border-radius: 4px 16px 16px 4px;
   }
 }
