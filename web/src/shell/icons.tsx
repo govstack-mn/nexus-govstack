@@ -14,6 +14,8 @@ const paths = {
   pin: 'M9 4h6l-1 5 4 3v2h-5v6l-1 1-1-1v-6H5v-2l4-3Z',
   alert: 'M12 4l9 16H3Z M12 10v4 M12 17h.01',
   back: 'M15 6l-6 6 6 6',
+  grow: 'M14 4h6v6 M20 4l-7 7 M10 20H4v-6 M4 20l7-7',
+  shrink: 'M20 10h-6V4 M14 10l7-7 M4 14h6v6 M10 14l-7 7',
   external: 'M14 4h6v6 M20 4l-9 9 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
   users: 'M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M22 20v-1a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8',
   building: 'M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16 M16 9h2a2 2 0 0 1 2 2v10 M8 7h4 M8 11h4 M8 15h4 M2 21h20',

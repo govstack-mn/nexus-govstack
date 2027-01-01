@@ -84,7 +84,7 @@ describe('a platform for one thing', () => {
     expect(screen.queryByRole('link', { name: 'AI туслах' })).not.toBeInTheDocument();
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'AI туслах' })).toHaveAttribute('href', '/chat');
+    expect(screen.queryByRole('link', { name: 'AI туслах' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Системүүд' })).toHaveAttribute('aria-current', 'page');
     await userEvent.keyboard('{Escape}');
     expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -101,8 +101,9 @@ describe('a platform for one thing', () => {
     await screen.findByRole('heading', { name: 'Аппууд' });
     const head = within(screen.getAllByRole('banner')[0]!);
     const places = within(screen.getByRole('navigation', { name: 'Хэсгүүд' }));
-    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Нүүр', 'AI туслах', 'Системүүд', 'Тохиргоо', 'Баримт']);
+    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Нүүр', 'Системүүд', 'Тохиргоо', 'Баримт']);
     expect(places.getByRole('link', { name: 'Системүүд' })).toHaveAttribute('aria-current', 'page');
+    expect(places.getByRole('link', { name: 'Баримт' })).toHaveAttribute('target', '_blank');
     expect(head.getByRole('combobox', { name: 'Баг солих' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Цэс' })).not.toBeInTheDocument();
   });
@@ -116,7 +117,10 @@ describe('a platform for one thing', () => {
     await userEvent.click(button);
     const panel = within(screen.getByRole('complementary', { name: 'AI туслах' }));
     expect(await panel.findByText('Юугаар туслах вэ?')).toBeInTheDocument();
-    expect(panel.getByRole('link', { name: 'Бүтэн дэлгэцээр нээх' })).toHaveAttribute('href', '/chat');
+    await userEvent.click(panel.getByRole('button', { name: 'Томруулах' }));
+    expect(panel.getByRole('button', { name: 'Шинэ яриа' })).toBeInTheDocument();
+    await userEvent.click(panel.getByRole('button', { name: 'Агшаах' }));
+    expect(panel.queryByRole('button', { name: 'Шинэ яриа' })).toBeNull();
     await userEvent.click(panel.getByRole('button', { name: 'Хажуугийн самбарыг хаах' }));
     expect(screen.queryByRole('complementary', { name: 'AI туслах' })).toBeNull();
     expect(button).toHaveFocus();
@@ -127,6 +131,14 @@ describe('a platform for one thing', () => {
     expect(screen.queryByRole('button', { name: 'AI туслах' })).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'AI туслах' })).toBeNull();
     localStorage.clear();
+  });
+
+  it('has the assistant on the whole screen of a phone, from the header', async () => {
+    serve({ places: ['assistant', 'apps'] });
+    renderWith(<App />, '/apps');
+    await userEvent.click(await screen.findByRole('button', { name: 'AI туслах' }));
+    expect(await screen.findByText('Юугаар туслах вэ?')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'AI туслах' })).toBeNull();
   });
 
   it('switches the language on the front page, and only there', async () => {

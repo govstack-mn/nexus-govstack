@@ -207,7 +207,7 @@
 .gerege-places ul[data-foot] {
   margin-top: auto;
 }
-:is(.gerege-places li a, .gerege-places > button) {
+:is(.gerege-places li a, .gerege-places > a, .gerege-places > button) {
   display: flex;
   align-items: center;
   gap: 13px;
@@ -221,7 +221,7 @@
 .gerege-places li:nth-child(even) a {
   background: color-mix(in srgb, currentColor 7%, transparent);
 }
-:is(.gerege-places li a, .gerege-places > button):hover {
+:is(.gerege-places li a, .gerege-places > a, .gerege-places > button):hover {
   background: color-mix(in srgb, currentColor 16%, transparent);
 }
 /* The open place, also where an even one has its own ground. */
@@ -234,7 +234,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.gerege-places > button {
+:is(.gerege-places > a, .gerege-places > button) {
   flex: none;
   margin-top: 4px;
   cursor: pointer;
@@ -253,7 +253,7 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-:is(.gerege-places[data-folded] li a, .gerege-places[data-folded] > button) {
+:is(.gerege-places[data-folded] li a, .gerege-places[data-folded] > a, .gerege-places[data-folded] > button) {
   position: relative;
 }
 .frame-drawer .gerege-places {

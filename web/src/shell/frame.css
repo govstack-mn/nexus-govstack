@@ -126,6 +126,25 @@
 .side-menu-frame[data-bare] .side-menu-room {
   grid-row: 2;
 }
+/* What leads out of the platform says so with an arrow. */
+.side-menu-away {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  opacity: 0.8;
+}
+[data-folded] .side-menu-away {
+  display: none;
+}
+.side-menu-frame .side-menu-out .side-menu-name {
+  font-size: 16px;
+  font-weight: 500;
+}
+/* The documents stand over the button that folds the menu. */
+.side-menu-frame:has(.side-menu-out) {
+  --foot: 116px;
+}
 .side-menu-frame[data-bare] .side-menu-foot {
   grid-row: 3;
 }
@@ -360,8 +379,12 @@
 .frame-drawer .side-menu-group::before {
   right: 10px;
 }
-.frame-drawer .side-menu-foot {
+.frame-drawer .side-menu-turn {
   display: none;
+}
+.frame-drawer .side-menu-nav:has(.side-menu-out) {
+  grid-template-rows: var(--head) auto auto;
+  padding-bottom: 8px;
 }
 
 /* The menu's own head is the sign of the platform. */
@@ -413,16 +436,39 @@
   outline-offset: 2px;
 }
 .frame-beside {
+  position: absolute;
+  z-index: 12;
+  inset: 0 0 0 auto;
   display: flex;
-  flex: none;
   flex-direction: column;
   width: 384px;
-  margin: 16px 16px 16px 0;
+  margin: 16px;
   overflow: hidden;
   border: var(--ui-border) solid var(--ui-line);
   border-radius: var(--ui-radius);
   background: var(--ui-card);
   box-shadow: var(--ui-shadow);
+}
+/* The page makes room for it, and keeps that room while the panel is grown, so nothing under it moves. */
+.frame-main:has(+ .frame-beside) {
+  margin-right: 400px;
+}
+.frame-beside[data-whole] {
+  width: calc(100% - var(--page-from, 0px) - 32px);
+}
+/* Nothing of the page looks out from under it. */
+.frame-main .frame-page {
+  transition: opacity 0.2s;
+}
+.frame-main:has(+ .frame-beside[data-whole]) .frame-page {
+  opacity: 0;
+}
+.frame-beside-talks {
+  flex: none;
+  width: 264px;
+  padding: 12px;
+  overflow-y: auto;
+  border-right: 1px solid var(--ui-line);
 }
 .frame-beside > header {
   display: flex;
@@ -450,18 +496,18 @@
   background: var(--ui-card-2);
 }
 @media (max-width: 79.99rem) {
+  .frame-main:has(+ .frame-beside) {
+    margin-right: 0;
+  }
   .frame-beside {
-    position: absolute;
-    z-index: 12;
-    inset: 0 0 0 auto;
-    width: min(400px, calc(100% - 24px));
-    margin: 12px;
     box-shadow: 0 12px 40px rgb(21 23 42 / 0.3);
   }
 }
-/* A phone has the assistant in its menu, on the whole screen. */
+/* A phone has the assistant on the whole screen, from the same button. */
 @media (max-width: 47.99rem) {
-  .frame-ai,
+  .frame-ai {
+    padding-right: 8px;
+  }
   .frame-beside {
     display: none;
   }
@@ -472,6 +518,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .frame-beside {
     animation: beside-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+    transition: width 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
 }
 @keyframes beside-in {

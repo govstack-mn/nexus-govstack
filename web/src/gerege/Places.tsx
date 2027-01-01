@@ -21,7 +21,7 @@ export function Places({ me, folded = false, onFolded }: { me: Me; folded?: bool
   const groups = usePlaces(me);
   const here = groups.flat().find((p) => isHere(p, pathname));
   const open = (href: string) => (e: MouseEvent) => {
-    if (!href.startsWith('/') || href === platform.docs || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     navigate(href);
   };
@@ -46,6 +46,24 @@ export function Places({ me, folded = false, onFolded }: { me: Me; folded?: bool
           ))}
         </ul>
       ))}
+      {platform.docs && (
+        <a href={platform.docs} target="_blank" rel="noreferrer" title={folded ? t('shell.docs') : undefined}>
+          <Icon name="note" />
+          <span>{t('shell.docs')}</span>
+          <svg
+            className="side-menu-away"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M7 17 17 7M8 7h9v9" />
+          </svg>
+        </a>
+      )}
       {onFolded && (
         <button type="button" aria-expanded={!folded} title={t(folded ? 'shell.unfold' : 'shell.fold')} onClick={() => onFolded(!folded)}>
           <Icon name={folded ? 'next' : 'back'} />
