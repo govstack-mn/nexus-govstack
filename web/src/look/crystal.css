@@ -362,6 +362,20 @@
 [data-look='crystal'] .frame .frame-beside .ui-talk {
   background: none;
 }
+/* On a phone the menu floats over the page by itself, with no sheet under it; the page is darkened there, so the glass is thicker. */
+[data-look='crystal'] .frame .frame-drawer {
+  background: none;
+  box-shadow: none;
+  /* A press beside the menu is on the page, and closes it */
+  pointer-events: none;
+}
+[data-look='crystal'] .frame .frame-drawer .side-menu {
+  pointer-events: auto;
+}
+[data-look='crystal'] .frame .frame-drawer .side-menu-nest > .side-menu-nav::before {
+  background: var(--glass-thick);
+  backdrop-filter: var(--blur-beside);
+}
 /* A window over the page: thick glass round it, a sheet to read on inside. */
 [data-look='crystal'] dialog.bg-card {
   border: 0;

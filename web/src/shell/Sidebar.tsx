@@ -5,28 +5,47 @@ import type { Conversation, Me, Workspace } from '../lib/types';
 import { errorText, useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { conversationKey, conversationsKey } from '../chat/keys';
-import { usePlatform } from '../lib/platform';
 import { useWorn } from '../look/wear';
 import { Places } from '../gerege/Places';
 import { Menu } from './Menu';
 import { Invites } from './Invites';
 import { Icon } from './icons';
-import { Failure, pill, primary } from '../ui';
+import { Failure, Popup, pill, primary } from '../ui';
 
 /** SHOWN is how many recent conversations the sidebar lists before «show all». */
 const SHOWN = 8;
 
-/** Sidebar is the menu of a phone: the places, and with the assistant your conversations. */
-export function Sidebar({ me, current, onOpen }: { me: Me; current: string | null; onOpen: (id: string | null) => void }) {
-  const assistant = usePlatform().has('assistant');
+/** Sidebar is the menu of a phone: the places. The conversations are with the assistant (Talks). */
+export function Sidebar({ me }: { me: Me }) {
   const gerege = useWorn().look === 'gerege';
+  return <div className="flex h-full flex-col gap-3 overflow-y-auto p-3">{gerege ? <Places me={me} /> : <Menu me={me} />}</div>;
+}
+
+/** Talks is the way to the earlier conversations where there is no room for them beside the assistant. Without any, there is no button. */
+export function Talks({ current, onOpen }: { current: string | null; onOpen: (id: string | null) => void }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const { data } = useQuery({
+    queryKey: [...conversationsKey, ''],
+    queryFn: () => request<{ conversations: Conversation[] }>('GET', '/conversations'),
+  });
+  if (!data?.conversations?.length && !open) return null;
   return (
-    <div className="flex h-full flex-col gap-3 overflow-y-auto p-3">
-      {gerege ? <Places me={me} /> : <Menu me={me} />}
-      {assistant && (
-        <div className="rounded-card bg-card p-3">
-          <Conversations current={current} onOpen={onOpen} />
-        </div>
+    <div className="flex justify-end px-4 pt-3">
+      <button type="button" className={`${pill} inline-flex min-h-11 items-center gap-2`} onClick={() => setOpen(true)}>
+        <Icon name="chat" className="size-[18px]" />
+        {t('shell.recent')}
+      </button>
+      {open && (
+        <Popup title={t('shell.recent')} onClose={() => setOpen(false)}>
+          <Conversations
+            current={current}
+            onOpen={(id) => {
+              setOpen(false);
+              onOpen(id);
+            }}
+          />
+        </Popup>
       )}
     </div>
   );

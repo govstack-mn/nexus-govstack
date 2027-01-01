@@ -8,7 +8,7 @@ import { ApiError, SIGNED_OUT, request } from './lib/api';
 import { errorText, langAtom, useT } from './lib/i18n';
 import { SignIn } from './auth/SignIn';
 import { EIDReturn } from './auth/EIDReturn';
-import { Conversations, Offers, Sidebar } from './shell/Sidebar';
+import { Conversations, Offers, Sidebar, Talks } from './shell/Sidebar';
 import { Tab } from './apps/Tab';
 import { Consent } from './auth/Consent';
 import { takeShareToken } from './share/token';
@@ -256,7 +256,7 @@ function Back({ to }: { to: string }) {
 /**
  * Shell is the frame round every page: the header along the top edge, and under
  * it the places on a blue case, the page, and when asked for the panel on the
- * right. The assistant's page has its conversations beside it. A phone has the places and the conversations in the menu.
+ * right. The assistant's page has its conversations beside it. A phone has the places in the menu, and the conversations behind a button over the assistant.
  */
 function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; children?: ReactNode }) {
   const t = useT();
@@ -288,6 +288,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
       <div className="mx-auto w-full max-w-xl px-4 pt-3 empty:hidden">
         <Offers />
       </div>
+      {!menu.wide && !children && <Talks current={id} onOpen={go} />}
       <div className="flex min-h-0 flex-1">
         {menu.wide && !children && (
           <aside className="my-4 ml-4 w-64 shrink-0 overflow-y-auto rounded-card bg-card p-3">
@@ -328,7 +329,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
         <>
           <button type="button" tabIndex={-1} aria-label={t('shell.closeMenu')} className="absolute inset-0 z-34 bg-black/45" onClick={menu.close} />
           <aside ref={menu.box} className="frame-drawer">
-            <Sidebar me={me} current={id} onOpen={go} />
+            <Sidebar me={me} />
           </aside>
         </>
       )}
