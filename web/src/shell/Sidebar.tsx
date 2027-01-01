@@ -6,7 +6,7 @@ import { errorText, useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { conversationKey, conversationsKey } from '../chat/keys';
 import { usePlatform } from '../lib/platform';
-import { Places } from './Header';
+import { Menu } from './Menu';
 import { Invites } from './Invites';
 import { Icon } from './icons';
 import { Failure, pill, primary } from '../ui';
@@ -14,21 +14,14 @@ import { Failure, pill, primary } from '../ui';
 /** SHOWN is how many recent conversations the sidebar lists before «show all». */
 const SHOWN = 8;
 
-/**
- * Sidebar is the menu of the platform on a phone: the workspace you are in, the
- * way to another, the places, and with the assistant your conversations.
- */
+/** Sidebar is the menu of a phone: the places, and with the assistant your conversations. */
 export function Sidebar({ me, current, onOpen }: { me: Me; current: string | null; onOpen: (id: string | null) => void }) {
   const assistant = usePlatform().has('assistant');
   return (
-    <div className="flex h-full flex-col gap-1 overflow-y-auto p-4">
-      <div className="flex items-center gap-2 px-1 pb-2">
-        <WorkspaceSwitcher me={me} />
-      </div>
-      <Offers />
-      <Places me={me} />
+    <div className="flex h-full flex-col gap-3 overflow-y-auto p-3">
+      <Menu me={me} />
       {assistant && (
-        <div className="mt-2 border-t border-line pt-3">
+        <div className="rounded-card bg-card p-3">
           <Conversations current={current} onOpen={onOpen} />
         </div>
       )}
@@ -244,13 +237,8 @@ export function WorkspaceSwitcher({ me }: { me: Me }) {
     else switchTo(id, () => client.clear()).catch(setError);
   };
   return (
-    <div className="relative min-w-0 flex-1">
-      <select
-        aria-label={t('shell.workspace')}
-        value={me.workspace_id}
-        onChange={(e) => change(e.target.value)}
-        className="w-full rounded-xl bg-transparent px-1 py-1.5 text-ellipsis font-semibold hover:bg-muted"
-      >
+    <div className="frame-team">
+      <select aria-label={t('shell.workspace')} value={me.workspace_id} onChange={(e) => change(e.target.value)}>
         {workspaces.length === 0 && <option value={me.workspace_id}>{me.workspace_type === 'personal' ? t('shell.personal') : me.workspace_name}</option>}
         {workspaces.map((w) => (
           <option key={w.id} value={w.id}>
@@ -260,7 +248,7 @@ export function WorkspaceSwitcher({ me }: { me: Me }) {
         <option value={NEW}>+ {t('shell.newTeam')}</option>
       </select>
       {error !== null && (
-        <div className="absolute top-full right-0 z-30 mt-1 w-72 max-w-full rounded-xl border border-line bg-card p-3 shadow-xl">
+        <div className="frame-sheet">
           <Failure error={error} />
         </div>
       )}
@@ -276,7 +264,7 @@ function NewTeam({ onClose, onCreated }: { onClose: () => void; onCreated: (id: 
   const [error, setError] = useState<unknown>(null);
   return (
     <form
-      className="min-w-0 flex-1 space-y-2"
+      className="frame-sheet"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);

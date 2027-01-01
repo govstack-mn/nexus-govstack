@@ -1,0 +1,43 @@
+/* Dashmason's colours (LICENSE), all from one brand colour. nexus: they hold inside the shell (.frame) only, and take
+   the page, the cards and the words from styles.css, so that a look or a dark page changes both. */
+.frame {
+  --ui-brand: var(--color-brand);
+  --ui-font: var(--font-sans);
+  --ui-radius: 20px;
+  --ui-radius-small: 12px;
+  --ui-border: 0px;
+  --ui-lit-box: 0 0 0 transparent;
+  --ui-page: var(--color-page);
+  --ui-card: var(--color-card);
+  --ui-pane: var(--ui-card);
+  --ui-text: var(--color-ink);
+  --ui-muted: var(--color-ink-muted);
+  --ui-line: var(--color-line);
+  --ui-line-strong: var(--color-line-strong);
+  color-scheme: light;
+  --ui-c1: oklch(from var(--ui-brand) min(l, 0.5) c h);
+  --ui-on-c1: #fff;
+  --ui-c2: oklch(from var(--ui-brand) 0.7 min(c, 0.16) calc(h - 8));
+  --ui-on-c2: #15172a;
+  --ui-c3: oklch(from var(--ui-brand) 0.87 min(c, 0.07) calc(h - 3));
+  --ui-on-c3: #15172a;
+  --ui-c4: #ff6a45;
+  --ui-on-c4: #15172a;
+  --ui-c5: oklch(from var(--ui-brand) 0.21 min(c, 0.09) h);
+  --ui-on-c5: #fff;
+  --ui-card-2: oklch(from var(--ui-brand) 0.965 min(c, 0.018) h);
+  --ui-shadow: 0 1px 2px rgb(21 23 42 / 0.04), 0 10px 30px rgb(21 23 42 / 0.07);
+}
+.frame[data-theme='dark'] {
+  color-scheme: dark;
+  --ui-c1: oklch(from var(--ui-brand) 0.545 min(c, 0.24) h);
+  --ui-c2: oklch(from var(--ui-brand) 0.77 min(c, 0.12) calc(h - 8));
+  --ui-on-c2: #0e0f1d;
+  --ui-c3: oklch(from var(--ui-brand) 0.94 min(c, 0.03) h);
+  --ui-on-c3: #0e0f1d;
+  --ui-c4: #ff7d5a;
+  --ui-on-c4: #0e0f1d;
+  --ui-c5: oklch(from var(--ui-brand) 0.5 min(c, 0.08) h);
+  --ui-card-2: var(--color-muted);
+  --ui-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 12px 32px rgb(0 0 0 / 0.35);
+}

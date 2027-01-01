@@ -6,7 +6,7 @@ export type Limit = { metric: string; max: number | null; used: number };
 export type Plan = { hard: boolean; limits: Limit[]; actions_this_month: number };
 
 /** usePlan is the workspace's limits and where it stands against them (GET /workspace/plan). */
-export const usePlan = () => useQuery({ queryKey: ['plan'], queryFn: () => request<Plan>('GET', '/workspace/plan'), staleTime: 60_000 });
+export const usePlan = (enabled = true) => useQuery({ enabled, queryKey: ['plan'], queryFn: () => request<Plan>('GET', '/workspace/plan'), staleTime: 60_000 });
 
 /** share is how much of a limit is used, in whole percent up to 100, or null when there is no limit. */
 export const share = (l: Limit): number | null => (l.max === null || l.max <= 0 ? null : Math.min(100, Math.floor((l.used / l.max) * 100)));

@@ -1,22 +1,23 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAtomValue } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import type { Me } from './lib/types';
 import { ApiError, SIGNED_OUT, request } from './lib/api';
 import { errorText, langAtom, useT } from './lib/i18n';
 import { SignIn } from './auth/SignIn';
 import { EIDReturn } from './auth/EIDReturn';
-import { Conversations, Offers, Sidebar, WorkspaceSwitcher } from './shell/Sidebar';
+import { Conversations, Offers, Sidebar } from './shell/Sidebar';
 import { Tab } from './apps/Tab';
 import { Consent } from './auth/Consent';
 import { takeShareToken } from './share/token';
 import { ConnectorCallback } from './connectors/Connectors';
 import { settingsPath } from './settings/path';
 import { safeNext } from './apps/protocol';
-import { apply, applyLook, lookAtom, themeAtom } from './lib/theme';
-import { Header, Places, useMenu } from './shell/Header';
+import { apply, applyLook, lookAtom, themeAtom, useDark } from './lib/theme';
+import { Header, useMenu, useWide } from './shell/Header';
+import { Menu, foldedAtom } from './shell/Menu';
 import { Loading } from './ui';
 import { usePlatform } from './lib/platform';
 import { TrialKeys } from './apps/SandboxKeys';
@@ -228,9 +229,9 @@ function Back({ to }: { to: string }) {
 }
 
 /**
- * Shell is the head over a page and the places beside it, under them the
- * conversations when the page is the assistant's. A phone has all of it in the
- * menu.
+ * Shell is the frame round every page: the places on the blue case, and in it
+ * the page under its header. The assistant's page has its conversations beside
+ * it. A phone has the places and the conversations in the menu.
  */
 function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; children?: ReactNode }) {
   const t = useT();
@@ -239,56 +240,54 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   const { pathname, state } = useLocation();
   // A question asked on the home page, to be sent once.
   const ask = typeof state?.ask === 'string' ? state.ask : undefined;
-  // An app in a frame needs the room more than the words of the places.
-  const slim = /^\/apps\/./.test(pathname);
   const menu = useMenu(pathname);
+  const roomy = useWide('(min-width: 80rem)');
+  // An app in a frame, and on a smaller screen a conversation, need the room more than the words of the places.
+  const slim = /^\/apps\/./.test(pathname) || (!children && !roomy);
+  const [folded, setFolded] = useAtom(foldedAtom);
+  const [here, setHere] = useState(true);
+  useEffect(() => setHere(true), [slim]);
   const go = (next: string | null) => {
     menu.close();
     navigate(next ? `/c/${next}` : '/chat');
   };
-  return (
-    <div className="flex h-full flex-col bg-page">
-      <Header
-        me={me}
-        onSignOut={onSignOut}
-        wide={menu.wide}
-        open={menu.open}
-        onMenu={menu.toggle}
-        team={
-          // The form that starts a team opens under it.
-          <div className="relative flex w-48 justify-end [&>form]:absolute [&>form]:top-0 [&>form]:right-0 [&>form]:z-30 [&>form]:w-80 [&>form]:rounded-card [&>form]:border [&>form]:border-line [&>form]:bg-card [&>form]:p-4 [&>form]:shadow-xl">
-            <WorkspaceSwitcher me={me} />
-          </div>
-        }
-      />
-      {menu.wide && (
-        <div className="mx-auto w-full max-w-xl pt-4 empty:hidden">
-          <Offers />
-        </div>
-      )}
-      <div className="relative flex min-h-0 flex-1">
-        {menu.open && (
-          <aside ref={menu.box} className="absolute inset-y-0 left-0 z-35 w-80 max-w-full border-t border-line bg-page">
-            <Sidebar me={me} current={id} onOpen={go} />
+  const page = (
+    <div className="frame-page">
+      <div className={/^\/apps\/./.test(pathname) ? 'frame-head pb-3' : 'frame-head'}>
+        <Header me={me} onSignOut={onSignOut} menu={menu.wide ? undefined : menu} />
+      </div>
+      <div className="mx-auto w-full max-w-xl px-4 pt-3 empty:hidden">
+        <Offers />
+      </div>
+      <div className="flex min-h-0 flex-1">
+        {menu.wide && !children && (
+          <aside className="my-4 ml-4 w-64 shrink-0 overflow-y-auto rounded-card bg-card p-3">
+            <Conversations current={id} onOpen={go} />
           </aside>
-        )}
-        {menu.wide && (
-          <aside className={`flex shrink-0 flex-col gap-3 overflow-y-auto py-4 pl-4 ${slim ? 'w-20' : 'w-68'}`}>
-            <Places me={me} slim={slim} />
-            {!children && (
-              <div className="min-h-64 flex-1 overflow-y-auto rounded-card border border-line bg-card p-3">
-                <Conversations current={id} onOpen={go} />
-              </div>
-            )}
-          </aside>
-        )}
-        {menu.open && (
-          <button type="button" tabIndex={-1} aria-label={t('shell.closeMenu')} className="absolute inset-0 z-34 bg-black/45" onClick={menu.close} />
         )}
         <main className="min-w-0 flex-1 overflow-hidden">
           <Suspense fallback={loading}>{children ?? <Chat id={id} ask={ask} onStarted={(started) => navigate(`/c/${started}`, { replace: true })} />}</Suspense>
         </main>
       </div>
+    </div>
+  );
+  return (
+    <div className="frame" data-theme={useDark() ? 'dark' : 'light'}>
+      {menu.wide ? (
+        <Menu me={me} folded={slim ? here : folded} onFolded={slim ? setHere : setFolded}>
+          {page}
+        </Menu>
+      ) : (
+        page
+      )}
+      {menu.open && (
+        <>
+          <button type="button" tabIndex={-1} aria-label={t('shell.closeMenu')} className="absolute inset-0 z-34 bg-black/45" onClick={menu.close} />
+          <aside ref={menu.box} className="frame-drawer">
+            <Sidebar me={me} current={id} onOpen={go} />
+          </aside>
+        </>
+      )}
     </div>
   );
 }
