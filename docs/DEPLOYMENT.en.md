@@ -88,7 +88,7 @@ The process refuses to start in production without the ones marked **required**.
 | `SESSION_IDLE_TIMEOUT`, `SESSION_TTL` | How long a session lasts unused, and at most | set under `/admin` |
 | `BRAND_NAME` | What this platform is called. Many platforms run from one code, each with its name and database | Gerege Nexus |
 | `PLATFORM_PLACES` | The parts of the web it shows: `assistant`, `apps`, `developer` (registering apps, trial keys). The first two are what people see, not what they may do. Without `developer` its API is not there either | assistant,apps |
-| `BRAND_LOOK` | What the platform wears: `bold`, `soft`, `minimal`, `editorial`, `glass`, `soft-tactile`, `playful-clay`, `neubrutalism`, `aurora`, `modern-dark`. It can be changed in `/admin` → Settings (`brand.look`), and everybody can choose another design and colours for themselves under Settings → Appearance | bold |
+| `BRAND_LOOK` | What the platform wears: `bold`, `soft`, `minimal`, `editorial`, `glass`, `soft-tactile`, `playful-clay`, `neubrutalism`, `aurora`, `modern-dark`, `gerege`. It can be changed in `/admin` → Settings (`brand.look`), and everybody can choose another design and colours for themselves under Settings → Appearance | bold |
 | `DOCS_URL` | Where the menu item *Documents* leads: an https address, or a path such as `/docs/` | — |
 | `FRONT_LINKS` | The links at the foot of the front page, for who is not signed in: `Заавар\|Guide\|https://…`, with `;` between them | — |
 | `PLATFORM_TIMEZONE` | IANA zone that decides which day it is. Timestamps are UTC regardless | Asia/Ulaanbaatar |

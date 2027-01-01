@@ -32,6 +32,7 @@ export function names(look: Look, tint: string, dark: boolean): Names | undefine
 }
 
 const SERIF = "'Source Serif 4 Variable', Georgia, serif";
+const INTER = "'Inter Variable', 'Manrope Variable', sans-serif";
 const ROUND = "'Nunito Variable', 'Manrope Variable', sans-serif";
 
 /** rings is public/rings.svg, the drawing of the sign-in page, in other colours. */
@@ -87,6 +88,10 @@ export function variables(look: Look, tint: string, dark: boolean): Names {
       '--radius-3xl': px(24),
     });
     if (look === 'editorial') out['--font-head'] = SERIF;
+    if (look === 'gerege') {
+      out['--font-head'] = out['--font-sans'] = INTER;
+      out['--keys'] = /Mac|iPhone|iPad/.test(navigator.platform) ? "'⌘ K'" : "'Ctrl K'";
+    }
     if (look === 'playful-clay') out['--font-head'] = out['--font-sans'] = ROUND;
   }
   return Object.fromEntries(Object.entries(out).filter(([, value]) => value !== undefined));

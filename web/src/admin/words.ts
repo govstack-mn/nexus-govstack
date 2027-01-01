@@ -66,6 +66,7 @@ export const settingWords: Record<string, SettingWords> = {
       neubrutalism: say('Зузаан хүрээ', 'Thick lines'),
       aurora: say('Туяа', 'Aurora'),
       'modern-dark': say('Шөнийн', 'Night'),
+      gerege: say('Gerege', 'Gerege'),
     },
   },
   'platform.edge_views': {

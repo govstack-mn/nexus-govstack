@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAtom } from 'jotai';
 import type { MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -7,6 +8,8 @@ import { useT } from '../lib/i18n';
 import { finds } from '../lib/find';
 import { request } from '../lib/api';
 import { usePlatform } from '../lib/platform';
+import { beforeAtom, lookAtom } from '../lib/theme';
+import { useWorn } from '../look/wear';
 import { opens, useStore } from '../apps/store';
 import { titled } from '../apps/known';
 import { conversationsKey } from '../chat/keys';
@@ -24,7 +27,7 @@ import { WorkspaceSwitcher } from './Sidebar';
 /**
  * Header is the top edge of every page: the platform, which leads home, the team one is in and the way to another, a
  * search over the places, the systems and the conversations, what needs the
- * person, and the person. ⌘, (Ctrl+, elsewhere) opens the settings. The
+ * person, and the person. ⌘, (Ctrl+, elsewhere) opens the settings, ⌘K goes to the search. The
  * language is chosen on the front page (auth/SignIn).
  */
 export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void; menu?: { open: boolean; toggle: () => void } }) {
@@ -37,15 +40,20 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
   const results = useResults(me, typed);
   const used = useUsed(assistant);
   const team = me.workspace_type === 'team';
+  const gerege = useWorn().look === 'gerege';
+  const change = useChange(gerege);
 
   useEffect(() => {
-    const comma = (e: KeyboardEvent) => {
-      if (e.key !== ',' || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+    const keys = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || (e.key !== ',' && e.key !== 'k')) return;
+      const field = document.querySelector<HTMLElement>('.frame-head [role="search"] input');
+      if (e.key === 'k' && !field?.checkVisibility?.()) return;
       e.preventDefault();
-      navigate(settingsPath('general'));
+      if (e.key === 'k') field!.focus();
+      else navigate(settingsPath('general'));
     };
-    document.addEventListener('keydown', comma);
-    return () => document.removeEventListener('keydown', comma);
+    document.addEventListener('keydown', keys);
+    return () => document.removeEventListener('keydown', keys);
   }, [navigate]);
 
   /** A link of this platform, which a plain click opens without loading the page anew. */
@@ -65,19 +73,22 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
     <HeaderTwoTone
       locale="mn"
       before={
-        menu ? (
-          <button type="button" data-menu aria-label={t('shell.menu')} aria-expanded={menu.open} className="frame-open" onClick={menu.toggle}>
-            <Icon name={menu.open ? 'close' : 'menu'} />
-          </button>
-        ) : (
-          <a className="frame-brand" {...home}>
-            <Mark className="size-10" />
-            <span>{name}</span>
-          </a>
-        )
+        <>
+          {menu && (
+            <button type="button" data-menu aria-label={t('shell.menu')} aria-expanded={menu.open} className="frame-open" onClick={menu.toggle}>
+              <Icon name={menu.open ? 'close' : 'menu'} />
+            </button>
+          )}
+          {(!menu || gerege) && (
+            <a className="frame-brand" {...home}>
+              <Mark className="size-10" />
+              <span>{name}</span>
+            </a>
+          )}
+        </>
       }
-      title={<WorkspaceSwitcher me={me} />}
-      note={team ? t('home.role', { role }) : t('home.ownNote')}
+      title={gerege ? undefined : <WorkspaceSwitcher me={me} />}
+      note={gerege ? undefined : team ? t('home.role', { role }) : t('home.ownNote')}
       search={{
         placeholder: t('shell.find'),
         value: typed,
@@ -103,6 +114,7 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
           ...(used ? [to(used, settingsPath('usage'))] : []),
           ...(assistant ? [to(t('shell.connectors'), settingsPath('connectors'))] : []),
           to(t('settings.title'), settingsPath('general')),
+          { label: t(gerege ? 'shell.fromGerege' : 'shell.toGerege'), onClick: change },
           ...(me.administers ? [to(t('shell.admin'), '/admin')] : []),
           { label: t('shell.signout'), onClick: onSignOut },
         ],
@@ -111,6 +123,20 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
       labels={{ search: t('shell.find'), found: t('shell.found'), more: t('shell.more'), noResult: t('shell.noResult'), noNotice: t('shell.nothing') }}
     />
   );
+}
+
+/** useChange goes to the Gerege design, and from it back to the one before. */
+function useChange(gerege: boolean) {
+  const platforms = usePlatform().look;
+  const [own, setOwn] = useAtom(lookAtom);
+  const [before, setBefore] = useAtom(beforeAtom);
+  return () => {
+    if (!gerege) {
+      setBefore(own);
+      setOwn('gerege');
+    } else if (before === 'gerege' || (!before && platforms === 'gerege')) setOwn('bold');
+    else setOwn(before);
+  };
 }
 
 /** useUsed is this month's AI use in the workspace, in words. */

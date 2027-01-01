@@ -174,13 +174,26 @@ function Sample({ look, tint, dark }: { look: Look; tint: string; dark: boolean 
       <rect width="160" height="14" fill={n.card} />
       <rect y="14" width="160" height={Math.max(edge, 0.6)} fill={n.line} />
       <rect x="8" y="5" width="36" height="4" rx="2" fill={n.text} />
-      {[n.c1, n.c2, n.c3].map((fill, i) => (
-        <rect key={i} x={46 + i * 37} y="20" width="34" height="32" {...shape} fill={fill} />
-      ))}
-      <rect x="46" y="58" width="108" height="36" {...shape} fill={n.card} />
-      {[14, 22, 10, 26, 18, 23].map((h, i) => (
-        <rect key={i} x={54 + i * 16} y={90 - h} width="10" height={h} rx={round / 3} fill={i === 3 ? n.c1 : n.c2} />
-      ))}
+      {look === 'gerege' ? (
+        <>
+          <rect x="46" y="20" width="72" height="14" {...shape} fill={n.card} />
+          <rect x="46" y="40" width="72" height="54" {...shape} fill={n.card} />
+          <rect x="51" y="54" width="62" height="35" rx="4" fill={n.c3} />
+          <rect x="124" y="20" width="30" height="34" {...shape} fill={n.card} />
+          <rect x="134" y="32" width="10" height="12" rx="3" fill={n.c1} />
+          <rect x="124" y="60" width="30" height="34" {...shape} fill={n.card} />
+        </>
+      ) : (
+        <>
+          {[n.c1, n.c2, n.c3].map((fill, i) => (
+            <rect key={i} x={46 + i * 37} y="20" width="34" height="32" {...shape} fill={fill} />
+          ))}
+          <rect x="46" y="58" width="108" height="36" {...shape} fill={n.card} />
+          {[14, 22, 10, 26, 18, 23].map((h, i) => (
+            <rect key={i} x={54 + i * 16} y={90 - h} width="10" height={h} rx={round / 3} fill={i === 3 ? n.c1 : n.c2} />
+          ))}
+        </>
+      )}
     </svg>
   );
 }

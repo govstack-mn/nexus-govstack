@@ -1,0 +1,716 @@
+/* The design "Gerege": a white head over the window, the places as the tabs of a blue folder, one's own things in the
+   middle and the day beside them. Its colours are in ../look/palettes.ts, and a chosen pair of colours takes their place. */
+[data-look='gerege'] .frame {
+  --left: clamp(212px, 18vw, 250px);
+  --case: oklch(from var(--ui-c1) calc(l - 0.07) c h);
+}
+[data-look='gerege'] .frame[data-theme='light'] {
+  --color-page: var(--ui-page);
+}
+
+/* ---- The head ---- */
+[data-look='gerege'] .frame .frame-head .header-card.header-two-tone {
+  padding: 14px clamp(12px, 2.2vw, 32px);
+  font-size: 15px;
+}
+[data-look='gerege'] .header-card-bar {
+  --gap: 12px;
+}
+[data-look='gerege'] .header-card-title {
+  display: none;
+}
+[data-look='gerege'] .header-card-bar .frame-brand {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+[data-look='gerege'] .header-two-tone .header-card-piece {
+  height: 44px;
+  gap: 0;
+  border-radius: 22px;
+}
+[data-look='gerege'] .header-two-tone .header-card-search .header-card-piece {
+  border-radius: 15px;
+  background: var(--ui-card-2);
+}
+[data-look='gerege'] .header-two-tone .header-card-search .header-card-piece:focus-within {
+  box-shadow: inset 0 0 0 2px var(--ui-c1);
+}
+[data-look='gerege'] .header-two-tone .header-card-search .header-card-piece :is(.header-card-icon, .header-card-text) {
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+[data-look='gerege'] .header-two-tone .header-card-search .header-card-icon {
+  width: 48px;
+  color: var(--ui-muted);
+}
+[data-look='gerege'] .header-two-tone .header-card-search .header-card-piece > .header-card-text {
+  padding: 0 12px 0 0;
+}
+[data-look='gerege'] .header-two-tone .header-card-search .header-card-piece::after {
+  content: var(--keys);
+  align-self: center;
+  margin-right: 10px;
+  padding: 3px 8px;
+  border: 1px solid var(--ui-line);
+  border-radius: 7px;
+  background: var(--ui-card);
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+/* What waits and the new conversation are round; the words stay for those who hear the page. */
+[data-look='gerege'] .header-two-tone .header-card-action {
+  order: 1;
+  position: relative;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ui-c1);
+}
+[data-look='gerege'] .header-two-tone .header-card-action > .header-card-icon {
+  width: auto;
+  background: none;
+  color: var(--ui-on-c1);
+}
+[data-look='gerege'] .header-two-tone .header-card-action > :last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) {
+  order: 2;
+}
+[data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) > .header-card-piece > .header-card-icon {
+  width: 44px;
+  border-radius: 50%;
+  background: var(--ui-card-2);
+  color: var(--ui-text);
+}
+[data-look='gerege'] .header-two-tone .header-card-place > .header-card-piece > .header-card-icon.header-card-face {
+  background: var(--ui-c3);
+  color: var(--ui-on-c3);
+}
+[data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) > .header-card-piece > b.header-card-text {
+  background: none;
+  box-shadow: none;
+  padding: 0 4px 0 10px;
+}
+/* The number of what waits stands on the bell. */
+[data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) > .header-card-piece > b.header-card-text:not(.header-card-name) {
+  position: absolute;
+  top: -3px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--ui-c4);
+  color: var(--ui-on-c4);
+  font-size: 12px;
+  line-height: 1;
+}
+
+[data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) > .header-card-piece > b.header-card-text[data-none]:not(.header-card-name) {
+  display: none;
+}
+/* The search stands over the middle, where the page begins. */
+@media (min-width: 64rem) {
+  [data-look='gerege'] .header-card-bar .frame-brand {
+    width: calc(var(--left) + clamp(15px, 1.75vw, 26px) - 12px);
+  }
+}
+
+/* ---- The places ---- */
+.gerege-body {
+  display: grid;
+  grid-template: minmax(0, 1fr) / var(--left) minmax(0, 1fr);
+  height: 100%;
+}
+.gerege-body:has(> .gerege-places[data-folded]) {
+  grid-template-columns: 68px minmax(0, 1fr);
+}
+[data-look='gerege'] .frame-body {
+  padding: 0;
+}
+@media (min-width: 64rem) {
+  [data-look='gerege'] .frame-body {
+    padding: 20px 0 0 clamp(12px, 2.2vw, 32px);
+  }
+  .gerege-body > .gerege-places {
+    margin-bottom: 20px;
+  }
+}
+.gerege-places {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 0 12px 11px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  border-radius: 22px;
+  background: linear-gradient(159deg, var(--ui-c1) 30%, var(--case));
+  color: var(--ui-on-c1);
+  font-size: 15px;
+}
+.gerege-places :focus-visible {
+  outline: 3px solid var(--ui-c4);
+  outline-offset: -3px;
+}
+.gerege-who {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin: 0 14px 14px 0;
+  padding: 6px 4px 18px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+.gerege-who > div {
+  flex: 1;
+  min-width: 0;
+}
+.gerege-who b {
+  display: block;
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gerege-who .frame-team {
+  position: relative;
+  max-width: 100%;
+}
+.gerege-who .frame-team select {
+  max-width: 100%;
+  height: 24px;
+  font: 500 13px/24px var(--ui-font);
+  letter-spacing: 0;
+}
+.gerege-who .frame-sheet {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  margin-top: 6px;
+  border-radius: 14px;
+  background: var(--ui-card);
+  color: var(--ui-text);
+}
+.gerege-places ul + ul {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.gerege-places ul:has(+ ul[data-foot]) {
+  margin-bottom: 12px;
+}
+.gerege-places ul[data-foot] {
+  margin-top: auto;
+}
+:is(.gerege-places li a, .gerege-places > button) {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px 8px 14px;
+  border-radius: 13px 0 0 13px;
+  font-weight: 540;
+  text-align: left;
+}
+.gerege-places li:nth-child(even) a {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+:is(.gerege-places li a, .gerege-places > button):hover {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+/* The open place, also where an even one has its own ground. */
+.gerege-places li:nth-child(n) a[aria-current] {
+  background: var(--ui-c3);
+  color: var(--ui-on-c3);
+  font-weight: 660;
+}
+.gerege-places a span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gerege-places > button {
+  flex: none;
+  margin-top: 4px;
+  cursor: pointer;
+}
+.gerege-places[data-folded] {
+  padding: 12px 0 10px 8px;
+}
+.gerege-places[data-folded] .gerege-who {
+  margin: 0 8px 10px 0;
+  padding: 2px 4px 12px;
+}
+:is(.gerege-places[data-folded] .gerege-who > div, .gerege-places[data-folded] a span, .gerege-places[data-folded] > button span) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:is(.gerege-places[data-folded] li a, .gerege-places[data-folded] > button) {
+  position: relative;
+}
+.frame-drawer .gerege-places {
+  flex: none;
+}
+
+/* ---- People ---- */
+.gerege-person {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--ui-c3);
+  color: var(--ui-on-c3);
+  font-size: 15px;
+  font-weight: 700;
+}
+.gerege-person[data-small] {
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+}
+.gerege-person[data-ground='1'] {
+  background: #ffce91;
+}
+.gerege-person[data-ground='2'] {
+  background: #ffbcbf;
+}
+.gerege-person[data-ground='3'] {
+  background: #b5e1c9;
+}
+.gerege-person[data-ground='4'] {
+  background: #d4bcff;
+}
+.gerege-person:is([data-ground='1'], [data-ground='2'], [data-ground='3'], [data-ground='4']) {
+  color: #0e1538;
+}
+
+/* ---- Home ---- */
+.gerege-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(275px, 23vw, 322px);
+  gap: clamp(15px, 1.75vw, 26px);
+  align-items: start;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 clamp(12px, 2.2vw, 32px) 20px clamp(15px, 1.75vw, 26px);
+}
+.gerege-stream,
+.gerege-beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.gerege-beside {
+  position: sticky;
+  top: 0;
+}
+.gerege-home :is(section, .gerege-ask) {
+  min-width: 0;
+  padding: 18px 20px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  overflow-wrap: anywhere;
+}
+.gerege-beside section {
+  padding: 18px;
+}
+.gerege-home :focus-visible {
+  outline: 3px solid var(--ui-c4);
+  outline-offset: 2px;
+}
+.gerege-ask > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.gerege-ask input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 19px;
+  border-radius: 23px;
+  background: var(--ui-card-2);
+}
+.gerege-ask input::placeholder {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+.gerege-ask > div + div {
+  justify-content: space-around;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-line);
+  font-size: 14px;
+  font-weight: 600;
+}
+.gerege-ask > div + div > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 13px;
+  white-space: nowrap;
+}
+.gerege-ask a {
+  flex: 1;
+}
+.gerege-ask a:hover {
+  background: var(--ui-card-2);
+}
+.gerege-ask a:first-child svg {
+  color: var(--color-success);
+}
+.gerege-ask a:nth-child(2) svg {
+  color: var(--ui-c4);
+}
+.gerege-ask button {
+  background: var(--ui-c1);
+  color: var(--ui-on-c1);
+  cursor: pointer;
+}
+.gerege-ask button:disabled {
+  background: var(--ui-card-2);
+  color: var(--ui-muted);
+  cursor: default;
+}
+.gerege-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -4px 0;
+}
+.gerege-tabs button {
+  min-height: 40px;
+  padding: 0 17px;
+  border-radius: 20px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gerege-tabs button:hover {
+  background: var(--ui-c3);
+  color: var(--ui-on-c3);
+}
+.gerege-tabs button[aria-pressed='true'] {
+  background: var(--ui-c1);
+  color: var(--ui-on-c1);
+}
+.gerege-view {
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 15px;
+}
+.gerege-view svg {
+  display: block;
+  width: 100%;
+}
+.gerege-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.gerege-head h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.gerege-head > :last-child:not(h2) {
+  flex: none;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.gerege-head > :is(a, button):last-child {
+  margin: -8px;
+  padding: 8px;
+  border-radius: 10px;
+  color: var(--color-link);
+  cursor: pointer;
+}
+.gerege-head > :is(a, button):last-child:hover {
+  background: var(--ui-card-2);
+}
+
+/* A system or a conversation: its sign, its name, which opens it, and what is known of it. */
+.gerege-rows li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 0 -10px;
+  padding: 10px;
+  border-radius: 14px;
+}
+.gerege-rows li:hover {
+  background: var(--ui-card-2);
+}
+.gerege-rows li > div {
+  flex: 1;
+  min-width: 0;
+}
+.gerege-rows li p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.gerege-rows li > :is(svg, time):last-child {
+  flex: none;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.gerege-open {
+  font-weight: 650;
+}
+.gerege-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.gerege-sign {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--ui-c3);
+  color: var(--ui-on-c3);
+}
+
+.gerege-arcs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+}
+.gerege-arcs svg {
+  flex: 1 1 200px;
+  max-width: 300px;
+  margin: 0 auto;
+}
+.gerege-arcs path {
+  fill: none;
+  stroke: var(--ui-card-2);
+  stroke-width: 19;
+  stroke-linecap: round;
+}
+.gerege-arcs [data-arc='0'] {
+  --arc: var(--ui-c1);
+}
+.gerege-arcs [data-arc='1'] {
+  --arc: var(--ui-c2);
+}
+.gerege-arcs [data-arc='2'] {
+  --arc: var(--ui-c4);
+}
+.gerege-arcs path + path {
+  stroke: var(--arc);
+}
+.gerege-arcs ul {
+  flex: 1 1 220px;
+}
+.gerege-arcs li a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
+}
+.gerege-arcs li a:hover {
+  background: var(--ui-card-2);
+}
+.gerege-arcs li i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--arc);
+}
+.gerege-arcs li b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Beside ---- */
+.gerege-days {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.gerege-days button {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 0;
+  border-radius: 14px;
+  background: var(--ui-card-2);
+  color: var(--ui-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.gerege-days button.gerege-step {
+  flex: 0 0 20px;
+  background: none;
+}
+.gerege-days b {
+  color: var(--ui-text);
+  font-size: 16px;
+}
+.gerege-days button:hover {
+  background: var(--ui-c3);
+  color: var(--ui-on-c3);
+}
+.gerege-days button:hover b {
+  color: inherit;
+}
+.gerege-days button[aria-pressed='true'],
+.gerege-days button[aria-pressed='true'] b {
+  background: var(--ui-c1);
+  color: var(--ui-on-c1);
+}
+.gerege-events li {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gerege-events time {
+  flex: none;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.gerege-events a {
+  min-width: 0;
+  padding-left: 11px;
+  border-left: 3px solid var(--ui-c2);
+}
+.gerege-events li:last-child a {
+  border-color: var(--ui-c4);
+}
+.gerege-events a:hover {
+  text-decoration: underline;
+}
+.gerege-todo a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.gerege-todo svg {
+  color: var(--color-link);
+}
+.gerege-todo a:hover {
+  background: var(--ui-card-2);
+}
+.gerege-people li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.gerege-people li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 540;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gerege-people small {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 47.99rem) {
+  [data-look='gerege'] .frame .frame-head .header-card.header-two-tone {
+    padding: 9px 12px;
+  }
+  [data-look='gerege'] .header-card-bar .frame-brand {
+    flex: 1;
+    min-width: 0;
+    font-size: 20px;
+  }
+  [data-look='gerege'] .header-card-bar .frame-brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-look='gerege'] .header-card-bar .frame-open {
+    height: 44px;
+    background: none;
+    color: inherit;
+  }
+  .gerege-home {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 8px;
+  }
+  .gerege-stream,
+  .gerege-beside {
+    gap: 12px;
+  }
+  .gerege-beside {
+    position: static;
+  }
+  .gerege-home :is(section, .gerege-ask) {
+    padding: 14px;
+  }
+  .gerege-ask > div + div > * {
+    padding: 0 8px;
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .gerege-home {
+    grid-template-columns: minmax(0, 1fr) 266px;
+    padding-top: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gerege-home :is(section, .gerege-ask) {
+    animation: home-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+}
