@@ -11,7 +11,7 @@ export function Frame({ children, className = 'max-w-md' }: { children: ReactNod
   const { name } = usePlatform();
   return (
     <main className="relative min-h-full bg-page">
-      <div className="look-band h-60 bg-brand bg-[url(/rings.svg)] bg-[length:auto_100%] bg-right-bottom bg-no-repeat px-4 pt-6 text-white sm:pt-8">
+      <div className="look-band h-60 bg-brand bg-(image:--rings) bg-[length:auto_100%] bg-right-bottom bg-no-repeat px-4 pt-6 text-white sm:pt-8">
         <div className={`mx-auto ${className}`}>
           <a href="/" className="inline-flex items-center gap-3 font-head text-xl font-extrabold">
             <Mark className="size-10" />
