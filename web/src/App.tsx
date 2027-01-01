@@ -19,7 +19,7 @@ import { apply, themeAtom } from './lib/theme';
 import { useWorn, wear } from './look/wear';
 import { Header, useMenu, useWide } from './shell/Header';
 import { Menu, foldedAtom } from './shell/Menu';
-import { Beside, BesideButton, besideAtom } from './shell/Beside';
+import { Beside, BesideButton, besideAtom, wholeAtom } from './shell/Beside';
 import { Places } from './gerege/Places';
 import { Loading } from './ui';
 import { usePlatform } from './lib/platform';
@@ -273,6 +273,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   const ample = useWide('(min-width: 96rem)');
   const tablet = useWide('(min-width: 48rem)');
   const beside = aside && asked && tablet;
+  const [whole] = useAtom(wholeAtom);
   // An app in a frame, the panel on the right, and on a smaller screen a conversation, need the room more than the words of the places.
   const slim = /^\/apps\/./.test(pathname) || (!children && !roomy) || (beside && roomy && !ample);
   const [folded, setFolded] = useAtom(foldedAtom);
@@ -283,7 +284,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
     navigate(next ? `/c/${next}` : '/chat');
   };
   const page = (
-    <div className="frame-page">
+    <div className="frame-page" inert={beside && whole}>
       <div className="mx-auto w-full max-w-xl px-4 pt-3 empty:hidden">
         <Offers />
       </div>
@@ -304,7 +305,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
     <div className="frame" data-theme={worn.dark ? 'dark' : 'light'} style={worn.style}>
       <div className="frame-head">
         <Header me={me} onSignOut={onSignOut} menu={menu.wide ? undefined : menu} />
-        {aside && <BesideButton />}
+        {aside && <BesideButton whole={!tablet} />}
       </div>
       <div className="frame-body">
         <div className="frame-main">

@@ -47,6 +47,8 @@ export type SideMenuProps = {
     /** A second line, such as "Owner". Shown by Soft, Sheet and Two-tone. */
     note?: string;
   };
+  /** nexus: a place outside the platform, over the button that folds the menu. It opens in a tab of its own. */
+  out?: MenuItem;
   /** Folded in, the menu shows its icons only. */
   folded?: boolean;
   defaultFolded?: boolean;

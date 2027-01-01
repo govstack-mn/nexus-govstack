@@ -30,7 +30,7 @@ type Props = SideMenuProps & {
 
 /** Menu and page as one shape: the open page and its row in the menu are one light piece. The six designs differ in their styles. */
 export function MenuFrame({ look, behind, mark, inCase, ...props }: Props) {
-  const { brand, groups, user, locale, children } = props;
+  const { brand, groups, user, out, locale, children } = props;
   const menu = useSideMenu(props);
   const { current, folded, labels } = menu;
   const nav = useRef<HTMLElement>(null);
@@ -135,6 +135,17 @@ export function MenuFrame({ look, behind, mark, inCase, ...props }: Props) {
           </div>
         </div>
         <div className="side-menu-foot">
+          {out && (
+            <a className="side-menu-link side-menu-out" href={out.href} target="_blank" rel="noreferrer" {...named}>
+              <span className="side-menu-icon" aria-hidden="true">
+                {out.icon}
+              </span>
+              <span className="side-menu-name">{out.label}</span>
+              <svg className="side-menu-away" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7M8 7h9v9" />
+              </svg>
+            </a>
+          )}
           <button type="button" className="side-menu-link side-menu-turn" onClick={menu.turn} {...named}>
             <span className="side-menu-icon">
               <FoldIcon />

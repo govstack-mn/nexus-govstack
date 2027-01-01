@@ -7,6 +7,9 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** The assistant's panel grows over the whole work area, with the earlier conversations beside it, and shrinks back with a button or Esc.
+- **Changed:** «Documents» left the places of the menu: it is a link over «Fold the menu» that opens a new tab. The AI assistant left the menu
+  too and opens from the AI button in the header, on a phone on the whole screen.
 - **Added:** 20 kinds of chart with made-up data on the home page: over time, compared, parts of a whole, at work. Off at first; `BRAND_SAMPLES`, or
   Settings → Platform → General, switches them on.
 - **Added:** a panel on the right: the AI button in the header opens it, to ask the assistant without leaving the page. A large screen makes room for

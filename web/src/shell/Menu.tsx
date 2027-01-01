@@ -8,7 +8,6 @@ import { request } from '../lib/api';
 import { usePlatform } from '../lib/platform';
 import { SideMenuNest } from '../parts/side-menu/nest';
 import type { MenuItem } from '../parts/side-menu/shared';
-import { AiGlyph } from './AiMark';
 import { Icon, type IconName } from './icons';
 import { Mark } from './Mark';
 import { useWorkshop } from '../develop/Workshop';
@@ -22,7 +21,7 @@ type Spot = MenuItem & { within?: string[] };
 /** isHere is whether a place is the one that is open. */
 export const isHere = (p: Spot, path: string) => p.href === path || !!p.within?.some((w) => path === w || (w.endsWith('/') && path.startsWith(w)));
 
-/** usePlaces are where one can go on this platform; what belongs together is one group. */
+/** usePlaces are where one can go on this platform; what belongs together is one group. The assistant is in the header (Beside.tsx). */
 export function usePlaces(me: Me): Spot[][] {
   const t = useT();
   const platform = usePlatform();
@@ -30,15 +29,12 @@ export function usePlaces(me: Me): Spot[][] {
   const framed = useFramed(me.workspace_type === 'team', platform.has('apps'));
   const to = (href: string, icon: IconName, label: string, within?: string[]): Spot => ({ href, label, within, icon: <Icon name={icon} /> });
   return [
-    platform.has('assistant') ? [to('/', 'home', t('home.title')), { ...to('/chat', 'chat', t('shell.assistant'), ['/c/']), icon: <AiGlyph /> }] : [],
+    platform.has('assistant') ? [to('/', 'home', t('home.title'))] : [],
     platform.has('apps')
       ? [to('/blocks', 'blocks', t('shell.systems'), ['/apps', '/access']), ...framed.map((a) => to(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name))]
       : [],
     workshop.length > 0 ? [to(workshop[0]!.to, 'code', t('develop.title'), [...workshop.map((w) => w.to), '/develop/'])] : [],
-    [
-      to('/settings', 'sliders', t('settings.title'), ['/settings/', '/account/', '/admin']),
-      ...(platform.docs ? [to(platform.docs, 'note', t('shell.docs'))] : []),
-    ],
+    [to('/settings', 'sliders', t('settings.title'), ['/settings/', '/account/', '/admin'])],
   ].filter((group) => group.length > 0);
 }
 
@@ -71,7 +67,8 @@ export function Menu({
       brand={bare ? undefined : { name: platform.name, href: platform.home, logo: <Mark className="size-full" /> }}
       groups={places.map((items) => ({ items }))}
       current={here?.href ?? ''}
-      onNavigate={(href) => (href.startsWith('/') && href !== platform.docs ? void navigate(href) : window.location.assign(href))}
+      onNavigate={(href) => void navigate(href)}
+      out={platform.docs ? { href: platform.docs, label: t('shell.docs'), icon: <Icon name="note" /> } : undefined}
       folded={folded ?? false}
       onFoldedChange={onFolded}
       labels={{ menu: t('shell.places'), fold: t('shell.fold'), unfold: t('shell.unfold'), folded: t('shell.fold'), unfolded: t('shell.unfold') }}

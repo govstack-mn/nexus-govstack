@@ -161,7 +161,9 @@ function useResults(me: Me, typed: string): Found[] | undefined {
   });
   if (!asked) return undefined;
   return [
-    ...places.filter((p) => finds(asked, p.label)).map((p) => ({ label: p.label, href: p.href, external: p.href === platform.docs })),
+    ...places.filter((p) => finds(asked, p.label)).map((p) => ({ label: p.label, href: p.href })),
+    ...(platform.has('assistant') && finds(asked, t('shell.assistant')) ? [{ label: t('shell.assistant'), href: '/chat' }] : []),
+    ...(platform.docs && finds(asked, t('shell.docs')) ? [{ label: t('shell.docs'), href: platform.docs, external: true }] : []),
     ...store.entries
       .filter(opens)
       .filter((a) => a.manifest!.external!.embed !== 'iframe')
