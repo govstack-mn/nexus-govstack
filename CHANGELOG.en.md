@@ -7,6 +7,7 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Fixed:** in Crystal the small words on a phone and the cards of the consent and the first set-up read clearly on the colours.
 - **Added:** the design *Crystal*: every surface is glass that blurs the coloured balls behind it. *Bold* is now called *Classic* and *Gerege* *Social*;
   one changes between the three in one's own menu. The values of the setting (`bold`, `gerege`) stay.
 - **Changed:** The light blue of the open place in the menu runs into a frame of the same colour round the page.
