@@ -52,8 +52,13 @@ html {
   color: var(--ink);
   font-weight: 600;
 }
+@media (min-width: 44.01rem) {
+  .site-head {
+    padding-inline: max(1.5rem, calc((100% - 75rem) / 2));
+  }
+}
 main {
-  max-width: 76rem;
+  max-width: 78rem;
   margin: 0 auto;
   padding: 2.5rem 1.5rem 4rem;
 }
@@ -461,7 +466,7 @@ article form {
 footer {
   display: grid;
   gap: 2rem;
-  padding: 3rem max(1.5rem, calc((100vw - 73rem) / 2));
+  padding: 3rem max(1.5rem, calc((100% - 75rem) / 2));
   color: #fff;
   background: var(--site);
 }
