@@ -6,6 +6,10 @@
   --glass-over: light-dark(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.18));
   --blur: blur(14px) saturate(1.9);
   --blur-thick: blur(34px) saturate(2);
+  /* What opens over the page is seen through: the shapes and colours behind it stay, only small words behind it melt, so those on it can be read */
+  --glass-open: light-dark(rgb(255 255 255 / 0.38), rgb(18 20 46 / 0.57));
+  --blur-open: blur(9px) saturate(1.7);
+  --blur-beside: blur(14px) saturate(1.7);
   /*
    * The body of the glass, from outside in: a dark contour, for a white line alone is not seen on a pale ground; the lit edge; a clear band, which is how
    * thick the glass is; the line where the band ends; light that comes in at the top and gathers in colour at the foot.
@@ -113,9 +117,9 @@
   left: 0;
   right: 0;
   border-radius: 30px;
-  background: var(--sheen), var(--glass-thick);
-  box-shadow: var(--rim-light), 0 0 0 0.5px light-dark(rgb(30 34 80 / 0.1), rgb(0 0 0 / 0.5)), 0 24px 60px light-dark(rgb(30 34 80 / 0.28), rgb(0 0 0 / 0.55));
-  backdrop-filter: var(--blur-thick);
+  background: var(--glass-open);
+  box-shadow: var(--rim-light), 0 24px 60px light-dark(rgb(30 34 80 / 0.28), rgb(0 0 0 / 0.55));
+  backdrop-filter: var(--blur-open);
   clip-path: none;
   transform-origin: 50% 0;
 }
@@ -131,23 +135,45 @@
 [data-look='crystal'] .topbar-panel :is(.topbar-line, .topbar-light, .topbar-light > button) {
   border-radius: 22px;
 }
+[data-look='crystal'] .topbar-panel {
+  text-shadow: 0 0 5px light-dark(rgb(255 255 255 / 0.9), rgb(10 12 36 / 0.9));
+}
+/* The row under the mouse and the chosen one are drops on the glass, not a grey field */
 [data-look='crystal'] .topbar-line:is(:hover, :focus-visible, [aria-selected='true'], [aria-checked='true']) {
-  background: light-dark(rgb(60 64 110 / 0.1), rgb(255 255 255 / 0.13));
+  background: var(--drop);
+  box-shadow: var(--drop-rim);
+}
+[data-look='crystal'] .topbar .topbar-panel :is(.topbar-line, .topbar-light > button):focus-visible {
+  outline: 2px solid var(--ui-c1);
+  outline-offset: 1px;
 }
 [data-look='crystal'] .topbar-light {
-  background: light-dark(rgb(60 64 110 / 0.1), rgb(255 255 255 / 0.1));
+  background: light-dark(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.07));
+  box-shadow: 0 0 0 0.75px var(--contour), inset 0 2px 5px light-dark(color-mix(in oklab, var(--ui-c1) 26%, transparent), rgb(0 0 0 / 0.5));
 }
 [data-look='crystal'] .topbar-light > button[aria-checked='true'] {
-  background: light-dark(#fff, rgb(255 255 255 / 0.28));
-  color: var(--ui-text);
-  box-shadow: 0 2px 8px rgb(20 24 60 / 0.16);
+  background: var(--lit), var(--ui-c1);
+  color: var(--ui-on-c1);
+  box-shadow: var(--lit-rim);
 }
-[data-look='crystal'] .topbar .topbar-line .topbar-face {
-  background: light-dark(rgb(60 64 110 / 0.1), rgb(255 255 255 / 0.13));
+[data-look='crystal'] .topbar .topbar-line .topbar-face,
+[data-look='crystal'] .topbar-person .topbar-line > svg:first-child {
+  background: var(--drop);
+  box-shadow: var(--drop-rim);
   color: inherit;
 }
+[data-look='crystal'] .topbar-person .topbar-line > svg:first-child {
+  flex: none;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  margin-left: -4px;
+  padding: 7px;
+  border-radius: 50%;
+}
 [data-look='crystal'] .topbar .topbar-line[aria-checked='true'] .topbar-face {
-  background: var(--ui-c1);
+  background: var(--lit), color-mix(in oklab, var(--ui-c1) 84%, black);
+  box-shadow: var(--lit-rim);
   color: var(--ui-on-c1);
 }
 
@@ -271,9 +297,10 @@
 [data-look='crystal'] .frame-beside {
   border: 0;
   border-radius: 30px;
-  background: var(--sheen), var(--glass-thick);
+  /* One reads long answers here, so it is a little thicker than a menu */
+  background: light-dark(rgb(255 255 255 / 0.54), rgb(22 24 52 / 0.6));
   box-shadow: var(--rim-light), var(--afloat);
-  backdrop-filter: var(--blur-thick);
+  backdrop-filter: var(--blur-beside);
 }
 /* A card outside the frame lies half on the coloured band: it is nearly solid. */
 [data-look='crystal'] .bg-page:not(.frame, .frame *) .rounded-card.bg-card {
@@ -386,6 +413,9 @@
     --glass-over: var(--ui-card-2);
     --blur: none;
     --blur-thick: none;
+    --glass-open: var(--ui-card);
+    --blur-open: none;
+    --blur-beside: none;
     --sheen: none;
     --ring: none;
     --drop: var(--ui-card);

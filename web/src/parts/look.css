@@ -117,7 +117,8 @@
   tbody
   tr:not([data-tone='now'], [data-tone='done'], [data-tone='bad'])
   > th::before {
-  background: var(--ui-ice);
+  /* By night the words are light, so the ground is the dark one of two-tone.css */
+  background: light-dark(var(--ui-ice), color-mix(in oklab, var(--ui-c3) 10%, color-mix(in oklab, var(--ui-c1) 42%, var(--ui-card))));
 }
 :root:where([data-look]) .frame .stat-drums .stat-charts-name {
   min-height: 44px;
