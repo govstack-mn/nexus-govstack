@@ -70,7 +70,7 @@ describe('Apps', () => {
     serve({ 'GET /api/v1/me/apps': [notes, app('crm', true)], 'GET /api/v1/oauth2/grants': { grants: [] } });
     renderWith(<Apps me={me(false)} />);
     await userEvent.click(await screen.findByRole('button', { name: 'NOTES' }));
-    expect(screen.getByText('Туслах энэ аппыг таны зөвшөөрлөөр ашиглана')).toBeInTheDocument();
+    expect(screen.getByText('AI туслах энэ аппыг таны зөвшөөрлөөр ашиглана')).toBeInTheDocument();
   });
 
   it('leaves a team’s apps to its administrator', async () => {

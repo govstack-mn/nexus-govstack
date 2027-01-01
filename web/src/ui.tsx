@@ -109,8 +109,8 @@ export function Tabs({ label, tabs }: { label: string; tabs: TabLink[] }) {
 /** Board is a screen that holds everything of its kind: what it is, its parts as tabs, and the part that is open. */
 export function Board({ title, lead, text, tabs, children }: { title: string; lead?: ReactNode; text?: string; tabs: TabLink[]; children: ReactNode }) {
   return (
-    <div className="h-full overflow-y-auto bg-page">
-      <div className="space-y-4 p-4 pb-8 md:p-5">
+    <div className="h-full overflow-y-auto">
+      <div className="space-y-4 p-4 pb-8">
         <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="flex min-w-0 items-center gap-3">
             {lead}

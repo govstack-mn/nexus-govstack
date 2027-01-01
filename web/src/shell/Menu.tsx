@@ -8,6 +8,7 @@ import { request } from '../lib/api';
 import { usePlatform } from '../lib/platform';
 import { SideMenuNest } from '../parts/side-menu/nest';
 import type { MenuItem } from '../parts/side-menu/shared';
+import { AiGlyph } from './AiMark';
 import { Icon, type IconName } from './icons';
 import { Mark } from './Mark';
 import { useWorkshop } from '../develop/Workshop';
@@ -29,7 +30,7 @@ export function usePlaces(me: Me): Spot[][] {
   const framed = useFramed(me.workspace_type === 'team', platform.has('apps'));
   const to = (href: string, icon: IconName, label: string, within?: string[]): Spot => ({ href, label, within, icon: <Icon name={icon} /> });
   return [
-    platform.has('assistant') ? [to('/', 'home', t('home.title')), to('/chat', 'chat', t('shell.assistant'), ['/c/'])] : [],
+    platform.has('assistant') ? [to('/', 'home', t('home.title')), { ...to('/chat', 'chat', t('shell.assistant'), ['/c/']), icon: <AiGlyph /> }] : [],
     platform.has('apps')
       ? [to('/blocks', 'blocks', t('shell.systems'), ['/apps', '/access']), ...framed.map((a) => to(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name))]
       : [],
@@ -43,8 +44,8 @@ export function usePlaces(me: Me): Spot[][] {
 
 /**
  * Menu is the places of the platform on a blue case, and with children the page
- * lies in the same case: the open place and its page are one light shape. A bare
- * one leaves out the platform's name, which the header has.
+ * beside it, on the ground of the window. A bare one leaves out the platform's
+ * name, which the header has.
  */
 export function Menu({
   me,

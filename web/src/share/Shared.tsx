@@ -5,7 +5,7 @@ import { useT } from '../lib/i18n';
 import { Markdown } from '../chat/Markdown';
 import { stamp } from '../lib/date';
 import { Failure, Loading } from '../ui';
-import { Mark } from '../shell/Mark';
+import { AiMark } from '../shell/AiMark';
 import { takeShareToken } from './token';
 
 type Shared = { title: string; created_at: string; messages: { role: 'user' | 'assistant'; content: string }[] };
@@ -39,7 +39,7 @@ export function Shared() {
                 </article>
               ) : (
                 <article key={i} className="flex gap-3">
-                  <Mark className="mt-0.5 size-8" />
+                  <AiMark className="mt-0.5 size-8" />
                   <div className="min-w-0 flex-1">
                     <Markdown text={m.content} />
                   </div>

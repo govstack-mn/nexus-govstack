@@ -22,7 +22,7 @@ are met and what shows it. That is our own assessment; GovStack has not reviewed
 | Workspaces | A personal one for each person and a team one for each organisation, each with its own members, roles and invitations |
 | App registry | Other people's apps connect over OAuth 2.0 and OpenID Connect, wherever they are hosted |
 | Consent | A person decides what an app may read, and can take it back at any time |
-| Assistant | An AI assistant that works through the apps and connections a person let in. The administrator chooses the model, which can be one of your own |
+| AI assistant | An AI assistant that works through the apps and connections a person let in. The administrator chooses the model, which can be one of your own |
 | Files and notifications | Attach files to a conversation, search and share; notifications reach an open page at once |
 | Audit | Who changed what and when, in a chained record |
 

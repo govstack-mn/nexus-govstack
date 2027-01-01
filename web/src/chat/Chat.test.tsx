@@ -96,7 +96,7 @@ describe('Chat', () => {
     });
     renderWith(<Chat id={null} onStarted={() => undefined} />);
     await userEvent.type(screen.getByRole('textbox'), 'Сайн уу{Enter}');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Туслах завгүй байна');
+    expect(await screen.findByRole('alert')).toHaveTextContent('AI туслах завгүй байна');
     await userEvent.click(screen.getByRole('button', { name: 'Дахин оролдох' }));
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     expect(await screen.findByText('байна')).toBeInTheDocument();
