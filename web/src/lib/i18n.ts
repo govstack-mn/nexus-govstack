@@ -63,8 +63,6 @@ const mn = {
   'home.noneAsk': 'Одоогоор систем алга. Багийн админ нэмнэ.',
   'home.noneOwn': 'Төлбөр, бүртгэл, цаг захиалга зэрэг системийг багаар ашиглана. Багаа сонгох эсвэл шинээр үүсгэнэ үү: дээд талын «Хувийн» гэсэн сонголтоос.',
   'home.seeBlocks': 'Блок сонгох',
-  'home.ask': 'AI туслахаас асуух',
-  'home.askText': 'Бичиг төсөллөх, урт бичвэр товчлох, орчуулахад тусална.',
   'home.ownNote': 'Зөвхөн танд харагдана',
   'home.figures': 'Гол тоонууд',
   'home.week': 'Өдөр бүрийн яриа',
@@ -672,8 +670,6 @@ const en: Record<Key, string> = {
   'home.noneOwn':
     'Payments, records, appointments and other systems belong to a team. Choose your team or start one: the choice that says «Personal» at the top.',
   'home.seeBlocks': 'Choose a block',
-  'home.ask': 'Ask the assistant',
-  'home.askText': 'It helps to draft, shorten and translate.',
   'home.ownNote': 'Only you see it',
   'home.figures': 'Key figures',
   'home.week': 'Conversations per day',
