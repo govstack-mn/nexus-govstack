@@ -7,6 +7,7 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** The sign of the AI assistant is three sparks.
 - **Fixed:** in Crystal the small words on a phone and the cards of the consent and the first set-up read clearly on the colours.
 - **Changed:** The design “Crystal” now follows Apple's Liquid Glass. The pieces of the header, the menu and what opens are clear glass that floats;
   the cards one reads are nearly solid. A device that asks for less transparency or more contrast gets no glass.
