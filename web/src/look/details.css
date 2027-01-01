@@ -1,0 +1,466 @@
+/*
+ * The small things of every design, in one manner: the ornaments, and the signs on what one presses. Their colours and corners are those of
+ * the design and the chosen pair (wear.ts), so nothing here names a colour.
+ *
+ * The ornaments are Mongolian: the hammer (алхан хээ) for the designs with straight edges, the horn (угалз) for the round ones, and a lattice
+ * of crossed bands, after the knot of ulzii, for the clear ones. They are masks: an ornament takes the colour of the words where it stands.
+ * The tick on the switch and the signs before a state follow Dashmason's free designs Sheet and Soft (../parts/LICENSE).
+ */
+:root {
+  --khee-hammer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='27' viewBox='0 -7 24 27' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M0 18h21V2H4v11h12V7H9'/%3E%3Cpath d='M20 18h4'/%3E%3C/svg%3E");
+  --khee-horn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='27' viewBox='0 -7 40 27' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M20 18C20 7 14 2 8.5 2 4 2 1.5 5 1.5 8.500S4 14 7 14s4.5-2 4.5-4.200S9.8 6.8 8 7.300M20 18C20 7 26 2 31.5 2 36 2 38.5 5 38.5 8.500S36 14 33 14s-4.5-2-4.5-4.2 1.7-3 3.5-2.500M0 18h40'/%3E%3C/svg%3E");
+  --khee-lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M0 10 10 0l10 10-10 10zM5 5l3.5 3.500M11.5 11.5 15 15M15 5 5 15'/%3E%3C/svg%3E");
+  --khee: var(--khee-hammer);
+  --khee-width: 24px;
+  --khee-height: 27px; /* with the room between two rows */
+  --sign-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E");
+  --sign-look: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M8 3v5.500M8 12.800v.1'/%3E%3C/svg%3E");
+  --sign-stop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='m4.5 4.5 7 7m0-7-7 7'/%3E%3C/svg%3E");
+  --swift: 0.2s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+:root:is([data-look='gerege'], [data-look='soft'], [data-look='playful-clay'], [data-look='soft-tactile']) {
+  --khee: var(--khee-horn);
+  --khee-width: 40px;
+}
+:root:is([data-look='crystal'], [data-look='glass'], [data-look='aurora']) {
+  --khee: var(--khee-lattice);
+  --khee-width: 20px;
+  --khee-height: 20px;
+}
+
+/* ---- The ornaments ---- */
+
+/* One line of it, as the hem of a garment. */
+.khee-line {
+  display: block;
+  width: calc(var(--khee-width) * 5);
+  height: 20px;
+  margin-inline: auto;
+  background: currentColor;
+  mask: var(--khee) 0 100% / var(--khee-width) var(--khee-height) repeat-x;
+}
+
+/* On the menu it stands over the foot and fades upwards, so no word lies on it. */
+.frame .side-menu-nav::after,
+.gerege-places::after,
+.ui-popup-head::after,
+.ui-empty::after,
+.look-band::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background: currentColor;
+  mask:
+    var(--khee) 0 100% / var(--khee-width) var(--khee-height) round repeat,
+    var(--fade);
+  mask-composite: intersect;
+}
+.frame .side-menu-nav::after {
+  --fade: linear-gradient(to top, #000, transparent);
+  inset: auto 16px 116px;
+  height: min(180px, 26%);
+  opacity: 0.24;
+}
+.gerege-places {
+  position: relative;
+}
+.gerege-places::after {
+  --fade: linear-gradient(to top, #000, transparent);
+  inset: auto 14px 180px;
+  height: min(160px, 20%);
+  opacity: 0.24;
+}
+.frame-drawer :is(.side-menu-nav, .gerege-places)::after {
+  display: none;
+}
+/* A corner of a figure's card, at the far end of its name. */
+.stat-charts-card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: min(54%, 170px);
+  height: 80px;
+  background: currentColor;
+  mask:
+    var(--khee) 100% 0 / var(--khee-width) var(--khee-height),
+    radial-gradient(farthest-side at 100% 0, #000, transparent);
+  mask-composite: intersect;
+  opacity: 0.3;
+}
+/* The blue half of the sign-in page and the band behind a question: a hem along the lower edge. */
+.look-band {
+  position: relative;
+}
+.look-band::after {
+  --fade: linear-gradient(to right, #000 20%, transparent 78%);
+  inset: auto 0 12px;
+  height: 20px;
+  opacity: 0.38;
+}
+
+/* ---- What opens over the page ---- */
+.ui-popup-head {
+  position: relative;
+  isolation: isolate;
+  background: var(--color-accent);
+}
+.ui-popup-head::after {
+  --fade: linear-gradient(to left, #000, transparent 70%);
+  inset: auto 0 0 40%;
+  z-index: -1;
+  height: 60px;
+  color: var(--color-link);
+  opacity: 0.2;
+}
+
+/* ---- Where there is nothing yet: a box in a box, and the ornament round the words ---- */
+.ui-empty {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 132px;
+  padding: 26px;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-accent);
+  color: var(--color-link);
+  text-align: center;
+}
+.ui-empty::after {
+  --fade: linear-gradient(#000, #000);
+  inset: 6px;
+  z-index: -1;
+  opacity: 0.17;
+}
+.ui-empty > * {
+  max-width: 34rem;
+  padding: 14px 22px;
+  border-radius: calc(var(--radius-card) * 0.7);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+/* ---- Waiting: the hammer draws itself ---- */
+.ui-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ui-loading > svg {
+  flex: none;
+  color: var(--color-link);
+}
+.ui-loading path {
+  stroke-dasharray: 64;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-loading path {
+    animation: khee-draw 1.5s ease-in-out infinite;
+  }
+}
+@keyframes khee-draw {
+  from {
+    stroke-dashoffset: 64;
+  }
+  55%,
+  75% {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -64;
+  }
+}
+
+/* ---- On and off: a line round what is off, a tick on what is on ---- */
+.ui-switch {
+  border: 2px solid var(--color-line-strong);
+  background: var(--color-card);
+}
+.ui-switch::before,
+.ui-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-line-strong);
+  transition:
+    translate var(--swift),
+    scale var(--swift),
+    background var(--swift);
+}
+.ui-switch::before {
+  scale: 0.8;
+}
+.ui-switch::after {
+  background: var(--color-primary);
+  mask: var(--sign-tick) center / 14px no-repeat;
+  opacity: 0;
+}
+.ui-switch:checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+.ui-switch:checked::before {
+  translate: 20px;
+  scale: 1;
+  background: #fff;
+}
+.ui-switch:checked::after {
+  translate: 20px;
+  opacity: 1;
+}
+.ui-switch:active:not(:disabled)::before {
+  scale: 1.1 0.9;
+}
+
+/* ---- One of several, and several of many ---- */
+input:is([type='radio'], [type='checkbox']):not([role='switch'], .sr-only, .bare) {
+  flex: none;
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--color-line-strong);
+  border-radius: calc(7px * var(--ui-corner, 1));
+  background: var(--color-card);
+  vertical-align: -5px;
+  cursor: pointer;
+  transition:
+    background var(--swift),
+    border-color var(--swift);
+}
+input[type='radio']:not(.sr-only) {
+  border-radius: 50% !important;
+}
+input:is([type='radio'], [type='checkbox']):not([role='switch'], .sr-only, .bare)::after {
+  content: '';
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  mask: var(--sign-tick) center / contain no-repeat;
+  scale: 0;
+  transition: scale var(--swift);
+}
+input:is([type='radio'], [type='checkbox']):not([role='switch'], .sr-only, .bare):checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+input:is([type='radio'], [type='checkbox']):not([role='switch'], .sr-only, .bare):checked::after {
+  scale: 1;
+}
+/* A picture one chooses has the tick on its corner. */
+.ui-pick {
+  position: relative;
+  transition: translate var(--swift);
+}
+.ui-pick::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-card);
+  border-radius: 50%;
+  background: var(--color-primary);
+  scale: 0;
+  transition: scale var(--swift);
+}
+.ui-pick::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -2px;
+  right: -2px;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  mask: var(--sign-tick) center / contain no-repeat;
+  scale: 0;
+  transition: scale var(--swift);
+}
+.ui-pick:has(> input:checked)::after,
+.ui-pick:has(> input:checked)::before {
+  scale: 1;
+}
+
+/* ---- The ways to the parts of a screen ---- */
+.rounded-card .ui-tabs {
+  border-color: transparent;
+  background: var(--color-accent);
+}
+.ui-tab {
+  transition:
+    background var(--swift),
+    color var(--swift);
+}
+.rounded-card .ui-tab:not(.bg-primary):hover {
+  background: var(--color-card);
+}
+.ui-tab.bg-primary {
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--color-primary) 32%, transparent);
+}
+.ui-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* ---- A state: its sign says it too, before the word ---- */
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 4px;
+}
+.ui-badge::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: currentColor;
+  mask:
+    linear-gradient(#000, #000),
+    var(--sign) center / 12px no-repeat;
+  mask-composite: exclude;
+}
+.ui-badge[data-tone='good'] {
+  --sign: var(--sign-tick);
+}
+.ui-badge[data-tone='warn'] {
+  --sign: var(--sign-look);
+}
+.ui-badge[data-tone='bad'] {
+  --sign: var(--sign-stop);
+}
+.ui-badge[data-tone='quiet'] {
+  padding-left: 10px;
+}
+.ui-badge[data-tone='quiet']::before {
+  display: none;
+}
+
+/* ---- How much is used: a thick bar with a bead at its end ---- */
+.ui-meter {
+  height: 14px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.ui-meter > div {
+  position: relative;
+  min-width: 10px;
+}
+.ui-meter > div::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* ---- Rows, buttons and fields answer the hand ---- */
+.ui-row .ui-next {
+  transition: translate var(--swift);
+}
+.ui-row:is(:hover, :focus-visible) .ui-next {
+  translate: 4px;
+  color: var(--color-link);
+}
+.ui-button {
+  transition:
+    background var(--swift),
+    scale var(--swift);
+}
+.ui-button:active:not(:disabled) {
+  scale: 0.97;
+}
+:is(input, textarea, select).ui-field {
+  transition:
+    border-color var(--swift),
+    box-shadow var(--swift);
+}
+:is(input, textarea, select).ui-field:hover:not(:disabled) {
+  border-color: var(--color-link);
+}
+:is(input, textarea, select).ui-field:focus {
+  outline: none;
+  border-color: var(--color-link);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-link) 26%, transparent);
+}
+select.ui-field {
+  appearance: none;
+  padding-right: 40px;
+  text-overflow: ellipsis;
+}
+/* The arrow is a background, which cannot take the colour of the words: one for the light and one for the dark. */
+select.ui-field {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23767d8d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6.5 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-size: 18px;
+  background-repeat: no-repeat;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-link) 30%, transparent);
+}
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-ink-muted) 45%, transparent) transparent;
+}
+
+/* Who asks for more contrast reads without ornaments; and the system's own colours keep what one presses. */
+@media (prefers-contrast: more) {
+  :is(.side-menu-nav, .gerege-places, .ui-popup-head, .ui-empty, .look-band)::after,
+  .stat-charts-card::before,
+  .khee-line {
+    display: none !important;
+  }
+}
+@media (forced-colors: active) {
+  :is(.side-menu-nav, .gerege-places, .ui-popup-head, .ui-empty, .look-band)::after,
+  .stat-charts-card::before,
+  .khee-line {
+    display: none !important;
+  }
+  input:is([type='radio'], [type='checkbox']):not(.sr-only) {
+    appearance: auto !important;
+  }
+}
+
+/* A phone's band has room for the name alone. */
+@media (max-width: 63.99rem) {
+  .look-band::after {
+    display: none;
+  }
+}
+/* A low window has the places right down to the foot of the menu. */
+@media (max-height: 47rem) {
+  :is(.side-menu-nav, .gerege-places)::after {
+    display: none !important;
+  }
+}
+/* A word on the colour for what waits: dark or light, as that colour asks. */
+.bg-highlight.text-deep {
+  color: var(--ui-on-c4);
+}

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { request } from '../lib/api';
 import { day } from '../lib/date';
 import { useT } from '../lib/i18n';
-import { Failure, Loading, Switcher, card, pill } from '../ui';
+import { Empty, Failure, Loading, Switcher, card, pill } from '../ui';
 import { useSpan, type Task } from './Develop';
 
 type Sums = { begun: number; done: number; cancelled: number; open: number; failures: number; minutes: number | null };
@@ -123,7 +123,7 @@ export function Report() {
           </div>
           <section className={`${card} ${view === 'tasks' ? '' : 'hidden print:block'}`}>
             <h2 className="text-lg font-extrabold">{t('develop.tasks')}</h2>
-            {r.tasks.length === 0 && <p className="text-ink-muted">{t('develop.empty')}</p>}
+            {r.tasks.length === 0 && <Empty>{t('develop.empty')}</Empty>}
             <ul className="divide-y divide-line">
               {r.tasks.map((x) => (
                 <li key={x.id} className="py-2.5">

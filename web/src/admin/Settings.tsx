@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { langAtom, useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { finds } from '../lib/find';
-import { Badge, Failure, Loading, Popup, Row, Section, Sure, Switch, field, primary, rows, rowsWide, useAct } from '../ui';
+import { Badge, Empty, Failure, Loading, Popup, Row, Section, Sure, Switch, field, primary, rows, rowsWide, useAct } from '../ui';
 import { Icon } from '../shell/icons';
 import { groups, providers, settingWords, type GroupId, type Provider } from './words';
 
@@ -47,7 +47,7 @@ export function Settings() {
       />
       {list.isLoading && <Loading />}
       <Failure error={list.error} />
-      {list.isSuccess && shown.length === 0 && <p className="text-ink-muted">{t('admin.nothing')}</p>}
+      {list.isSuccess && shown.length === 0 && <Empty>{t('admin.nothing')}</Empty>}
       <div className={shown.length > 1 ? 'gap-4 lg:columns-2 [&>section]:mb-4' : ''}>
         {shown.map((g) => (
           <Section key={g.id} title={g.title[lang]}>

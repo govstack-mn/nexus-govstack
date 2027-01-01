@@ -9,11 +9,12 @@ import { Icon } from './shell/icons';
 /** The shared looks: one card, one list row and three buttons for the whole app. */
 export const card = 'space-y-3 rounded-card border border-line bg-card p-5 md:p-6';
 export const pill =
-  'shrink-0 rounded-xl border border-line-strong bg-card px-3.5 py-1.5 text-sm font-semibold text-link hover:bg-accent disabled:border-line disabled:bg-muted disabled:text-ink-muted';
+  'ui-button shrink-0 rounded-xl border border-line-strong bg-card px-3.5 py-1.5 text-sm font-semibold text-link hover:bg-accent disabled:border-line disabled:bg-muted disabled:text-ink-muted';
 /** risky is a small button for a deed that takes something away. */
 export const risky =
-  'shrink-0 rounded-xl border border-line-strong bg-card px-3.5 py-1.5 text-sm font-semibold text-danger hover:bg-danger-soft disabled:border-line disabled:bg-muted disabled:text-ink-muted';
-export const primary = 'rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-strong disabled:bg-muted disabled:text-ink-muted';
+  'ui-button shrink-0 rounded-xl border border-line-strong bg-card px-3.5 py-1.5 text-sm font-semibold text-danger hover:bg-danger-soft disabled:border-line disabled:bg-muted disabled:text-ink-muted';
+export const primary =
+  'ui-button rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-strong disabled:bg-muted disabled:text-ink-muted';
 
 /** useAct sends one request and refreshes the queries it touched. */
 export function useAct(keys: string[]) {
@@ -47,7 +48,23 @@ export function Failure({ error, className = 'text-sm' }: { error: unknown; clas
 
 export function Loading({ className = 'text-sm' }: { className?: string }) {
   const t = useT();
-  return <p className={`${className} text-ink-muted`}>{t('common.loading')}</p>;
+  return (
+    <p className={`ui-loading ${className} text-ink-muted`}>
+      <svg viewBox="0 0 24 20" width="24" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <path d="M0 18h21V2H4v11h12V7H9" />
+      </svg>
+      {t('common.loading')}
+    </p>
+  );
+}
+
+/** Empty stands where there is nothing yet, and says so. */
+export function Empty({ children }: { children: ReactNode }) {
+  return (
+    <div className="ui-empty">
+      <p>{children}</p>
+    </div>
+  );
 }
 
 /** Badge is a card's state in a word or two; the colour only repeats it. */
@@ -55,10 +72,14 @@ export function Badge({ tone = 'quiet', children }: { tone?: 'good' | 'warn' | '
   const look = { good: 'bg-success-soft text-success', warn: 'bg-warn-soft text-warn', bad: 'bg-danger-soft text-danger', quiet: 'bg-muted text-ink-muted' }[
     tone
   ];
-  return <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-sm font-medium ${look}`}>{children}</span>;
+  return (
+    <span data-tone={tone} className={`ui-badge shrink-0 rounded-full px-2.5 py-0.5 text-sm font-medium ${look}`}>
+      {children}
+    </span>
+  );
 }
 
-const segment = 'flex min-h-10 items-center gap-2 rounded-xl px-2 sm:px-3.5 text-sm font-semibold';
+const segment = 'ui-tab flex min-h-10 items-center gap-2 rounded-xl px-2 sm:px-3.5 text-sm font-semibold';
 const chosen = 'bg-primary text-white';
 
 /** Switcher shows one of several lists of the same kind, in the same place. */
@@ -74,7 +95,11 @@ export function Switcher<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-2xl sm:gap-1 border border-line bg-card p-1 print:hidden">
+    <div
+      role="group"
+      aria-label={label}
+      className="ui-tabs flex w-fit max-w-full flex-wrap gap-0.5 rounded-2xl sm:gap-1 border border-line bg-card p-1 print:hidden"
+    >
       {options.map((o) => (
         <button
           key={o.id}
@@ -83,7 +108,7 @@ export function Switcher<T extends string>({
           className={`${segment} ${o.id === value ? chosen : 'hover:bg-accent'}`}
           onClick={() => onChange(o.id)}
         >
-          {o.text} {o.count !== undefined && <span className="tabular-nums opacity-75">{o.count}</span>}
+          {o.text} {o.count !== undefined && <span className="ui-count tabular-nums">{o.count}</span>}
         </button>
       ))}
     </div>
@@ -95,7 +120,7 @@ export type TabLink = { to: string; label: string; current: boolean; badge?: Rea
 /** Tabs are the ways to the parts of a screen; the address says which one is open. */
 export function Tabs({ label, tabs }: { label: string; tabs: TabLink[] }) {
   return (
-    <nav aria-label={label} className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-2xl sm:gap-1 border border-line bg-card p-1 print:hidden">
+    <nav aria-label={label} className="ui-tabs flex w-fit max-w-full flex-wrap gap-0.5 rounded-2xl sm:gap-1 border border-line bg-card p-1 print:hidden">
       {tabs.map((tab) => (
         <Link key={tab.to} to={tab.to} aria-current={tab.current ? 'page' : undefined} className={`${segment} ${tab.current ? chosen : 'hover:bg-accent'}`}>
           {tab.label}
@@ -152,7 +177,7 @@ export function Section({ id, title, hint, action, children }: { id?: string; ti
 }
 
 /** field is a box to type or choose in. */
-export const field = 'w-full min-w-0 rounded-xl border border-line-strong bg-card px-3 py-2';
+export const field = 'ui-field w-full min-w-0 rounded-xl border border-line-strong bg-card px-3 py-2';
 
 /** Labelled is a field with its name over it. */
 export function Labelled({ text, hint, children }: { text: string; hint?: string; children: ReactNode }) {
@@ -199,10 +224,10 @@ export function Row({
   return (
     <li className="flex min-w-0 items-center gap-3">
       {onOpen ? (
-        <button type="button" aria-haspopup="dialog" className={`${look} -mx-2 rounded-xl px-2 hover:bg-accent`} onClick={onOpen}>
+        <button type="button" aria-haspopup="dialog" className={`ui-row ${look} -mx-2 rounded-xl px-2 hover:bg-accent`} onClick={onOpen}>
           {inside}
           {end}
-          {!deed && <Icon name="next" className="size-4 shrink-0 text-ink-subtle" />}
+          {!deed && <Icon name="next" className="ui-next size-4 shrink-0 text-ink-subtle" />}
         </button>
       ) : (
         <>
@@ -259,7 +284,7 @@ export function Popup({ title, hint, wide, onClose, children }: { title: string;
       className={`mx-auto mt-auto mb-0 w-full max-w-none rounded-t-3xl border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-black/45 sm:my-auto sm:rounded-3xl ${wide ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`}
     >
       <div className="flex max-h-[88dvh] flex-col">
-        <div className="flex items-start justify-between gap-3 px-5 pt-5">
+        <div className="ui-popup-head flex items-start justify-between gap-3 px-5 py-4">
           <div className="min-w-0">
             <h2 id={id} className="text-xl font-bold wrap-anywhere">
               {title}
@@ -337,7 +362,7 @@ export function Switch({ label, checked, disabled, onChange }: { label: string; 
       checked={checked}
       disabled={disabled}
       onChange={(e) => onChange(e.target.checked)}
-      className="relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-line-strong transition-colors before:absolute before:top-1 before:left-1 before:size-5 before:rounded-full before:bg-white before:transition-transform checked:bg-primary checked:before:translate-x-5 disabled:opacity-50"
+      className="ui-switch relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full transition-colors disabled:opacity-50"
     />
   );
 }

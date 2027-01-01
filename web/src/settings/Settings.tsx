@@ -172,14 +172,7 @@ function Usage() {
               <h3 className="text-sm text-ink-muted">{metric(t, l.metric)}</h3>
               <p className="text-xl font-bold tabular-nums">{l.max === null ? `${l.used}` : `${l.used} / ${l.max}`}</p>
               {part !== null && (
-                <div
-                  className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"
-                  role="progressbar"
-                  aria-label={metric(t, l.metric)}
-                  aria-valuenow={part}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
+                <div className="ui-meter mt-2" role="progressbar" aria-label={metric(t, l.metric)} aria-valuenow={part} aria-valuemin={0} aria-valuemax={100}>
                   <div className={`h-full rounded-full ${part >= 90 ? 'bg-danger' : 'bg-primary'}`} style={{ width: `${part}%` }} />
                 </div>
               )}

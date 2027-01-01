@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useT } from '../lib/i18n';
 import { request } from '../lib/api';
-import { Badge, Face, Failure, Loading, Popup, Row, Section, field, pill, rowsWide, useAct } from '../ui';
+import { Badge, Face, Empty, Failure, Loading, Popup, Row, Section, field, pill, rowsWide, useAct } from '../ui';
 import { Reason } from './Reason';
 
 type Workspace = {
@@ -45,7 +45,7 @@ export function Workspaces() {
         />
         <Failure error={list.error} />
         {list.isLoading && <Loading />}
-        {list.data?.workspaces.length === 0 && <p className="text-ink-muted">{t('admin.nothing')}</p>}
+        {list.data?.workspaces.length === 0 && <Empty>{t('admin.nothing')}</Empty>}
         <ul className={rowsWide}>
           {list.data?.workspaces.map((w) => (
             <Row

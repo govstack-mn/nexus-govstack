@@ -4,7 +4,7 @@ import { useAtomValue } from 'jotai';
 import { useState, type ReactNode } from 'react';
 import type { Grant, Me, StoreApp } from '../lib/types';
 import { langAtom, scopeTitle, useT } from '../lib/i18n';
-import { Board, Failure, Loading, Popup, Row, Section, Sure, pill, primary, rowsWide, useAct, type TabLink } from '../ui';
+import { Board, Empty, Failure, Loading, Popup, Row, Section, Sure, pill, primary, rowsWide, useAct, type TabLink } from '../ui';
 import { request } from '../lib/api';
 import { Icon } from '../shell/icons';
 import { titled } from './known';
@@ -186,7 +186,7 @@ function Revocable({ id, query, path, field }: { id: keyof typeof texts; query: 
   return (
     <Section title={t(text.title)} hint={t(text.hint)}>
       <Failure error={list.error} />
-      {list.isSuccess && items.length === 0 && <p className="py-3 text-ink-muted">{t(text.empty)}</p>}
+      {list.isSuccess && items.length === 0 && <Empty>{t(text.empty)}</Empty>}
       <ul className={rowsWide}>
         {items.map((g) => (
           <Row key={g.client_id} title={g.name} text={may(g)} onOpen={() => setOpen(g.client_id)} />
