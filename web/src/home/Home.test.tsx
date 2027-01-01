@@ -69,6 +69,39 @@ describe('Home', () => {
     expect(await screen.findByRole('link', { name: /Хурлын тэмдэглэл/ })).toHaveAttribute('href', '/c/c9');
   });
 
+  it('shows all kinds of chart with made-up data only where the platform says so, and says what they are', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    Object.defineProperty(document, 'fonts', { configurable: true, value: Object.assign(new EventTarget(), { ready: Promise.resolve() }) });
+    serve({ '/conversations': { conversations: [] } });
+    const { unmount } = renderWith(<App />);
+    await screen.findByRole('link', { name: /Блокууд/ });
+    expect(screen.queryByText('Жишээ өгөгдөл')).toBeNull();
+    unmount();
+    serve({ '/auth/sso/config': { enabled: true, places: ['assistant', 'apps'], samples: true }, '/conversations': { conversations: [] } });
+    renderWith(<App />);
+    const charts = within(await screen.findByRole('region', { name: 'Үзүүлэлт' }, { timeout: 5000 }));
+    expect(charts.getByText('Жишээ өгөгдөл')).toBeInTheDocument();
+    expect(screen.getAllByText('Өдөр бүрийн яриа (жишээ)').length).toBeGreaterThan(0);
+    for (const [tab, chart] of [
+      ['Харьцуулалт', 'Хоёр долоо хоног'],
+      ['Бүтэц, хувь', 'Сувгийн хувь'],
+      ['Ажиллагаа', 'Ачаалалтай цаг'],
+      ['Хугацаагаар', 'Жилийн явц'],
+    ] as const) {
+      await userEvent.click(charts.getByRole('button', { name: tab }));
+      expect(charts.getAllByText(chart).length).toBeGreaterThan(0);
+    }
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(document, 'fonts');
+  });
+
   it('sends a question to the assistant once', async () => {
     serve();
     renderWith(<App />);

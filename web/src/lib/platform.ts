@@ -23,6 +23,8 @@ export type Methods = {
   front_links?: { mn: string; en: string; href: string }[];
   /** What it wears (lib/theme.ts) until a person chooses. */
   look?: string;
+  /** Whether the home page shows the sample charts (samples/). */
+  samples?: boolean;
 };
 
 export type Place = 'assistant' | 'apps' | 'developer';
@@ -49,6 +51,7 @@ export function usePlatform() {
     docs: data?.docs_url || '',
     links: data?.front_links ?? [],
     look: data?.look,
+    samples: data?.samples === true,
     has: (place: Place) => places.includes(place),
     home: homes[places[0]!],
   };

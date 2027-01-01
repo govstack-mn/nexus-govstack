@@ -156,6 +156,7 @@ func (h *Handlers) HandleSSOConfig(w http.ResponseWriter, r *http.Request) {
 	answer["docs_url"] = config.DocsURL()
 	answer["front_links"] = config.FrontLinks()
 	answer["look"] = settings.Get(settings.BrandLook)
+	answer["samples"] = settings.Bool(settings.BrandSamples)
 
 	answer["google"] = map[string]any{"enabled": false}
 	if h.GoogleLoginEnabled() && h.LocalLoginAllowed() {

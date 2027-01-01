@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import type { MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -20,6 +21,11 @@ import { TableTwoTone } from '../parts/table/two-tone';
 import { Icon } from '../shell/icons';
 import { Failure, Loading } from '../ui';
 import { grown, perDay } from './figures';
+
+/** SAMPLE are seven made-up days. */
+const SAMPLE = [14, 22, 19, 27, 24, 9, 31];
+
+const Samples = lazy(() => import('../samples/Samples').then((m) => ({ default: m.Samples })));
 
 /**
  * Home is what a person sees first: what they have in a few figures, their
@@ -46,7 +52,12 @@ export function Home({ me }: { me: Me }) {
   const people = members.data?.members ?? [];
   const conversations = talks.data?.conversations ?? [];
   const recent = conversations.slice(0, 5);
-  const week = perDay(conversations.map((c) => c.created_at));
+  const own = perDay(conversations.map((c) => c.created_at));
+  // On a platform to try out, what would stand empty has made-up figures too, and says so.
+  const tried = (empty: boolean) => !!platform.samples && empty;
+  const noWeek = tried(!talks.isLoading && own.every((p) => p.y === 0));
+  const week = noWeek ? own.map((p, i) => ({ ...p, y: SAMPLE[i]! })) : own;
+  const sample = (title: string, made: boolean) => (made ? `${title} (${t('samples.one')})` : title);
   const ai = plan.data?.limits?.find((l) => l.metric === 'ai_calls');
   const mine = store.entries.filter(opens);
 
@@ -96,19 +107,29 @@ export function Home({ me }: { me: Me }) {
       : []),
     ...(ai
       ? [
-          share(ai) === null
-            ? { label: t('home.ai'), icon: <Icon name="gauge" />, href: settingsPath('usage'), value: ai.used, changeText: t('home.aiMonth') }
-            : {
-                label: t('home.ai'),
+          tried(ai.used === 0)
+            ? {
+                label: sample(t('home.ai'), true),
                 icon: <Icon name="gauge" />,
                 href: settingsPath('usage'),
-                value: share(ai),
-                format: 'percent' as const,
-                digits: 0,
-                target: 100,
-                calm: true,
-                changeText: t('usage.renews', { date: renews() }),
-              },
+                value: SAMPLE.reduce((a, b) => a + b, 0),
+                changeText: t('home.aiMonth'),
+                history: SAMPLE,
+                chart: 'bars' as const,
+              }
+            : share(ai) === null
+              ? { label: t('home.ai'), icon: <Icon name="gauge" />, href: settingsPath('usage'), value: ai.used, changeText: t('home.aiMonth') }
+              : {
+                  label: t('home.ai'),
+                  icon: <Icon name="gauge" />,
+                  href: settingsPath('usage'),
+                  value: share(ai),
+                  format: 'percent' as const,
+                  digits: 0,
+                  target: 100,
+                  calm: true,
+                  changeText: t('usage.renews', { date: renews() }),
+                },
         ]
       : []),
   ];
@@ -138,7 +159,7 @@ export function Home({ me }: { me: Me }) {
             {!talks.error && (
               <BarDrums
                 locale="mn"
-                title={t('home.week')}
+                title={sample(t('home.week'), noWeek)}
                 series={{ name: t('home.talk'), points: week }}
                 short={(x) => x.slice(3)}
                 // As high as the table beside it.
@@ -172,6 +193,11 @@ export function Home({ me }: { me: Me }) {
             </div>
           )}
         </div>
+        {platform.samples && (
+          <Suspense fallback={<Loading />}>
+            <Samples />
+          </Suspense>
+        )}
         <section className="home-card home-ask">
           <div>
             <h2>{t('home.ask')}</h2>

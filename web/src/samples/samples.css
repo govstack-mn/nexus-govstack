@@ -1,0 +1,54 @@
+/* All kinds of chart with made-up figures. Every row is full: of five the third is as wide as the page. Cards of a row end together. */
+.samples {
+  container-type: inline-size;
+  min-width: 0;
+}
+.samples > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+}
+.samples > header h2 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 800;
+}
+.samples > header > b {
+  margin-right: auto;
+  padding: 3px 11px;
+  border-radius: 20px;
+  background: var(--ui-c4);
+  color: var(--ui-on-c4);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.samples-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.samples-charts > div {
+  display: grid;
+  min-width: 0;
+}
+.samples-charts > div > *,
+.samples-charts > div > div > section,
+.samples-charts > div > section > [class$='-card'] {
+  box-sizing: border-box;
+  height: 100%;
+}
+/* The arrow stands in its line of text, where the page makes every drawing a block. */
+.samples-charts .versus-arrow {
+  display: inline;
+}
+@container (min-width: 760px) {
+  .samples-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .samples-charts > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}

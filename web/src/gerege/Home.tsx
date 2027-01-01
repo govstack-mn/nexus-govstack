@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -20,6 +20,8 @@ import { Failure, Loading } from '../ui';
 import { Person } from './Person';
 import { Valley } from './Valley';
 import { dayAt, on } from './days';
+
+const Samples = lazy(() => import('../samples/Samples').then((m) => ({ default: m.Samples })));
 
 /** SHOWN is how many systems, conversations and people stand here; the rest are on their own page. */
 const SHOWN = 6;
@@ -184,6 +186,13 @@ export function Home({ me }: { me: Me }) {
           )}
         </div>
       </div>
+      {platform.samples && (
+        <div className="gerege-samples">
+          <Suspense fallback={<Loading />}>
+            <Samples />
+          </Suspense>
+        </div>
+      )}
     </div>
   );
 }
