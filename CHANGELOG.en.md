@@ -7,6 +7,7 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Fixed:** The edges, light and drops of “Glass” were missing on the live sites: their colours became void in the build.
 - **Changed:** In the design “Glass” the glass of the header, the menu, the buttons and the signs can be seen: a thick edge of two lines, light at the top,
   colour at the foot, and a line round it that breaks into colours. Each sign in the menu stands in a drop, the open place's in the platform's colour.
 - **Changed:** The design “Crystal” is now called “Glass”, and looks more like it: folds of colour with a lit edge stand behind it, each card lies in a
