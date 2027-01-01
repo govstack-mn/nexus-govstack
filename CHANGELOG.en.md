@@ -7,6 +7,7 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Fixed:** the spike at the corner of the frame when the first entry of the menu is the open one.
 - **Changed:** Administration is no longer a menu entry of its own but the tab *Platform* of the settings, which are one screen: Personal, Team,
   Assistant, Platform. Administrators, developers and users are one list with a switcher. Blocks, apps and access are together under *Systems*;
   sandbox keys, registered apps, tasks and the report under *Development*. Details and actions open in a dialog, not on another page. Old

@@ -74,7 +74,8 @@
 }
 /* The menu has its places only; the platform's name is over it. */
 .side-menu-frame[data-bare] {
-  --head: 8px;
+  /* The first row leaves room above it for the round corner of the page (10 + --page-corner) and its own joint, less the 12 of the list: nearer, the two cross in a spike */
+  --head: calc(var(--page-corner) + var(--joint) - 2px);
 }
 .side-menu-frame[data-bare] .side-menu-room {
   grid-row: 2;
