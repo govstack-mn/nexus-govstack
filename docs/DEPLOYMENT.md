@@ -84,7 +84,7 @@
 | `SESSION_IDLE_TIMEOUT`, `SESSION_TTL` | Session ашиглаагүй үед, хамгийн ихдээ хэдий хугацаанд хүчинтэй | `/admin`-д тохируулна |
 | `BRAND_NAME` | Энэ платформын нэр. Нэг кодоос олон платформ, тус бүр өөрийн нэр, өгөгдлийн сантай | Gerege Nexus |
 | `PLATFORM_PLACES` | Вэбд харагдах хэсэг: `assistant`, `apps`, `developer` (апп бүртгэх, туршилтын түлхүүр). Эхний хоёр нь зөвхөн харагдах байдал, эрхэд нөлөөлөхгүй. `developer` байхгүй бол түүний API ч байхгүй | assistant,apps |
-| `BRAND_LOOK` | Платформын загвар: `bold`, `soft`, `minimal`, `editorial`, `glass`, `soft-tactile`, `playful-clay`, `neubrutalism`, `aurora`, `modern-dark`. `/admin` → Тохиргоо (`brand.look`) дээр сольж болно. Хүн бүр Тохиргоо → Харагдах байдал дээр өөртөө өөр загвар, өнгө сонгож чадна | bold |
+| `BRAND_LOOK` | Платформын загвар: `bold`, `soft`, `minimal`, `editorial`, `glass`, `soft-tactile`, `playful-clay`, `neubrutalism`, `aurora`, `modern-dark`, `gerege`. `/admin` → Тохиргоо (`brand.look`) дээр сольж болно. Хүн бүр Тохиргоо → Харагдах байдал дээр өөртөө өөр загвар, өнгө сонгож чадна | bold |
 | `DOCS_URL` | «Баримт» цэсний холбоос: https хаяг, эсвэл `/docs/` гэх мэт зам | — |
 | `FRONT_LINKS` | Нэвтрээгүй хүний нүүр хуудасны доод талын холбоос: `Заавар\|Guide\|https://…`, хооронд нь `;` | — |
 | `PLATFORM_TIMEZONE` | Аль өдөр болохыг тогтоох IANA бүс. Цагийн тэмдэглэгээ ямагт UTC | Asia/Ulaanbaatar |

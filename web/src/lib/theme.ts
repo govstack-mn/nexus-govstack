@@ -35,10 +35,23 @@ export function useDark(): boolean {
 /**
  * looks are the designs a platform can wear: bold is the one in styles.css,
  * soft (soft.css) the one of docs.nexus.gerege.net, and the others are
- * Dashmason's styles (../look). A new one is a name here and among the options
+ * Dashmason's styles (../look). gerege has a menu and a home of its own too
+ * (../gerege). A new one is a name here and among the options
  * of the setting brand.look.
  */
-export const looks = ['bold', 'soft', 'minimal', 'editorial', 'glass', 'soft-tactile', 'playful-clay', 'neubrutalism', 'aurora', 'modern-dark'] as const;
+export const looks = [
+  'bold',
+  'soft',
+  'minimal',
+  'editorial',
+  'glass',
+  'soft-tactile',
+  'playful-clay',
+  'neubrutalism',
+  'aurora',
+  'modern-dark',
+  'gerege',
+] as const;
 export type Look = (typeof looks)[number];
 export const isLook = (value: unknown): value is Look => looks.some((l) => l === value);
 /** calm is a look with a style sheet of its own. */
@@ -46,6 +59,9 @@ export const calm = (look: Look) => look === 'bold' || look === 'soft';
 
 /** lookAtom is the person's own choice; empty is the platform's. */
 export const lookAtom = atomWithStorage<Look | ''>('nexus.look', '');
+
+/** beforeAtom is what the person chose before gerege, for the way back in their menu. */
+export const beforeAtom = atomWithStorage<Look | ''>('nexus.look.before', '');
 
 const PLATFORMS = 'nexus.look.platform';
 export const keptLook = () => localStorage.getItem(PLATFORMS);

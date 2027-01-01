@@ -6,6 +6,8 @@ import { errorText, useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { conversationKey, conversationsKey } from '../chat/keys';
 import { usePlatform } from '../lib/platform';
+import { useWorn } from '../look/wear';
+import { Places } from '../gerege/Places';
 import { Menu } from './Menu';
 import { Invites } from './Invites';
 import { Icon } from './icons';
@@ -17,9 +19,10 @@ const SHOWN = 8;
 /** Sidebar is the menu of a phone: the places, and with the assistant your conversations. */
 export function Sidebar({ me, current, onOpen }: { me: Me; current: string | null; onOpen: (id: string | null) => void }) {
   const assistant = usePlatform().has('assistant');
+  const gerege = useWorn().look === 'gerege';
   return (
     <div className="flex h-full flex-col gap-3 overflow-y-auto p-3">
-      <Menu me={me} />
+      {gerege ? <Places me={me} /> : <Menu me={me} />}
       {assistant && (
         <div className="rounded-card bg-card p-3">
           <Conversations current={current} onOpen={onOpen} />

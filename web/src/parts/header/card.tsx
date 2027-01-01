@@ -102,7 +102,7 @@ export function HeaderCard({ look, ...props }: HeaderProps & { look: string }) {
               <Icon>
                 <Sign path="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4" />
               </Icon>
-              <b className="header-card-text">{notice.count > 99 ? '99+' : notice.count}</b>
+              <b className="header-card-text" data-none={notice.count === 0 || undefined}>{notice.count > 99 ? '99+' : notice.count}</b>
             </button>
             {shown === 'notice' && (
               <ul className="header-card-panel" data-panel id={header.panel('notice')} role="list" aria-label={notice.label}>

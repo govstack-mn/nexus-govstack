@@ -19,6 +19,7 @@ import { apply, themeAtom } from './lib/theme';
 import { useWorn, wear } from './look/wear';
 import { Header, useMenu, useWide } from './shell/Header';
 import { Menu, foldedAtom } from './shell/Menu';
+import { Places } from './gerege/Places';
 import { Loading } from './ui';
 import { usePlatform } from './lib/platform';
 import { TrialKeys } from './apps/SandboxKeys';
@@ -28,6 +29,7 @@ const Admin = lazy(() => import('./admin/Admin').then((m) => ({ default: m.Admin
 const Apps = lazy(() => import('./apps/Apps').then((m) => ({ default: m.Apps })));
 const Develop = lazy(() => import('./develop/Develop').then((m) => ({ default: m.Develop })));
 const Home = lazy(() => import('./home/Home').then((m) => ({ default: m.Home })));
+const GeregeHome = lazy(() => import('./gerege/Home').then((m) => ({ default: m.Home })));
 const Chat = lazy(() => import('./chat/Chat').then((m) => ({ default: m.Chat })));
 const Developer = lazy(() => import('./apps/Developer').then((m) => ({ default: m.Developer })));
 const ReceivedPage = lazy(() => import('./received/Received').then((m) => ({ default: m.ReceivedPage })));
@@ -63,7 +65,9 @@ export function App() {
   }, [client]);
   const signedOut = me.error instanceof ApiError && me.error.status === 401;
   const platform = usePlatform();
-  wear(useWorn());
+  const worn = useWorn();
+  wear(worn);
+  const Front = worn.look === 'gerege' ? GeregeHome : Home;
   if (me.isLoading || platform.isPending) return loading;
   // The first administrator's page stands on its own, signed in or not (auth/Setup).
   if (window.location.pathname === '/setup')
@@ -196,7 +200,7 @@ export function App() {
             path="/"
             element={
               <Shell me={me.data} onSignOut={signOut}>
-                <Home key={me.data.workspace_id} me={me.data} />
+                <Front key={me.data.workspace_id} me={me.data} />
               </Shell>
             }
           />
@@ -276,7 +280,12 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
         <Header me={me} onSignOut={onSignOut} menu={menu.wide ? undefined : menu} />
       </div>
       <div className="frame-body">
-        {menu.wide ? (
+        {menu.wide && worn.look === 'gerege' ? (
+          <div className="gerege-body">
+            <Places me={me} folded={slim ? here : folded} onFolded={slim ? setHere : setFolded} />
+            {page}
+          </div>
+        ) : menu.wide ? (
           <Menu me={me} bare folded={slim ? here : folded} onFolded={slim ? setHere : setFolded}>
             {page}
           </Menu>
