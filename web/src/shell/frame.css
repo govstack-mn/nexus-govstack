@@ -64,11 +64,11 @@
 .frame-head .header-card-name {
   max-width: 360px;
 }
-@container (max-width: 1100px) {
-  .frame-head .header-card-bar:has(.header-card-action) .header-card-name {
+@container (max-width: 940px) {
+  .frame-head .header-card-name {
     display: none;
   }
-  :root:not([data-look='gerege']) .frame-head .header-two-tone:has(.header-card-action) .header-card-piece > .header-card-icon.header-card-face {
+  :root:not([data-look='gerege']) .frame-head .header-two-tone .header-card-piece > .header-card-icon.header-card-face {
     margin: 0 6px;
   }
 }
@@ -85,8 +85,7 @@
 }
 /* An icon and its words are one thing, not two pieces side by side. Gerege has shapes of its own for the same (gerege.css). */
 :root:not([data-look='gerege']) .frame-head .header-two-tone {
-  .header-card-piece,
-  .header-card-action {
+  .header-card-piece {
     gap: 0;
     height: 48px;
     border-radius: calc(16px * var(--ui-corner, 1));
@@ -130,20 +129,6 @@
   .header-card-piece > [data-none] {
     display: none;
   }
-  .header-card-action {
-    background: var(--ui-c5);
-    color: var(--ui-on-c5);
-  }
-  .header-card-action > :is(.header-card-icon, :last-child) {
-    background: none;
-    color: inherit;
-  }
-  .header-card-action > .header-card-icon {
-    width: 46px;
-  }
-  .header-card-action > :last-child {
-    padding: 0 18px 0 0;
-  }
 }
 .frame .frame-head .header-two-tone .header-card-line {
   border-radius: calc(12px * var(--ui-corner, 1));
@@ -180,10 +165,6 @@
   td:not(:last-child, [data-empty] > *) {
     border-radius: 0;
   }
-}
-.frame-head .header-card-action > .header-card-icon svg {
-  width: 20px;
-  height: 20px;
 }
 
 /* The team is the name of the page, and the way to another one. */
@@ -280,7 +261,7 @@
     flex-wrap: nowrap;
   }
   .frame-head .header-card-bar::after,
-  .frame-head :is(.header-card-search, .header-card-action) {
+  .frame-head .header-card-search {
     display: none;
   }
   .frame-head .header-card-title {

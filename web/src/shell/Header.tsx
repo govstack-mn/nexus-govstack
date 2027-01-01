@@ -117,7 +117,6 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
           { label: t('shell.signout'), onClick: onSignOut },
         ],
       }}
-      action={assistant ? { ...to(t('shell.new'), '/chat'), short: t('shell.newShort'), icon: <Icon name="plus" /> } : undefined}
       labels={{ search: t('shell.find'), found: t('shell.found'), more: t('shell.more'), noResult: t('shell.noResult'), noNotice: t('shell.nothing') }}
     />
   );
