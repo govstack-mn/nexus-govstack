@@ -7,6 +7,7 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Fixed:** The blue band no longer covers the top of the card on the consent, first-setup and e-ID return pages ([web/src/auth/Frame.tsx](web/src/auth/Frame.tsx)).
 - **Changed:** Every design has Mongolian ornaments and new small details: the hammer pattern for straight edges, the horn for round ones, a lattice for
   clear ones (menu, card corners, dialogs, empty places, sign-in). Switches, choices and states carry their own sign; progress bars, tabs and fields are
   new ([web/src/look/details.css](web/src/look/details.css)).

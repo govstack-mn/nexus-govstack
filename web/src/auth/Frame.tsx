@@ -19,7 +19,7 @@ export function Frame({ children, className = 'max-w-md' }: { children: ReactNod
           </a>
         </div>
       </div>
-      <div className={`mx-auto -mt-32 px-4 pb-10 ${className}`}>
+      <div className={`relative mx-auto -mt-32 px-4 pb-10 ${className}`}>
         <div className="rounded-card border border-line bg-card p-6 shadow-lg sm:p-8">{children}</div>
       </div>
     </main>
