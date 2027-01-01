@@ -1,9 +1,9 @@
 /* What Dashmason's styles, colours and amounts change in the parts that are here (LICENSE). Each rule is as it comes, behind what it is for. */
-:root:where([data-tint='ake']) .frame .side-menu-frame {
+:root:where([data-tint='ake']) .frame :is(.side-menu-frame, .frame-bar) {
   --light: var(--ui-lead);
   --on-light: #fff;
 }
-:root:where([data-tint='magnolia']) .frame .side-menu-frame {
+:root:where([data-tint='magnolia']) .frame :is(.side-menu-frame, .frame-bar) {
   --light: var(--ui-lead);
   --on-light: #fff;
 }
@@ -25,7 +25,7 @@
   --ui-done: light-dark(var(--ui-accent), var(--ui-c2));
   --ui-on-done: light-dark(var(--ui-on-accent), var(--ui-on-c2));
 }
-:root:where(:not([data-look='bold'], [data-look='soft'])):where(:not([data-tint]), [data-tint='own']) .frame .side-menu-frame {
+:root:where(:not([data-look='bold'], [data-look='soft'])):where(:not([data-tint]), [data-tint='own']) .frame :is(.side-menu-frame, .frame-bar) {
   --raised: oklch(from color-mix(in oklab, var(--on-deep) var(--ui-badge, 18%), var(--deep)) min(l, 0.535) c h);
   --lighter: color-mix(in oklab, var(--deep) max(78%, var(--ui-between, 78%)), var(--light));
 }
@@ -34,7 +34,7 @@
   --ui-c1: var(--ui-lead);
   --ui-on-c1: #fff;
 }
-:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .side-menu-frame {
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame :is(.side-menu-frame, .frame-bar) {
   --deep: light-dark(var(--ui-c1), var(--ui-deep, color-mix(in oklab, var(--ui-c1) 44%, var(--ui-card))));
 }
 :root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .stat-charts {
@@ -61,7 +61,7 @@
   --ui-done: light-dark(var(--ui-accent), var(--ui-c2));
   --ui-on-done: light-dark(var(--ui-on-accent), var(--ui-on-c2));
 }
-:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame .side-menu-frame {
+:root:where(:not([data-look='bold'], [data-look='soft'])):where([data-tint]:not([data-tint='own'])) .frame :is(.side-menu-frame, .frame-bar) {
   --lighter: light-dark(oklch(from var(--deep) calc(l - 0.04) c h), oklch(from var(--deep) calc(l + 0.05) c h));
 }
 :root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .stat-charts,
@@ -69,7 +69,7 @@
   --ui-c1: var(--ui-lead);
   --ui-on-c1: #fff;
 }
-:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .side-menu-frame {
+:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame :is(.side-menu-frame, .frame-bar) {
   --deep: light-dark(var(--ui-c1), var(--ui-deep, var(--ui-card-2)));
 }
 :root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .stat-charts {
@@ -90,7 +90,7 @@
 :root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .bar-drums .is-5 .bar-lid {
   fill: oklch(from var(--ui-c5) calc(l + 0.1) c h);
 }
-:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame .side-menu-frame {
+:root:where([data-look='bold'], [data-look='soft']):where([data-tint]:not([data-tint='own'])) .frame :is(.side-menu-frame, .frame-bar) {
   --lighter: light-dark(oklch(from var(--deep) calc(l - 0.04) c h), oklch(from var(--deep) calc(l + 0.05) c h));
 }
 :root:where([data-tint], :not([data-look='bold'], [data-look='soft'])) .frame .header-two-tone .header-card-text,
@@ -130,7 +130,7 @@
   white-space: normal;
   text-wrap: balance;
 }
-:root:where([data-amount='white']) .frame .side-menu-frame {
+:root:where([data-amount='white']) .frame :is(.side-menu-frame, .frame-bar) {
   --calm-big: var(--ui-card);
   --calm-here: light-dark(
     oklch(from var(--ui-c2) calc(0.9 + 0.05 * var(--ui-c2-yellow, 0)) min(c, 0.05 + 0.005 * var(--ui-c2-yellow, 0), var(--ui-c2-most-white, 1)) h),
@@ -138,7 +138,7 @@
   );
   --calm-rest: var(--ui-card-2);
 }
-:root:where([data-amount='white']) .frame .side-menu-frame {
+:root:where([data-amount='white']) .frame :is(.side-menu-frame, .frame-bar) {
   --deep: var(--calm-big);
   --on-deep: var(--ui-text);
   --light: var(--calm-here);
@@ -212,14 +212,14 @@
   --badge: light-dark(var(--deep), light-dark(var(--ink), var(--ice)));
   --on-badge: light-dark(var(--white), light-dark(var(--white), var(--dark)));
 }
-:root:where([data-amount='white']) .frame .side-menu-frame {
+:root:where([data-amount='white']) .frame :is(.side-menu-frame, .frame-bar) {
   --raised: light-dark(
     color-mix(in oklab, var(--on-deep) 18%, var(--deep)),
     oklch(from color-mix(in oklab, var(--on-deep) 18%, var(--deep)) min(l, 0.535) c h)
   );
   --room: light-dark(var(--lighter), oklch(from var(--lighter) min(l, 0.57) c h));
 }
-:root:where([data-amount='quiet']) .frame .side-menu-frame {
+:root:where([data-amount='quiet']) .frame :is(.side-menu-frame, .frame-bar) {
   --calm-big: light-dark(
     oklch(from var(--ui-lead, var(--ui-c1)) 0.965 min(c, 0.014) h),
     oklch(from var(--ui-lead, var(--ui-c1)) 0.25 min(c, 0.03, 0.25 * var(--ui-c1-dim, 1)) h)
@@ -230,7 +230,7 @@
   );
   --calm-rest: var(--ui-card-2);
 }
-:root:where([data-amount='quiet']) .frame .side-menu-frame {
+:root:where([data-amount='quiet']) .frame :is(.side-menu-frame, .frame-bar) {
   --deep: var(--calm-big);
   --on-deep: var(--ui-text);
   --light: var(--calm-here);
@@ -304,14 +304,14 @@
   --badge: light-dark(var(--deep), light-dark(var(--ink), var(--ice)));
   --on-badge: light-dark(var(--white), light-dark(var(--white), var(--dark)));
 }
-:root:where([data-amount='quiet']) .frame .side-menu-frame {
+:root:where([data-amount='quiet']) .frame :is(.side-menu-frame, .frame-bar) {
   --raised: light-dark(
     color-mix(in oklab, var(--on-deep) 18%, var(--deep)),
     oklch(from color-mix(in oklab, var(--on-deep) 18%, var(--deep)) min(l, 0.535) c h)
   );
   --room: light-dark(var(--lighter), oklch(from var(--lighter) min(l, 0.57) c h));
 }
-:root:where([data-amount='soft']) .frame .side-menu-frame {
+:root:where([data-amount='soft']) .frame :is(.side-menu-frame, .frame-bar) {
   --calm-big: light-dark(
     oklch(from var(--ui-lead, var(--ui-c1)) calc(0.9 + 0.05 * var(--ui-c1-yellow, 0)) min(c, 0.05 + 0.005 * var(--ui-c1-yellow, 0), var(--ui-c1-most, 1)) h),
     oklch(from var(--ui-lead, var(--ui-c1)) 0.29 min(c, 0.06, 0.29 * var(--ui-c1-dim, 1)) h)
@@ -322,7 +322,7 @@
   );
   --calm-rest: light-dark(var(--ui-card), var(--ui-card-2));
 }
-:root:where([data-amount='soft']) .frame .side-menu-frame {
+:root:where([data-amount='soft']) .frame :is(.side-menu-frame, .frame-bar) {
   --deep: var(--calm-big);
   --on-deep: var(--ui-text);
   --light: var(--calm-here);
@@ -391,7 +391,7 @@
   --shade-4: light-dark(var(--sky), color-mix(in oklab, var(--sky) 50%, var(--ice)));
   --shade-5: light-dark(color-mix(in oklab, var(--sky) 42%, var(--white)), var(--ice));
 }
-:root:where([data-amount='soft']) .frame .side-menu-frame {
+:root:where([data-amount='soft']) .frame :is(.side-menu-frame, .frame-bar) {
   --raised: light-dark(
     color-mix(in oklab, var(--on-deep) 18%, var(--deep)),
     oklch(from color-mix(in oklab, var(--on-deep) 18%, var(--deep)) min(l, 0.535) c h)

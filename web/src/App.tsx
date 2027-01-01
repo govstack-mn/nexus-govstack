@@ -303,7 +303,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   const worn = useWorn();
   return (
     <div className="frame" data-theme={worn.dark ? 'dark' : 'light'} style={worn.style}>
-      <div className="frame-head">
+      <div className={worn.look === 'gerege' ? 'frame-head' : 'frame-head frame-bar'}>
         <Header me={me} onSignOut={onSignOut} menu={menu.wide ? undefined : menu} />
         {aside && <BesideButton whole={!tablet} />}
       </div>

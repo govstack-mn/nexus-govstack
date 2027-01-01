@@ -1,5 +1,6 @@
 /* The six menus that are one shape with their page. The measures of each design are set in its own file. */
-.side-menu-frame {
+.side-menu-frame,
+.frame-bar {
   --deep: light-dark(var(--ui-c1), color-mix(in oklab, var(--ui-c1) 44%, var(--ui-card)));
   --on-deep: light-dark(var(--ui-on-c1), var(--ui-text));
   --light: light-dark(var(--ui-c2), var(--ui-c1));

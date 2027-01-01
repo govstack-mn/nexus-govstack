@@ -36,6 +36,7 @@ export function BesideButton({ whole }: { whole: boolean }) {
         onClick={() => (whole ? navigate('/chat') : setOpen(!open))}
       >
         <AiGlyph className="size-6" />
+        <span aria-hidden>{t('shell.assistant')}</span>
       </button>
     </div>
   );

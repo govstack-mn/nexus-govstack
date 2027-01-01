@@ -6,6 +6,8 @@ export type HeaderItem = {
   label: string;
   href?: string;
   onClick?: (event: MouseEvent<HTMLElement>) => void;
+  /** nexus: a picture before the words. */
+  icon?: ReactNode;
 };
 
 export type HeaderResult = HeaderItem & {
@@ -13,6 +15,8 @@ export type HeaderResult = HeaderItem & {
   code?: string;
   /** What stands at the end. A number is written as money, a string as it is. */
   value?: number | string;
+  /** nexus: what kind of thing it is; a new kind begins with its name. */
+  group?: string;
 };
 
 export type HeaderNoticeItem = HeaderItem & {
@@ -30,6 +34,8 @@ export type HeaderSearch = {
   onSubmit?: (value: string) => void;
   /** What matches the words in the field. An empty list says that nothing does. Leave it out while you are still looking. */
   results?: HeaderResult[];
+  /** nexus: what the list has before anything is typed. */
+  start?: HeaderResult[];
 };
 
 export type HeaderNotice = {
@@ -51,7 +57,7 @@ export type HeaderUser = {
 };
 
 /** What can be open. One at a time. */
-export type HeaderPlace = 'search' | 'notice' | 'user';
+export type HeaderPlace = 'search' | 'notice' | 'user' | 'team'; // nexus: the team
 
 export const defaultLabels = {
   search: 'Search',
@@ -119,7 +125,7 @@ export function useHeader({ search, open, defaultOpen = null, onOpenChange, loca
 
   const labels = { ...defaultLabels, ...props.labels };
   const value = search?.value ?? ownValue;
-  const results = value.trim() ? search?.results : undefined;
+  const results = value.trim() ? search?.results : search?.start;
   const lines = results && (results.length > most ? results.slice(0, most - 1) : results);
   const wanted = open === undefined ? ownOpen : open;
   const shown = wanted === 'search' && !results && !small ? null : wanted;
@@ -141,7 +147,7 @@ export function useHeader({ search, open, defaultOpen = null, onOpenChange, loca
     if (search?.value === undefined) setOwnValue(text);
     search?.onChange?.(text);
     setActive(0);
-    setOpen(text.trim() || small ? 'search' : null);
+    setOpen(text.trim() || small || search?.start ? 'search' : null);
   };
 
   useEffect(() => {
@@ -173,7 +179,7 @@ export function useHeader({ search, open, defaultOpen = null, onOpenChange, loca
       if (lines?.length) setActive((active + step + lines.length) % lines.length);
       return;
     }
-    if (event.key === 'Tab' && place === 'user' && shown === place) return close(); // Tab goes on from the button
+    if (event.key === 'Tab' && place === 'user' && shown === place && !(event.target instanceof HTMLInputElement)) return close(); // Tab goes on from the button
     const all = shown === place ? rows() : [];
     const at = all.findIndex((row) => row === event.target);
     const to = step ? at + step : { Home: 0, End: -1 }[event.key];
@@ -211,7 +217,7 @@ export function useHeader({ search, open, defaultOpen = null, onOpenChange, loca
 
     toggle(place: HeaderPlace) {
       if (shown === place) return close();
-      next.current = place === 'search' ? 'field' : place === 'user' ? 'first' : 'opener';
+      next.current = place === 'search' ? 'field' : place === 'user' || place === 'team' ? 'first' : 'opener';
       setOpen(place);
     },
 
@@ -227,7 +233,7 @@ export function useHeader({ search, open, defaultOpen = null, onOpenChange, loca
 export type Header = ReturnType<typeof useHeader>;
 
 /** A link with `href`, otherwise a button. */
-export function Press({ item: { href, onClick }, onPress, ...props }: { item: Omit<HeaderItem, 'label'>; onPress?: () => void } & Pick<ComponentProps<'a'>, 'className' | 'role' | 'id' | 'tabIndex' | 'aria-selected' | 'onPointerMove' | 'onPointerDown' | 'children'>) {
+export function Press({ item: { href, onClick }, onPress, ...props }: { item: Omit<HeaderItem, 'label'>; onPress?: () => void } & Pick<ComponentProps<'a'>, 'className' | 'role' | 'id' | 'tabIndex' | 'aria-selected' | 'aria-checked' | 'onPointerMove' | 'onPointerDown' | 'children'>) {
   const press = (event: MouseEvent<HTMLElement>) => {
     onClick?.(event);
     onPress?.();
