@@ -95,14 +95,15 @@ The app's page loads `https://<nexus>/app-sdk.js`:
   await app.setTitle('Calendar');
   await app.openLink('https://example.mn');
   const token = await app.refreshToken();
-  app.on('theme-changed', ({ scheme, look }) => {});
+  app.on('theme-changed', ({ scheme, look, colours }) => {});
 </script>
 ```
 
 Each request is a postMessage of the form `{ nexus: "app", v: 1, id, method, params }`.
 The methods of v1 are `ready`, `close`, `setTitle`, `openLink`, `getLaunchToken` and
-`theme`. What the platform wears (`bold`, `soft`) is on `<html data-nexus-look>`; the blocks'
-`/look/look.css` follows it, and your style sheet may. The shell answers only frames it opened itself, and only from their origin
+`theme`. What the platform wears (`bold`, `soft`, `glass` …) is on `<html data-nexus-look>`. Where the person chose
+other colours, `app-sdk.js` puts them on `<html>` as `--ink`, `--page`, `--card`, `--button` and so on. These are the names of the blocks'
+`/look/look.css`, which follows them, and your style sheet may. The shell answers only frames it opened itself, and only from their origin
 (`web/src/apps/protocol.ts`).
 
 Security:

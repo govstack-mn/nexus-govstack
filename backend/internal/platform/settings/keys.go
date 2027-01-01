@@ -365,11 +365,11 @@ func init() {
 	Register(Spec{
 		Key:     BrandLook,
 		Kind:    KindEnum,
-		Options: []string{"bold", "soft"},
+		Options: []string{"bold", "soft", "minimal", "editorial", "glass", "soft-tactile", "playful-clay", "neubrutalism", "aurora", "modern-dark"},
 		Default: "bold",
 		Env:     "BRAND_LOOK",
-		Description: "Платформын загвар: bold (Тод) эсвэл soft (Зөөлөн). Хүн Тохиргоо → Ерөнхий " +
-			"хэсэгт өөртөө өөрийг сонгож болно.",
+		Description: "Платформын загвар: bold (Тод), soft (Зөөлөн) эсвэл Dashmason-ы найман загварын нэг. " +
+			"Хүн Тохиргоо → Харагдах байдал хэсэгт өөртөө өөр загвар, өнгө сонгож болно.",
 	})
 	Register(Spec{
 		Key:  PrometheusURL,

@@ -1,5 +1,4 @@
 import { Navigate, useParams } from 'react-router';
-import { useAtom } from 'jotai';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ComponentType } from 'react';
 import type { Me } from '../lib/types';
@@ -11,12 +10,12 @@ import { Connectors, useAttention } from '../connectors/Connectors';
 import { Security } from '../security/Security';
 import { Archive } from '../archive/Archive';
 import { renews, share, usePlan } from './plan';
-import { isLook, lookAtom, looks, themeAtom, type Look, type Theme } from '../lib/theme';
 import { usePlatform, type Place } from '../lib/platform';
 import { request } from '../lib/api';
 import { settingsPath } from './path';
 import { Badge, Face, Loading, Page, Switch, Up, Way, card, cards, tile } from '../ui';
 import { Members, roleKey } from './Members';
+import { LookPage } from './Look';
 
 /** of is the place a part belongs to: a platform without it does not have the part either. */
 type Section = { id: string; icon: IconName; label: Key; text: Key; group: Key | ''; Page: ComponentType<{ me: Me }>; of?: Place };
@@ -24,6 +23,7 @@ type Section = { id: string; icon: IconName; label: Key; text: Key; group: Key |
 /** sections are the parts of the settings, in the order and groups the left side lists them. */
 const sections: Section[] = [
   { id: 'general', icon: 'sliders', label: 'settings.general', text: 'settings.generalText', group: '', Page: General },
+  { id: 'look', icon: 'palette', label: 'settings.look', text: 'settings.lookText', group: '', Page: LookPage },
   { id: 'notifications', icon: 'bell', label: 'settings.notifications', text: 'settings.notificationsText', group: '', Page: Notifications },
   { id: 'members', icon: 'users', label: 'settings.members', text: 'settings.membersText', group: '', Page: Members },
   { id: 'usage', icon: 'gauge', label: 'settings.usage', text: 'settings.usageText', group: '', Page: Usage, of: 'assistant' },
@@ -124,15 +124,9 @@ export function Settings({ me }: { me: Me }) {
   );
 }
 
-const select = 'rounded-xl border border-line-strong bg-card px-3 py-2';
-
-/** General is who is signed in and how the screen looks. */
+/** General is who is signed in. */
 function General({ me }: { me: Me }) {
   const t = useT();
-  const [theme, setTheme] = useAtom(themeAtom);
-  const [own, setOwn] = useAtom(lookAtom);
-  const platform = usePlatform();
-  const worn = isLook(own) ? own : isLook(platform.look) ? platform.look : 'bold';
   return (
     <Page title={t('settings.general')}>
       <section className={card} aria-label={t('shell.account')}>
@@ -145,72 +139,7 @@ function General({ me }: { me: Me }) {
           <dd>{me.workspace_type === 'personal' ? t('shell.personal') : me.workspace_name}</dd>
         </dl>
       </section>
-      <section className={card} aria-label={t('settings.look')}>
-        <fieldset>
-          <legend>{t('settings.design')}</legend>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            {looks.map((l) => (
-              <label
-                key={l}
-                className="cursor-pointer rounded-2xl border border-line-strong p-3 has-checked:border-link has-checked:ring-1 has-checked:ring-link"
-              >
-                <Sample look={l} />
-                <span className="mt-2 flex items-center gap-2 font-medium">
-                  <input type="radio" name="look" className="size-5 accent-primary" checked={worn === l} onChange={() => setOwn(l)} />
-                  {t(`settings.design.${l}`)}
-                </span>
-              </label>
-            ))}
-          </div>
-          {own !== '' && (
-            <button type="button" className="mt-2 text-sm text-link underline" onClick={() => setOwn('')}>
-              {t('settings.designPlatform')}
-            </button>
-          )}
-        </fieldset>
-        <label className="flex flex-wrap items-center justify-between gap-3">
-          <span>{t('settings.theme')}</span>
-          <select className={select} value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
-            <option value="system">{t('settings.themeSystem')}</option>
-            <option value="light">{t('settings.themeLight')}</option>
-            <option value="dark">{t('settings.themeDark')}</option>
-          </select>
-        </label>
-      </section>
     </Page>
-  );
-}
-
-/** Sample is a look in small: its band, a card and its button, in its own colours whatever the page wears. */
-function Sample({ look }: { look: Look }) {
-  const bold = look === 'bold';
-  return (
-    <svg viewBox="0 0 160 72" aria-hidden className="w-full rounded-lg">
-      <rect width="160" height="72" fill={bold ? '#f6f7f9' : '#f5f7fc'} />
-      {!bold && <circle cx="150" cy="4" r="36" fill="#e58a00" opacity=".16" />}
-      {!bold && <circle cx="4" cy="66" r="34" fill="#1869eb" opacity=".16" />}
-      <rect
-        width={bold ? 160 : 148}
-        height="14"
-        x={bold ? 0 : 6}
-        y={bold ? 0 : 5}
-        rx={bold ? 0 : 5}
-        fill={bold ? '#0a43e0' : '#fff'}
-        stroke={bold ? 'none' : '#e3e8f3'}
-      />
-      <path
-        d={
-          bold
-            ? 'M28 24h104a7 7 0 0 1 7 7v27a7 7 0 0 1-7 7H22V31a7 7 0 0 1 6-7Z'
-            : 'M29 26h102a7 7 0 0 1 7 7v25a7 7 0 0 1-7 7H29a7 7 0 0 1-7-7V33a7 7 0 0 1 7-7Z'
-        }
-        fill="#fff"
-        stroke={bold ? '#dee0e5' : '#e3e8f3'}
-      />
-      <rect x="31" y="33" width="56" height="6" rx="3" fill={bold ? '#17181c' : '#0f1a4a'} />
-      <rect x="31" y="44" width="40" height="4" rx="2" fill={bold ? '#585c66' : '#5f6989'} />
-      <rect x="98" y="47" width="32" height="11" rx={bold ? 4 : 5} fill={bold ? '#0a43e0' : '#1869eb'} />
-    </svg>
   );
 }
 

@@ -7,6 +7,9 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Added:** a page *Appearance* in the settings: 10 designs, 14 ready colours, a colour of one's own, the strength of colour, light or dark. A choice
+  shows at once, also in a system that is open in a tab. The platform's design (`brand.look`) is one of the 10. The new designs and colours are
+  [Dashmason](https://dashmason.com)'s (MIT).
 - **Changed:** the home page, the menu and the head after sign-in were taken out and made anew: a menu on a blue case, cards in colour, a chart of the
   week and a table of the systems. The head searches systems and conversations. The menu can be folded in. The drawings are free parts of
   [Dashmason](https://dashmason.com) (MIT, [web/src/parts](web/src/parts/LICENSE)).

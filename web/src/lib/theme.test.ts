@@ -1,4 +1,4 @@
-import { apply, applyLook, dark, look } from './theme';
+import { apply, dark, dressed } from './theme';
 
 describe('theme', () => {
   it('puts the choice on <html>', () => {
@@ -11,15 +11,11 @@ describe('theme', () => {
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
-  it('wears the person’s look, then the platform’s, and never an unknown one', () => {
-    applyLook('', 'soft');
-    expect(look()).toBe('soft');
-    applyLook('bold', 'soft');
-    expect(look()).toBe('bold');
-    applyLook('', undefined);
-    expect(look()).toBe('soft');
+  it('is the person’s look, then the platform’s, and never an unknown one', () => {
+    expect(dressed('', 'soft')).toBe('soft');
+    expect(dressed('glass', 'soft')).toBe('glass');
+    expect(dressed('', undefined)).toBe('soft');
     localStorage.clear();
-    applyLook('gone', undefined);
-    expect(document.documentElement.dataset.look).toBe('bold');
+    expect(dressed('gone', undefined)).toBe('bold');
   });
 });

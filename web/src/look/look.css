@@ -1,0 +1,28 @@
+/* What Dashmason's styles (wear.ts) change outside its parts. Their colours and corners come as variables. */
+[data-look='glass'] :is(.bg-page, .frame),
+[data-look='aurora'] :is(.bg-page, .frame) {
+  background: var(--ui-behind) fixed;
+}
+/* One sheet of glass is enough: a page in the frame shows the frame. */
+:is([data-look='glass'], [data-look='aurora']) .frame .bg-page {
+  background: none;
+}
+:root:not([data-look='bold'], [data-look='soft']) .rounded-card.border {
+  border-width: max(1px, var(--ui-border));
+  box-shadow: var(--ui-shadow);
+}
+[data-look='glass'] .rounded-card.bg-card {
+  background-color: var(--ui-pane);
+}
+[data-look='neubrutalism'] :is(a, button).bg-primary:not(:disabled) {
+  box-shadow:
+    0 0 0 2px var(--color-line),
+    3px 3px 0 2px var(--color-line);
+}
+[data-look='editorial'] .frame :is(h1, h2, h3) {
+  font-family: var(--font-head);
+  font-weight: 700;
+}
+:root:has(#ui-edges) [data-ui-edge] {
+  filter: var(--ui-lit-edge);
+}

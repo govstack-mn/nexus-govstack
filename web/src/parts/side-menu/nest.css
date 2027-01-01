@@ -9,7 +9,7 @@
   --page-corner: 17px;
   --inset: 4px 12.5px;
 
-  border-radius: 26px;
+  border-radius: calc(26px * var(--ui-corner, 1));
   background: var(--deep);
   box-shadow: var(--ui-lit-box);
 }
@@ -26,14 +26,14 @@
 .side-menu-nest > .side-menu-page {
   margin-block: 20px;
   margin-right: 20px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--ui-corner, 1));
 }
 
 .side-menu-nest .side-menu-group::before {
   content: '';
   position: absolute;
   inset: -5px 0 -5px 10px;
-  border-radius: 16px;
+  border-radius: calc(16px * var(--ui-corner, 1));
   background: var(--room);
   box-shadow: var(--ui-lit-box);
 }

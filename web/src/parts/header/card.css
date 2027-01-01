@@ -102,7 +102,7 @@
   place-items: center;
   width: 36px;
   height: 40px;
-  border-radius: 11px;
+  border-radius: calc(11px * var(--ui-corner, 1));
 }
 
 /* ---- The places ---- */
@@ -209,7 +209,7 @@
   top: calc(100% + 8px);
   width: 340px;
   padding: 8px;
-  border-radius: 16px;
+  border-radius: calc(16px * var(--ui-corner, 1));
   background: var(--ui-card);
   box-shadow: var(--lift), 0 0 0 1.5px var(--divider);
   list-style: none;
@@ -232,7 +232,7 @@
   width: 100%;
   min-height: 46px;
   padding: 0 12px;
-  border-radius: 11px;
+  border-radius: calc(11px * var(--ui-corner, 1));
 }
 
 .header-card-line:is(:hover, :focus-visible, [aria-selected='true']) {

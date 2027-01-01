@@ -33,30 +33,36 @@ export function useDark(): boolean {
 }
 
 /**
- * looks are the designs a platform can wear, each light and dark: bold is the
- * one in styles.css, soft (soft.css) the one of docs.nexus.gerege.net. A new
- * one is a name here, a style sheet, its half for the blocks
- * (backend/pkg/blocksdk/look) and the options of the setting brand.look.
+ * looks are the designs a platform can wear: bold is the one in styles.css,
+ * soft (soft.css) the one of docs.nexus.gerege.net, and the others are
+ * Dashmason's styles (../look). A new one is a name here and among the options
+ * of the setting brand.look.
  */
-export const looks = ['bold', 'soft'] as const;
+export const looks = ['bold', 'soft', 'minimal', 'editorial', 'glass', 'soft-tactile', 'playful-clay', 'neubrutalism', 'aurora', 'modern-dark'] as const;
 export type Look = (typeof looks)[number];
 export const isLook = (value: unknown): value is Look => looks.some((l) => l === value);
+/** calm is a look with a style sheet of its own. */
+export const calm = (look: Look) => look === 'bold' || look === 'soft';
 
 /** lookAtom is the person's own choice; empty is the platform's. */
 export const lookAtom = atomWithStorage<Look | ''>('nexus.look', '');
 
 const PLATFORMS = 'nexus.look.platform';
+export const keptLook = () => localStorage.getItem(PLATFORMS);
 
 /**
- * applyLook dresses the page in the person's choice, or in the platform's. The
- * platform's is kept in the browser, so that the next page does not start in
- * another look while the server is asked.
+ * dressed is the person's look, or the platform's. The platform's is kept in
+ * the browser, so that the next page does not start in another one while the
+ * server is asked.
  */
-export function applyLook(own: unknown, platforms: unknown) {
+export function dressed(own: unknown, platforms: unknown): Look {
   if (isLook(platforms)) localStorage.setItem(PLATFORMS, platforms);
-  const kept = localStorage.getItem(PLATFORMS);
-  document.documentElement.dataset.look = isLook(own) ? own : isLook(kept) ? kept : 'bold';
+  const kept = keptLook();
+  return isLook(own) ? own : isLook(kept) ? kept : 'bold';
 }
 
 /** look is what the page wears now. */
-export const look = (): Look => (document.documentElement.dataset.look === 'soft' ? 'soft' : 'bold');
+export const look = (): Look => {
+  const worn = document.documentElement.dataset.look;
+  return isLook(worn) ? worn : 'bold';
+};

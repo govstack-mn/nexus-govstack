@@ -9,11 +9,13 @@
  *   app.launchToken          // id_token: verify against <issuer>/.well-known/jwks.json
  *   await app.ready();       // the host stops showing its spinner
  *   await app.invoke("openLink", { url: "https://example.mn" });
- *   app.on("theme-changed", ({ scheme, look }) => ...);
+ *   app.on("theme-changed", ({ scheme, look, colours }) => ...);
  *
  * The host passes `nexus_launch` (the token) and `nexus_host` (its origin) in
  * the URL fragment, and `nexus_look` (what the platform wears), which is put on
- * <html> as data-nexus-look for your style sheet. Requests are addressed to that origin only, and replies
+ * <html> as data-nexus-look for your style sheet. Where the person chose other
+ * colours, `nexus_colours` has them, and they are put on <html> as --ink, --page,
+ * --card, --button … with the names of the blocks' /look/look.css. Requests are addressed to that origin only, and replies
  * are accepted only from the parent window on that origin. Outside a host
  * (`app.inHost === false`) every invoke rejects, so the same page can run on
  * its own. docs/APPS.md in the Nexus repository is the reference.
@@ -26,12 +28,15 @@
   var token = fragment.get("nexus_launch");
   var host = fragment.get("nexus_host");
   var look = fragment.get("nexus_look");
+  var colours = null;
+  try { colours = JSON.parse(fragment.get("nexus_colours")); } catch (e) { /* none */ }
   // Take the launch parameters out of the address bar so they do not end up
   // in a bookmark, a shared link or the app's own analytics.
   if (token || host) {
     fragment.delete("nexus_launch");
     fragment.delete("nexus_host");
     fragment.delete("nexus_look");
+    fragment.delete("nexus_colours");
     var rest = fragment.toString();
     history.replaceState(history.state, "", location.pathname + location.search + (rest ? "#" + rest : ""));
   }
@@ -42,7 +47,26 @@
   }
   var inHost = !!host && window.parent !== window;
   // For a style sheet that follows the platform's look (/look/look.css of the blocks).
-  if (inHost && /^[a-z]{1,20}$/.test(look || "")) document.documentElement.setAttribute("data-nexus-look", look);
+  var put = [];
+  // dress gives your page what the person chose in the host: data-nexus-look, and their colours as --ink, --page, --button …
+  function dress(look, colours, scheme) {
+    var root = document.documentElement;
+    if (/^[a-z-]{1,20}$/.test(look || "")) root.setAttribute("data-nexus-look", look);
+    put.forEach(function (name) { root.style.removeProperty(name); });
+    put = [];
+    if (!colours || typeof colours !== "object") return;
+    Object.keys(colours).forEach(function (name) {
+      if (!/^[a-z-]{1,20}$/.test(name) || !/^#[0-9a-f]{6}$/.test(colours[name])) return;
+      root.style.setProperty("--" + name, colours[name]);
+      put.push("--" + name);
+    });
+    if (scheme === "light" || scheme === "dark") {
+      root.style.setProperty("color-scheme", scheme);
+      put.push("color-scheme");
+    }
+  }
+  function isDark(hex) { return !!hex && parseInt(hex.slice(1, 3), 16) + parseInt(hex.slice(3, 5), 16) + parseInt(hex.slice(5, 7), 16) < 384; }
+  if (inHost) dress(look, colours, colours && (isDark(colours.page) ? "dark" : "light"));
 
   var pending = {};
   var listeners = {};
@@ -57,7 +81,9 @@
       delete pending[data.id];
       if (data.ok) call.resolve(data.value);
       else call.reject(new Error(String(data.value)));
-    } else if (typeof data.event === "string" && listeners[data.event]) {
+    } else if (typeof data.event === "string") {
+      if (data.event === "theme-changed" && data.payload) dress(data.payload.look, data.payload.colours, data.payload.scheme);
+      if (!listeners[data.event]) return;
       listeners[data.event].slice().forEach(function (fn) {
         try { fn(data.payload); } catch (e) { setTimeout(function () { throw e; }); }
       });
