@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Attachment, Conversation, Message } from '../lib/types';
+import type { Attachment, Conversation, Message, Project } from '../lib/types';
 import type { Model } from './models';
 import { ApiError, follow, request, stream } from '../lib/api';
 import { errorText, useT } from '../lib/i18n';
@@ -17,7 +16,9 @@ import { usePrompts } from '../prompts/prompts';
 import { stamp } from '../lib/date';
 import { ModelPicker, RetryWith, label, useModels, usePicked } from './models';
 import { Icon } from '../shell/icons';
-import { AiMark } from '../shell/AiMark';
+import { AiGlyph } from '../shell/AiMark';
+import { initials } from '../parts/header/shared';
+import './start.css';
 import { Loading, Note } from '../ui';
 
 type Pending = {
@@ -26,8 +27,13 @@ type Pending = {
   error?: unknown;
   retry?: string;
 };
+
 /** tries are examples of what to ask: each writes its beginning into the box. */
-const tries = ['chat.try.draft', 'chat.try.short', 'chat.try.translate'] as const;
+const tries = [
+  { key: 'chat.try.draft', icon: 'compose' },
+  { key: 'chat.try.short', icon: 'note' },
+  { key: 'chat.try.translate', icon: 'translate' },
+] as const;
 /** Confirm is a connector's call that waits for the person; it goes back as it came. */
 type Confirm = { id: string; tool: string; connector: string; args?: Record<string, unknown>; expires_at?: string };
 
@@ -39,10 +45,27 @@ type Adrift = { question: string; quiet: boolean };
  * and the controls LibreChat taught people to expect — edit a question, answer
  * again, move between versions.
  */
-export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; onStarted: (id: string) => void }) {
+export function Chat({
+  id,
+  person = '',
+  focus,
+  project,
+  found,
+  onStarted,
+}: {
+  id: string | null;
+  /** The name of the one who asks. */
+  person?: string;
+  /** Whether the field is written in at once. */
+  focus?: boolean;
+  /** The project a new conversation is begun in. */
+  project?: Project;
+  /** What the typed words also find, under the field of a new conversation. */
+  found?: (typed: string) => ReactNode;
+  onStarted: (id: string) => void;
+}) {
   const t = useT();
   const client = useQueryClient();
-  const navigate = useNavigate();
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<Pending | null>(null);
   const [confirm, setConfirm] = useState<{ call: Confirm; left: number } | null>(null);
@@ -226,7 +249,7 @@ export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; 
   const send = async (text: string, parent?: string, extra?: Record<string, unknown>) => {
     let conversation = current;
     if (!conversation) {
-      const created = await request<Conversation>('POST', '/conversations', temporary ? { temporary: true } : {});
+      const created = await request<Conversation>('POST', '/conversations', temporary ? { temporary: true } : project ? { project_id: project.id } : {});
       setTemporary(false);
       client.setQueryData(conversationKey(created.id), {
         ...created,
@@ -246,18 +269,8 @@ export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; 
 
   const failed = (error: unknown) => setPending({ draft: '', tools: [], error });
 
-  // What was asked on the home page is sent when this opens; the address forgets it, so that a reload does not ask again.
-  const asked = useRef(false);
   const [draft, setDraft] = useState<{ text: string }>();
-  useEffect(() => {
-    if (!ask || asked.current) return;
-    asked.current = true;
-    navigate('.', { replace: true, state: null });
-    send(ask).catch((err: unknown) => {
-      setDraft({ text: ask });
-      failed(err);
-    });
-  });
+  const [typed, setTyped] = useState('');
 
   const regenerate = (question: string, other?: string) => {
     const pick = other ?? model;
@@ -291,159 +304,177 @@ export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; 
     );
   }
 
+  // Nothing is said yet: the field stands in the middle, and searches as well.
+  const start = steps.length === 0 && !pending;
   return (
-    <div className="flex h-full flex-col">
-      <div className="ui-talk flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-          {current && steps.length > 0 && (
-            <Actions key={current} conversation={current} title={data?.title ?? ''} messages={steps.map((step) => step.message)} />
-          )}
-          {data?.expires_at && (
-            <p className="flex items-center justify-center gap-1.5 text-sm text-ink-muted">
-              <Icon name="clock" className="size-4" />
-              {t('chat.temporaryUntil', { date: stamp(data.expires_at) })}
+    <div className="chat" data-start={start || undefined}>
+      {start && (
+        <header className="chat-hello">
+          <h1>{t('chat.hello')}</h1>
+          {project && !current && (
+            <p>
+              <Icon name="folder" />
+              {project.name}
             </p>
           )}
-          {steps.length === 0 && !pending && (
-            <div className="space-y-4 pt-[16vh] text-center">
-              <p className="font-head text-4xl font-extrabold tracking-tight">{t('chat.hello')}</p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {tries.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className="min-h-11 rounded-pin bg-pale px-4 font-semibold text-deep hover:bg-sky"
-                    onClick={() => setDraft({ text: t(`${k}Text`) })}
-                  >
-                    {t(k)}
-                  </button>
-                ))}
-              </div>
-              {!current && (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    aria-pressed={temporary}
-                    onClick={() => setTemporary((v) => !v)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm ${
-                      temporary ? 'border-primary bg-primary text-white' : 'border-line-strong bg-card hover:bg-muted'
-                    }`}
-                  >
-                    <Icon name="clock" className="size-4" />
-                    {t('chat.temporary')}
-                  </button>
-                  {temporary && <p className="text-sm text-ink-muted">{t('chat.temporaryHint')}</p>}
+        </header>
+      )}
+      <div className="chat-box">
+        <div className="chat-top">
+          <div className={start ? 'flex-none' : 'ui-talk flex-1 overflow-y-auto'}>
+            <div className={start ? '' : 'chat-words'}>
+              {current && steps.length > 0 && (
+                <Actions key={current} conversation={current} title={data?.title ?? ''} messages={steps.map((step) => step.message)} />
+              )}
+              {data?.expires_at && (
+                <p className="flex items-center justify-center gap-1.5 text-sm text-ink-muted">
+                  <Icon name="clock" className="size-4" />
+                  {t('chat.temporaryUntil', { date: stamp(data.expires_at) })}
+                </p>
+              )}
+              {start && (
+                <div className="chat-who">
+                  <span aria-hidden>
+                    <AiGlyph className="size-6" />
+                  </span>
+                  <b>{t('shell.assistant')}</b>
+                  {!current && (
+                    <button type="button" className="chat-off" aria-pressed={temporary} onClick={() => setTemporary((v) => !v)}>
+                      <Icon name={temporary ? 'check' : 'clock'} />
+                      {t('chat.temporary')}
+                    </button>
+                  )}
                 </div>
               )}
-            </div>
-          )}
-          {steps.map(({ message, index, count }) => (
-            <article key={message.id} className={message.role === 'user' ? 'flex flex-col items-end' : ''}>
-              {editing === message.id ? (
-                <>
-                  {message.files && current && <Attachments conversation={current} files={message.files} />}
-                  <Composer
-                    initial={message.content}
-                    label={t('chat.save')}
-                    onCancel={() => setEditing(null)}
-                    onSend={(text) => {
-                      setEditing(null);
-                      send(text, message.parent_id ?? ROOT, message.files?.length ? { files_of: message.id } : undefined).catch(failed);
-                    }}
-                  />
-                </>
-              ) : message.role === 'user' ? (
-                <>
-                  {message.files && current && <Attachments conversation={current} files={message.files} />}
-                  {(message.content || !message.files?.length) && (
-                    <div className="max-w-[85%] whitespace-pre-wrap rounded-mine bg-accent px-5 py-3">{message.content || '✓'}</div>
+              {start && temporary && !current && <p className="chat-keep">{t('chat.temporaryShort')}</p>}
+              {steps.map(({ message, index, count }) => (
+                <article key={message.id} className="chat-turn" data-mine={message.role === 'user' || undefined}>
+                  {message.role === 'user' && (
+                    <span className="chat-face" aria-hidden>
+                      {initials(person)}
+                    </span>
                   )}
-                </>
-              ) : (
-                <Answer>
-                  {message.tools.length > 0 && <p className="mb-1 text-sm text-ink-subtle">{t('chat.tool', { tool: message.tools.join(', ') })}</p>}
-                  <Markdown text={message.content} />
-                  {message.widgets?.map((w) => (
-                    <figure key={w.uri} className="my-3 overflow-hidden rounded-xl border border-line">
-                      <figcaption className="bg-muted px-3 py-1.5 text-sm text-ink-subtle">{t('chat.widget', { connector: w.connector })}</figcaption>
-                      <Preview html={w.html} title={t('chat.widget', { connector: w.connector })} />
-                    </figure>
-                  ))}
-                  {message.degraded && <p className="mt-1 text-sm text-ink-subtle">{t('chat.degraded')}</p>}
-                </Answer>
+                  {editing === message.id ? (
+                    <>
+                      {message.files && current && <Attachments conversation={current} files={message.files} />}
+                      <Composer
+                        initial={message.content}
+                        label={t('chat.save')}
+                        onCancel={() => setEditing(null)}
+                        onSend={(text) => {
+                          setEditing(null);
+                          send(text, message.parent_id ?? ROOT, message.files?.length ? { files_of: message.id } : undefined).catch(failed);
+                        }}
+                      />
+                    </>
+                  ) : message.role === 'user' ? (
+                    <>
+                      {message.files && current && <Attachments conversation={current} files={message.files} />}
+                      {(message.content || !message.files?.length) && <div className="chat-mine">{message.content || '✓'}</div>}
+                    </>
+                  ) : (
+                    <Answer>
+                      {message.tools.length > 0 && <p className="mb-1 text-sm text-ink-subtle">{t('chat.tool', { tool: message.tools.join(', ') })}</p>}
+                      <Markdown text={message.content} />
+                      {message.widgets?.map((w) => (
+                        <figure key={w.uri} className="my-3 overflow-hidden rounded-xl border border-line">
+                          <figcaption className="bg-muted px-3 py-1.5 text-sm text-ink-subtle">{t('chat.widget', { connector: w.connector })}</figcaption>
+                          <Preview html={w.html} title={t('chat.widget', { connector: w.connector })} />
+                        </figure>
+                      ))}
+                      {message.degraded && <p className="mt-1 text-sm text-ink-subtle">{t('chat.degraded')}</p>}
+                    </Answer>
+                  )}
+                  {editing !== message.id && (
+                    <Controls
+                      conversation={current}
+                      message={message}
+                      index={index}
+                      count={count}
+                      busy={busy}
+                      again={asks(message.role === 'user' ? message.id : message.parent_id)}
+                      onPick={(delta) => {
+                        const siblings = messages.filter((m) => (m.parent_id ?? '') === (message.parent_id ?? ''));
+                        const next = siblings[index + delta];
+                        if (next)
+                          setChosen((c) => ({
+                            ...c,
+                            [message.parent_id ?? '']: next.id,
+                          }));
+                      }}
+                      onEdit={() => setEditing(message.id)}
+                      models={models}
+                      onRegenerate={(other) => message.parent_id && regenerate(message.parent_id, other)}
+                    />
+                  )}
+                </article>
+              ))}
+              {pending && (
+                <article aria-live="polite" className="chat-turn">
+                  <Answer>
+                    {pending.tools.length > 0 && <p className="mb-1 text-sm text-ink-subtle">{t('chat.tool', { tool: pending.tools.join(', ') })}</p>}
+                    {pending.error ? (
+                      <div role="alert" className="rounded-xl border border-danger/40 p-3 text-sm text-danger">
+                        {errorText(t, pending.error)}
+                        {pending.retry && asks(pending.retry) && (
+                          <button type="button" className="ml-2 underline" onClick={() => regenerate(pending.retry!)}>
+                            {t('chat.retry')}
+                          </button>
+                        )}
+                      </div>
+                    ) : pending.draft ? (
+                      <Markdown text={pending.draft} />
+                    ) : (
+                      <p className="animate-pulse text-ink-subtle">{t('chat.writing')}</p>
+                    )}
+                  </Answer>
+                </article>
               )}
-              {editing !== message.id && (
-                <Controls
-                  conversation={current}
-                  message={message}
-                  index={index}
-                  count={count}
-                  busy={busy}
-                  again={asks(message.role === 'user' ? message.id : message.parent_id)}
-                  onPick={(delta) => {
-                    const siblings = messages.filter((m) => (m.parent_id ?? '') === (message.parent_id ?? ''));
-                    const next = siblings[index + delta];
-                    if (next)
-                      setChosen((c) => ({
-                        ...c,
-                        [message.parent_id ?? '']: next.id,
-                      }));
-                  }}
-                  onEdit={() => setEditing(message.id)}
-                  models={models}
-                  onRegenerate={(other) => message.parent_id && regenerate(message.parent_id, other)}
+              {confirm && !busy && (
+                <Allow
+                  key={confirm.call.id}
+                  call={confirm.call}
+                  left={confirm.left}
+                  onAllow={() => void send('', last?.id, { confirm: confirm.call }).catch(failed)}
                 />
               )}
-            </article>
-          ))}
-          {pending && (
-            <article aria-live="polite">
-              <Answer>
-                {pending.tools.length > 0 && <p className="mb-1 text-sm text-ink-subtle">{t('chat.tool', { tool: pending.tools.join(', ') })}</p>}
-                {pending.error ? (
-                  <div role="alert" className="rounded-xl border border-danger/40 p-3 text-sm text-danger">
-                    {errorText(t, pending.error)}
-                    {pending.retry && asks(pending.retry) && (
-                      <button type="button" className="ml-2 underline" onClick={() => regenerate(pending.retry!)}>
-                        {t('chat.retry')}
-                      </button>
-                    )}
-                  </div>
-                ) : pending.draft ? (
-                  <Markdown text={pending.draft} />
-                ) : (
-                  <p className="animate-pulse text-ink-subtle">{t('chat.writing')}</p>
-                )}
-              </Answer>
-            </article>
-          )}
-          {confirm && !busy && (
-            <Allow
-              key={confirm.call.id}
-              call={confirm.call}
-              left={confirm.left}
-              onAllow={() => void send('', last?.id, { confirm: confirm.call }).catch(failed)}
+              <div ref={bottom} />
+            </div>
+          </div>
+          <div className="chat-ask">
+            <Composer
+              attach
+              focus={focus}
+              placeholder={start ? t('home.ask') : undefined}
+              onType={setTyped}
+              draft={draft}
+              prompts={prompts.data}
+              label={t('chat.send')}
+              busy={busy}
+              onStop={stop}
+              onSend={(text, files) => send(text, last?.id, files.length ? { files: files.map(({ name, mime, data }) => ({ name, mime, data })) } : undefined)}
             />
-          )}
-          <div ref={bottom} />
-        </div>
-      </div>
-      <div className="px-4 pt-2 pb-2">
-        <div className="mx-auto max-w-3xl">
-          <Composer
-            attach
-            draft={draft}
-            prompts={prompts.data}
-            label={t('chat.send')}
-            busy={busy}
-            onStop={stop}
-            onSend={(text, files) => send(text, last?.id, files.length ? { files: files.map(({ name, mime, data }) => ({ name, mime, data })) } : undefined)}
-          />
-          <div className="flex items-center justify-between gap-3 pt-2">
-            <ModelPicker models={models} />
-            <p className="flex-1 text-center text-sm text-ink-subtle">{t('chat.disclaimer')}</p>
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <ModelPicker models={models} />
+              <p className="flex-1 text-center text-sm text-ink-subtle">{t('chat.disclaimer')}</p>
+            </div>
           </div>
         </div>
+        {start && found?.(typed)}
+        {start && !typed.trim() && (
+          <section className="chat-tries">
+            <h2>{t('chat.tries')}</h2>
+            <div>
+              {tries.map(({ key, icon }) => (
+                <button key={key} type="button" onClick={() => setDraft({ text: t(`${key}Text`) })}>
+                  <Icon name={icon} />
+                  <b>{t(key)}</b>
+                  <small>{t(`${key}Hint`)}</small>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
@@ -477,12 +508,16 @@ function Allow({ call, left, onAllow }: { call: Confirm; left: number; onAllow: 
   );
 }
 
-/** Answer is what the assistant wrote, beside its mark. */
+/** Answer is what the assistant wrote, under its name. */
 function Answer({ children }: { children: ReactNode }) {
+  const t = useT();
   return (
-    <div className="flex gap-3">
-      <AiMark className="mt-0.5 size-8" />
-      <div className="min-w-0 flex-1">{children}</div>
+    <div className="chat-answer">
+      <p>
+        <AiGlyph />
+        {t('shell.assistant')}
+      </p>
+      {children}
     </div>
   );
 }
@@ -503,59 +538,59 @@ function Controls(props: {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const { message, index, count, busy } = props;
-  const button = 'rounded px-1.5 py-0.5 hover:bg-muted hover:text-ink disabled:opacity-40';
+  const mine = message.role === 'user';
+  const copy = copied ? t('chat.copied') : t('chat.copy');
   return (
-    <div className={`mt-1 flex flex-wrap items-center gap-1 text-sm text-ink-subtle ${message.role === 'user' ? '' : 'pl-9'}`}>
+    <div className="chat-deeds">
       {count > 1 && (
-        <>
-          <button type="button" className={button} aria-label={t('chat.prev')} disabled={index === 0} onClick={() => props.onPick(-1)}>
+        <div className="chat-pill">
+          <button type="button" aria-label={t('chat.prev')} disabled={index === 0} onClick={() => props.onPick(-1)}>
             ‹
           </button>
           <span>
             {index + 1}/{count}
           </span>
-          <button type="button" className={button} aria-label={t('chat.next')} disabled={index === count - 1} onClick={() => props.onPick(1)}>
+          <button type="button" aria-label={t('chat.next')} disabled={index === count - 1} onClick={() => props.onPick(1)}>
             ›
           </button>
-        </>
+        </div>
       )}
-      <button
-        type="button"
-        className={button}
-        onClick={() => {
-          void navigator.clipboard?.writeText(message.content);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        }}
-      >
-        {copied ? t('chat.copied') : t('chat.copy')}
-      </button>
-      {message.role !== 'user' && props.conversation && <Rate conversation={props.conversation} message={message} className={button} />}
-      {message.role === 'user' ? (
-        props.again && (
-          <button type="button" className={button} disabled={busy} onClick={props.onEdit}>
-            {t('chat.edit')}
+      <div className="chat-pill">
+        {!mine && props.conversation && <Rate conversation={props.conversation} message={message} />}
+        <button
+          type="button"
+          aria-label={copy}
+          title={copy}
+          onClick={() => {
+            void navigator.clipboard?.writeText(message.content);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          }}
+        >
+          <Icon name={copied ? 'check' : 'copy'} />
+        </button>
+        {mine && props.again && (
+          <button type="button" aria-label={t('chat.edit')} title={t('chat.edit')} disabled={busy} onClick={props.onEdit}>
+            <Icon name="compose" />
           </button>
-        )
-      ) : (
-        <>
-          {props.again && (
-            <>
-              <button type="button" className={button} disabled={busy} onClick={() => props.onRegenerate()}>
-                {t('chat.regenerate')}
-              </button>
-              <RetryWith models={props.models} disabled={busy} onPick={(id) => props.onRegenerate(id)} />
-            </>
-          )}
-          {message.model && props.models.length > 1 && <span className="px-1 text-ink-subtle">{label(props.models, message.model)}</span>}
-        </>
+        )}
+      </div>
+      {!mine && message.model && props.models.length > 1 && <span>{label(props.models, message.model)}</span>}
+      {!mine && props.again && (
+        <div className="chat-pill chat-again">
+          <button type="button" disabled={busy} onClick={() => props.onRegenerate()}>
+            <Icon name="again" />
+            {t('chat.regenerate')}
+          </button>
+          <RetryWith models={props.models} disabled={busy} onPick={(id) => props.onRegenerate(id)} />
+        </div>
       )}
     </div>
   );
 }
 
 /** Rate is the person's thumbs on an answer; pressing the chosen one again takes it back. */
-function Rate({ conversation, message, className }: { conversation: string; message: Message; className: string }) {
+function Rate({ conversation, message }: { conversation: string; message: Message }) {
   const t = useT();
   const client = useQueryClient();
   const [failed, setFailed] = useState(false);
@@ -573,10 +608,10 @@ function Rate({ conversation, message, className }: { conversation: string; mess
   };
   return (
     <>
-      <button type="button" className={className} aria-label={t('chat.good')} aria-pressed={message.rating === 1} onClick={() => void rate(1)}>
+      <button type="button" aria-label={t('chat.good')} aria-pressed={message.rating === 1} onClick={() => void rate(1)}>
         <Icon name="thumbUp" className={`size-4 ${message.rating === 1 ? 'text-link' : ''}`} />
       </button>
-      <button type="button" className={className} aria-label={t('chat.bad')} aria-pressed={message.rating === -1} onClick={() => void rate(-1)}>
+      <button type="button" aria-label={t('chat.bad')} aria-pressed={message.rating === -1} onClick={() => void rate(-1)}>
         <Icon name="thumbDown" className={`size-4 ${message.rating === -1 ? 'text-danger' : ''}`} />
       </button>
       {failed && <span className="text-danger">{t('common.error')}</span>}

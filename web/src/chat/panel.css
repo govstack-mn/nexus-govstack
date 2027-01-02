@@ -1,0 +1,269 @@
+/* The assistant's own menu at its left (Panel.tsx): a light sheet, with the row of the open conversation cut out of its right edge. */
+.talks {
+  --sheet: var(--ui-card);
+  --cut: var(--ui-page);
+  --side: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 0;
+  margin: 16px 0 16px 16px;
+  padding: 16px var(--side);
+  overflow: hidden auto;
+  border-radius: calc(26px * var(--ui-corner, 1));
+  background: var(--sheet);
+  box-shadow: 0 10px 30px -14px rgb(8 20 80 / 0.16);
+  color: var(--ui-text);
+  font-size: 16px;
+  scrollbar-width: none;
+}
+/* The mark of a trial environment lies in this corner. */
+body:has(> .gov-stage) .talks {
+  margin-bottom: 44px;
+}
+.talks > * {
+  flex: none;
+}
+.talks-head,
+.talks h3 {
+  display: flex;
+  align-items: center;
+}
+.talks h2 {
+  flex: 1;
+  padding-left: 10px;
+  font-size: 20px;
+  font-weight: 750;
+}
+.talks section {
+  margin: 0 calc(-1 * var(--side));
+  padding: 6px var(--side) 0;
+  border-top: 1px solid var(--ui-line);
+}
+.talks h3 {
+  justify-content: space-between;
+  min-height: 44px;
+  padding-left: 10px;
+  color: var(--ui-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.talks p {
+  color: var(--ui-muted);
+  padding: 2px 10px 8px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.talks-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: calc(12px * var(--ui-corner, 1));
+  text-align: left;
+  cursor: pointer;
+}
+.talks-row > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.talks-line {
+  position: relative;
+  display: flex;
+}
+.talks-row:hover,
+.talks-line:hover > .talks-row,
+.talks-press:hover {
+  background: color-mix(in srgb, var(--ui-text) 6%, transparent);
+}
+.talks-row > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+/* The open conversation is of the page: the sheet is cut away to its edge, round at both corners. */
+.talks-line:has(> [aria-current]) {
+  --corner: 14px;
+  margin-right: calc(-1 * var(--side));
+  border-radius: 22px 0 0 22px;
+  background: var(--cut);
+}
+.talks-line:has(> [aria-current])::before,
+.talks-line:has(> [aria-current])::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: var(--corner);
+  height: var(--corner);
+  pointer-events: none;
+}
+.talks-line:has(> [aria-current])::before {
+  bottom: 100%;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--corner) - 0.5px), var(--cut) var(--corner));
+}
+.talks-line:has(> [aria-current])::after {
+  top: 100%;
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--corner) - 0.5px), var(--cut) var(--corner));
+}
+.talks-line > .talks-row[aria-current],
+.talks-line:hover > .talks-row[aria-current] {
+  background: none;
+  color: var(--color-link);
+  font-weight: 650;
+}
+/* What is in a project begins under its name. */
+.talks-in .talks-row > svg {
+  display: none;
+}
+.talks .talks-in {
+  padding-left: 32px;
+}
+.talks p.talks-in {
+  padding-left: 42px;
+}
+.talks-press {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: calc(12px * var(--ui-corner, 1));
+  cursor: pointer;
+}
+/* With a mouse the button of a row shows when one is on the row, and the name has its room till then. */
+@media (hover: hover) {
+  .talks-more-of {
+    position: absolute;
+    right: 0;
+    opacity: 0;
+  }
+  .talks-line:is(:hover, :focus-within) > .talks-more-of,
+  .talks-more-of[data-open] {
+    opacity: 1;
+  }
+  .talks-line:is(:hover, :focus-within) > .talks-row {
+    padding-right: 46px;
+  }
+}
+.talks-more-of > [role='menu'] {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  z-index: 10;
+  width: 220px;
+  padding: 6px;
+  border: max(1px, var(--ui-border)) solid var(--ui-line);
+  border-radius: calc(14px * var(--ui-corner, 1));
+  background: var(--color-page);
+  color: var(--ui-text);
+  box-shadow: 0 14px 36px rgb(8 20 80 / 0.24);
+}
+.talks [role='menuitem'] {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-radius: calc(10px * var(--ui-corner, 1));
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.talks [role='menuitem']:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ui-text) 8%, transparent);
+}
+.talks [role='group'] {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ui-line);
+}
+.talks [role='group'] > p {
+  padding: 4px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.talks input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  margin: 2px 0;
+  padding: 0 12px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: calc(12px * var(--ui-corner, 1));
+  background: var(--ui-card);
+  color: var(--ui-text);
+}
+.talks-more {
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--color-link);
+  font-weight: 600;
+  cursor: pointer;
+}
+.talks :focus-visible {
+  outline: 3px solid var(--color-link);
+  outline-offset: -3px;
+}
+.talks[data-folded] {
+  align-items: center;
+  padding: 12px 6px;
+}
+.talks-beside {
+  display: grid;
+  grid-template: minmax(0, 1fr) / 296px minmax(0, 1fr);
+  height: 100%;
+}
+.talks-beside:has(> .talks[data-folded]) {
+  grid-template-columns: 74px minmax(0, 1fr);
+}
+/* In the menu of a phone it is the whole drawer. */
+.frame-drawer > .talks {
+  box-sizing: border-box;
+  height: calc(100% - 20px);
+  margin: 10px;
+}
+/* A new conversation, and the search beside it. */
+.talks-begin {
+  display: flex;
+  gap: 8px;
+}
+.talks-new {
+  flex: 1;
+  justify-content: center;
+  border-radius: 23px;
+  background: var(--ui-c1);
+  color: var(--ui-on-c1);
+  font-weight: 650;
+}
+.talks-new > span {
+  flex: none;
+}
+.talks-new:hover {
+  background: color-mix(in oklab, var(--ui-c1) 86%, var(--ui-c5));
+}
+.talks-begin > .talks-press,
+.talks[data-folded] > .talks-press:last-child {
+  border-radius: 50%;
+  background: light-dark(var(--ui-c5), var(--ui-card-2));
+  color: light-dark(var(--ui-on-c5), var(--ui-text));
+}
+.talks-count {
+  flex: none;
+  min-width: 26px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--ui-text) 8%, transparent);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+}

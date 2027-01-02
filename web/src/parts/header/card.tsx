@@ -11,7 +11,7 @@ const MOST = 5;
 
 /** The card that Soft, Sheet and Two-tone share. The stylesheet of a design gives it its shape. */
 export function HeaderCard({ look, ...props }: HeaderProps & { look: string }) {
-  const { title, before, note, back, search, notice, beside, user, action, children } = props;
+  const { title, before, note, back, search, notice, user, action, children } = props;
   const bar = useRef<HTMLElement>(null);
   const header = useHeader(props, bar, { most: MOST, small: true });
   const { labels, shown, lines } = header;
@@ -132,7 +132,6 @@ export function HeaderCard({ look, ...props }: HeaderProps & { look: string }) {
             )}
           </div>
         )}
-        {beside}
         {user && (
           <div className="header-card-place" {...header.place('user')}>
             <button type="button" className="header-card-piece" data-opener aria-label={user.name} aria-haspopup="menu" aria-expanded={shown === 'user'} aria-controls={shown === 'user' ? header.panel('user') : undefined} onClick={() => header.toggle('user')}>

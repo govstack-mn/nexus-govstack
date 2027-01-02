@@ -88,8 +88,7 @@
 [data-look='crystal'] .topbar > .frame-brand img {
   box-shadow: none;
 }
-[data-look='crystal'] .topbar :is(.topbar-piece, .frame-open, .frame-home),
-[data-look='crystal'] .frame .frame-ai button {
+[data-look='crystal'] .topbar :is(.topbar-piece, .frame-open, .frame-home) {
   border-radius: 26px;
   box-shadow: var(--rim-light), var(--afloat);
   backdrop-filter: var(--blur);
@@ -122,7 +121,7 @@
   clip-path: none;
   transform-origin: 50% 0;
 }
-[data-look='crystal'] .topbar :is(.topbar-search, .topbar-notice, .topbar-person) .topbar-panel {
+[data-look='crystal'] .topbar :is(.topbar-notice, .topbar-person) .topbar-panel {
   left: auto;
   min-width: 100%;
   transform-origin: calc(100% - 60px) 0;
@@ -201,7 +200,7 @@
 }
 
 /* The ring of light. An element that is open has a shape of its own there (bar.css), so it is left out. */
-[data-look='crystal'] .topbar :is(.topbar-place:not([data-open]) > .topbar-piece, .frame-open, .frame-home, .frame-ai button)::after,
+[data-look='crystal'] .topbar :is(.topbar-place:not([data-open]) > .topbar-piece, .frame-open, .frame-home)::after,
 [data-look='crystal'] .frame .side-menu-nest > .side-menu-nav::after,
 [data-look='crystal'] .ui-tabs:not(.rounded-card *)::after {
   content: '';
@@ -216,7 +215,7 @@
     linear-gradient(#000 0 0);
   pointer-events: none;
 }
-[data-look='crystal'] .topbar :is(.frame-open, .frame-home, .frame-ai button),
+[data-look='crystal'] .topbar :is(.frame-open, .frame-home),
 [data-look='crystal'] .ui-tabs:not(.rounded-card *) {
   position: relative;
 }
@@ -317,11 +316,6 @@
 [data-look='crystal'] .ui-button.bg-card.text-danger {
   color: light-dark(var(--color-danger), color-mix(in oklab, var(--color-danger) 45%, white));
 }
-/* What I wrote is a drop too: its pale ground is lost on the page by day. */
-[data-look='crystal'] .rounded-mine.bg-accent {
-  background: var(--drop);
-  box-shadow: var(--drop-rim);
-}
 /* A row of tabs on the page is a pane with its drop; on a card it stays as it is. */
 [data-look='crystal'] .ui-tabs:not(.rounded-card *) {
   border-color: transparent;
@@ -337,8 +331,36 @@
   --veil: color-mix(in srgb, var(--ui-page) 78%, transparent);
   background: radial-gradient(closest-side, var(--veil) 62%, transparent);
 }
-[data-look='crystal'] .frame .frame-beside .ui-talk {
-  background: none;
+/* The assistant's own menu is the same pane of glass as the other menu, and so is the panel one asks in. */
+[data-look='crystal'] .frame .talks,
+[data-look='crystal'] .chat[data-start] > .chat-box {
+  border-color: transparent;
+  background: var(--sheen), var(--glass);
+  box-shadow: var(--rim-light), var(--afloat);
+  backdrop-filter: var(--blur);
+}
+[data-look='crystal'] .frame .frame-drawer .talks {
+  background: var(--glass-thick);
+  backdrop-filter: var(--blur-beside);
+  pointer-events: auto;
+}
+[data-look='crystal'] .frame .talks {
+  --cut: var(--glass-over);
+}
+/* Glass is not cut: the open conversation is a drop on it. */
+[data-look='crystal'] .talks-line:has(> [aria-current]) {
+  margin-right: 0;
+  border-radius: 22px;
+}
+[data-look='crystal'] .talks-line:has(> [aria-current])::before,
+[data-look='crystal'] .talks-line:has(> [aria-current])::after {
+  display: none;
+}
+[data-look='crystal'] .chat-tries button,
+[data-look='crystal'] .chat[data-start] .chat-ask > form,
+[data-look='crystal'] .chat-off:not([aria-pressed='true']) {
+  border-color: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.2));
+  background: var(--glass-over);
 }
 /* On a phone the menu floats over the page by itself, with no sheet under it; the page is darkened there, so the glass is thicker. */
 [data-look='crystal'] .frame .frame-drawer {

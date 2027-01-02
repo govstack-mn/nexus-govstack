@@ -84,8 +84,6 @@ export type HeaderProps = {
   back?: { label: string; href: string; onClick?: HeaderItem['onClick'] };
   search?: HeaderSearch;
   notice?: HeaderNotice;
-  /** nexus: one more sign, between what waits and the person. */
-  beside?: ReactNode;
   user?: HeaderUser;
   /** The one thing to do on this page. `short` takes the place of `label` in a narrow header. `icon` is any sign that takes its colour from `currentColor`. */
   action?: HeaderItem & { short?: string; icon?: ReactNode };

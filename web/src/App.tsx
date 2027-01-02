@@ -8,7 +8,7 @@ import { ApiError, SIGNED_OUT, request } from './lib/api';
 import { errorText, langAtom, useT } from './lib/i18n';
 import { SignIn } from './auth/SignIn';
 import { EIDReturn } from './auth/EIDReturn';
-import { Conversations, Offers, Sidebar, Talks } from './shell/Sidebar';
+import { Offers, Sidebar } from './shell/Sidebar';
 import { Tab } from './apps/Tab';
 import { Consent } from './auth/Consent';
 import { takeShareToken } from './share/token';
@@ -19,7 +19,10 @@ import { apply, themeAtom } from './lib/theme';
 import { useWorn, wear } from './look/wear';
 import { Header, useMenu, useWide } from './shell/Header';
 import { Menu, foldedAtom } from './shell/Menu';
-import { Beside, BesideButton, besideAtom, wholeAtom } from './shell/Beside';
+import { Panel, useProjects } from './chat/Panel';
+import { Action } from './home/Action';
+import { Found } from './home/Found';
+import './home/home.css';
 import { Places } from './gerege/Places';
 import { Tabs, tuckedAtom } from './gerege/Tabs';
 import { Loading } from './ui';
@@ -178,10 +181,9 @@ export function App() {
           }
         />
       ))}
-      {['/chat', '/c/:id'].map((path) => (
+      {['/', '/c/:id'].map((path) => (
         <Route key={path} path={path} element={<Shell me={me.data} onSignOut={signOut} />} />
       ))}
-      {!platform.has('assistant') && ['/', '*'].map((path) => <Route key={path} path={path} element={<Navigate to={platform.home} replace />} />)}
       {Object.entries(moved).map(([from, part]) => (
         <Route key={from} path={from} element={<Navigate to={settingsPath(part)} replace />} />
       ))}
@@ -224,7 +226,7 @@ export function App() {
       {platform.has('assistant') && (
         <>
           <Route
-            path="/"
+            path="/work"
             element={
               <Shell me={me.data} onSignOut={signOut}>
                 <Front key={me.data.workspace_id} me={me.data} />
@@ -239,9 +241,9 @@ export function App() {
               </Shell>
             }
           />
-          <Route path="*" element={<Navigate to="/" replace />} />
         </>
       )}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
@@ -273,50 +275,33 @@ function Back({ to }: { to: string }) {
 
 /**
  * Shell is the frame round every page: the header along the top edge, and under
- * it the places on a blue case, the page, and when asked for the panel on the
- * right. The assistant's page has its conversations beside it. A phone has the places in the menu, and the conversations behind a button over the assistant.
+ * it the places and the page. Without a page it is the home: the assistant, one
+ * field to search and ask in, with its own menu (chat/Panel) in place of the
+ * places and Action at its right. A phone has what is at the left in the menu.
  */
 function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; children?: ReactNode }) {
   const t = useT();
-  const { id = null } = useParams();
-  const navigate = useNavigate();
-  const { pathname, state } = useLocation();
-  // A question asked on the home page, to be sent once.
-  const ask = typeof state?.ask === 'string' ? state.ask : undefined;
+  const { pathname } = useLocation();
   const menu = useMenu(pathname);
-  const roomy = useWide('(min-width: 80rem)');
-  // The conversations' own page has the assistant on the whole of it, so no panel for it.
-  const aside = !!children;
-  const [asked] = useAtom(besideAtom);
-  const ample = useWide('(min-width: 96rem)');
-  const tablet = useWide('(min-width: 48rem)');
-  const beside = aside && asked && tablet;
-  const [whole] = useAtom(wholeAtom);
-  // An app in a frame, the panel on the right, and on a smaller screen a conversation, need the room more than the words of the places.
-  const slim = /^\/apps\/./.test(pathname) || (!children && !roomy) || (beside && roomy && !ample);
+  // An app in a frame needs the room more than the words of the places.
+  const slim = /^\/apps\/./.test(pathname);
   const [folded, setFolded] = useAtom(foldedAtom);
   const [tucked, setTucked] = useAtom(tuckedAtom);
   const [here, setHere] = useState(true);
   useEffect(() => setHere(true), [slim]);
-  const go = (next: string | null) => {
-    menu.close();
-    navigate(next ? `/c/${next}` : '/chat');
-  };
   const page = (
-    <div className="frame-page" inert={beside && whole}>
+    <div className="frame-page">
       <div className="mx-auto w-full max-w-xl px-4 pt-3 empty:hidden">
         <Offers />
       </div>
-      {!menu.wide && !children && <Talks current={id} onOpen={go} />}
-      <div className="flex min-h-0 flex-1">
-        {menu.wide && !children && (
-          <aside className="my-4 ml-4 w-64 shrink-0 overflow-y-auto rounded-card bg-card p-3">
-            <Conversations current={id} onOpen={go} />
-          </aside>
+      <div className="[container-type:size] min-h-0 flex-1">
+        {children ? (
+          <main className="h-full overflow-hidden">
+            <Suspense fallback={loading}>{children}</Suspense>
+          </main>
+        ) : (
+          <Assistant me={me} />
         )}
-        <main className="min-w-0 flex-1 overflow-hidden">
-          <Suspense fallback={loading}>{children ?? <Chat id={id} ask={ask} onStarted={(started) => navigate(`/c/${started}`, { replace: true })} />}</Suspense>
-        </main>
       </div>
     </div>
   );
@@ -324,6 +309,8 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   const social = worn.look === 'gerege';
   const shut = slim ? here : social ? tucked : folded;
   const fold = slim ? setHere : social ? setTucked : setFolded;
+  const places = !!children;
+  const talk = pathname.startsWith('/c/') ? pathname.slice(3) : null;
   return (
     <div className="frame" data-theme={worn.dark ? 'dark' : 'light'} style={worn.style}>
       <div className={social ? 'frame-head' : 'frame-head frame-bar'}>
@@ -331,14 +318,18 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
           me={me}
           onSignOut={onSignOut}
           menu={menu.wide ? undefined : menu}
-          onUnfold={social && menu.wide && shut ? () => fold(false) : undefined}
-          beside={<BesideButton whole={!tablet || !children} />}
+          onUnfold={places && social && menu.wide && shut ? () => fold(false) : undefined}
         />
       </div>
-      {social && !menu.wide && <Tabs me={me} />}
+      {places && social && !menu.wide && <Tabs me={me} />}
       <div className="frame-body">
         <div className="frame-main">
-          {menu.wide && social ? (
+          {menu.wide && !places ? (
+            <div className="talks-beside">
+              <Panel current={talk} />
+              {page}
+            </div>
+          ) : menu.wide && social ? (
             <div className="gerege-body">
               {!shut && <Places me={me} onFold={() => fold(true)} />}
               {page}
@@ -351,16 +342,42 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
             page
           )}
         </div>
-        {beside && <Beside me={me} />}
       </div>
       {menu.open && (
         <>
           <button type="button" tabIndex={-1} aria-label={t('shell.closeMenu')} className="absolute inset-0 z-34 bg-black/45" onClick={menu.close} />
           <aside ref={menu.box} className="frame-drawer">
-            <Sidebar me={me} />
+            {places ? <Sidebar me={me} /> : <Panel current={talk} onGo={menu.close} />}
           </aside>
         </>
       )}
+    </div>
+  );
+}
+
+/** Assistant is the home page, or one conversation, with Action at its right. */
+function Assistant({ me }: { me: Me }) {
+  const { id = null } = useParams();
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  // On a phone the keyboard would cover the page, unless one came for the field.
+  const roomy = useWide('(min-width: 64rem)');
+  const project = useProjects().find((p) => p.id === state?.project);
+  return (
+    <div className="start">
+      <main>
+        <Suspense fallback={loading}>
+          <Chat
+            id={id}
+            person={me.name}
+            focus={roomy || state?.focus === true}
+            project={project}
+            found={(typed) => <Found me={me} typed={typed} />}
+            onStarted={(started) => navigate(`/c/${started}`, { replace: true })}
+          />
+        </Suspense>
+      </main>
+      <Action me={me} />
     </div>
   );
 }

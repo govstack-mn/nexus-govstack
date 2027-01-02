@@ -5,6 +5,7 @@ DELETE /api/v1/invitations/{id} | internal/server/app.(*Service).signedIn-fm > i
 DELETE /api/v1/me/apps/{slug} | internal/server/app.(*Service).signedIn-fm | internal/domain/apps.(*Handlers).HandleUninstallUserApp-fm
 DELETE /api/v1/me/authentication/passkeys/{id} | internal/server/app.(*Service).signedIn-fm | internal/domain/auth.(*Handlers).HandlePasskeyDelete-fm
 DELETE /api/v1/me/phone | internal/server/app.(*Service).signedIn-fm | internal/domain/profile.(*Handlers).HandleRemovePhone-fm
+DELETE /api/v1/me/projects/{id} | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleDeleteProject-fm
 DELETE /api/v1/me/prompts/{id} | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleDeletePrompt-fm
 DELETE /api/v1/members/{id} | internal/server/app.(*Service).signedIn-fm > internal/domain/auth.(*Handlers).RequireAdmin-fm | internal/domain/access.(*Handlers).HandleRemoveMember-fm
 DELETE /api/v1/oauth-clients/{clientID} | internal/server/app.(*Service).signedIn-fm > (*Handlers).RequirePermissionOrOwnHome | internal/domain/oauthclients.(*Handlers).handleDeleteApp-fm
@@ -57,6 +58,7 @@ GET /api/v1/me/instructions | internal/server/app.(*Service).signedIn-fm | inter
 GET /api/v1/me/invitations | internal/server/app.(*Service).signedIn-fm | internal/domain/identity.(*Handlers).HandlePendingInvitations-fm
 GET /api/v1/me/phone | internal/server/app.(*Service).signedIn-fm | internal/domain/profile.(*Handlers).HandleGetPhone-fm
 GET /api/v1/me/preferences | internal/server/app.(*Service).signedIn-fm | internal/domain/profile.(*Handlers).HandleGetPreferences-fm
+GET /api/v1/me/projects | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleProjects-fm
 GET /api/v1/me/prompts | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandlePrompts-fm
 GET /api/v1/me/sessions | internal/server/app.(*Service).signedIn-fm | internal/domain/auth.(*Handlers).HandleOwnSessions-fm
 GET /api/v1/me/workspaces | internal/server/app.(*Service).signedIn-fm | internal/domain/auth.(*Handlers).HandleWorkspaces-fm
@@ -129,6 +131,7 @@ POST /api/v1/me/identities/unlink | internal/server/app.(*Service).signedIn-fm |
 POST /api/v1/me/invitations/{id} | internal/server/app.(*Service).signedIn-fm | internal/domain/identity.(*Handlers).HandleAnswerInvitation-fm
 POST /api/v1/me/phone/confirm | internal/server/app.(*Service).signedIn-fm > SharedRateLimitMiddleware[login] | internal/domain/profile.(*Handlers).HandleConfirmPhone-fm
 POST /api/v1/me/phone/start | internal/server/app.(*Service).signedIn-fm > SharedRateLimitMiddleware[login] | internal/domain/profile.(*Handlers).HandleStartPhone-fm
+POST /api/v1/me/projects | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleCreateProject-fm
 POST /api/v1/me/prompts | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleCreatePrompt-fm
 POST /api/v1/me/sessions/{id}/revoke | internal/server/app.(*Service).signedIn-fm | internal/domain/auth.(*Handlers).HandleRevokeOwnSession-fm
 POST /api/v1/oauth-clients/ | internal/server/app.(*Service).signedIn-fm > (*Handlers).RequirePermissionOrOwnHome | internal/domain/oauthclients.(*Handlers).handleCreateApp-fm
@@ -153,6 +156,7 @@ PUT /api/v1/apps/{slug}/* | internal/server/app.(*Service).signedIn-fm | interna
 PUT /api/v1/conversations/{id}/messages/{message}/feedback | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleFeedback-fm
 PUT /api/v1/me/instructions | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleSetInstructions-fm
 PUT /api/v1/me/preferences | internal/server/app.(*Service).signedIn-fm | internal/domain/profile.(*Handlers).HandleUpdatePreferences-fm
+PUT /api/v1/me/projects/{id} | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleUpdateProject-fm
 PUT /api/v1/me/prompts/{id} | internal/server/app.(*Service).signedIn-fm | internal/domain/chat.(*Handlers).HandleUpdatePrompt-fm
 PUT /api/v1/me/username | internal/server/app.(*Service).signedIn-fm > SharedRateLimitMiddleware[login] | RequireSignInMethod
 PUT /api/v1/members/{id}/role | internal/server/app.(*Service).signedIn-fm > internal/domain/auth.(*Handlers).RequireAdmin-fm | internal/domain/access.(*Handlers).HandleSetRole-fm

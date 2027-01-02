@@ -7,6 +7,10 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
+- **Changed:** Home is the AI assistant. One field searches and asks, and what one can do floats in from the right, by an ear one presses or pulls. The earlier home is “Workspace” (`/work`), behind
+  the nine dots of the header. The search and AI buttons left the header. The menu begins with the dashboard.
+- **Added:** The assistant's own menu at its left: a new conversation, a search, projects and the newest conversations. Conversations are kept together in
+  projects (`/me/projects`, `conversations.project_id`, migration 00009).
 - **Changed:** The menu of a phone has the places only. The earlier conversations open from “Recent” over the AI assistant.
 - **Changed:** In “Glass” what opens (team, person, news, search, AI assistant) is clear glass one sees the page through. The chosen row and the signs are drops
   of glass, not grey.

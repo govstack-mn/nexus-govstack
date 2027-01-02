@@ -194,9 +194,10 @@ the same transaction.
 | --- | --- |
 | `GET /conversations?archived=` | your conversations in this workspace, pinned first; the archive with `archived=true`. Temporary ones are not listed |
 | `POST /conversations/search` `{q, archived?}` | the same list, with `q` looked for in titles and messages. What somebody searches for is personal, so it is in the body and not in the URL |
-| `POST /conversations` `{title?, temporary?}` | a new conversation; a `temporary` one is deleted by a sweep after 24 hours (`expires_at`) |
+| `POST /conversations` `{title?, temporary?, project_id?}` | a new conversation; a `temporary` one is deleted by a sweep after 24 hours (`expires_at`) |
 | `GET /conversations/{id}` | the conversation and its whole tree of messages |
-| `PATCH /conversations/{id}` `{title?, pinned?, archived?}` / `DELETE` | rename, pin / delete for good |
+| `PATCH /conversations/{id}` `{title?, pinned?, archived?, project_id?}` / `DELETE` | rename, pin, put in a project (`project_id: ""` takes it out) / delete for good |
+| `GET /me/projects`, `POST` `{name}`, `PUT /me/projects/{id}` `{name}` / `DELETE` | your own projects to keep conversations in (`workspace.projects`, `owner_isolation`). Deleting one leaves its conversations |
 | `POST /conversations/{id}/messages` `{text, parent_id?, confirm?, model?, files?}` | ask: the question is kept and the assistant answers. Without `parent_id` it follows the last message; `00000000-…` starts a new tree (editing the first question) |
 | `POST /conversations/{id}/messages/{message}/answers?model=` | another answer to that question (a branch), with another model if you like; also asks again after a failure |
 | `PUT /conversations/{id}/messages/{message}/feedback` `{rating: 1\|-1\|0, note?}` | 👍 or 👎 for an answer; `0` takes it back (`workspace.message_feedback`) |

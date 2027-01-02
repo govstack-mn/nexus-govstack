@@ -27,9 +27,9 @@ export type Methods = {
   samples?: boolean;
 };
 
-/** What a platform is for. The assistant is in the header of each; as a place it has the first page. */
+/** What a platform is for. The assistant is the first page of each; as a place it brings the work page and the dashboard. */
 export type Place = 'assistant' | 'apps' | 'developer';
-const homes: Record<Place, string> = { assistant: '/', apps: '/apps', developer: '/keys' };
+const works: Record<Place, string> = { assistant: '/work', apps: '/apps', developer: '/keys' };
 
 export const useMethods = () => useQuery({ queryKey: ['signin-methods'], queryFn: () => request<Methods>('GET', '/auth/sso/config'), staleTime: 60_000 });
 
@@ -39,7 +39,7 @@ export const useMethods = () => useQuery({ queryKey: ['signin-methods'], queryFn
  */
 export function usePlatform() {
   const { data, isPending } = useMethods();
-  const listed = Array.isArray(data?.places) ? data.places.filter((p): p is Place => p in homes) : [];
+  const listed = Array.isArray(data?.places) ? data.places.filter((p): p is Place => p in works) : [];
   const places: Place[] = listed.length > 0 ? listed : ['assistant', 'apps'];
   const name = data?.name || 'Nexus';
   useEffect(() => {
@@ -54,6 +54,8 @@ export function usePlatform() {
     look: data?.look,
     samples: data?.samples === true,
     has: (place: Place) => places.includes(place),
-    home: homes[places[0]!],
+    /** The first page is the assistant on every platform; the work is behind the nine dots of the header. */
+    home: '/',
+    work: works[places[0]!],
   };
 }

@@ -14,6 +14,7 @@ DELETE /api/v1/me/authentication/passkeys/{id}
 DELETE /api/v1/me/connectors/{id}
 DELETE /api/v1/me/notifications/email-mutes/{kind}
 DELETE /api/v1/me/phone
+DELETE /api/v1/me/projects/{id}
 DELETE /api/v1/me/prompts/{id}
 DELETE /api/v1/me/received/{id}
 DELETE /api/v1/me/skills/{id}
@@ -88,6 +89,7 @@ GET /api/v1/me/notifications/email-mutes
 GET /api/v1/me/notifications/unread-count
 GET /api/v1/me/phone
 GET /api/v1/me/preferences
+GET /api/v1/me/projects
 GET /api/v1/me/prompts
 GET /api/v1/me/received
 GET /api/v1/me/received/{id}
@@ -189,6 +191,7 @@ POST /api/v1/me/notifications/read-all
 POST /api/v1/me/notifications/{id}/read
 POST /api/v1/me/phone/confirm
 POST /api/v1/me/phone/start
+POST /api/v1/me/projects
 POST /api/v1/me/prompts
 POST /api/v1/me/sessions/{id}/revoke
 POST /api/v1/me/skills
@@ -223,6 +226,7 @@ PUT /api/v1/conversations/{id}/messages/{message}/feedback
 PUT /api/v1/me/instructions
 PUT /api/v1/me/notifications/email-mutes/{kind}
 PUT /api/v1/me/preferences
+PUT /api/v1/me/projects/{id}
 PUT /api/v1/me/prompts/{id}
 PUT /api/v1/me/username
 PUT /api/v1/members/{id}/role

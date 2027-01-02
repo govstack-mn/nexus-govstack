@@ -226,6 +226,7 @@ var platformTables = map[string]table{
 	"message_feedback":    {"workspace", "a member's ratings of the answers in their own conversations"},
 	"member_instructions": {"workspace", "what a member asks the assistant to keep in mind, in this workspace"},
 	"prompts":             {"workspace", "a member's saved prompts, in this workspace"},
+	"projects":            {"workspace", "the folders a member keeps their own conversations in"},
 	"message_files":       {"workspace", "the files a member attached to their own questions"},
 	"conversation_shares": {"workspace", "read-only snapshots a member shared of their own conversations"},
 	"role_permissions":    {"workspace", "access control"},

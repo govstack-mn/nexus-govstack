@@ -204,7 +204,7 @@ describe('Chat', () => {
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async (input) => (String(input).endsWith('/conversations') ? json({ ...kept, expires_at: '2026-12-21T00:00:00Z' }, 201) : sse()));
     renderWith(<Chat id={null} onStarted={() => undefined} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Түр чат' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Түр чат/ }));
     expect(screen.getByText(/24 цагийн дараа/)).toBeInTheDocument();
     await userEvent.type(screen.getByRole('textbox'), 'нууц{Enter}');
     await waitFor(() => expect(fetch).toHaveBeenCalled());

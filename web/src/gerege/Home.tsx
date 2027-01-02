@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { Conversation, Me, Member } from '../lib/types';
 import { errorText, useT } from '../lib/i18n';
 import { request } from '../lib/api';
-import { day } from '../lib/date';
 import { usePlatform } from '../lib/platform';
 import { Launch } from '../apps/Apps';
 import { opens, useStore } from '../apps/store';
 import { titled } from '../apps/known';
 import { conversationsKey } from '../chat/keys';
-import { useTodo } from '../home/todo';
 import { roleKey } from '../settings/Members';
 import { settingsPath } from '../settings/path';
 import { Icon, type IconName } from '../shell/icons';
@@ -25,11 +23,11 @@ import { dayAt, on } from './days';
 /** SHOWN is how many systems, conversations and people stand here; the rest are on their own page. */
 const SHOWN = 6;
 
-const tabs = ['all', 'systems', 'talks'] as const;
+const tabs = ['all', 'systems'] as const;
 
 /**
- * Home of this design: the assistant to ask, and under it what one has, in the
- * middle; the day, what to look at and the people of the team on the right.
+ * Home of this design: what one has, in the middle; the day and the people of
+ * the team on the right.
  * Everything is the person's own, as on the other home (../home).
  */
 export function Home({ me }: { me: Me }) {
@@ -45,7 +43,6 @@ export function Home({ me }: { me: Me }) {
   const conversations = talks.data?.conversations ?? [];
   const mine = store.entries.filter(opens);
   const people = members.data?.members ?? [];
-  const todo = useTodo(me, store.entries, people);
   const name = me.name || me.email;
   const own = team ? me.workspace_name : t('home.own');
 
@@ -54,13 +51,12 @@ export function Home({ me }: { me: Me }) {
       <div className="gerege-home">
         <h1 className="sr-only">{own}</h1>
         <div className="gerege-stream">
-          <Ask me={me} invites={team && me.is_admin} />
           <div className="gerege-tabs">
             {tabs
               .filter((v) => v !== 'systems' || apps)
               .map((v) => (
                 <button key={v} type="button" aria-pressed={tab === v} onClick={() => setTab(v)}>
-                  {t(v === 'all' ? 'gerege.all' : v === 'systems' ? 'gerege.systems' : 'gerege.talks')}
+                  {t(v === 'all' ? 'gerege.all' : 'gerege.systems')}
                 </button>
               ))}
           </div>
@@ -109,45 +105,9 @@ export function Home({ me }: { me: Me }) {
               </ul>
             </section>
           )}
-          {tab !== 'systems' && (
-            <section>
-              <Head title={t('shell.recent')} />
-              <Failure error={talks.error} />
-              {talks.isLoading && <Loading />}
-              {talks.isSuccess && conversations.length === 0 && <p className="text-ink-muted">{t('shell.empty')}</p>}
-              <ul className="gerege-rows">
-                {(tab === 'all' ? conversations.slice(0, SHOWN) : conversations).map((c) => (
-                  <li key={c.id}>
-                    <Sign name={c.pinned ? 'pin' : 'chat'} />
-                    <div>
-                      <Link to={`/c/${c.id}`} className="gerege-open">
-                        {c.title || t('shell.new')}
-                      </Link>
-                    </div>
-                    <time>{day(c.updated_at)}</time>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
         <div className="gerege-beside">
           {!talks.error && <Calendar talks={conversations} />}
-          {todo.length > 0 && (
-            <section>
-              <Head title={t('gerege.todo')} />
-              <ul className="gerege-todo">
-                {todo.map((one) => (
-                  <li key={one.href}>
-                    <Link to={one.href}>
-                      <Icon name={one.icon} className="size-[18px]" />
-                      <span>{one.text}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
           {team && (
             <section>
               <Head
@@ -169,47 +129,6 @@ export function Home({ me }: { me: Me }) {
         </div>
       </div>
     </div>
-  );
-}
-
-/** Ask is a question to the assistant, which its own page sends. */
-function Ask({ me, invites }: { me: Me; invites: boolean }) {
-  const t = useT();
-  const navigate = useNavigate();
-  const [text, setText] = useState('');
-  return (
-    <form
-      className="gerege-ask"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const ask = text.trim();
-        if (ask) navigate('/chat', { state: { ask } });
-      }}
-    >
-      <div>
-        <Person name={me.name || me.email} />
-        <input aria-label={t('gerege.askAbout')} placeholder={t('gerege.askAbout')} value={text} onChange={(e) => setText(e.target.value)} />
-        <button type="submit" disabled={!text.trim()} aria-label={t('gerege.send')} title={t('gerege.send')}>
-          <Icon name="send" />
-        </button>
-      </div>
-      <div>
-        <Link to="/chat">
-          <Icon name="chat" />
-          {t('shell.new')}
-        </Link>
-        <Link to={settingsPath('connectors')}>
-          <Icon name="plug" />
-          {t('gerege.connect')}
-        </Link>
-        {invites && (
-          <Link to={settingsPath('members')}>
-            <Icon name="users" />
-            {t('gerege.invite')}
-          </Link>
-        )}
-      </div>
-    </form>
   );
 }
 
