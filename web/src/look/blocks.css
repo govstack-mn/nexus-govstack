@@ -280,3 +280,10 @@
     outline: 2px solid Highlight;
   }
 }
+
+/* The report's table leaves out what was begun and called off where the page is narrow: both stand in the figures over it. */
+@container (max-width: 879px) {
+  .ui-sums .table-two-tone :is(th, td):is(:nth-child(3), :nth-child(5)) {
+    display: none;
+  }
+}

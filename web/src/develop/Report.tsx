@@ -161,22 +161,24 @@ function Lines({ title, lines, time }: { title: string; lines: Line[]; time: (s:
   const t = useT();
   if (lines.length === 0) return null;
   return (
-    <TableTwoTone<Line>
-      locale="mn"
-      title={title}
-      note={t('home.count', { n: String(lines.length) })}
-      rowKey="name"
-      selectable={false}
-      rows={lines.map((l) => ({ ...l, name: l.name || '–' }))}
-      columns={[
-        { key: 'name', title: t('develop.name') },
-        { key: 'done', title: t('develop.done'), type: 'number' },
-        { key: 'begun', title: t('develop.begun'), type: 'number', wide: true },
-        { key: 'open', title: t('develop.left'), type: 'number' },
-        { key: 'cancelled', title: t('develop.cancelled'), type: 'number', wide: true },
-        { key: 'failures', title: t('develop.sentBack'), type: 'number', wide: true },
-        { key: 'minutes', title: t('develop.median'), type: 'number', wide: true, render: (l) => time(l) },
-      ]}
-    />
+    <div className="ui-sums">
+      <TableTwoTone<Line>
+        locale="mn"
+        title={title}
+        note={t('home.count', { n: String(lines.length) })}
+        rowKey="name"
+        selectable={false}
+        rows={lines.map((l) => ({ ...l, name: l.name || '–' }))}
+        columns={[
+          { key: 'name', title: t('develop.name') },
+          { key: 'done', title: t('develop.done'), type: 'number' },
+          { key: 'begun', title: t('develop.begun'), type: 'number', wide: true },
+          { key: 'open', title: t('develop.left'), type: 'number' },
+          { key: 'cancelled', title: t('develop.cancelled'), type: 'number', wide: true },
+          { key: 'failures', title: t('develop.sentBack'), type: 'number', wide: true },
+          { key: 'minutes', title: t('develop.median'), type: 'number', wide: true, render: (l) => time(l) },
+        ]}
+      />
+    </div>
   );
 }

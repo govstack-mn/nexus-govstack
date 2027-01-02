@@ -11,8 +11,6 @@ import { useWorn } from '../look/wear';
 import { opens, useStore } from '../apps/store';
 import { titled } from '../apps/known';
 import { conversationsKey } from '../chat/keys';
-import { useAttention } from '../connectors/Connectors';
-import { settingsPath } from '../settings/path';
 import { HeaderTwoTone } from '../parts/header/two-tone';
 import type { HeaderItem, HeaderProps, HeaderResult } from '../parts/header/shared';
 import { Icon } from './icons';
@@ -20,6 +18,7 @@ import { Mark } from './Mark';
 import { usePlaces } from './Menu';
 import { AiGlyph } from './AiMark';
 import { Bar } from './Bar';
+import { useNotices } from './notices';
 import { WorkspaceSwitcher } from './Sidebar';
 
 /**
@@ -45,8 +44,6 @@ export function Header({
   const t = useT();
   const navigate = useNavigate();
   const platform = usePlatform();
-  const assistant = platform.has('assistant');
-  const attention = useAttention();
   const [typed, setTyped] = useState('');
   const results = useResults(me, typed);
   const gerege = useWorn().look === 'gerege';
@@ -74,6 +71,7 @@ export function Header({
       navigate(href);
     },
   });
+  const notice = useNotices(to);
   const { label: name, ...home } = to(platform.name, platform.home);
 
   const before = (
@@ -103,14 +101,7 @@ export function Header({
     title: undefined,
     search: { placeholder: t('shell.find'), value: typed, onChange: setTyped, results: typed.trim() ? shown(results) : undefined, start: shown(results) },
     beside,
-    notice: assistant
-      ? {
-          count: attention,
-          label: t('shell.waiting'),
-          emptyText: t('shell.nothing'),
-          items: attention > 0 ? [{ ...to(t('home.attention', { n: String(attention) }), settingsPath('connectors')), icon: <Icon name="plug" /> }] : [],
-        }
-      : undefined,
+    notice,
     user: {
       name: me.name || me.email,
       items: [
@@ -138,7 +129,6 @@ function useResults(me: Me, typed: string): Found[] {
   const talks = useQuery({
     queryKey: [...conversationsKey, ''],
     queryFn: () => request<{ conversations: Conversation[] }>('GET', '/conversations'),
-    enabled: platform.has('assistant'),
   });
   const spots: Found[] = places.map((p) => ({ label: p.label, href: p.href, icon: p.icon, group: t('shell.places') }));
   const conversations: Found[] = (talks.data?.conversations ?? []).map((c) => ({
@@ -151,9 +141,7 @@ function useResults(me: Me, typed: string): Found[] {
   const said = (one: Found) => finds(asked, one.label);
   return [
     ...spots.filter(said),
-    ...(platform.has('assistant') && finds(asked, t('shell.assistant'))
-      ? [{ label: t('shell.assistant'), href: '/chat', icon: <AiGlyph />, group: t('shell.places') }]
-      : []),
+    ...(finds(asked, t('shell.assistant')) ? [{ label: t('shell.assistant'), href: '/chat', icon: <AiGlyph />, group: t('shell.places') }] : []),
     ...(platform.docs && finds(asked, t('shell.docs'))
       ? [{ label: t('shell.docs'), href: platform.docs, external: true, icon: <Icon name="note" />, group: t('shell.places') }]
       : []),
