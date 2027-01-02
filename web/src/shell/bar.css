@@ -1,5 +1,6 @@
 /* The header in the blue of the menu (its colours are in ../parts/side-menu/frame.css). What is open is light blue, as the open place there, and one shape with its list. */
-.frame-bar {
+/* Both classes: frame.css has names of its own for the same bar, and these hold whichever file comes first. */
+.frame-head.frame-bar {
   --high: 52px;
   --under: 12px; /* from a piece to the lower edge of the bar */
   --joint: 12px;
@@ -271,7 +272,7 @@ button.topbar-piece:hover {
 }
 /* A phone has one line, and a list takes its whole width. */
 @media (max-width: 47.99rem) {
-  .frame-bar {
+  .frame-head.frame-bar {
     --high: 46px;
     --under: 8px;
   }
