@@ -9,6 +9,8 @@ import { usePlatform } from '../lib/platform';
 import { useStore } from '../apps/store';
 import { useWide } from '../shell/Header';
 import { Icon } from '../shell/icons';
+import { useWorn } from '../look/wear';
+import { Today } from '../gerege/Today';
 import { useDeeds, useTodo, type Deed } from './todo';
 
 /** PULL is how far the ear is pulled before the panel goes that way. */
@@ -43,6 +45,7 @@ export function Action({ me }: { me: Me }) {
   const todo = useTodo(me, store.entries, members.data?.members ?? []);
   const deeds = useDeeds(me);
 
+  const social = useWorn().look === 'gerege';
   const talks = pathname === '/' || pathname.startsWith('/c/');
   const [called, setCalled] = useAtom(calledAtom);
   const [seen, setSeen] = useAtom(seenAtom);
@@ -101,7 +104,7 @@ export function Action({ me }: { me: Me }) {
     items.length > 0 && (
       <section data-waits={waits || undefined}>
         <h3>{title}</h3>
-        <ul>
+        <ul className="action-deeds">
           {items.map((one) => (
             <li key={one.href}>
               <Link to={one.href}>
@@ -159,6 +162,7 @@ export function Action({ me }: { me: Me }) {
           t('home.deeds'),
           deeds.filter((d) => !todo.some((one) => one.href === d.href)),
         )}
+        {social && <Today me={me} />}
       </div>
     </aside>
   );

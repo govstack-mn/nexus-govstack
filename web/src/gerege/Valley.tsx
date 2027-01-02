@@ -1,7 +1,7 @@
 /** Valley is a picture of Terelj: mountains, a river and gers at sunset. */
 export function Valley({ label }: { label: string }) {
   return (
-    <svg role="img" aria-label={label} viewBox="0 0 840 332">
+    <svg role="img" aria-label={label} viewBox="0 0 840 332" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="valley-sky" x2="0" y2="1">
           <stop stopColor="#729afc" />
@@ -78,7 +78,7 @@ export function Valley({ label }: { label: string }) {
       {[0, 1, 2].map((i) => (
         <path
           key={i}
-          transform={'translate(' + (404 + i * 31) + ' ' + [42, 55, 29][i] + ')'}
+          transform={'translate(' + (404 + i * 31) + ' ' + [70, 83, 62][i] + ')'}
           d="M0 0Q8-1 12 6Q16-2 26-3"
           stroke="#343b76"
           fill="none"

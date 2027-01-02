@@ -58,10 +58,14 @@ describe('the design Social', () => {
     const main = within(await screen.findByRole('main'));
     expect(await main.findByRole('link', { name: 'Төлбөр' })).toHaveAttribute('href', 'https://payments.example.mn/');
     expect(main.queryByRole('link', { name: 'Гадаад хандалт' })).not.toBeInTheDocument();
+    // The day and the people are in Action, not on the page.
+    expect(main.queryByRole('heading', { name: 'Багийн хүмүүс' })).not.toBeInTheDocument();
+    const action = within(screen.getByRole('complementary', { name: 'Үйлдэл' }));
+    expect(action.getByRole('heading', { name: 'Багийн хүмүүс' })).toBeInTheDocument();
     // On the day it was begun.
-    expect(main.getAllByRole('link', { name: 'Хурлын тэмдэглэл' })).toHaveLength(1);
-    await userEvent.click(main.getByRole('button', { name: 'Дараагийн өдөр' }));
-    expect(main.getByText('Энэ өдөр яриа алга.')).toBeInTheDocument();
+    expect(await action.findAllByRole('link', { name: 'Хурлын тэмдэглэл' })).toHaveLength(1);
+    await userEvent.click(action.getByRole('button', { name: 'Дараагийн өдөр' }));
+    expect(action.getByText('Энэ өдөр яриа алга.')).toBeInTheDocument();
   });
 });
 

@@ -1,5 +1,5 @@
 /* The design "Social" (gerege in the code): a white head over the window, and three columns on one ground: the places, each with a round sign,
-   one's own things as cards in the middle, and the day and the people beside them. The order of a wall, as people know it from social networks. Its colours are in ../look/palettes.ts, and a chosen pair of colours takes their place. */
+   one's own things as cards in the middle; the day and the people are in Action. The order of a wall, as people know it from social networks. Its colours are in ../look/palettes.ts, and a chosen pair of colours takes their place. */
 [data-look='gerege'] .frame {
   --left: var(--menu);
   --edge: clamp(12px, 2.2vw, 32px); /* both ends of the head */
@@ -120,9 +120,6 @@
   }
   .gerege-body .gerege-home {
     padding-top: 16px;
-  }
-  .gerege-beside {
-    top: 16px;
   }
 }
 .gerege-places {
@@ -320,15 +317,14 @@ body:has(> .gov-stage) .gerege-places {
 /* ---- Home ---- */
 .gerege-home {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(275px, 23vw, 322px);
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(15px, 1.75vw, 26px);
   align-items: start;
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 clamp(12px, 2.2vw, 32px) 20px clamp(15px, 1.75vw, 26px);
 }
-.gerege-stream,
-.gerege-beside {
+.gerege-stream {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
@@ -338,10 +334,6 @@ body:has(> .gov-stage) .gerege-places {
   margin: 0 auto;
   padding: 4px clamp(12px, 2.2vw, 32px) 20px clamp(15px, 1.75vw, 26px);
 }
-.gerege-beside {
-  position: sticky;
-  top: 0;
-}
 .gerege-home section {
   min-width: 0;
   padding: 18px 20px;
@@ -350,29 +342,17 @@ body:has(> .gov-stage) .gerege-places {
   box-shadow: var(--ui-shadow);
   overflow-wrap: anywhere;
 }
-/* What stands beside lies on the ground of the window, a line between. On a phone it is cards again. */
-@media (min-width: 48rem) {
-  .gerege-home .gerege-beside {
-    gap: 0;
-  }
-  .gerege-home .gerege-beside section {
-    padding: 16px 4px;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .gerege-home .gerege-beside section:first-child {
-    padding-top: 2px;
-  }
-  .gerege-home .gerege-beside section + section {
-    border-top: 1px solid var(--rule);
-  }
-  .gerege-home .gerege-beside .gerege-days button:not(.gerege-step, :hover, [aria-pressed='true']) {
-    background: var(--ui-card);
-  }
-  .gerege-home .gerege-beside :is(.gerege-todo a, .gerege-head > :is(a, button)):hover {
-    background: color-mix(in srgb, var(--ui-text) 7%, transparent);
-  }
+/* The day and the people, under what is done in Action, a line between. */
+.gerege-today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.gerege-today > section {
+  min-width: 0;
+  padding: 16px 4px 0;
+  border-top: 1px solid var(--rule, var(--ui-line));
+  overflow-wrap: anywhere;
 }
 .gerege-home :focus-visible {
   outline: 3px solid var(--ui-c4);
@@ -552,6 +532,7 @@ body:has(> .gov-stage) .gerege-places {
 .gerege-view svg {
   display: block;
   width: 100%;
+  max-height: 300px;
 }
 .gerege-head {
   display: flex;
@@ -560,12 +541,12 @@ body:has(> .gov-stage) .gerege-places {
   gap: 12px;
   margin-bottom: 10px;
 }
-.gerege-head h2 {
+.gerege-head :is(h2, h3) {
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.gerege-head > :last-child:not(h2) {
+.gerege-head > :last-child:not(h2, h3) {
   flex: none;
   color: var(--ui-muted);
   font-size: 13px;
@@ -698,22 +679,6 @@ body:has(> .gov-stage) .gerege-places {
 .gerege-events a:hover {
   text-decoration: underline;
 }
-.gerege-todo a {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-height: 44px;
-  margin: 0 -8px;
-  padding: 6px 8px;
-  border-radius: 12px;
-  font-size: 14px;
-}
-.gerege-todo svg {
-  color: var(--color-link);
-}
-.gerege-todo a:hover {
-  background: var(--ui-card-2);
-}
 .gerege-people li {
   display: flex;
   align-items: center;
@@ -768,12 +733,8 @@ body:has(> .gov-stage) .gerege-places {
     gap: 12px;
     padding: 12px 8px;
   }
-  .gerege-stream,
-  .gerege-beside {
+  .gerege-stream {
     gap: 12px;
-  }
-  .gerege-beside {
-    position: static;
   }
   .gerege-home section {
     padding: 14px;
@@ -792,7 +753,6 @@ body:has(> .gov-stage) .gerege-places {
 }
 @media (min-width: 48rem) and (max-width: 63.99rem) {
   .gerege-home {
-    grid-template-columns: minmax(0, 1fr) 266px;
     padding-top: 16px;
   }
 }

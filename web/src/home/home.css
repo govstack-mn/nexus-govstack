@@ -70,18 +70,18 @@
   font-weight: 800;
   letter-spacing: -0.01em;
 }
-.action h3 {
+.action section > h3 {
   padding: 0 4px 8px;
   color: var(--ui-muted);
   font-size: 15px;
   font-weight: 600;
 }
-.action ul {
+.action-deeds {
   display: grid;
   gap: 8px;
 }
 /* A deed is two joined blocks: its sign in a colour, and what it is. */
-.action li > a {
+.action-deeds > li > a {
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);
   gap: 3px;
@@ -89,30 +89,30 @@
   font-weight: 600;
   line-height: 1.35;
 }
-.action li > a > * {
+.action-deeds > li > a > * {
   box-sizing: border-box;
   height: 100%;
   background: var(--ui-card-2);
 }
-.action li > a > svg {
+.action-deeds > li > a > svg {
   width: 54px;
   padding: 0 16px;
   border-radius: calc(16px * var(--ui-corner, 1)) 5px 5px calc(16px * var(--ui-corner, 1));
   background: var(--pale);
   color: var(--on-pale);
 }
-.action [data-waits] li > a > svg {
+.action [data-waits] .action-deeds > li > a > svg {
   background: var(--ui-c4);
   color: var(--ui-on-c4);
 }
-.action li > a > span {
+.action-deeds > li > a > span {
   display: flex;
   align-items: center;
   padding: 9px 14px;
   border-radius: 5px calc(16px * var(--ui-corner, 1)) calc(16px * var(--ui-corner, 1)) 5px;
   overflow-wrap: anywhere;
 }
-.action li > a:hover > svg {
+.action-deeds > li > a:hover > svg {
   background: var(--deep);
   color: var(--on-deep);
 }
