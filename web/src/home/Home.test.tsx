@@ -95,7 +95,7 @@ describe('Home', () => {
     vi.unstubAllGlobals();
   });
 
-  it('has Action beside every page of the platform, out by itself while something waits that was not seen', async () => {
+  it('has an Action of its own beside every page of the platform, out by itself while something waits that was not seen', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
     serve();
     renderWith(<App />, '/work');
@@ -103,8 +103,15 @@ describe('Home', () => {
     expect(ear).toHaveAttribute('aria-expanded', 'true');
     await userEvent.click(ear);
     expect(ear).toHaveAttribute('aria-expanded', 'false');
+    // Another page has its own, and nothing of this one.
     await userEvent.click(screen.getByRole('link', { name: 'Тохиргоо' }));
-    expect(screen.getByRole('button', { name: 'Үйлдэл: 2' })).toHaveAttribute('aria-expanded', 'false');
+    const action = within(screen.getByRole('complementary', { name: 'Үйлдэл' }));
+    expect(await action.findByRole('button', { name: /^(Цайвар|Бараан) болгох$/ })).toBeInTheDocument();
+    expect(action.queryByRole('link', { name: 'Үйлчилгээ нэмэх' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Үйлдэл' })).toHaveAttribute('aria-expanded', 'false');
+    // Put away it stays, until something new waits.
+    await userEvent.click(screen.getByRole('link', { name: 'Нүүр' }));
+    expect(await screen.findByRole('button', { name: 'Үйлдэл: 2' })).toHaveAttribute('aria-expanded', 'false');
     vi.unstubAllGlobals();
   });
 

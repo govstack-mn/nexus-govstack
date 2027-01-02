@@ -6,6 +6,7 @@ import { day } from '../lib/date';
 import { useT } from '../lib/i18n';
 import { Icon } from '../shell/icons';
 import { Empty, Failure, Loading, Switcher, card, pill, rows } from '../ui';
+import { usePageAction } from '../home/page';
 import { TableTwoTone } from '../parts/table/two-tone';
 import { useSpan, type Task } from './Develop';
 
@@ -60,6 +61,12 @@ export function Report() {
     link.click();
     URL.revokeObjectURL(link.href);
   };
+  usePageAction({
+    deeds: [
+      !!r && { icon: 'file', text: t('develop.print'), onPress: () => window.print() },
+      !!r && { icon: 'download', text: t('develop.csv'), onPress: () => download(r.tasks) },
+    ],
+  });
   return (
     <>
       <div className="flex flex-wrap items-end gap-3 print:hidden">

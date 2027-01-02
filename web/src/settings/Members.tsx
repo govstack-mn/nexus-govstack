@@ -6,6 +6,7 @@ import { Badge, Face, Failure, Labelled, Loading, Popup, Row, Section, Sure, fie
 import { request } from '../lib/api';
 import { stamp } from '../lib/date';
 import { useT } from '../lib/i18n';
+import { usePageAction } from '../home/page';
 
 /** roleKey is a role's name. */
 export const roleKey: Record<Role, Key> = { owner: 'members.owner', admin: 'members.admin', member: 'members.member' };
@@ -56,6 +57,19 @@ export function Members({ me }: { me: Me }) {
       setLeaving(err);
     }
   };
+
+  usePageAction({
+    todo: [
+      me.is_admin && members.length === 1 && { icon: 'users', text: t('home.invite'), onPress: () => setOpen('invite') },
+      ...invitations.slice(0, 3).map((i) => ({ icon: 'clock' as const, text: t('action.invited', { name: i.email }), onPress: () => setOpen(i.id) })),
+    ],
+    deeds: me.is_admin
+      ? [
+          members.length > 1 && { icon: 'users', text: t('members.inviteTitle'), onPress: () => setOpen('invite') },
+          { icon: 'building', text: t('action.rename'), onPress: () => setOpen('name') },
+        ]
+      : [],
+  });
 
   return (
     <Section

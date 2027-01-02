@@ -4,6 +4,7 @@ import { useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { stamp } from '../lib/date';
 import { Icon } from '../shell/icons';
+import { ForAction } from '../home/page';
 import { Failure } from '../ui';
 
 /** markdown is a branch as a Markdown document. */
@@ -69,6 +70,13 @@ export function Actions({ conversation, title, messages }: { conversation: strin
   const pill = 'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-ink-muted hover:bg-muted hover:text-ink';
   return (
     <div className="relative flex justify-end gap-1">
+      <ForAction
+        deeds={[
+          { href: '/', icon: 'compose', text: t('shell.new') },
+          { icon: 'share', text: t('share.share'), onPress: () => open !== 'share' && void look() },
+          { icon: 'download', text: t('share.export'), onPress: () => setOpen('export') },
+        ]}
+      />
       <button type="button" className={pill} aria-expanded={open === 'share'} onClick={() => void look()}>
         <Icon name="share" className="size-4" />
         {t('share.share')}

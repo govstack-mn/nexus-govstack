@@ -8,6 +8,7 @@ import { Badge, Board, Empty, Failure, Loading, Popup, Row, Section, Sure, pill,
 import { request } from '../lib/api';
 import { usePlatform } from '../lib/platform';
 import { Icon } from '../shell/icons';
+import { ForAction } from '../home/page';
 import { titled } from './known';
 import { has, useStore, type Entry } from './store';
 
@@ -68,6 +69,19 @@ export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
 
   return (
     <Board title={t('shell.services')} text={t('blocks.lede')} tabs={useSystemTabs(`/${words}`)}>
+      <ForAction
+        deeds={[
+          ...entries
+            .filter((a) => !has(a) && (a.store === 'me' || me.is_admin))
+            .slice(0, 5)
+            .map((a) => ({
+              icon: titled(a, t).icon ?? ('plus' as const),
+              text: t('action.add', { name: titled(a, t).title }),
+              onPress: () => setOpen(idOf(a)),
+            })),
+          { href: '/access', icon: 'shield', text: t('action.access') },
+        ]}
+      />
       <Section title={t(`${words}.title`)}>
         <Failure error={store.error ?? act.error} />
         {store.loading && <Loading />}
@@ -115,6 +129,12 @@ export function Access({ me }: { me: Me }) {
   const t = useT();
   return (
     <Board title={t('shell.services')} text={t('blocks.lede')} tabs={useSystemTabs('/access')}>
+      <ForAction
+        deeds={[
+          { href: '/blocks', icon: 'blocks', text: t('home.seeBlocks') },
+          { href: '/profile/security', icon: 'lock', text: t('action.protect') },
+        ]}
+      />
       <Revocable id="grants" query="grants" path="/oauth2/grants" field="grants" />
       {me.workspace_type === 'team' && me.is_admin && <Revocable id="everybody" query="workspace-consents" path="/workspace/consents" field="consents" />}
     </Board>
