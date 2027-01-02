@@ -1,0 +1,289 @@
+/*
+ * What lies on a card: soft blocks, one for each thing, after Dashmason's free design Soft (list, switch, progress, alert, choice;
+ * ../parts/LICENSE). What is on is deep from end to end and has the tick of its switch; what failed has the pale red and says so.
+ */
+:root {
+  --block: var(--color-accent);
+  --block-radius: 18px;
+  --deep-block: var(--color-primary);
+  --on-deep-block: #fff;
+}
+.frame {
+  --block: var(--ui-card-2);
+  --block-radius: max(0px, min(18px, calc(var(--ui-radius) - 2px)));
+  --deep-block: var(--ui-c1);
+  --on-deep-block: var(--ui-on-c1);
+}
+
+/* ---- A list, and a list in as many columns as there is room for ---- */
+.ui-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.ui-rows-wide {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--least, 25rem)), 1fr));
+}
+.ui-rows > *,
+.ui-block {
+  min-width: 0;
+  padding: 12px 16px;
+  border-radius: var(--block-radius);
+  background: var(--block);
+}
+.ui-rows > .ui-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0;
+  transition: background var(--swift);
+}
+.ui-row {
+  display: flex;
+  flex: 1 1 11rem;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 9px 16px;
+  border-radius: inherit;
+  text-align: left;
+}
+.ui-row:has(> .ui-lead) {
+  min-height: 72px;
+  padding: 10px 16px 10px 10px;
+}
+.ui-lead {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+.ui-deed {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 9px 16px 9px 0;
+}
+:is(.ui-rows > .ui-item:has(> :is(a, button).ui-row:hover), .ui-rows > .ui-item:has(> :is(a, button).ui-row:focus-visible)) {
+  background: color-mix(in oklab, var(--deep-block) 11%, var(--block));
+}
+.ui-end {
+  display: flex;
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  max-width: 50%;
+}
+@media (max-width: 47.99rem) {
+  /* The state of somebody or something with a picture stands under its words, and two buttons under both. */
+  .ui-row:has(> .ui-lead):has(> .ui-end) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 14px;
+  }
+  .ui-row > .ui-lead + * + .ui-end {
+    grid-area: 2 / 2;
+    justify-content: flex-start;
+    max-width: none;
+  }
+  .ui-row:has(> .ui-end) > :is(.ui-lead, .ui-next) {
+    grid-row: 1 / span 2;
+  }
+  .ui-row:has(> .ui-end) > .ui-next {
+    grid-column: 3;
+  }
+  .ui-item:has(> .ui-deed > :nth-child(2)) {
+    > .ui-row {
+      flex-basis: 100%;
+      min-height: 0;
+      padding-bottom: 0;
+    }
+  }
+}
+/* On a block the quiet label and the small buttons are of the card, or they would be lost. */
+:is(.ui-rows, .ui-block) .ui-badge[data-tone='quiet'] {
+  background: var(--color-card);
+}
+:is(.ui-rows, .ui-block) .ui-meter {
+  background: var(--color-card);
+}
+
+.ui-rows .ui-lead > .bg-accent {
+  background: var(--color-card);
+}
+
+/* ---- What is on ---- */
+.ui-rows > .ui-item:has(> .ui-deed > .ui-switch:checked) {
+  background: var(--deep-block);
+  color: var(--on-deep-block);
+}
+.ui-rows > .ui-item:has(> .ui-deed > .ui-switch:checked):has(> :is(a, button).ui-row:hover) {
+  background: color-mix(in oklab, var(--color-ink) 14%, var(--deep-block));
+}
+.ui-item:has(> .ui-deed > .ui-switch:checked) :is(.text-ink-muted, .text-ink-subtle) {
+  color: inherit;
+}
+.ui-item > .ui-deed > .ui-switch:checked {
+  border-color: var(--on-deep-block);
+  background: var(--on-deep-block);
+}
+.ui-item > .ui-deed > .ui-switch:checked::before {
+  background: var(--deep-block);
+}
+.ui-item > .ui-deed > .ui-switch:checked::after {
+  background: var(--on-deep-block);
+}
+.ui-item:has(> .ui-deed > .ui-switch:checked) :focus-visible {
+  outline-color: var(--on-deep-block);
+  outline-offset: -5px;
+}
+
+/* ---- What waits, and what failed ---- */
+.ui-rows > [data-tone='bad'],
+.ui-note[data-tone='bad'] {
+  background: var(--color-danger-soft);
+}
+.ui-note[data-tone='warn'] {
+  background: var(--color-warn-soft);
+}
+.ui-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 16px 11px 11px;
+  border-radius: var(--block-radius);
+}
+.ui-note::before {
+  content: '';
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-warn);
+  mask:
+    linear-gradient(#000, #000),
+    var(--sign-look) center / 24px no-repeat;
+  mask-composite: exclude;
+}
+.ui-note[data-tone='bad']::before {
+  background: var(--color-danger);
+}
+.ui-note > * {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+}
+
+/* ---- Where there is nothing yet: a nought in a disc, and the reason ---- */
+.ui-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 10px 16px 10px 11px;
+  border-radius: var(--block-radius);
+  background: var(--block);
+  color: var(--color-ink);
+}
+.ui-empty::before {
+  content: '0' / '';
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-ink-muted);
+  font-weight: 800;
+  font-size: 18px;
+}
+
+/* ---- One of several, in words ---- */
+.ui-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 18px 8px 15px;
+  border-radius: var(--block-radius);
+  background: var(--block);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ui-choice:hover:not(:has(:checked, :disabled)) {
+  background: color-mix(in oklab, var(--deep-block) 11%, var(--block));
+}
+.ui-choice:has(:checked) {
+  background: var(--deep-block);
+  color: var(--on-deep-block);
+}
+.ui-choice:has(:disabled) {
+  cursor: default;
+}
+.ui-choice:has(:focus-visible) {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.ui-choice > input:is([type='radio'], [type='checkbox']):not([role='switch'], .sr-only, .bare):checked {
+  border-color: var(--on-deep-block);
+  background: var(--on-deep-block);
+}
+.ui-choice > input:is([type='radio'], [type='checkbox']):not([role='switch'], .sr-only, .bare):checked::after {
+  background: var(--deep-block);
+}
+
+/* ---- A figure: its sign, its number, its name ---- */
+.ui-figure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--block-radius);
+  background: var(--color-card);
+}
+.ui-figure-sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--block);
+  color: var(--color-link);
+}
+.ui-figure[data-main] .ui-figure-sign {
+  background: var(--deep-block);
+  color: var(--on-deep-block);
+}
+
+/* On paper a block has an edge in place of its ground. */
+@media print {
+  .ui-rows > *,
+  .ui-block {
+    border: 1px solid #999;
+  }
+}
+/* The system's own colours keep what is on. */
+@media (forced-colors: active) {
+  .ui-rows > *,
+  .ui-block,
+  .ui-choice,
+  .ui-note,
+  .ui-empty {
+    border: 1px solid;
+  }
+  .ui-choice:has(:checked) {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* The report's table leaves out what was begun and called off where the page is narrow: both stand in the figures over it. */
+@container (max-width: 879px) {
+  .ui-sums .table-two-tone :is(th, td):is(:nth-child(3), :nth-child(5)) {
+    display: none;
+  }
+}

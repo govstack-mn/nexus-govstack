@@ -39,19 +39,19 @@ const googleScope = "https://www.googleapis.com/auth/"
 var connectorCatalog = []ConnectorDef{
 	{Key: "google-drive", Auth: "oauth", Provider: "google", Name: "Google Drive", URL: "https://drivemcp.googleapis.com/mcp/v1",
 		Scopes:      []string{googleScope + "drive.readonly", googleScope + "drive.file"},
-		Description: "Drive дэх файлаа хайж, уншуулж, шинэ файл үүсгүүлнэ.", DescriptionEn: "Find and read your Drive files, and create new ones."},
+		Description: "Файлаа хайж, уншуулж, шинийг үүсгүүлнэ.", DescriptionEn: "Find, read and create files."},
 	{Key: "google-meet", Auth: "oauth", Provider: "google", Name: "Google Meet, Calendar", URL: "https://calendarmcp.googleapis.com/mcp/v1self",
 		Scopes:      []string{googleScope + "calendar.events", googleScope + "calendar.calendarlist.readonly", googleScope + "calendar.events.freebusy"},
-		Description: "Хурал товлож, Meet линк үүсгүүлнэ. Хуваариа харж, сул цагаа олно.", DescriptionEn: "Schedule a meeting with a Meet link, see your calendar and find a free time."},
+		Description: "Хурал товлож, сул цагаа олно.", DescriptionEn: "Schedule a meeting and find a free time."},
 	{Key: "gmail", Auth: "oauth", Provider: "google", Name: "Gmail", URL: "https://gmailmcp.googleapis.com/mcp/v1",
 		Scopes:      []string{googleScope + "gmail.readonly", googleScope + "gmail.compose"},
-		Description: "Захидлаа хайж, уншуулж, хариуны ноорог бичүүлнэ.", DescriptionEn: "Find and read your mail, and draft replies."},
+		Description: "Захидлаа хайж, хариуны ноорог бичүүлнэ.", DescriptionEn: "Find your mail and draft replies."},
 	{Key: "google-docs", Auth: "oauth", Provider: "google", Name: "Google Docs", URL: "https://docsmcp.googleapis.com/mcp/v1",
 		Scopes:      []string{googleScope + "documents"},
 		Description: "Баримтаа уншуулж, засуулна.", DescriptionEn: "Read and edit your documents."},
 	{Key: "google-sheets", Auth: "oauth", Provider: "google", Name: "Google Sheets", URL: "https://sheetsmcp.googleapis.com/mcp/v1",
 		Scopes:      []string{googleScope + "spreadsheets"},
-		Description: "Хүснэгтээ уншуулж, тоо мэдээлэл нэмүүлнэ.", DescriptionEn: "Read your spreadsheets and add data to them."},
+		Description: "Хүснэгтээ уншуулж, тоо нэмүүлнэ.", DescriptionEn: "Read and fill in your spreadsheets."},
 }
 
 func catalogConnector(key string) (ConnectorDef, bool) {

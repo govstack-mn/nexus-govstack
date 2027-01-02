@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useT } from '../lib/i18n';
 import { request } from '../lib/api';
-import { Badge, Face, Empty, Failure, Loading, Popup, Row, Section, Sure, Switcher, field, pill, risky, rowsWide, useAct } from '../ui';
+import { Badge, Face, Empty, Failure, Loading, Popup, Row, Section, Sure, Switcher, field, pill, risky, rows, rowsWide, useAct } from '../ui';
 import { Reason } from './Reason';
 
 type Holder = { id: string; email: string; name: string };
@@ -108,11 +108,11 @@ function One({ person, holds, onClose }: { person: Holder; holds: Right[]; onClo
   return (
     <Popup title={person.name || person.email} hint={person.email} onClose={onClose}>
       <Failure error={act.error ?? account.error} />
-      <ul className="space-y-3">
+      <ul className={rows}>
         {rights.map((r) => {
           const has = holds.includes(r.id);
           return (
-            <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1 basis-48">
                 <h3 className="font-semibold">
                   {t(r.name)} {has && <Badge tone="good">{t('admin.holds')}</Badge>}

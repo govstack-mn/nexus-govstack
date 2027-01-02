@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -8,13 +8,12 @@ import { request } from '../lib/api';
 import { day } from '../lib/date';
 import { usePlatform } from '../lib/platform';
 import { Launch } from '../apps/Apps';
-import { has, opens, useStore } from '../apps/store';
+import { opens, useStore } from '../apps/store';
 import { titled } from '../apps/known';
 import { conversationsKey } from '../chat/keys';
-import { useAttention } from '../connectors/Connectors';
+import { useTodo } from '../home/todo';
 import { roleKey } from '../settings/Members';
 import { settingsPath } from '../settings/path';
-import { share, usePlan } from '../settings/plan';
 import { Icon, type IconName } from '../shell/icons';
 import { Failure, Loading } from '../ui';
 import { Mark } from '../shell/Mark';
@@ -22,8 +21,6 @@ import { Person } from './Person';
 import { Stories } from './Stories';
 import { Valley } from './Valley';
 import { dayAt, on } from './days';
-
-const Samples = lazy(() => import('../samples/Samples').then((m) => ({ default: m.Samples })));
 
 /** SHOWN is how many systems, conversations and people stand here; the rest are on their own page. */
 const SHOWN = 6;
@@ -41,31 +38,14 @@ export function Home({ me }: { me: Me }) {
   const team = me.workspace_type === 'team';
   const apps = platform.has('apps');
   const store = useStore(me, apps);
-  const attention = useAttention();
   const members = useQuery({ queryKey: ['members'], queryFn: () => request<{ members: Member[] }>('GET', '/workspace/members'), enabled: team });
-  const ai = usePlan().data?.limits?.find((l) => l.metric === 'ai_calls');
   const talks = useQuery({ queryKey: [...conversationsKey, ''], queryFn: () => request<{ conversations: Conversation[] }>('GET', '/conversations') });
   const [tab, setTab] = useState<(typeof tabs)[number]>('all');
 
   const conversations = talks.data?.conversations ?? [];
   const mine = store.entries.filter(opens);
   const people = members.data?.members ?? [];
-  const blocks = store.entries.filter((a) => a.manifest?.block);
-  const addable = blocks.filter((a) => !a.installed).length;
-  const part = (list: typeof blocks) => Math.round((list.filter(has).length / list.length) * 100);
-  const others = store.entries.filter((a) => !a.manifest?.block);
-  const used: Arc[] = [
-    ...(blocks.length ? [{ name: t('shell.blocks'), share: part(blocks), href: '/blocks', text: `${blocks.filter(has).length} / ${blocks.length}` }] : []),
-    ...(others.length ? [{ name: t('shell.apps'), share: part(others), href: '/apps', text: `${others.filter(has).length} / ${others.length}` }] : []),
-    ...(ai && share(ai) !== null ? [{ name: t('home.ai'), share: share(ai)!, href: settingsPath('usage'), text: `${share(ai)}%` }] : []),
-  ];
-  const todo = [
-    ...(attention > 0 ? [{ href: settingsPath('connectors'), icon: 'plug' as const, text: t('home.attention', { n: String(attention) }) }] : []),
-    ...(addable > 0 && (!team || me.is_admin)
-      ? [{ href: '/blocks', icon: 'blocks' as const, text: `${t('shell.blocks')}: ${t('home.canAdd', { n: String(addable) }).toLowerCase()}` }]
-      : []),
-    ...(team && me.is_admin && people.length === 1 ? [{ href: settingsPath('members'), icon: 'users' as const, text: t('home.invite') }] : []),
-  ];
+  const todo = useTodo(me, store.entries, people);
   const name = me.name || me.email;
   const own = team ? me.workspace_name : t('home.own');
 
@@ -129,12 +109,6 @@ export function Home({ me }: { me: Me }) {
               </ul>
             </section>
           )}
-          {tab === 'all' && used.length > 0 && (
-            <section>
-              <Head title={t('gerege.use')} />
-              <Arcs list={used} />
-            </section>
-          )}
           {tab !== 'systems' && (
             <section>
               <Head title={t('shell.recent')} />
@@ -194,13 +168,6 @@ export function Home({ me }: { me: Me }) {
           )}
         </div>
       </div>
-      {platform.samples && (
-        <div className="gerege-samples">
-          <Suspense fallback={<Loading />}>
-            <Samples />
-          </Suspense>
-        </div>
-      )}
     </div>
   );
 }
@@ -264,39 +231,6 @@ const Sign = ({ name }: { name: IconName }) => (
     <Icon name={name} />
   </span>
 );
-
-type Arc = { name: string; share: number; href: string; text: string };
-
-/** Arcs are shares of a whole as half rings, one in another, with their names and figures under them. */
-function Arcs({ list }: { list: Arc[] }) {
-  return (
-    <div className="gerege-arcs">
-      <svg viewBox="0 -3 240 131" aria-hidden>
-        {list.map((one, i) => {
-          const r = 108 - i * 27;
-          const d = `M${120 - r} 116a${r} ${r} 0 0 1 ${2 * r} 0`;
-          return (
-            <g key={one.href} data-arc={i}>
-              <path d={d} />
-              {one.share > 0 && <path d={d} pathLength={100} strokeDasharray={`${one.share} 101`} />}
-            </g>
-          );
-        })}
-      </svg>
-      <ul>
-        {list.map((one, i) => (
-          <li key={one.href} data-arc={i}>
-            <Link to={one.href}>
-              <i aria-hidden />
-              <span>{one.name}</span>
-              <b>{one.text}</b>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 /** Calendar is five days, the chosen one in the middle, and the conversations begun on it. */
 function Calendar({ talks }: { talks: Conversation[] }) {

@@ -30,9 +30,9 @@ export function Profile({ me }: { me: Me }) {
       <div className={columns}>
         <div>
           <Section title={t('profile.about')}>
-            <dl className="divide-y divide-line">
+            <dl className={rows}>
               {facts.map(([name, value]) => (
-                <div key={name} className="flex flex-wrap justify-between gap-x-6 gap-y-0.5 py-3">
+                <div key={name} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-0.5">
                   <dt className="text-ink-muted">{name}</dt>
                   <dd className="font-semibold wrap-anywhere">{value}</dd>
                 </div>

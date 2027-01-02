@@ -35,7 +35,11 @@ export function usePlaces(me: Me): Spot[][] {
   const framed = useFramed(me.workspace_type === 'team', platform.has('apps'));
   const to = (href: string, icon: IconName, label: string, within?: string[]): Spot => ({ href, label, within, icon: <Icon name={icon} /> });
   return [
-    [to('/blocks', 'blocks', t('shell.services'), ['/apps', '/access']), ...framed.map((a) => to(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name))],
+    [
+      to('/blocks', 'blocks', t('shell.services'), ['/apps', '/access']),
+      ...(platform.has('assistant') ? [to('/board', 'gauge', t('board.title'))] : []),
+      ...framed.map((a) => to(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name)),
+    ],
     workshop.length > 0 ? [to(workshop[0]!.to, 'code', t('develop.title'), [...workshop.map((w) => w.to), '/develop/'])] : [],
     [to('/settings', 'settings', t('settings.title'), ['/settings/', '/account/', '/admin'])],
   ].filter((group) => group.length > 0);

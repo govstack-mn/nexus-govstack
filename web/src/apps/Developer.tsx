@@ -200,22 +200,23 @@ function New({ act, onClose }: { act: Send; onClose: () => void }) {
           />
         </Labelled>
         <fieldset className="text-sm">
-          <legend>{t('dev.kind')}</legend>
-          <label className="mr-4 inline-flex items-center gap-2">
-            <input type="radio" name="kind" checked={kind === 'confidential'} onChange={() => setKind('confidential')} /> {t('dev.server')}
-          </label>
-          <label className="inline-flex items-center gap-2">
-            <input type="radio" name="kind" checked={kind === 'public'} onChange={() => setKind('public')} /> {t('dev.browser')}
-          </label>
+          <legend className="font-semibold">{t('dev.kind')}</legend>
+          <div className="mt-1 grid gap-2 sm:grid-cols-2">
+            <label className="ui-choice">
+              <input type="radio" name="kind" checked={kind === 'confidential'} onChange={() => setKind('confidential')} /> {t('dev.server')}
+            </label>
+            <label className="ui-choice">
+              <input type="radio" name="kind" checked={kind === 'public'} onChange={() => setKind('public')} /> {t('dev.browser')}
+            </label>
+          </div>
         </fieldset>
         <fieldset className="text-sm">
-          <legend>{t('dev.scopes')}</legend>
-          <div className="mt-1 grid gap-1 sm:grid-cols-2">
+          <legend className="font-semibold">{t('dev.scopes')}</legend>
+          <div className="mt-1 grid gap-2 sm:grid-cols-2">
             {vocabulary.data?.scopes.map((s) => (
-              <label key={s.name} className="inline-flex items-start gap-2">
+              <label key={s.name} className="ui-choice font-normal!">
                 <input
                   type="checkbox"
-                  className="mt-1"
                   checked={scopes.includes(s.name)}
                   onChange={(e) => setScopes((all) => (e.target.checked ? [...all, s.name] : all.filter((x) => x !== s.name)))}
                 />

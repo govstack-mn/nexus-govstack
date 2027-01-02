@@ -58,8 +58,7 @@ describe('the design Social', () => {
     const main = within(await screen.findByRole('main'));
     expect(await main.findByRole('link', { name: 'Төлбөр' })).toHaveAttribute('href', 'https://payments.example.mn/');
     expect(main.queryByRole('link', { name: 'Гадаад хандалт' })).not.toBeInTheDocument();
-    expect(main.getByRole('link', { name: /Блокууд.*1 \/ 2/ })).toHaveAttribute('href', '/blocks');
-    expect(main.getByRole('link', { name: /AI хэрэглээ.*25%/ })).toHaveAttribute('href', '/settings/usage');
+    expect(main.getByRole('link', { name: 'Блокууд: дахиад 1-г нэмж болно' })).toHaveAttribute('href', '/blocks');
     // Among the recent ones, and on the day it was begun.
     expect(main.getAllByRole('link', { name: 'Хурлын тэмдэглэл' })).toHaveLength(2);
     await userEvent.click(main.getByRole('button', { name: 'Дараагийн өдөр' }));
@@ -76,7 +75,7 @@ describe('the places of Social', () => {
     serve();
     renderWith(<App />);
     const places = within(await screen.findByRole('navigation', { name: 'Хэсгүүд' }));
-    expect(places.getAllByRole('link').map((a) => a.textContent)).toEqual(['Үйлчилгээ', 'Тохиргоо']);
+    expect(places.getAllByRole('link').map((a) => a.textContent)).toEqual(['Үйлчилгээ', 'Самбар', 'Тохиргоо']);
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Нүүр' })).toHaveAttribute('aria-current', 'page');
     await userEvent.click(screen.getByRole('button', { name: 'Цэс хураах' }));
     expect(screen.queryByRole('navigation', { name: 'Хэсгүүд' })).not.toBeInTheDocument();

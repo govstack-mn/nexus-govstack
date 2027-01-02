@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { langAtom, useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { finds } from '../lib/find';
-import { Badge, Empty, Failure, Loading, Popup, Row, Section, Sure, Switch, field, primary, rows, rowsWide, useAct } from '../ui';
+import { Badge, Empty, Failure, Loading, Popup, Row, Section, Sign, Sure, Switch, field, primary, rows, rowsWide, useAct } from '../ui';
 import { Icon } from '../shell/icons';
 import { groups, providers, settingWords, type GroupId, type Provider } from './words';
 
@@ -225,11 +225,7 @@ export function Credentials() {
           return (
             <Row
               key={p.id}
-              lead={
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-link">
-                  <Icon name={p.icon} className="size-5" />
-                </span>
-              }
+              lead={<Sign name={p.icon} />}
               title={p.title[lang]}
               text={p.text[lang]}
               end={<Badge tone={whole ? 'good' : set > 0 ? 'warn' : 'quiet'}>{t(whole ? 'admin.set' : set > 0 ? 'admin.partlySet' : 'admin.unset')}</Badge>}
