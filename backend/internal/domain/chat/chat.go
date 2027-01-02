@@ -144,7 +144,9 @@ type Conversation struct {
 	// ExpiresAt marks a temporary conversation: unlisted, and deleted by
 	// Sweep once it has passed.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
-	Messages  []Message  `json:"messages,omitempty"`
+	// ProjectID is the project it is kept in (projects.go), if any.
+	ProjectID *string   `json:"project_id,omitempty"`
+	Messages  []Message `json:"messages,omitempty"`
 }
 
 // Message is one message of the tree.
@@ -206,6 +208,10 @@ func (h *Handlers) Routes(r chi.Router, permissions nexus.PermissionStore) {
 	r.Post("/me/prompts", h.HandleCreatePrompt)
 	r.Put("/me/prompts/{id}", h.HandleUpdatePrompt)
 	r.Delete("/me/prompts/{id}", h.HandleDeletePrompt)
+	r.Get("/me/projects", h.HandleProjects)
+	r.Post("/me/projects", h.HandleCreateProject)
+	r.Put("/me/projects/{id}", h.HandleUpdateProject)
+	r.Delete("/me/projects/{id}", h.HandleDeleteProject)
 	r.Get("/me/instructions", h.HandleInstructions)
 	r.Put("/me/instructions", h.HandleSetInstructions)
 	r.Get("/workspace/instructions", h.HandleWorkspaceInstructions)
@@ -257,7 +263,7 @@ func titleFrom(text string) string {
 	return t
 }
 
-const conversationColumns = `id::text, title, pinned, created_at, updated_at, archived, expires_at`
+const conversationColumns = `id::text, title, pinned, created_at, updated_at, archived, expires_at, project_id::text`
 
 // HandleList answers GET /conversations?archived=: the caller's conversations
 // in this workspace, pinned first, newest first. archived=true lists the
@@ -325,10 +331,11 @@ type conversationRow struct {
 	UpdatedAt time.Time
 	Archived  bool
 	ExpiresAt *time.Time
+	ProjectID *string
 	Messages  []Message `db:"-"`
 }
 
-// HandleCreate answers POST /conversations {title?}.
+// HandleCreate answers POST /conversations {title?, temporary?, project_id?}.
 func (h *Handlers) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	workspaceID, userID, ok := caller(w, r)
 	if !ok {
@@ -337,6 +344,7 @@ func (h *Handlers) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Title     string `json:"title"`
 		Temporary bool   `json:"temporary"`
+		ProjectID string `json:"project_id"`
 	}
 	if r.ContentLength != 0 {
 		if err := httpx.DecodeLimited(r, &body, 4<<10); err != nil {
@@ -344,21 +352,28 @@ func (h *Handlers) HandleCreate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	c, err := h.create(r.Context(), workspaceID, userID, cleanTitle(body.Title), body.Temporary)
-	if err != nil {
+	if body.ProjectID != "" && uuid.Validate(body.ProjectID) != nil {
+		httpx.ErrorCode(w, http.StatusNotFound, CodeNoProject, "no such project")
+		return
+	}
+	c, err := h.create(r.Context(), workspaceID, userID, cleanTitle(body.Title), body.Temporary, body.ProjectID)
+	if noProject(err) {
+		httpx.ErrorCode(w, http.StatusNotFound, CodeNoProject, "no such project")
+		return
+	} else if err != nil {
 		httpx.ServerError(w, r, err, "failed to start the conversation")
 		return
 	}
 	httpx.JSON(w, http.StatusCreated, c)
 }
 
-func (h *Handlers) create(ctx context.Context, workspaceID, userID, title string, temporary bool) (Conversation, error) {
+func (h *Handlers) create(ctx context.Context, workspaceID, userID, title string, temporary bool, projectID string) (Conversation, error) {
 	var c conversationRow
 	err := h.db.QueryRow(ctx,
-		`INSERT INTO workspace.conversations (workspace_id, user_id, title, expires_at)
-		 VALUES ($1, $2, $3, CASE WHEN $4 THEN now() + make_interval(secs => $5) END)
-		 RETURNING `+conversationColumns, workspaceID, userID, title, temporary, TemporaryFor.Seconds()).
-		Scan(&c.ID, &c.Title, &c.Pinned, &c.CreatedAt, &c.UpdatedAt, &c.Archived, &c.ExpiresAt)
+		`INSERT INTO workspace.conversations (workspace_id, user_id, title, expires_at, project_id)
+		 VALUES ($1, $2, $3, CASE WHEN $4 THEN now() + make_interval(secs => $5) END, NULLIF($6, '')::uuid)
+		 RETURNING `+conversationColumns, workspaceID, userID, title, temporary, TemporaryFor.Seconds(), projectID).
+		Scan(&c.ID, &c.Title, &c.Pinned, &c.CreatedAt, &c.UpdatedAt, &c.Archived, &c.ExpiresAt, &c.ProjectID)
 	return Conversation(c), err
 }
 
@@ -377,7 +392,7 @@ func (h *Handlers) HandleRead(w http.ResponseWriter, r *http.Request) {
 	err := h.db.QueryRow(r.Context(),
 		`SELECT `+conversationColumns+` FROM workspace.conversations
 		  WHERE id = $1 AND workspace_id = $2 AND user_id = $3 AND (expires_at IS NULL OR expires_at > now())`, id, workspaceID, userID).
-		Scan(&c.ID, &c.Title, &c.Pinned, &c.CreatedAt, &c.UpdatedAt, &c.Archived, &c.ExpiresAt)
+		Scan(&c.ID, &c.Title, &c.Pinned, &c.CreatedAt, &c.UpdatedAt, &c.Archived, &c.ExpiresAt, &c.ProjectID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.ErrorCode(w, http.StatusNotFound, CodeNotFound, "not found")
 		return
@@ -414,7 +429,8 @@ func (h *Handlers) HandleRead(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, c)
 }
 
-// HandleUpdate answers PATCH /conversations/{id} {title?, pinned?}.
+// HandleUpdate answers PATCH /conversations/{id} {title?, pinned?, archived?,
+// project_id?}; an empty project_id takes it out of its project.
 func (h *Handlers) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	workspaceID, userID, ok := caller(w, r)
 	if !ok {
@@ -428,9 +444,14 @@ func (h *Handlers) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		Title    *string `json:"title"`
 		Pinned   *bool   `json:"pinned"`
 		Archived *bool   `json:"archived"`
+		Project  *string `json:"project_id"`
 	}
-	if err := httpx.DecodeLimited(r, &body, 4<<10); err != nil || (body.Title == nil && body.Pinned == nil && body.Archived == nil) {
+	if err := httpx.DecodeLimited(r, &body, 4<<10); err != nil || (body.Title == nil && body.Pinned == nil && body.Archived == nil && body.Project == nil) {
 		httpx.ErrorCode(w, http.StatusBadRequest, CodeInvalid, "nothing to change")
+		return
+	}
+	if body.Project != nil && *body.Project != "" && uuid.Validate(*body.Project) != nil {
+		httpx.ErrorCode(w, http.StatusNotFound, CodeNoProject, "no such project")
 		return
 	}
 	var title *string
@@ -441,12 +462,16 @@ func (h *Handlers) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	var c Conversation
 	err := h.db.QueryRow(r.Context(),
 		`UPDATE workspace.conversations
-		    SET title = coalesce($4, title), pinned = coalesce($5, pinned), archived = coalesce($6, archived)
+		    SET title = coalesce($4, title), pinned = coalesce($5, pinned), archived = coalesce($6, archived),
+		        project_id = CASE WHEN $7::text IS NULL THEN project_id ELSE NULLIF($7, '')::uuid END
 		  WHERE id = $1 AND workspace_id = $2 AND user_id = $3
-		 RETURNING `+conversationColumns, id, workspaceID, userID, title, body.Pinned, body.Archived).
-		Scan(&c.ID, &c.Title, &c.Pinned, &c.CreatedAt, &c.UpdatedAt, &c.Archived, &c.ExpiresAt)
+		 RETURNING `+conversationColumns, id, workspaceID, userID, title, body.Pinned, body.Archived, body.Project).
+		Scan(&c.ID, &c.Title, &c.Pinned, &c.CreatedAt, &c.UpdatedAt, &c.Archived, &c.ExpiresAt, &c.ProjectID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.ErrorCode(w, http.StatusNotFound, CodeNotFound, "not found")
+		return
+	} else if noProject(err) {
+		httpx.ErrorCode(w, http.StatusNotFound, CodeNoProject, "no such project")
 		return
 	} else if err != nil {
 		httpx.ServerError(w, r, err, "failed to change the conversation")

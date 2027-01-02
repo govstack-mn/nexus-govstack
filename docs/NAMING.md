@@ -184,9 +184,10 @@ Impersonation эхлүүлэх боломж зориуд байхгүй (нэг 
 | --- | --- |
 | `GET /conversations?archived=` | өөрийн харилцаа энэ workspace-д (pinned эхэнд); `archived=true` бол архив. Түр харилцаа жагсаалтад орохгүй |
 | `POST /conversations/search` `{q, archived?}` | мөн жагсаалт, `q`-г гарчиг, мессежийн текстээс хайна. Хайсан үг хувийн мэдээлэл тул URL-д биш, body-д |
-| `POST /conversations` `{title?, temporary?}` | шинэ харилцаа; `temporary` бол 24 цагийн дараа sweep устгана (`expires_at`) |
+| `POST /conversations` `{title?, temporary?, project_id?}` | шинэ харилцаа; `temporary` бол 24 цагийн дараа sweep устгана (`expires_at`) |
 | `GET /conversations/{id}` | харилцаа, мессежийн мод бүтнээрээ |
-| `PATCH /conversations/{id}` `{title?, pinned?, archived?}` / `DELETE` | нэрлэх, тогтоох / устгах (бүрмөсөн) |
+| `PATCH /conversations/{id}` `{title?, pinned?, archived?, project_id?}` / `DELETE` | нэрлэх, тогтоох, төсөлд оруулах (`project_id: ""` бол гаргах) / устгах (бүрмөсөн) |
+| `GET /me/projects`, `POST` `{name}`, `PUT /me/projects/{id}` `{name}` / `DELETE` | яриаг хадгалах өөрийн төслүүд (`workspace.projects`, `owner_isolation`). Төслийг устгахад доторх яриа үлдэнэ |
 | `POST /conversations/{id}/messages` `{text, parent_id?, confirm?, model?, files?}` | асуух: асуулт хадгалагдаж, туслах хариулна. `parent_id` байхгүй бол хамгийн сүүлийн мессежийг дагана; `00000000-…` бол шинэ мод (эхний асуултыг засах) |
 | `POST /conversations/{id}/messages/{message}/answers?model=` | тухайн асуултад өөр хариулт (салаа), хүсвэл өөр загвараар; бүтэлгүйтсэн хариултыг дахин авах |
 | `PUT /conversations/{id}/messages/{message}/feedback` `{rating: 1\|-1\|0, note?}` | хариултад 👍/👎; `0` бол буцаана (`workspace.message_feedback`) |

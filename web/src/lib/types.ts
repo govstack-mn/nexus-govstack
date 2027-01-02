@@ -36,8 +36,13 @@ export type Conversation = {
   archived?: boolean;
   /** A temporary conversation: unlisted, deleted after this. */
   expires_at?: string;
+  /** The project it is kept in, if any. */
+  project_id?: string;
   messages?: Message[];
 };
+
+/** Project is a folder the person keeps conversations in. */
+export type Project = { id: string; name: string; created_at: string };
 
 export type Attachment = { id: string; name: string; mime: string; size: number };
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Attachment, Conversation, Message } from '../lib/types';
+import type { Attachment, Conversation, Message, Project } from '../lib/types';
 import type { Model } from './models';
 import { ApiError, follow, request, stream } from '../lib/api';
 import { errorText, useT } from '../lib/i18n';
@@ -41,12 +41,15 @@ type Adrift = { question: string; quiet: boolean };
 export function Chat({
   id,
   focus,
+  project,
   found,
   onStarted,
 }: {
   id: string | null;
   /** Whether the field is written in at once. */
   focus?: boolean;
+  /** The project a new conversation is begun in. */
+  project?: Project;
   /** What the typed words also find, under the field of a new conversation. */
   found?: (typed: string) => ReactNode;
   onStarted: (id: string) => void;
@@ -236,7 +239,7 @@ export function Chat({
   const send = async (text: string, parent?: string, extra?: Record<string, unknown>) => {
     let conversation = current;
     if (!conversation) {
-      const created = await request<Conversation>('POST', '/conversations', temporary ? { temporary: true } : {});
+      const created = await request<Conversation>('POST', '/conversations', temporary ? { temporary: true } : project ? { project_id: project.id } : {});
       setTemporary(false);
       client.setQueryData(conversationKey(created.id), {
         ...created,
@@ -310,6 +313,12 @@ export function Chat({
             <div className="flex flex-col items-center gap-4 text-center">
               <AiMark className="size-16" />
               <h1 className="font-head text-4xl font-extrabold tracking-tight">{t('chat.hello')}</h1>
+              {project && !current && (
+                <p className="flex items-center gap-2 font-semibold text-ink-muted">
+                  <Icon name="folder" />
+                  {project.name}
+                </p>
+              )}
             </div>
           )}
           {steps.map(({ message, index, count }) => (

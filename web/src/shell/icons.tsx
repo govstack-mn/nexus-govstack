@@ -44,6 +44,10 @@ const paths = {
   note: 'M6 3h9l4 4v14H6Z M14 3v5h5 M9 13h7 M9 17h5',
   copy: 'M9 9h11v11H9Z M5 15H4V4h11v1',
   plus: 'M12 5v14 M5 12h14',
+  folder: 'M4 6a1 1 0 0 1 1-1h4.500l2 2.500H19a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z M4 11h16',
+  folderOpen:
+    'M4 18V6a1 1 0 0 1 1-1h4.5l2 2.5H18a1 1 0 0 1 1 1V11 M4 18.500 6.300 11.700a1 1 0 0 1 1-.7H21a.7.7 0 0 1 .7.900l-2.100 6.400a1 1 0 0 1-1 .7H4.500a.5.5 0 0 1-.5-.5Z',
+  side: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M9.500 4v16',
   grid: 'M4 4h2v2h-2Z M11 4h2v2h-2Z M18 4h2v2h-2Z M4 11h2v2h-2Z M11 11h2v2h-2Z M18 11h2v2h-2Z M4 18h2v2h-2Z M11 18h2v2h-2Z M18 18h2v2h-2Z',
   home: 'M4 11l8-7 8 7 M6 9.5V20h12V9.5 M10 20v-6h4v6',
   next: 'M9 6l6 6-6 6',

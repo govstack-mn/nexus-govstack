@@ -64,7 +64,9 @@ describe('Home', () => {
     const action = within(screen.getByRole('complementary', { name: 'Үйлдэл' }));
     expect(await action.findByRole('link', { name: 'Блокууд: дахиад 1-г нэмж болно' })).toHaveAttribute('href', '/blocks');
     expect(action.queryByRole('link', { name: 'Үйлчилгээ нэмэх' })).toBeNull(); // it waits above
-    expect(action.getByRole('link', { name: /Хурлын тэмдэглэл/ })).toHaveAttribute('href', '/c/c9');
+    const talks = within(screen.getByRole('navigation', { name: 'Яриа' }));
+    expect(talks.getByRole('link', { name: 'Хурлын тэмдэглэл' })).toHaveAttribute('href', '/c/c9');
+    expect(screen.queryByRole('navigation', { name: 'Хэсгүүд' })).toBeNull();
     await userEvent.type(field, 'tulbur');
     const found = within(await screen.findByRole('list', { name: 'Олдсон зүйл' }));
     expect(found.getByRole('link', { name: /Төлбөр/ })).toHaveAttribute('href', 'https://payments.example.mn/');

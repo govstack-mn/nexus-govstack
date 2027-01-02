@@ -24,6 +24,7 @@ var notIsolatedByWorkspace = map[string]string{
 	"message_feedback":    "the author's, in their workspace (owner_isolation)",
 	"member_instructions": "the member's own, in their workspace (owner_isolation)",
 	"prompts":             "the member's own, in their workspace (owner_isolation)",
+	"projects":            "the member's own, in their workspace (owner_isolation)",
 	"message_files":       "the author's, in their workspace (owner_isolation)",
 	"conversation_shares": "the author's, in their workspace (owner_isolation); read by link on the platform path",
 }
