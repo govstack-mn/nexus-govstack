@@ -54,7 +54,7 @@ export function usePlatform() {
     look: data?.look,
     samples: data?.samples === true,
     has: (place: Place) => places.includes(place),
-    /** The first page is the assistant on every platform; the work is behind the nine dots of the header. */
+    /** The first page is the assistant on every platform; the home of the platform itself is behind the sign beside the logo. */
     home: '/',
     work: works[places[0]!],
   };

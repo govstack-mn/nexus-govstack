@@ -93,16 +93,8 @@ button.topbar-piece:hover {
 }
 /* The first page, beside the name of the platform. */
 .topbar > .frame-home {
-  background: var(--room);
+  --foot: var(--under);
   height: var(--high);
-  border-radius: var(--round);
-}
-.topbar > .frame-home:hover {
-  background: var(--raised);
-}
-.topbar > .frame-home[aria-current] {
-  background: var(--light);
-  color: var(--on-light);
 }
 .topbar-face {
   flex: none;
@@ -299,8 +291,7 @@ button.topbar-piece:hover {
   .topbar-person > .topbar-piece {
     padding: 0 6px;
   }
-  .topbar-person > .topbar-piece > :is(.topbar-words, .topbar-down),
-  .topbar > .frame-home > span {
+  .topbar-person > .topbar-piece > :is(.topbar-words, .topbar-down) {
     display: none;
   }
   .topbar-panel .topbar-who {

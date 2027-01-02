@@ -113,13 +113,12 @@ describe('Home', () => {
     expect(within(screen.getByRole('main')).queryByRole('textbox')).not.toBeInTheDocument();
   });
 
-  it('has the figures on a page of their own, each the way to what it counts', async () => {
+  it('has the figures under the systems, each the way to what it counts, also from the old address of the dashboard', async () => {
     serve();
     renderWith(<App />, '/board');
-    expect(await screen.findByRole('heading', { name: 'Самбар' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Төлбөр' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Блокууд.*1.*Дахиад 1-г нэмж болно/ })).toHaveAttribute('href', '/blocks');
     expect(within(screen.getByRole('main')).queryByRole('link', { name: /Аппууд/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Төлбөр/ })).not.toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /AI хэрэглээ.*25%/ })).toHaveAttribute('href', '/settings/usage');
   });
 
@@ -134,12 +133,12 @@ describe('Home', () => {
     );
     Object.defineProperty(document, 'fonts', { configurable: true, value: Object.assign(new EventTarget(), { ready: Promise.resolve() }) });
     serve({ '/conversations': { conversations: [] } });
-    const { unmount } = renderWith(<App />, '/board');
+    const { unmount } = renderWith(<App />, '/work');
     await screen.findByRole('link', { name: /Блокууд/ });
     expect(screen.queryByText('Жишээ өгөгдөл')).toBeNull();
     unmount();
     serve({ '/auth/sso/config': { enabled: true, places: ['assistant', 'apps'], samples: true }, '/conversations': { conversations: [] } });
-    renderWith(<App />, '/board');
+    renderWith(<App />, '/work');
     const charts = within(await screen.findByRole('region', { name: 'Үзүүлэлт' }, { timeout: 5000 }));
     expect(charts.getByText('Жишээ өгөгдөл')).toBeInTheDocument();
     expect(screen.getAllByText('Өдөр бүрийн яриа (жишээ)').length).toBeGreaterThan(0);

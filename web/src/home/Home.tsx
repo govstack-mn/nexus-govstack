@@ -6,12 +6,13 @@ import { AppSign, Launch } from '../apps/Apps';
 import { titled } from '../apps/known';
 import { opens, useStore } from '../apps/store';
 import { Icon } from '../shell/icons';
+import { Dashboard } from './Dashboard';
 import { Empty, Failure, Loading, Section, pill, primary, rowsWide } from '../ui';
 
 /**
- * Home is the person's work: their systems to open. What waits for them and what
- * they talked about stand with the assistant (Action.tsx), the figures on the
- * dashboard (Dashboard.tsx), and what can be added among the services (../apps).
+ * Home is the first page of the platform: the person's systems to open, and under
+ * them how things stand (Dashboard.tsx). What waits for them and what they talked
+ * about is with the assistant (Action.tsx), what can be added among the services (../apps).
  */
 export function Home({ me }: { me: Me }) {
   const t = useT();
@@ -23,7 +24,7 @@ export function Home({ me }: { me: Me }) {
   const adds = store.entries.length > 0 && (!team || me.is_admin);
   return (
     <div className="h-full overflow-y-auto">
-      <div className="p-4 pb-8">
+      <div className="home">
         <h1 className="sr-only">{team ? me.workspace_name : t('home.own')}</h1>
         {platform.has('apps') && (
           <Section
@@ -57,6 +58,7 @@ export function Home({ me }: { me: Me }) {
             </ul>
           </Section>
         )}
+        <Dashboard me={me} />
       </div>
     </div>
   );

@@ -16,7 +16,7 @@ import { WorkspaceSwitcher } from './Sidebar';
 
 /**
  * Header is the top edge of every page: the platform, whose logo leads home to
- * the assistant, the nine dots that lead to the person's work, and at the end
+ * the assistant, the sign of the platform that leads to its home, and at the end
  * the bell and the person by their full name, whose menu has their teams too.
  * ⌘, (Ctrl+, elsewhere) opens the settings, ⌘K the field to search and ask in.
  * The language is chosen on the front page (auth/SignIn). With onUnfold the
@@ -39,6 +39,8 @@ export function Header({
   const gerege = useWorn().look === 'gerege';
   const work = useWork(me);
   const { pathname } = useLocation();
+  // Every page but the assistant's is the platform's.
+  const talks = pathname === platform.home || pathname.startsWith('/c/');
 
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
@@ -78,14 +80,14 @@ export function Header({
           <Icon name="menu" />
         </button>
       )}
-      <a className="frame-brand" {...home} title={t('home.title')} aria-current={pathname === platform.home ? 'page' : undefined}>
+      <a className="frame-brand" {...home} title={t('shell.assistant')} aria-current={pathname === platform.home ? 'page' : undefined}>
         <Mark className="size-10" />
         <span>
           {name}
           <small>{t('shell.assistant')}</small>
         </span>
       </a>
-      <a className="frame-home" {...to(work.label, work.href)} title={work.label} aria-current={isHere(work, pathname) ? 'page' : undefined}>
+      <a className="frame-home" {...to(work.label, work.href)} aria-current={isHere(work, pathname) ? 'page' : talks ? undefined : 'true'}>
         {work.icon}
         <span>{work.label}</span>
         {!!work.badge && (

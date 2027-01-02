@@ -45,7 +45,7 @@ describe('a platform for one thing', () => {
     serve({ name: 'Хөгжүүлэгч', places: ['developer'], docs_url: '/docs/' });
     renderWith(<App />);
     expect(await screen.findByRole('heading', { name: 'Юугаар туслах вэ?' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('link', { name: 'Ажлын талбар' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Платформ' }));
     expect(await screen.findByRole('heading', { name: 'Туршилтын түлхүүр' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс' }));
     expect(screen.getByRole('link', { name: 'Баримт' })).toHaveAttribute('href', '/docs/');
@@ -85,7 +85,7 @@ describe('a platform for one thing', () => {
     serve({ places: ['apps'] });
     renderWith(<App />, '/developer');
     expect(await screen.findByRole('heading', { name: 'Юугаар туслах вэ?' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('link', { name: 'Ажлын талбар' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Платформ' }));
     expect(await screen.findByRole('heading', { name: 'Аппууд' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс' }));
     expect(screen.getByRole('link', { name: 'Үйлчилгээ' })).toBeInTheDocument();
@@ -125,11 +125,11 @@ describe('a platform for one thing', () => {
     await screen.findByRole('heading', { name: 'Аппууд' });
     const head = within(screen.getAllByRole('banner')[0]!);
     const places = within(screen.getByRole('navigation', { name: 'Хэсгүүд' }));
-    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Самбар', 'Үйлчилгээ', 'Тохиргоо', 'Баримт']);
+    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Нүүр', 'Үйлчилгээ', 'Тохиргоо', 'Баримт']);
     expect(places.getByRole('link', { name: 'Үйлчилгээ' })).toHaveAttribute('aria-current', 'page');
     expect(places.getByRole('link', { name: 'Баримт' })).toHaveAttribute('target', '_blank');
     expect(head.getByRole('link', { name: /^Nexus/ })).toHaveAttribute('href', '/');
-    expect(head.getByRole('link', { name: 'Ажлын талбар' })).toHaveAttribute('href', '/work');
+    expect(head.getByRole('link', { name: 'Платформ' })).toHaveAttribute('href', '/work');
     expect(screen.queryByRole('button', { name: 'Цэс' })).not.toBeInTheDocument();
   });
 
