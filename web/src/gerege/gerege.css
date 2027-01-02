@@ -39,18 +39,12 @@
   gap: 0;
   border-radius: 22px;
 }
-[data-look='gerege'] .header-card-bar .frame-home {
+[data-look='gerege'] .frame-home {
+  --foot: 10px;
   height: 44px;
-  padding: 0 18px 0 14px;
-  border-radius: 22px;
-  background: var(--ui-card-2);
 }
-[data-look='gerege'] .header-card-bar .frame-home:hover {
-  background: color-mix(in srgb, var(--ui-text) 12%, var(--ui-card));
-}
-[data-look='gerege'] .header-card-bar .frame-home[aria-current] {
-  background: var(--ui-c3);
-  color: var(--ui-on-c3);
+[data-look='gerege'] .frame-home[aria-current] {
+  color: var(--color-link);
 }
 /* The signs are at the right end. */
 [data-look='gerege'] .header-card-bar .header-card-title + .header-card-place {
@@ -117,7 +111,7 @@
   .gerege-body:has(> .gerege-places) {
     padding-left: 16px;
   }
-  /* The nine dots begin where the page does. */
+  /* The sign of the platform begins where the page does. */
   [data-look='gerege'] .header-card-bar .frame-brand {
     width: calc(var(--menu) + 32px - var(--edge) - var(--gap));
   }
@@ -339,7 +333,7 @@ body:has(> .gov-stage) .gerege-places {
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
-.gerege-samples {
+.home.gerege-under {
   max-width: 1240px;
   margin: 0 auto;
   padding: 4px clamp(12px, 2.2vw, 32px) 20px clamp(15px, 1.75vw, 26px);
@@ -759,13 +753,8 @@ body:has(> .gov-stage) .gerege-places {
   [data-look='gerege'] .header-card-bar {
     --gap: 6px;
   }
-  [data-look='gerege'] .header-card-bar .frame-home {
-    width: 44px;
-    padding: 0;
-    justify-content: center;
-  }
-  [data-look='gerege'] .header-card-bar .frame-home > span {
-    display: none;
+  [data-look='gerege'] .frame-home {
+    --foot: 9px;
   }
   [data-look='gerege'] .header-card-bar .header-card-panel {
     width: auto;

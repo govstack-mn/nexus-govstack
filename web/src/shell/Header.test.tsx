@@ -92,14 +92,16 @@ describe('Header', () => {
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings$/);
   });
 
-  it('leads home by the logo and to the work by the nine dots, each marked while it is open', async () => {
+  it('leads home by the logo and to the platform by the sign beside it, each marked while one is there', async () => {
     show();
-    const [home, work] = [screen.getByRole('link', { name: /^Nexus/ }), screen.getByRole('link', { name: 'Ажлын талбар' })];
+    const [home, work] = [screen.getByRole('link', { name: /^Nexus/ }), screen.getByRole('link', { name: 'Платформ' })];
     expect(home).toHaveAttribute('aria-current', 'page');
     await userEvent.click(work);
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/work$/);
     expect(work).toHaveAttribute('aria-current', 'page');
     expect(home).not.toHaveAttribute('aria-current');
+    await userEvent.keyboard('{Meta>},{/Meta}');
+    expect(work).toHaveAttribute('aria-current', 'true');
     await userEvent.keyboard('{Meta>}k{/Meta}');
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
   });

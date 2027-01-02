@@ -25,8 +25,8 @@ const Samples = lazy(() => import('../samples/Samples').then((m) => ({ default: 
 /**
  * Dashboard is how things stand, in figures and drawings: what one has, the
  * people, the week with the assistant. Every figure is the way to the page it
- * counts. To open a system is on the first page (Home.tsx), to add one among
- * the services (../apps). The drawings are Dashmason's (../parts).
+ * counts. It is the lower part of the home in every design (Home.tsx,
+ * ../gerege/Home.tsx). The drawings are Dashmason's (../parts).
  */
 export function Dashboard({ me }: { me: Me }) {
   const t = useT();
@@ -153,26 +153,23 @@ export function Dashboard({ me }: { me: Me }) {
   );
 
   return (
-    <div className="h-full overflow-y-auto" onClick={stay}>
-      <div className="home">
-        <h1 className="text-2xl font-extrabold tracking-tight">{t('board.title')}</h1>
-        {beside ? (
-          <div className="home-row">
-            <div className={figures.length === 1 ? 'flex-[2_1_260px]' : 'flex-[1_1_520px]'}>{cards}</div>
-            <div className={figures.length === 1 ? 'flex-[3_1_400px]' : 'flex-[1_1_520px]'}>{days}</div>
-          </div>
-        ) : (
-          <>
-            {cards}
-            {days}
-          </>
-        )}
-        {platform.samples && (
-          <Suspense fallback={<Loading />}>
-            <Samples />
-          </Suspense>
-        )}
-      </div>
+    <div className="home-figures" onClick={stay}>
+      {beside ? (
+        <div className="home-row">
+          <div className={figures.length === 1 ? 'flex-[2_1_260px]' : 'flex-[1_1_520px]'}>{cards}</div>
+          <div className={figures.length === 1 ? 'flex-[3_1_400px]' : 'flex-[1_1_520px]'}>{days}</div>
+        </div>
+      ) : (
+        <>
+          {cards}
+          {days}
+        </>
+      )}
+      {platform.samples && (
+        <Suspense fallback={<Loading />}>
+          <Samples />
+        </Suspense>
+      )}
     </div>
   );
 }

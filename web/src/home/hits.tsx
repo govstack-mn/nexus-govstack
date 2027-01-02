@@ -8,7 +8,7 @@ import { usePlatform } from '../lib/platform';
 import { opens, useStore } from '../apps/store';
 import { titled } from '../apps/known';
 import { conversationsKey } from '../chat/keys';
-import { useWork, usePlaces } from '../shell/Menu';
+import { usePlaces } from '../shell/Menu';
 import { Icon } from '../shell/icons';
 
 /** Hit is one thing that was found, and the way to it. */
@@ -18,7 +18,7 @@ export type Hit = { label: string; href: string; icon: ReactNode; group: string;
 export function useFound(me: Me, typed: string): Hit[] {
   const t = useT();
   const platform = usePlatform();
-  const places = [useWork(me), ...usePlaces(me).flat()];
+  const places = usePlaces(me).flat();
   const store = useStore(me, platform.has('apps'));
   const asked = typed.trim();
   const talks = useQuery({ queryKey: [...conversationsKey, ''], queryFn: () => request<{ conversations: Conversation[] }>('GET', '/conversations') });

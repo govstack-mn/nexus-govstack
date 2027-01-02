@@ -35,7 +35,6 @@ const Access = lazy(() => import('./apps/Apps').then((m) => ({ default: m.Access
 const Apps = lazy(() => import('./apps/Apps').then((m) => ({ default: m.Apps })));
 const Develop = lazy(() => import('./develop/Develop').then((m) => ({ default: m.Develop })));
 const Home = lazy(() => import('./home/Home').then((m) => ({ default: m.Home })));
-const Dashboard = lazy(() => import('./home/Dashboard').then((m) => ({ default: m.Dashboard })));
 const GeregeHome = lazy(() => import('./gerege/Home').then((m) => ({ default: m.Home })));
 const Chat = lazy(() => import('./chat/Chat').then((m) => ({ default: m.Chat })));
 const Developer = lazy(() => import('./apps/Developer').then((m) => ({ default: m.Developer })));
@@ -233,14 +232,8 @@ export function App() {
               </Shell>
             }
           />
-          <Route
-            path="/board"
-            element={
-              <Shell me={me.data} onSignOut={signOut}>
-                <Dashboard key={me.data.workspace_id} me={me.data} />
-              </Shell>
-            }
-          />
+          {/* The dashboard is part of the home now. */}
+          <Route path="/board" element={<Navigate to="/work" replace />} />
         </>
       )}
       <Route path="*" element={<Navigate to="/" replace />} />

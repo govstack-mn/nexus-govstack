@@ -21,13 +21,13 @@ type Spot = MenuItem & { within?: string[] };
 /** isHere is whether a place is the one that is open. */
 export const isHere = (p: Spot, path: string) => p.href === path || !!p.within?.some((w) => path === w || (w.endsWith('/') && path.startsWith(w)));
 
-/** useWork is where the person's own work is. It stands in the header (Header.tsx) as nine dots, not in the menu. */
+/** useWork is the platform itself, beside the assistant: a sign in the header (Header.tsx) that opens its first page. */
 export function useWork(_: Me): Spot {
   const t = useT();
-  return { href: usePlatform().work, label: t('work.title'), icon: <Icon name="grid" /> };
+  return { href: usePlatform().work, label: t('work.title'), icon: <Icon name="home" className="size-[26px]" /> };
 }
 
-/** usePlaces are where one can go on this platform, the dashboard first and then the services; what belongs together is one group. The work page is in the header, and the logo leads to the assistant. */
+/** usePlaces are where one can go on this platform, its home first and then the services; what belongs together is one group. The logo leads to the assistant. */
 export function usePlaces(me: Me): Spot[][] {
   const t = useT();
   const platform = usePlatform();
@@ -36,7 +36,7 @@ export function usePlaces(me: Me): Spot[][] {
   const to = (href: string, icon: IconName, label: string, within?: string[]): Spot => ({ href, label, within, icon: <Icon name={icon} /> });
   return [
     [
-      ...(platform.has('assistant') ? [to('/board', 'gauge', t('board.title'))] : []),
+      ...(platform.work === '/work' ? [to('/work', 'home', t('home.title'))] : []),
       to('/blocks', 'blocks', t('shell.services'), ['/apps', '/access']),
       ...framed.map((a) => to(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name)),
     ],

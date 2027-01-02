@@ -96,6 +96,14 @@
 [data-look='crystal'] .topbar-piece > .topbar-face {
   border-radius: 50%;
 }
+/* There is no edge of a head to draw a line on. */
+[data-look='crystal'] .topbar > .frame-home {
+  --foot: 0px;
+  background: var(--glass);
+}
+[data-look='crystal'] .topbar > .frame-home::before {
+  display: none;
+}
 [data-look='crystal'] .topbar > .frame-home[aria-current] {
   background: color-mix(in srgb, var(--ui-c1) 84%, transparent);
   color: var(--ui-on-c1);

@@ -14,6 +14,7 @@ import { roleKey } from '../settings/Members';
 import { settingsPath } from '../settings/path';
 import { Icon, type IconName } from '../shell/icons';
 import { Failure, Loading } from '../ui';
+import { Dashboard } from '../home/Dashboard';
 import { Mark } from '../shell/Mark';
 import { Person } from './Person';
 import { Stories } from './Stories';
@@ -27,7 +28,7 @@ const tabs = ['all', 'systems'] as const;
 
 /**
  * Home of this design: what one has, in the middle; the day and the people of
- * the team on the right.
+ * the team on the right; how things stand under both.
  * Everything is the person's own, as on the other home (../home).
  */
 export function Home({ me }: { me: Me }) {
@@ -127,6 +128,9 @@ export function Home({ me }: { me: Me }) {
             </section>
           )}
         </div>
+      </div>
+      <div className="home gerege-under">
+        <Dashboard me={me} />
       </div>
     </div>
   );

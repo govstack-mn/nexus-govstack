@@ -85,25 +85,62 @@
   margin-right: 14px;
   border-right: 1px solid var(--ui-line);
 }
-/* The first page, beside the name of the platform in every design. */
+/* The platform, a sign without words as in the head of a social network: a line along the edge of the head while one is in it, and its name under the mouse. */
 .frame-home {
+  --foot: 0px; /* from the sign to the edge of the head */
+  position: relative;
   flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px 0 12px;
-  font-weight: 600;
-  white-space: nowrap;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  border-radius: calc(12px * var(--ui-corner, 1));
+}
+.frame-home:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.frame-home[aria-current] > svg {
+  fill: color-mix(in srgb, currentColor 24%, transparent);
+}
+.frame-home[aria-current]::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(-1 * var(--foot));
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: currentColor;
 }
 .frame-home > b {
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: 11px;
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 4px);
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
   background: var(--ui-c4);
   color: var(--ui-on-c4);
-  font-size: 13px;
-  line-height: 22px;
+  font-size: 12px;
+  line-height: 20px;
   text-align: center;
+}
+.frame-home > span {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + var(--foot) + 6px);
+  left: 50%;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--ui-c5);
+  color: var(--ui-on-c5);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  opacity: 0;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.frame-home:is(:hover, :focus-visible) > span {
+  opacity: 1;
 }
 /* The name of the person is there in full. */
 .frame-head .header-card-name {
@@ -306,14 +343,8 @@
 
 /* A phone has one line: the menu, the team, what waits and the person. The rest is in the menu. */
 @media (max-width: 47.99rem) {
-  /* The button is its sign alone: how much waits lies on its corner, as on the bell. */
   .frame-home {
-    position: relative;
-  }
-  .frame-home > b {
-    position: absolute;
-    top: -4px;
-    right: -4px;
+    width: 60px;
   }
   .frame .frame-head .header-card.header-two-tone {
     padding: 8px;
@@ -428,6 +459,12 @@
   font-size: 18px;
   line-height: 24px;
   font-weight: 700;
+}
+
+.home-figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
 }
 
 /* Four solid cards in turn: blue, sky, pale and navy, with their things in the other blues. */
