@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { Badge, Empty, Failure, Loading, Popup, Row, Section, Switch, rowsWide, useAct } from '../ui';
+import { usePageAction } from '../home/page';
 
 type StoreApp = {
   id: string;
@@ -27,6 +28,12 @@ export function Store() {
   const apps = list.data?.apps ?? [];
   const [open, setOpen] = useState<string | null>(null);
   const one = apps.find((a) => a.id === open);
+  usePageAction({
+    deeds: apps
+      .filter((a) => !a.shipped && !a.offered)
+      .slice(0, 5)
+      .map((a) => ({ icon: 'store', text: t('action.offer', { name: a.name }), onPress: () => setOpen(a.id) })),
+  });
   return (
     <Section title={t('admin.store')} hint={t('admin.storeHint')}>
       <Failure error={list.error ?? act.error} />

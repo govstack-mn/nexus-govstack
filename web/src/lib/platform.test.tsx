@@ -78,7 +78,7 @@ describe('a platform for one thing', () => {
     serve({ name: 'Хөгжүүлэгч', places: ['developer'] });
     renderWith(<App />, '/developer');
     expect(await screen.findByRole('heading', { name: 'Миний бүртгэсэн апп' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Шинэ апп бүртгэх' })).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByRole('button', { name: 'Шинэ апп бүртгэх' })).toBeInTheDocument();
   });
 
   it('leaves developers out of the other platforms', async () => {

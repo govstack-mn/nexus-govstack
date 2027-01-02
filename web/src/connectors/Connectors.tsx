@@ -9,6 +9,7 @@ import { settingsPath } from '../settings/path';
 import { Icon } from '../shell/icons';
 import { Failure, Loading, Popup, Row, Section, Sure, Switch, primary, rows } from '../ui';
 import { Logo } from './logos';
+import { usePageAction } from '../home/page';
 
 export type Connector = {
   id: string;
@@ -52,6 +53,10 @@ export function Connectors({ me }: { me: Me }) {
   const list = useList();
   // One way to the keys for all of them; they are on one page.
   const unset = me.administers && list.data?.items.some((c) => !c.ready && !c.installed);
+  const items = list.data?.items ?? [];
+  // Action offers the first few of those that are not connected yet; the list has them all.
+  const offered = items.filter((c) => c.ready && !c.installed).slice(0, 3);
+  usePageAction({ deeds: [unset && { href: '/admin?part=keys', icon: 'key', text: t('connectors.setUp') }] });
   return (
     <Section
       id="connectors"
@@ -68,15 +73,15 @@ export function Connectors({ me }: { me: Me }) {
       {list.isLoading && <Loading />}
       <Failure error={list.error} />
       <ul className={rows}>
-        {(list.data?.items ?? []).map((c) => (
-          <One key={c.id} c={c} />
+        {items.map((c) => (
+          <One key={c.id} c={c} offered={offered.includes(c)} />
         ))}
       </ul>
     </Section>
   );
 }
 
-function One({ c }: { c: Connector }) {
+function One({ c, offered }: { c: Connector; offered: boolean }) {
   const t = useT();
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -99,6 +104,11 @@ function One({ c }: { c: Connector }) {
   const word = t(again ? 'connectors.reconnect' : 'connectors.connect');
   const about = c.description || t('connectors.custom');
   const failed = connect.error ?? toggle.error ?? remove.error;
+  const go = () => !busy && connect.mutate();
+  usePageAction({
+    todo: [again && { icon: 'plug', text: t('action.again', { name: c.name }), onPress: go }],
+    deeds: [offered && { icon: 'plug', text: t('action.connect', { name: c.name }), onPress: go }],
+  });
   return (
     <>
       <Row

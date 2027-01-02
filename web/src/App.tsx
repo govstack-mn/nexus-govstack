@@ -22,6 +22,7 @@ import { Menu, foldedAtom } from './shell/Menu';
 import { Panel, useProjects } from './chat/Panel';
 import { Action } from './home/Action';
 import { Found } from './home/Found';
+import { Everything } from './home/Waiting';
 import './home/home.css';
 import { Places } from './gerege/Places';
 import { Tabs, tuckedAtom } from './gerege/Tabs';
@@ -293,7 +294,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
             <main>
               <Suspense fallback={loading}>{children}</Suspense>
             </main>
-            <Action me={me} />
+            <Action />
           </div>
         ) : (
           <Assistant me={me} />
@@ -373,7 +374,8 @@ function Assistant({ me }: { me: Me }) {
           />
         </Suspense>
       </main>
-      <Action me={me} />
+      {!id && <Everything me={me} />}
+      <Action />
     </div>
   );
 }

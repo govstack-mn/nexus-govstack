@@ -4,6 +4,7 @@ import type { Prompt } from './prompts';
 import { request } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { promptsKey, usePrompts } from './prompts';
+import { usePageAction } from '../home/page';
 import { Failure, Few, Labelled, Popup, Row, Section, field, pill, primary, risky } from '../ui';
 
 /** Library is the person's saved prompts: add, change, delete. */
@@ -13,6 +14,7 @@ export function Library() {
   // '' is a new one.
   const [open, setOpen] = useState<string | null>(null);
   const editing = data?.find((p) => p.id === open);
+  usePageAction({ deeds: [{ icon: 'chat', text: t('prompts.add'), onPress: () => setOpen('') }] });
   return (
     <Section
       id="prompts"

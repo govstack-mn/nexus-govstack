@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useT } from '../lib/i18n';
 import { ApiError, request } from '../lib/api';
 import { Note, Tabs, primary } from '../ui';
+import { usePageAction } from '../home/page';
 import { Credentials, Settings } from './Settings';
 import { People } from './People';
 import { Store } from './Store';
@@ -33,6 +34,7 @@ export function Admin() {
   const gate = useQuery({ queryKey: ['admins'], queryFn: () => request('GET', '/admin/admins'), retry: false });
   const code = gate.error instanceof ApiError ? gate.error.code : '';
   const shut = code === 'second_factor_required' || code === 'fresh_sign_in_required';
+  usePageAction({ todo: [code === 'second_factor_required' && { href: '/settings/security', icon: 'shield', text: t('admin.secondFactorAction') }] });
   return (
     <>
       {!shut && <Tabs label={t('settings.platform')} tabs={tabs.map(([id, label]) => ({ to: `/admin?part=${id}`, label: t(label), current: id === part }))} />}

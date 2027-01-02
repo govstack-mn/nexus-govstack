@@ -3,10 +3,9 @@ import { useT } from '../lib/i18n';
 import type { Entry } from '../apps/store';
 import { useAttention } from '../connectors/Connectors';
 import { settingsPath } from '../settings/path';
-import type { IconName } from '../shell/icons';
+import type { Deed } from './page';
 
-/** Deed is a line of Action: what it is, and the way to it. */
-export type Deed = { href: string; icon: IconName; text: string };
+export type { Deed };
 
 /** useTodo is what waits for the person, each with the way to it. */
 export function useTodo(me: Me, entries: Entry[], people: Member[]): Deed[] {
@@ -23,12 +22,12 @@ export function useTodo(me: Me, entries: Entry[], people: Member[]): Deed[] {
   ];
 }
 
-/** useDeeds is what the person can do from the home page. */
-export function useDeeds(me: Me): Deed[] {
+/** useDeeds is what the person can do beside the assistant: give it services, instructions and what they ask often. */
+export function useDeeds(_: Me): Deed[] {
   const t = useT();
   return [
-    { href: '/blocks', icon: 'blocks', text: t('home.seeBlocks') },
     { href: settingsPath('connectors'), icon: 'plug', text: t('home.connect') },
-    ...(me.workspace_type === 'team' && me.is_admin ? [{ href: settingsPath('members'), icon: 'users' as const, text: t('home.inviteOne') }] : []),
+    { href: settingsPath('instructions'), icon: 'note', text: t('action.instruct') },
+    { href: settingsPath('prompts'), icon: 'chat', text: t('prompts.add') },
   ];
 }

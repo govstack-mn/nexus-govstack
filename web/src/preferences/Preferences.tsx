@@ -4,6 +4,7 @@ import type { Me } from '../lib/types';
 import { request } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { Failure, Popup, Row, Section, field, primary, rows } from '../ui';
+import { usePageAction } from '../home/page';
 
 type Instructions = { content: string };
 
@@ -51,6 +52,7 @@ function Editor({ path, title, hint, limit, editable }: { path: string; title: s
     setDraft(null);
   };
   const text = draft ?? data?.content ?? '';
+  usePageAction({ deeds: [editable && !!data && { icon: 'note', text: `${title}: ${t('action.write')}`, onPress: () => setOpen(true) }] });
   return (
     <>
       <Row title={title} text={data?.content || t('preferences.none')} onOpen={() => setOpen(true)} />

@@ -7,12 +7,13 @@ import { titled } from '../apps/known';
 import { opens, useStore } from '../apps/store';
 import { Icon } from '../shell/icons';
 import { Dashboard } from './Dashboard';
+import { AtHome } from './Waiting';
 import { Empty, Failure, Loading, Section, pill, primary, rowsWide } from '../ui';
 
 /**
  * Home is the first page of the platform: the person's systems to open, and under
- * them how things stand (Dashboard.tsx). What waits for them and what they talked
- * about is with the assistant (Action.tsx), what can be added among the services (../apps).
+ * them how things stand (Dashboard.tsx). What waits for them is in Action
+ * (Waiting.tsx), what they talked about is with the assistant, what can be added among the services (../apps).
  */
 export function Home({ me }: { me: Me }) {
   const t = useT();
@@ -25,6 +26,7 @@ export function Home({ me }: { me: Me }) {
   return (
     <div className="h-full overflow-y-auto">
       <div className="home">
+        <AtHome me={me} />
         <h1 className="sr-only">{team ? me.workspace_name : t('home.own')}</h1>
         {platform.has('apps') && (
           <Section

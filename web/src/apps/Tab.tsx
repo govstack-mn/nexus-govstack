@@ -6,6 +6,7 @@ import type { Scope } from '../lib/types';
 import { request } from '../lib/api';
 import { errorText, langAtom, scopeTitle, useT } from '../lib/i18n';
 import { dark, look } from '../lib/theme';
+import { ForAction } from '../home/page';
 import { colours } from '../look/wear';
 import { event, frameURL, ownSite, parse, reply, safeLink } from './protocol';
 
@@ -160,6 +161,20 @@ function Opened({ slug }: { slug: string }) {
 
   return (
     <div className="flex h-full flex-col">
+      <ForAction
+        todo={[
+          state.kind === 'consent' && {
+            icon: 'consent',
+            text: t('consent.ask', { name: state.name }),
+            onPress: () => document.getElementById('consent')?.focus(),
+          },
+        ]}
+        deeds={[
+          current && { icon: 'again', text: t('action.reload'), onPress: () => open(false) },
+          { href: list, icon: 'grid', text: t('action.others') },
+          { href: '/access', icon: 'shield', text: t('action.access') },
+        ]}
+      />
       <div className="flex items-center gap-3 border-b border-line bg-card px-4 py-2.5 md:px-6">
         <Link to={list} className="text-sm text-ink-muted hover:text-ink">
           ← {t(current?.block ? 'blocks.title' : 'apps.title')}
@@ -177,7 +192,7 @@ function Opened({ slug }: { slug: string }) {
         </p>
       )}
       {state.kind === 'consent' && (
-        <div className="mx-auto mt-8 w-full max-w-md rounded-card border border-line bg-card p-5">
+        <div id="consent" tabIndex={-1} className="mx-auto mt-8 w-full max-w-md rounded-card border border-line bg-card p-5">
           <h2 className="text-xl font-extrabold tracking-tight">{t('consent.ask', { name: state.name })}</h2>
           <ul className="ui-rows mt-3 text-sm">
             {state.scopes.map((s) => (

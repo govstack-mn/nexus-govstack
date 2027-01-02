@@ -5,6 +5,7 @@ import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/bro
 import { ApiError, request } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { stamp } from '../lib/date';
+import { usePageAction } from '../home/page';
 import { Failure, Note, Popup, Row, Section, Sign, Sure, pill, primary, risky, rows } from '../ui';
 
 type Passkey = {
@@ -67,6 +68,7 @@ function Passkeys() {
   const passkeys = list.data?.passkeys ?? [];
   const open = passkeys.find((p) => p.id === opened);
   const day = (iso: string) => stamp(iso).slice(0, 10);
+  usePageAction({ deeds: [{ icon: 'key', text: t('security.passkeyAdd'), onPress: () => !add.isPending && add.mutate() }] });
   return (
     <>
       <Row
@@ -171,6 +173,9 @@ function Authenticator() {
     confirm.reset();
     disable.reset();
   };
+  usePageAction({
+    todo: [status.data?.enabled === false && { icon: 'shield', text: `${t('security.totp')}: ${t('security.totpSetup').toLowerCase()}`, onPress: show }],
+  });
   return (
     <>
       <Row

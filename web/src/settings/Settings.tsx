@@ -11,6 +11,7 @@ import { renews, share, usePlan } from './plan';
 import { settingsPath } from './path';
 import { Board, Failure, Loading, Section, columns } from '../ui';
 import { Members } from './Members';
+import { usePageAction } from '../home/page';
 import { LookSection } from './Look';
 
 // Only administrators need it, so only they load it.
@@ -112,6 +113,15 @@ const metric = (t: ReturnType<typeof useT>, m: string) => (m === 'users' || m ==
 function Usage() {
   const t = useT();
   const plan = usePlan();
+  usePageAction({
+    todo: (plan.data?.limits ?? [])
+      .filter((l) => (share(l) ?? 0) >= 90)
+      .map((l) => ({
+        icon: 'gauge',
+        text: `${metric(t, l.metric)}: ${l.used} / ${l.max}`,
+        onPress: () => document.getElementById('usage')?.scrollIntoView?.(),
+      })),
+  });
   return (
     <Section id="usage" title={t('settings.usage')} action={<span className="text-sm text-ink-muted">{t('usage.renews', { date: renews() })}</span>}>
       {plan.isLoading && <Loading />}

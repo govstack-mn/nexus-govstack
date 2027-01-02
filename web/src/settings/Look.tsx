@@ -4,6 +4,7 @@ import { useT, type Key } from '../lib/i18n';
 import { calm, lookAtom, looks, themeAtom, type Look, type Theme } from '../lib/theme';
 import { amountAtom, amounts, isOwn, names, tintAtom, tints, useWorn } from '../look/wear';
 import { Section, pill } from '../ui';
+import { usePageAction } from '../home/page';
 
 const choice =
   'ui-pick min-w-0 cursor-pointer ui-block rounded-2xl p-2! text-sm/tight font-medium has-checked:bg-primary! has-checked:font-bold has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink hover:bg-accent';
@@ -18,6 +19,20 @@ export function LookSection() {
   const setAmount = useSetAtom(amountAtom);
   const changed = own !== '' || worn.tint !== '' || worn.amount !== 'full' || theme !== 'system';
   const night = worn.look === 'modern-dark';
+  const reset = () => {
+    setOwn('');
+    setTint('');
+    setAmount('full');
+    setTheme('system');
+  };
+  usePageAction({
+    deeds: [
+      changed && { icon: 'again', text: t('settings.designPlatform'), onPress: reset },
+      worn.dark
+        ? { icon: 'sun', text: t('action.light'), onPress: () => setTheme('light') }
+        : { icon: 'moon', text: t('action.dark'), onPress: () => setTheme('dark') },
+    ],
+  });
   return (
     <Section
       id="look"
@@ -25,16 +40,7 @@ export function LookSection() {
       hint={t('settings.lookHint')}
       action={
         changed && (
-          <button
-            type="button"
-            className={pill}
-            onClick={() => {
-              setOwn('');
-              setTint('');
-              setAmount('full');
-              setTheme('system');
-            }}
-          >
+          <button type="button" className={pill} onClick={reset}>
             {t('settings.designPlatform')}
           </button>
         )

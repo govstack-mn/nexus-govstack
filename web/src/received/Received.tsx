@@ -6,6 +6,7 @@ import { stamp } from '../lib/date';
 import { useT } from '../lib/i18n';
 import { Markdown } from '../chat/Markdown';
 import { settingsPath } from '../settings/path';
+import { usePageAction } from '../home/page';
 import { Badge, Failure, Few, Loading, Popup, Row, Section, Sure } from '../ui';
 
 /** Item is one thing an assistant sent (GET /me/received); body only when it is opened. */
@@ -28,6 +29,12 @@ export function Received({ open: linked }: { open?: string }) {
     setChosen(null);
     if (linked) navigate(settingsPath('received'), { replace: true });
   };
+  usePageAction({
+    todo: items
+      .filter((one) => !one.read_at)
+      .slice(0, 3)
+      .map((one) => ({ icon: 'file', text: `${one.source}: ${one.title}`, onPress: () => setChosen(one.id) })),
+  });
   return (
     <Section id="received" title={t('received.title')} hint={t('received.hint')}>
       {meta.data?.connect_url && <p className="rounded-xl bg-muted px-3 py-2 font-mono text-sm break-all select-all">{meta.data.connect_url}</p>}

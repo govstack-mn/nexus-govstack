@@ -7,10 +7,13 @@ import { opens, useStore } from '../apps/store';
 import { titled } from '../apps/known';
 import { Icon, type IconName } from '../shell/icons';
 import { Failure, Loading } from '../ui';
+import { InAction } from '../home/Action';
 import { Dashboard } from '../home/Dashboard';
+import { AtHome } from '../home/Waiting';
 import { Mark } from '../shell/Mark';
 import { Head } from './Head';
 import { Stories } from './Stories';
+import { Today } from './Today';
 import { Valley } from './Valley';
 
 const tabs = ['all', 'systems'] as const;
@@ -35,6 +38,10 @@ export function Home({ me }: { me: Me }) {
   return (
     <div className="h-full overflow-y-auto">
       <div className="gerege-home">
+        <AtHome me={me} />
+        <InAction>
+          <Today me={me} />
+        </InAction>
         <h1 className="sr-only">{own}</h1>
         <div className="gerege-stream">
           <div className="gerege-tabs">

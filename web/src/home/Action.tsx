@@ -1,71 +1,75 @@
-import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
-import { atom, useAtom } from 'jotai';
-import type { Me, Member } from '../lib/types';
+import { createPortal } from 'react-dom';
+import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useT } from '../lib/i18n';
-import { request } from '../lib/api';
-import { usePlatform } from '../lib/platform';
-import { useStore } from '../apps/store';
 import { useWide } from '../shell/Header';
 import { Icon } from '../shell/icons';
-import { useWorn } from '../look/wear';
-import { Today } from '../gerege/Today';
-import { useDeeds, useTodo, type Deed } from './todo';
+import { saidAtom, type Deed } from './page';
 
 /** PULL is how far the ear is pulled before the panel goes that way. */
 const PULL = 40;
 
-/** calledAtom is whether the person brought Action out on the platform; seenAtom is what waited when they put it away, by address, and how much of it. */
-const calledAtom = atom(false);
-const seenAtom = atom<Record<string, number>>({});
+/** slotAtom is the place in Action for what a page has there besides its lists; moreAtom is how many parts of the page use it. */
+const slotAtom = atom<HTMLElement | null>(null);
+const moreAtom = atom(0);
+
+/** InAction puts its children in the Action of this page, under the lists (page.ts): a day, people, a figure. */
+export function InAction({ children }: { children: ReactNode }) {
+  const slot = useAtomValue(slotAtom);
+  const count = useSetAtom(moreAtom);
+  useEffect(() => {
+    count((n) => n + 1);
+    return () => count((n) => n - 1);
+  }, [count]);
+  return slot && createPortal(children, slot);
+}
+
+/** calledAtom is the page on which the person brought Action out; seenAtom is what waited on each page when they put it away, and how much of it. */
+const calledAtom = atom<string | null>(null);
+const seenAtom = atom<Record<string, Record<string, number>>>({});
+const nameOf = (one: Deed) => one.href ?? one.text.replace(/\d+/g, '');
 const amount = (one: Deed) => Number(/\d+/.exec(one.text)?.[0] ?? 0);
 
 /**
- * Action is the panel at the right of every page: what waits for the person,
- * and what they can do from here. Its ear, pressed or pulled, brings it out and
- * puts it away. Beside the assistant it is out every time one comes to the home
- * page (on a phone, where it would lie over the field, only its ear is). On the
- * platform it is one shape with the frame round the page, and comes out by
- * itself when something waits that was not there when it was put away.
+ * Action is the panel at the right of a page: what waits for the person there,
+ * and what they can do there. Each page has its own (page.ts). Its ear, pressed
+ * or pulled, brings it out and puts it away. Beside the assistant it is out
+ * every time one comes to the home page (on a phone, where it would lie over
+ * the field, only its ear is). On the platform it is one shape with the frame
+ * round the page, and comes out by itself when something waits on the page that
+ * was not there when it was put away.
  */
-export function Action({ me }: { me: Me }) {
+export function Action() {
   const t = useT();
   const id = useId();
-  const platform = usePlatform();
   const { key, pathname } = useLocation();
   const roomy = useWide('(min-width: 48rem)');
   const out = pathname === '/' && roomy;
   const [here, setHere] = useState(out);
   useEffect(() => setHere(out), [key, out]);
 
-  const team = me.workspace_type === 'team';
-  const store = useStore(me, platform.has('apps'));
-  const members = useQuery({ queryKey: ['members'], queryFn: () => request<{ members: Member[] }>('GET', '/workspace/members'), enabled: team });
-  const todo = useTodo(me, store.entries, members.data?.members ?? []);
-  const deeds = useDeeds(me);
+  const parts = Object.values(useAtomValue(saidAtom));
+  const todo = parts.flatMap((p) => p.todo);
+  const deeds = parts.flatMap((p) => p.deeds);
+  const setSlot = useSetAtom(slotAtom);
+  const more = useAtomValue(moreAtom);
 
-  const social = useWorn().look === 'gerege';
   const talks = pathname === '/' || pathname.startsWith('/c/');
   const [called, setCalled] = useAtom(calledAtom);
-  const [seen, setSeen] = useAtom(seenAtom);
+  const [all, setAll] = useAtom(seenAtom);
+  const seen = all[pathname];
   // With less room it would lie over the page: there only the count on the ear says that something waits.
   const beside = useWide('(min-width: 80rem)');
-  const fresh = todo.some((one) => !(one.href in seen) || amount(one) > seen[one.href]!);
-  const open = talks ? here : called || (beside && fresh);
+  const fresh = todo.some((one) => amount(one) > (seen?.[nameOf(one)] ?? -1));
+  const open = talks ? here : called === pathname || (beside && fresh);
   const setOpen = (to: boolean) => {
     if (talks) return setHere(to);
-    setCalled(to);
-    if (!to) setSeen(Object.fromEntries(todo.map((one) => [one.href, amount(one)])));
+    setCalled(to ? pathname : null);
+    if (!to) setAll({ ...all, [pathname]: Object.fromEntries(todo.map((one) => [nameOf(one), amount(one)])) });
   };
-  // What is done and comes again is new.
-  useEffect(() => {
-    const left = Object.fromEntries(todo.filter((one) => one.href in seen).map((one) => [one.href, Math.min(seen[one.href]!, amount(one))]));
-    if (JSON.stringify(left) !== JSON.stringify(seen)) setSeen(left);
-  }, [todo, seen, setSeen]);
-  useEffect(() => {
-    if (!beside) setCalled(false);
-  }, [key, beside, setCalled]);
+  // Another page has another Action: what was called out does not stay for it.
+  useEffect(() => setCalled(null), [pathname, beside, setCalled]);
 
   // The ear follows the finger; a press without a pull turns the panel.
   const box = useRef<HTMLElement>(null);
@@ -88,14 +92,17 @@ export function Action({ me }: { me: Me }) {
     if (pulled.current && Math.abs(moved) > PULL) setOpen(moved < 0);
   };
 
+  const covers = () => {
+    const page = box.current!.parentElement!.querySelector('main')!;
+    const ends = page.getBoundingClientRect().right - parseFloat(getComputedStyle(page).paddingRight || '0');
+    return ends > box.current!.getBoundingClientRect().left + 1;
+  };
+
   // Where the page cannot make way the panel lies over the field, so a press on the page puts it away.
   useEffect(() => {
     if (!open) return;
     const page = box.current!.parentElement!.querySelector('main');
-    const away = () => {
-      const ends = page!.getBoundingClientRect().right - parseFloat(getComputedStyle(page!).paddingRight);
-      if (ends > box.current!.getBoundingClientRect().left + 1) setOpen(false);
-    };
+    const away = () => covers() && setOpen(false);
     page?.addEventListener('pointerdown', away);
     return () => page?.removeEventListener('pointerdown', away);
   });
@@ -105,14 +112,30 @@ export function Action({ me }: { me: Me }) {
       <section data-waits={waits || undefined}>
         <h3>{title}</h3>
         <ul className="action-deeds">
-          {items.map((one) => (
-            <li key={one.href}>
-              <Link to={one.href}>
+          {items.map((one) => {
+            const inside = (
+              <>
                 <Icon name={one.icon} />
                 <span>{one.text}</span>
-              </Link>
-            </li>
-          ))}
+              </>
+            );
+            // What it opens lies on the page, so where the panel covers the page it goes first.
+            const press = () => {
+              if (covers()) setOpen(false);
+              one.onPress?.();
+            };
+            return (
+              <li key={one.icon + one.text}>
+                {one.href ? (
+                  <Link to={one.href}>{inside}</Link>
+                ) : (
+                  <button type="button" onClick={press}>
+                    {inside}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
     );
@@ -151,18 +174,18 @@ export function Action({ me }: { me: Me }) {
       <div id={id} className="action-box" inert={!open}>
         <h2>{t('home.action')}</h2>
         {list(t('gerege.todo'), todo, true)}
-        {todo.length === 0 && (
+        {todo.length === 0 && !(more && deeds.length === 0) && (
           <p className="action-none">
             <Icon name="check" />
-            {t('shell.nothing')}
+            {t(deeds.length > 0 ? 'shell.nothing' : 'home.noDeeds')}
           </p>
         )}
         {/* What already waits is not offered a second time. */}
         {list(
           t('home.deeds'),
-          deeds.filter((d) => !todo.some((one) => one.href === d.href)),
+          deeds.filter((d) => !todo.some((one) => nameOf(one) === nameOf(d))),
         )}
-        {social && <Today me={me} />}
+        <div ref={setSlot} className="action-more" />
       </div>
     </aside>
   );

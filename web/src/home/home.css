@@ -81,7 +81,7 @@
   gap: 8px;
 }
 /* A deed is two joined blocks: its sign in a colour, and what it is. */
-.action-deeds > li > a {
+.action-deeds > li > :is(a, button) {
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);
   gap: 3px;
@@ -89,30 +89,30 @@
   font-weight: 600;
   line-height: 1.35;
 }
-.action-deeds > li > a > * {
+.action-deeds > li > :is(a, button) > * {
   box-sizing: border-box;
   height: 100%;
   background: var(--ui-card-2);
 }
-.action-deeds > li > a > svg {
+.action-deeds > li > :is(a, button) > svg {
   width: 54px;
   padding: 0 16px;
   border-radius: calc(16px * var(--ui-corner, 1)) 5px 5px calc(16px * var(--ui-corner, 1));
   background: var(--pale);
   color: var(--on-pale);
 }
-.action [data-waits] .action-deeds > li > a > svg {
+.action [data-waits] .action-deeds > li > :is(a, button) > svg {
   background: var(--ui-c4);
   color: var(--ui-on-c4);
 }
-.action-deeds > li > a > span {
+.action-deeds > li > :is(a, button) > span {
   display: flex;
   align-items: center;
   padding: 9px 14px;
   border-radius: 5px calc(16px * var(--ui-corner, 1)) calc(16px * var(--ui-corner, 1)) 5px;
   overflow-wrap: anywhere;
 }
-.action-deeds > li > a:hover > svg {
+.action-deeds > li > :is(a, button):hover > svg {
   background: var(--deep);
   color: var(--on-deep);
 }
@@ -227,6 +227,14 @@
   margin-right: 14px;
   overflow: hidden;
   transition: margin-right 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.action-more:empty {
+  display: none;
+}
+.action-deeds > li > button {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
 }
 .action-none {
   display: flex;

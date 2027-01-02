@@ -6,6 +6,7 @@ import { day, stamp } from '../lib/date';
 import { useT, type Key } from '../lib/i18n';
 import { Badge, Empty, Failure, Labelled, Loading, Note, Popup, Sure, Switcher, field, pill, primary, rows } from '../ui';
 import { Report } from './Report';
+import { usePageAction } from '../home/page';
 
 export type Status = 'open' | 'checking' | 'queued' | 'deploying' | 'landing' | 'done' | 'cancelled';
 export type Task = {
@@ -76,6 +77,16 @@ function List() {
   const all = useQuery({ queryKey: listKey, queryFn: () => request<Overview>('GET', '/develop/tasks'), refetchInterval: 10_000 });
   const data = all.data;
   const shown = data?.tasks.filter((x) => group === 'all' || groupOf(x.status).id === group) ?? [];
+  usePageAction({
+    todo: (data?.tasks ?? [])
+      .filter((x) => x.failures > 0 && !x.finished_at)
+      .slice(0, 5)
+      .map((x) => ({ icon: 'alert', text: `#${x.number} ${x.title}: ${t('develop.sentBack').toLowerCase()}`, href: `/develop/${x.number}` })),
+    deeds: [
+      !!data && { icon: 'plus', text: t('develop.new'), onPress: () => setOpen('new') },
+      !!data && { icon: 'plug', text: t('develop.connect'), onPress: () => setOpen('connect') },
+    ],
+  });
   return (
     <>
       {data && !data.github && <Note>{t('develop.noGithub')}</Note>}

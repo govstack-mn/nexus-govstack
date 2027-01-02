@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorText, useT } from '../lib/i18n';
 import { ApiError, request } from '../lib/api';
 import { Empty, Failure, Labelled, Loading, Popup, Row, Section, Sure, field, pill, primary, rowsWide } from '../ui';
+import { ForAction } from '../home/page';
 
 type Key = { id: string; name: string; expires_at: string; key?: string };
 type Block = { id: string; available: boolean; keys: Key[] };
@@ -65,6 +66,13 @@ export function SandboxKeys() {
         </button>
       }
     >
+      <ForAction
+        todo={keys
+          .filter((k) => Date.parse(k.expires_at) - Date.now() < 7 * 86_400_000)
+          .slice(0, 3)
+          .map((k) => ({ icon: 'key', text: until(k), onPress: () => setOpen(k.id) }))}
+        deeds={[{ icon: 'key', text: t('sandbox.take'), onPress: () => setOpen('new') }]}
+      />
       {made && (
         <div role="status" className="my-2 rounded-2xl border border-primary bg-accent p-4 text-sm">
           <p className="font-semibold">{t('sandbox.once')}</p>

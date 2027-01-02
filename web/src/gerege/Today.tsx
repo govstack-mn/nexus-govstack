@@ -16,7 +16,7 @@ import { dayAt, on } from './days';
 /** SHOWN is how many conversations and people stand here; the rest are on their own page. */
 const SHOWN = 6;
 
-/** Today is the part of Action that only this design has: the day, and the people of the team. */
+/** Today is the part of the home's Action that only this design has: the day, and the people of the team. */
 export function Today({ me }: { me: Me }) {
   const t = useT();
   const team = me.workspace_type === 'team';

@@ -6,6 +6,7 @@ import { langAtom, useT } from '../lib/i18n';
 import { ApiError, request } from '../lib/api';
 import { ForEverybody } from './Apps';
 import { Empty, Failure, Labelled, Loading, Popup, Row, Section, Sure, field, pill, primary, rowsWide } from '../ui';
+import { usePageAction } from '../home/page';
 
 type Client = {
   client_id: string;
@@ -53,6 +54,14 @@ export function Developer({ me }: { me: Me }) {
   const close = () => setOpen(null);
   const one = list.data?.find((c) => c.client_id === open);
   const forbidden = list.error instanceof ApiError && list.error.status === 403;
+  usePageAction({
+    deeds: forbidden
+      ? []
+      : [
+          { icon: 'plus', text: t('dev.new'), onPress: () => setOpen('new') },
+          !!endpoints.data && { icon: 'site', text: t('dev.endpoints'), onPress: () => setOpen('addresses') },
+        ],
+  });
   return (
     <Section
       title={t('dev.title')}
