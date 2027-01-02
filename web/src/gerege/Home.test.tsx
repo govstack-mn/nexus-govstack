@@ -69,14 +69,14 @@ describe('the design Social', () => {
 });
 
 describe('the places of Social', () => {
-  it('stand beside the page, the first page at their head, and can be folded away', async () => {
+  it('stand beside the page, the services first, and can be folded away', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
     localStorage.setItem('nexus.look', '"gerege"');
     serve();
     renderWith(<App />);
     const places = within(await screen.findByRole('navigation', { name: 'Хэсгүүд' }));
-    expect(places.getAllByRole('link').map((a) => a.textContent)).toEqual(['Нүүр', 'Самбар', 'Үйлчилгээ', 'Тохиргоо']);
-    expect(places.getByRole('link', { name: 'Нүүр' })).toHaveAttribute('aria-current', 'page');
+    expect(places.getAllByRole('link').map((a) => a.textContent)).toEqual(['Үйлчилгээ', 'Самбар', 'Тохиргоо']);
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Нүүр' })).toHaveAttribute('aria-current', 'page');
     await userEvent.click(screen.getByRole('button', { name: 'Цэс хураах' }));
     expect(screen.queryByRole('navigation', { name: 'Хэсгүүд' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс дэлгэх' }));

@@ -64,13 +64,12 @@ const show = (over: Partial<Me> = {}, out = () => undefined as void) =>
 const person = () => screen.getByRole('button', { name: 'Бат Болд' });
 
 describe('Header', () => {
-  it('has the platform, which leads home, on a phone too, beside the button of the menu', () => {
+  it('has the platform, which leads home, and on a phone the button of the menu in its place', () => {
     const { unmount } = show();
     expect(screen.getByRole('link', { name: 'Nexus' })).toHaveAttribute('href', '/');
     unmount();
     renderWith(<Header me={me} onSignOut={() => undefined} menu={{ open: false, toggle: () => undefined }} />);
-    expect(screen.getByRole('link', { name: 'Nexus' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('button', { name: 'Цэс' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Nexus' })).toBeNull();
   });
 
   it('has the full name of the person, and under it the profile, the settings, the teams and the way out only', async () => {
@@ -96,11 +95,13 @@ describe('Header', () => {
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings$/);
   });
 
-  it('leads to the first page by the name of the platform; Home itself is in the menu', async () => {
+  it('has the home page, which is marked while it is open', async () => {
     show();
-    expect(screen.queryByRole('link', { name: 'Нүүр' })).toBeNull();
+    const home = screen.getByRole('link', { name: 'Нүүр' });
+    expect(home).toHaveAttribute('aria-current', 'page');
     await userEvent.keyboard('{Meta>},{/Meta}');
-    await userEvent.click(screen.getByRole('link', { name: 'Nexus' }));
+    expect(home).not.toHaveAttribute('aria-current');
+    await userEvent.click(home);
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
   });
 
@@ -136,7 +137,7 @@ describe('Header', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
     await userEvent.keyboard('{Meta>}k{/Meta}');
     await userEvent.keyboard('{ArrowDown}{Enter}');
-    expect(screen.getByTestId('where')).toHaveTextContent('/board');
+    expect(screen.getByTestId('where')).toHaveTextContent('/blocks');
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 

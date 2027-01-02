@@ -88,7 +88,7 @@
 [data-look='crystal'] .topbar > .frame-brand img {
   box-shadow: none;
 }
-[data-look='crystal'] .topbar :is(.topbar-piece, .frame-open),
+[data-look='crystal'] .topbar :is(.topbar-piece, .frame-open, .frame-home),
 [data-look='crystal'] .frame .frame-ai button {
   border-radius: 26px;
   box-shadow: var(--rim-light), var(--afloat);
@@ -96,6 +96,10 @@
 }
 [data-look='crystal'] .topbar-piece > .topbar-face {
   border-radius: 50%;
+}
+[data-look='crystal'] .topbar > .frame-home[aria-current] {
+  background: color-mix(in srgb, var(--ui-c1) 84%, transparent);
+  color: var(--ui-on-c1);
 }
 /* What opens comes out of its piece as a drop of its own. */
 [data-look='crystal'] .topbar [data-open] > .topbar-piece {
@@ -197,7 +201,7 @@
 }
 
 /* The ring of light. An element that is open has a shape of its own there (bar.css), so it is left out. */
-[data-look='crystal'] .topbar :is(.topbar-place:not([data-open]) > .topbar-piece, .frame-open, .frame-ai button)::after,
+[data-look='crystal'] .topbar :is(.topbar-place:not([data-open]) > .topbar-piece, .frame-open, .frame-home, .frame-ai button)::after,
 [data-look='crystal'] .frame .side-menu-nest > .side-menu-nav::after,
 [data-look='crystal'] .ui-tabs:not(.rounded-card *)::after {
   content: '';
@@ -212,7 +216,7 @@
     linear-gradient(#000 0 0);
   pointer-events: none;
 }
-[data-look='crystal'] .topbar :is(.frame-open, .frame-ai button),
+[data-look='crystal'] .topbar :is(.frame-open, .frame-home, .frame-ai button),
 [data-look='crystal'] .ui-tabs:not(.rounded-card *) {
   position: relative;
 }

@@ -68,6 +68,26 @@
   margin-right: 14px;
   border-right: 1px solid var(--ui-line);
 }
+/* The first page, beside the name of the platform in every design. */
+.frame-home {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 0 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.frame-home > b {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--ui-c4);
+  color: var(--ui-on-c4);
+  font-size: 13px;
+  line-height: 22px;
+  text-align: center;
+}
 /* The name of the person is there in full. */
 .frame-head .header-card-name {
   max-width: 360px;
