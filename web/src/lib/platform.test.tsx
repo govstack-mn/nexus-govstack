@@ -47,7 +47,7 @@ describe('a platform for one thing', () => {
     expect(await screen.findByRole('heading', { name: 'Туршилтын түлхүүр' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс' }));
     expect(screen.getByRole('link', { name: 'Баримт' })).toHaveAttribute('href', '/docs/');
-    expect(screen.queryByRole('link', { name: 'Системүүд' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Үйлчилгээ' })).toHaveAttribute('href', '/blocks');
     expect(screen.queryByRole('link', { name: 'AI туслах' })).not.toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe('Хөгжүүлэгч'));
   });
@@ -64,7 +64,7 @@ describe('a platform for one thing', () => {
     renderWith(<App />, '/developer');
     expect(await screen.findByRole('heading', { name: 'Аппууд' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс' }));
-    expect(screen.getByRole('link', { name: 'Системүүд' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Үйлчилгээ' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Хөгжүүлэлт' })).not.toBeInTheDocument();
   });
 
@@ -85,7 +85,7 @@ describe('a platform for one thing', () => {
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
     expect(screen.queryByRole('link', { name: 'AI туслах' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Системүүд' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Үйлчилгээ' })).toHaveAttribute('aria-current', 'page');
     await userEvent.keyboard('{Escape}');
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).toHaveFocus();
@@ -101,10 +101,10 @@ describe('a platform for one thing', () => {
     await screen.findByRole('heading', { name: 'Аппууд' });
     const head = within(screen.getAllByRole('banner')[0]!);
     const places = within(screen.getByRole('navigation', { name: 'Хэсгүүд' }));
-    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Нүүр', 'Системүүд', 'Тохиргоо', 'Баримт']);
-    expect(places.getByRole('link', { name: 'Системүүд' })).toHaveAttribute('aria-current', 'page');
+    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Үйлчилгээ', 'Тохиргоо', 'Баримт']);
+    expect(places.getByRole('link', { name: 'Үйлчилгээ' })).toHaveAttribute('aria-current', 'page');
     expect(places.getByRole('link', { name: 'Баримт' })).toHaveAttribute('target', '_blank');
-    expect(head.getByRole('button', { name: /^Баг солих/ })).toBeInTheDocument();
+    expect(head.getByRole('link', { name: 'Нүүр' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('button', { name: 'Цэс' })).not.toBeInTheDocument();
   });
 
@@ -128,7 +128,6 @@ describe('a platform for one thing', () => {
     unmount();
     renderWith(<App />, '/chat');
     expect(await screen.findByText('Юугаар туслах вэ?')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'AI туслах' })).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'AI туслах' })).toBeNull();
     localStorage.clear();
   });

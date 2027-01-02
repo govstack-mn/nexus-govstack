@@ -44,27 +44,11 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 describe('the design Social', () => {
-  it('is worn from the person’s menu, and taken off there again', async () => {
-    serve();
-    renderWith(<App />);
-    const person = () => screen.findByRole('button', { name: 'Дорж' });
-    await userEvent.click(await person());
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Social загвар руу' }));
-    expect(await screen.findByRole('heading', { name: 'Сайн байна уу, Дорж' })).toBeInTheDocument();
-    expect(document.documentElement.dataset.look).toBe('gerege');
-    await userEvent.click(await person());
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Classic загвар руу' }));
-    expect(await screen.findByRole('columnheader', { name: /Юунд хэрэглэх/ })).toBeInTheDocument();
-    expect(document.documentElement.dataset.look).toBe('bold');
-  });
-
-  it('can be left where it is the platform’s own', async () => {
+  it('is the home page where it is the platform’s own design', async () => {
     serve({ '/auth/sso/config': { enabled: true, places: ['assistant', 'apps'], look: 'gerege' } });
     renderWith(<App />);
-    await screen.findByRole('heading', { name: 'Сайн байна уу, Дорж' });
-    await userEvent.click(screen.getByRole('button', { name: 'Дорж' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Classic загвар руу' }));
-    expect(document.documentElement.dataset.look).toBe('bold');
+    expect(await screen.findByRole('heading', { name: 'Сайн байна уу, Дорж' })).toBeInTheDocument();
+    expect(document.documentElement.dataset.look).toBe('gerege');
   });
 
   it('shows what the person has, and nothing that is not there', async () => {
@@ -86,18 +70,18 @@ describe('the design Social', () => {
 });
 
 describe('the places of Social', () => {
-  it('stand in the head while the menu is folded away', async () => {
+  it('stand beside the page, the services first, and can be folded away', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
     localStorage.setItem('nexus.look', '"gerege"');
     serve();
     renderWith(<App />);
-    const places = () => screen.getByRole('navigation', { name: 'Хэсгүүд' });
-    await screen.findByRole('button', { name: 'Цэс дэлгэх' });
-    expect(screen.getAllByRole('navigation', { name: 'Хэсгүүд' })).toHaveLength(1);
+    const places = within(await screen.findByRole('navigation', { name: 'Хэсгүүд' }));
+    expect(places.getAllByRole('link').map((a) => a.textContent)).toEqual(['Үйлчилгээ', 'Тохиргоо']);
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Нүүр' })).toHaveAttribute('aria-current', 'page');
-    expect(within(places()).queryByRole('link', { name: 'Тохиргоо' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Цэс хураах' }));
+    expect(screen.queryByRole('navigation', { name: 'Хэсгүүд' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс дэлгэх' }));
-    expect(within(places()).getByRole('link', { name: 'Тохиргоо' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Хэсгүүд' })).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 

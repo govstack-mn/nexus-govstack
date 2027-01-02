@@ -62,7 +62,7 @@ export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
   };
 
   return (
-    <Board title={t('shell.systems')} text={t('blocks.lede')} tabs={useSystemTabs(`/${words}`)}>
+    <Board title={t('shell.services')} text={t('blocks.lede')} tabs={useSystemTabs(`/${words}`)}>
       <Section title={t(`${words}.title`)}>
         <Failure error={store.error ?? act.error} />
         {store.loading && <Loading />}
@@ -102,7 +102,7 @@ export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
 export function Access({ me }: { me: Me }) {
   const t = useT();
   return (
-    <Board title={t('shell.systems')} text={t('blocks.lede')} tabs={useSystemTabs('/access')}>
+    <Board title={t('shell.services')} text={t('blocks.lede')} tabs={useSystemTabs('/access')}>
       <Revocable id="grants" query="grants" path="/oauth2/grants" field="grants" />
       {me.workspace_type === 'team' && me.is_admin && <Revocable id="everybody" query="workspace-consents" path="/workspace/consents" field="consents" />}
     </Board>

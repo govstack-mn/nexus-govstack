@@ -35,7 +35,7 @@ export function BesideButton({ whole }: { whole: boolean }) {
         aria-expanded={whole ? undefined : open}
         onClick={() => (whole ? navigate('/chat') : setOpen(!open))}
       >
-        <AiGlyph className="size-6" />
+        <AiGlyph className="size-[22px]" />
       </button>
     </div>
   );

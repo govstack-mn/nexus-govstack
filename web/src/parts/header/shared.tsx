@@ -54,10 +54,12 @@ export type HeaderUser = {
   /** A line about the person, such as "Owner". */
   note?: string;
   items: HeaderItem[];
+  /** nexus: what stands before the last item, such as the teams of the person. */
+  more?: (close: () => void) => ReactNode;
 };
 
 /** What can be open. One at a time. */
-export type HeaderPlace = 'search' | 'notice' | 'user' | 'team'; // nexus: the team
+export type HeaderPlace = 'search' | 'notice' | 'user';
 
 export const defaultLabels = {
   search: 'Search',
@@ -82,6 +84,8 @@ export type HeaderProps = {
   back?: { label: string; href: string; onClick?: HeaderItem['onClick'] };
   search?: HeaderSearch;
   notice?: HeaderNotice;
+  /** nexus: one more sign, between what waits and the person. */
+  beside?: ReactNode;
   user?: HeaderUser;
   /** The one thing to do on this page. `short` takes the place of `label` in a narrow header. `icon` is any sign that takes its colour from `currentColor`. */
   action?: HeaderItem & { short?: string; icon?: ReactNode };
@@ -179,7 +183,7 @@ export function useHeader({ search, open, defaultOpen = null, onOpenChange, loca
       if (lines?.length) setActive((active + step + lines.length) % lines.length);
       return;
     }
-    if (event.key === 'Tab' && place === 'user' && shown === place && !(event.target instanceof HTMLInputElement)) return close(); // Tab goes on from the button
+    if (event.key === 'Tab' && place === 'user' && shown === place && !(event.target as HTMLElement).closest('form')) return close(); // Tab goes on from the button
     const all = shown === place ? rows() : [];
     const at = all.findIndex((row) => row === event.target);
     const to = step ? at + step : { Home: 0, End: -1 }[event.key];
@@ -217,7 +221,7 @@ export function useHeader({ search, open, defaultOpen = null, onOpenChange, loca
 
     toggle(place: HeaderPlace) {
       if (shown === place) return close();
-      next.current = place === 'search' ? 'field' : place === 'user' || place === 'team' ? 'first' : 'opener';
+      next.current = place === 'search' ? 'field' : place === 'user' ? 'first' : 'opener';
       setOpen(place);
     },
 

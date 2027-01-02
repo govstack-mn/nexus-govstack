@@ -14,10 +14,6 @@
   padding: 10px clamp(12px, 2.2vw, 32px);
   font-size: 15px;
 }
-/* The assistant is the last of the round signs, as far from the person as they are from the bell. */
-[data-look='gerege'] .frame .frame-head:has(.frame-ai) > .header-card.header-two-tone {
-  padding-right: 12px;
-}
 [data-look='gerege'] .header-card-bar {
   --gap: 12px;
 }
@@ -37,42 +33,45 @@
   gap: 0;
   border-radius: 22px;
 }
-[data-look='gerege'] .header-two-tone .header-card-search .header-card-piece {
+[data-look='gerege'] .header-card-bar .frame-home {
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: 22px;
+}
+[data-look='gerege'] .header-card-bar .frame-home:hover {
+  background: var(--ui-card-2);
+}
+[data-look='gerege'] .header-card-bar .frame-home[aria-current] {
+  background: var(--ui-c3);
+  color: var(--ui-on-c3);
+}
+[data-look='gerege'] .header-card-bar .header-card-search {
+  flex: none;
+  margin-left: auto;
+}
+@media (min-width: 48rem) {
+  [data-look='gerege'] .header-card-bar .header-card-search .header-card-panel {
+    left: auto;
+    right: 0;
+    width: 420px;
+  }
+}
+.header-card-search form {
+  padding: 0 14px;
+  margin-bottom: 8px;
   border-radius: 22px;
   background: var(--ui-card-2);
 }
-[data-look='gerege'] .header-two-tone .header-card-search .header-card-piece:focus-within {
-  box-shadow: inset 0 0 0 2px var(--ui-c1);
+[data-look='gerege'] .frame-head .header-card-person {
+  width: 290px;
 }
-[data-look='gerege'] .header-two-tone .header-card-search .header-card-piece :is(.header-card-icon, .header-card-text) {
-  background: none;
-  box-shadow: none;
-  color: inherit;
+.header-card-person > .header-card-who {
+  display: none;
+  color: var(--ui-text);
+  font-weight: 700;
 }
-[data-look='gerege'] .header-two-tone .header-card-search .header-card-icon {
-  width: 48px;
-  color: var(--ui-muted);
-}
-[data-look='gerege'] .header-two-tone .header-card-search .header-card-piece > .header-card-text {
-  padding: 0 12px 0 0;
-}
-[data-look='gerege'] .header-two-tone .header-card-search .header-card-piece::after {
-  content: var(--keys);
-  align-self: center;
-  margin-right: 10px;
-  padding: 3px 8px;
-  border: 1px solid var(--ui-line);
-  border-radius: 7px;
-  background: var(--ui-card);
-  color: var(--ui-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-/* What waits is round; the words stay for those who hear the page. */
-[data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) {
-  order: 2;
-}
-[data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) > .header-card-piece > .header-card-icon {
+/* The signs are round; the words stay for those who hear the page. */
+[data-look='gerege'] .header-two-tone .header-card-place > .header-card-piece > .header-card-icon {
   width: 44px;
   border-radius: 50%;
   background: var(--ui-card-2);
@@ -82,17 +81,13 @@
   background: var(--ui-c3);
   color: var(--ui-on-c3);
 }
-[data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) > .header-card-piece > b.header-card-text {
+[data-look='gerege'] .header-two-tone .header-card-place > .header-card-piece > b.header-card-text {
   background: none;
   box-shadow: none;
   padding: 0 4px 0 10px;
 }
-/* The name is at the head of the menu; here stands the round sign alone. */
-[data-look='gerege'] .frame .header-two-tone .header-card-place > .header-card-piece > b.header-card-name {
-  display: none;
-}
 /* The number of what waits stands on the bell. */
-[data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) > .header-card-piece > b.header-card-text:not(.header-card-name) {
+[data-look='gerege'] .header-two-tone .header-card-place > .header-card-piece > b.header-card-text:not(.header-card-name) {
   position: absolute;
   top: -3px;
   right: -5px;
@@ -108,20 +103,21 @@
   line-height: 1;
 }
 
-[data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) > .header-card-piece > b.header-card-text[data-none]:not(.header-card-name) {
+[data-look='gerege'] .header-two-tone .header-card-place > .header-card-piece > b.header-card-text[data-none]:not(.header-card-name) {
   display: none;
 }
-/* The search stands over the middle, where the page begins. */
-@media (min-width: 64rem) {
-  [data-look='gerege'] .header-card-bar .frame-brand {
-    width: calc(var(--left) + clamp(15px, 1.75vw, 26px) - 12px);
-  }
-}
-
 [data-look='gerege'] .frame-ai button {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
   border-radius: 50%;
+  background: var(--ui-card-2);
+  color: var(--ui-text);
+}
+[data-look='gerege'] .frame-ai button:is(:hover, [aria-expanded='true']) {
+  background: var(--ui-c2);
+  color: var(--ui-on-c2);
 }
 
 /* ---- The places ---- */
@@ -159,44 +155,6 @@
 .gerege-places :focus-visible {
   outline: 3px solid var(--ui-c4);
   outline-offset: -3px;
-}
-.gerege-who {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 8px 12px;
-}
-.gerege-who > div {
-  flex: 1;
-  min-width: 0;
-}
-.gerege-who b {
-  display: block;
-  overflow: hidden;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.gerege-who .frame-team {
-  position: relative;
-  max-width: 100%;
-}
-.gerege-who .frame-team select {
-  max-width: 100%;
-  height: 24px;
-  color: var(--ui-muted);
-  font: 500 13px/24px var(--ui-font);
-  letter-spacing: 0;
-}
-.gerege-who .frame-sheet {
-  display: grid;
-  gap: 8px;
-  padding: 10px;
-  margin-top: 6px;
-  border-radius: 14px;
-  background: var(--ui-card);
-  color: var(--ui-text);
 }
 .gerege-places ul + ul {
   margin-top: 8px;
@@ -276,7 +234,7 @@
   flex: none;
 }
 
-/* The places side by side: in the head while the menu is folded away, under it on a phone. */
+/* The places side by side, under the head of a phone. */
 .gerege-bar {
   position: relative;
   display: flex;
@@ -332,44 +290,6 @@
   padding: 0 4px;
   border-bottom: 1px solid var(--ui-line);
   background: var(--ui-card);
-}
-.header-card-bar .gerege-bar {
-  order: 1;
-  flex: 0 1 auto;
-  margin: -6px 0 -10px auto;
-}
-.header-card-bar .gerege-bar a {
-  flex: none;
-  min-width: 84px;
-  height: 58px;
-  padding: 0 14px;
-}
-/* With less room the signs stand alone, and say their names when pointed at. */
-@media (max-width: 79.99rem) {
-  .header-card-bar .gerege-bar a {
-    min-width: 50px;
-    padding: 0 8px;
-  }
-  .header-card-bar .gerege-bar a > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-[data-look='gerege'] .header-card-bar:has(.gerege-bar) .header-card-search {
-  flex: 0 1 250px;
-}
-/* As much room as the name and the search have more than the right side, so that the places stand in the middle of the window; it goes first when room is short. */
-.gerege-even {
-  order: 1;
-  flex: 0 1000 296px;
-  min-width: 0;
-  margin: 0 auto 0 calc(-1 * var(--gap));
-}
-[data-look='gerege'] .header-card-bar:has(.gerege-bar) .frame-brand {
-  width: auto;
 }
 [data-look='gerege'] .header-card-bar .frame-open {
   height: 44px;
@@ -961,9 +881,30 @@
     min-width: 0;
     font-size: 20px;
   }
-  [data-look='gerege'] .header-card-bar .frame-brand span {
+  /* There is room for the sign alone; the name stays for those who hear the page. */
+  [data-look='gerege'] .header-card-bar .frame-brand > span:last-child {
+    width: 1px;
+    height: 1px;
     overflow: hidden;
-    text-overflow: ellipsis;
+    clip-path: inset(50%);
+  }
+  [data-look='gerege'] .header-card-bar {
+    --gap: 6px;
+  }
+  [data-look='gerege'] .header-card-bar .frame-home {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  [data-look='gerege'] .header-card-bar .frame-home > span {
+    display: none;
+  }
+  [data-look='gerege'] .header-card-bar .header-card-panel {
+    width: auto;
+    left: 0;
+  }
+  .header-card-person > .header-card-who {
+    display: block;
   }
   .gerege-home {
     grid-template-columns: minmax(0, 1fr);

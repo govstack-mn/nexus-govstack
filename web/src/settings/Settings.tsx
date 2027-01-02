@@ -1,20 +1,17 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { Navigate, useParams } from 'react-router';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../lib/types';
 import { useT } from '../lib/i18n';
 import { Preferences } from '../preferences/Preferences';
 import { Library } from '../prompts/Library';
 import { Connectors, useAttention } from '../connectors/Connectors';
-import { Security } from '../security/Security';
 import { Archive } from '../archive/Archive';
 import { Received } from '../received/Received';
 import { renews, share, usePlan } from './plan';
 import { usePlatform } from '../lib/platform';
-import { request } from '../lib/api';
 import { settingsPath } from './path';
-import { Board, Face, Failure, Loading, Row, Section, Switch, columns, rows } from '../ui';
-import { Members, roleKey } from './Members';
+import { Board, Failure, Loading, Section, columns } from '../ui';
+import { Members } from './Members';
 import { LookSection } from './Look';
 
 // Only administrators need it, so only they load it.
@@ -22,16 +19,18 @@ const Admin = lazy(() => import('../admin/Admin').then((m) => ({ default: m.Admi
 
 /** tabs are the parts of the settings, with what is on each: an address with any of these names opens its tab. */
 const tabs = {
-  me: ['general', 'look', 'security', 'notifications'],
+  look: ['general'],
   team: ['members', 'usage'],
   assistant: ['connectors', 'instructions', 'prompts', 'received', 'archive'],
   platform: [],
 } as const;
+/** profile are the parts that are on the page of the person (Profile.tsx); old links name them here. */
+const profile = ['security', 'notifications'];
 type Tab = keyof typeof tabs;
 const tabOf = (part: string) => (Object.keys(tabs) as Tab[]).find((tab) => tab === part || (tabs[tab] as readonly string[]).includes(part));
 
 /**
- * Settings is everything about the person, their team, their assistant and, for
+ * Settings is how the platform looks, the team, the assistant and, for
  * its administrators, the platform (/admin), on one screen with a tab for each. Nothing in it leads to another page: details and
  * deeds open over it. open is one thing an assistant sent, named by a link.
  */
@@ -45,12 +44,13 @@ export function Settings({ me, at, open }: { me: Me; at?: string; open?: string 
   useEffect(() => {
     if (part && !(part in tabs)) document.getElementById(part)?.scrollIntoView?.();
   }, [part]);
-  const wanted = part ? tabOf(part) : 'me';
+  if (profile.includes(part)) return <Navigate to={`/profile/${part}`} replace />;
+  const wanted = part ? tabOf(part) : 'look';
   // Alone in one's own space there is no team: its use is one's own.
-  const tab = wanted === 'team' && !team ? 'me' : wanted;
+  const tab = wanted === 'team' && !team ? 'look' : wanted;
   if (!tab || (tab === 'platform' && !me.administers)) return <Navigate to="/settings" replace />;
   const link = (id: Tab, label: string, badge?: React.ReactNode) => ({
-    to: id === 'me' ? '/settings' : id === 'platform' ? '/admin' : settingsPath(id),
+    to: id === 'look' ? '/settings' : id === 'platform' ? '/admin' : settingsPath(id),
     label,
     current: id === tab,
     badge,
@@ -58,12 +58,8 @@ export function Settings({ me, at, open }: { me: Me; at?: string; open?: string 
   return (
     <Board
       title={t('settings.title')}
-      lead={<Face name={me.name || me.email} />}
-      text={[me.name, me.email, team ? `${me.workspace_name} (${t(roleKey[me.is_root ? 'owner' : me.is_admin ? 'admin' : 'member'])})` : t('shell.personal')]
-        .filter(Boolean)
-        .join(' · ')}
       tabs={[
-        link('me', t('settings.me')),
+        link('look', t('settings.look')),
         ...(team ? [link('team', t('settings.workspace'))] : []),
         link(
           'assistant',
@@ -77,18 +73,10 @@ export function Settings({ me, at, open }: { me: Me; at?: string; open?: string 
         ...(me.administers ? [link('platform', t('settings.platform'))] : []),
       ]}
     >
-      {tab === 'me' && (
+      {tab === 'look' && (
         <>
           <LookSection />
-          <div className={columns}>
-            <div>
-              <Security />
-            </div>
-            <div>
-              {!team && assistant && <Usage />}
-              <Notifications />
-            </div>
-          </div>
+          {!team && assistant && <Usage />}
         </>
       )}
       {tab === 'platform' && (
@@ -119,37 +107,6 @@ export function Settings({ me, at, open }: { me: Me; at?: string; open?: string 
           <Received open={open} />
         ))}
     </Board>
-  );
-}
-
-type Kind = { kind: string; app: string; title: string; send_email: boolean; muted: boolean };
-
-/** Notifications is which kinds of message also come by e-mail; not there while none do. */
-function Notifications() {
-  const t = useT();
-  const client = useQueryClient();
-  const key = ['email-kinds'];
-  const list = useQuery({ queryKey: key, queryFn: () => request<{ kinds: Kind[] }>('GET', '/me/notifications/email-kinds') });
-  const mute = useMutation({
-    mutationFn: (k: Kind) => request(k.muted ? 'DELETE' : 'PUT', `/me/notifications/email-mutes/${encodeURIComponent(k.kind)}`),
-    onSuccess: () => void client.invalidateQueries({ queryKey: key }),
-  });
-  const kinds = (list.data?.kinds ?? []).filter((k) => k.send_email);
-  if (kinds.length === 0 && !list.error) return null;
-  return (
-    <Section id="notifications" title={t('settings.notifications')} hint={t('settings.notificationsHint')}>
-      <Failure error={list.error ?? mute.error} />
-      <ul className={rows}>
-        {kinds.map((k) => (
-          <Row
-            key={k.kind}
-            title={k.title || k.kind}
-            text={k.app}
-            deed={<Switch label={k.title || k.kind} checked={!k.muted} disabled={mute.isPending} onChange={() => mute.mutate(k)} />}
-          />
-        ))}
-      </ul>
-    </Section>
   );
 }
 

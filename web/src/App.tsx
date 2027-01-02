@@ -36,6 +36,7 @@ const GeregeHome = lazy(() => import('./gerege/Home').then((m) => ({ default: m.
 const Chat = lazy(() => import('./chat/Chat').then((m) => ({ default: m.Chat })));
 const Developer = lazy(() => import('./apps/Developer').then((m) => ({ default: m.Developer })));
 const Settings = lazy(() => import('./settings/Settings').then((m) => ({ default: m.Settings })));
+const Profile = lazy(() => import('./settings/Profile').then((m) => ({ default: m.Profile })));
 const Shared = lazy(() => import('./share/Shared').then((m) => ({ default: m.Shared })));
 const Setup = lazy(() => import('./auth/Setup').then((m) => ({ default: m.Setup })));
 
@@ -137,6 +138,14 @@ export function App() {
         element={
           <Shell me={me.data} onSignOut={signOut}>
             <Settings me={me.data} />
+          </Shell>
+        }
+      />
+      <Route
+        path="/profile/:part?"
+        element={
+          <Shell me={me.data} onSignOut={signOut}>
+            <Profile me={me.data} />
           </Shell>
         }
       />
@@ -269,7 +278,8 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   const menu = useMenu(pathname);
   const roomy = useWide('(min-width: 80rem)');
   // The conversations' own page has the assistant on the whole of it, so no panel for it.
-  const aside = usePlatform().has('assistant') && !!children;
+  const assistant = usePlatform().has('assistant');
+  const aside = assistant && !!children;
   const [asked] = useAtom(besideAtom);
   const ample = useWide('(min-width: 96rem)');
   const tablet = useWide('(min-width: 48rem)');
@@ -310,8 +320,13 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   return (
     <div className="frame" data-theme={worn.dark ? 'dark' : 'light'} style={worn.style}>
       <div className={social ? 'frame-head' : 'frame-head frame-bar'}>
-        <Header me={me} onSignOut={onSignOut} menu={menu.wide ? undefined : menu} onUnfold={social && menu.wide && shut ? () => fold(false) : undefined} />
-        {aside && <BesideButton whole={!tablet} />}
+        <Header
+          me={me}
+          onSignOut={onSignOut}
+          menu={menu.wide ? undefined : menu}
+          onUnfold={social && menu.wide && shut ? () => fold(false) : undefined}
+          beside={assistant && <BesideButton whole={!tablet || !children} />}
+        />
       </div>
       {social && !menu.wide && <Tabs me={me} />}
       <div className="frame-body">
