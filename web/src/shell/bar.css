@@ -4,6 +4,7 @@
   --under: 12px; /* from a piece to the lower edge of the bar */
   --joint: 12px;
   --round: calc(14px * var(--ui-corner, 1));
+  overflow-x: clip;
   background: var(--deep);
   color: var(--on-deep);
 }
@@ -13,7 +14,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: var(--under) 8px var(--under) 16px;
+  padding: var(--under) 20px var(--under) 16px;
   font: 500 16px/22px var(--ui-font);
 }
 .topbar :where(button, a) {
@@ -59,8 +60,13 @@
   flex: none;
   min-width: 0;
 }
+/* The signs begin at the right, after as much room as there is. */
 .topbar-search {
-  flex: 1 1 180px;
+  margin-left: auto;
+}
+/* A very long name gives way, not the signs. */
+.topbar-person {
+  flex: 0 1 auto;
 }
 .topbar-piece {
   position: relative;
@@ -75,23 +81,44 @@
   background: var(--room);
   white-space: nowrap;
 }
-.topbar-team > .topbar-piece {
-  min-width: 196px;
-  max-width: 280px;
-}
-.topbar-notice > .topbar-piece {
+:is(.topbar-search, .topbar-notice) > .topbar-piece,
+.frame-bar .frame-ai button {
+  display: flex;
+  align-items: center;
   justify-content: center;
   width: var(--high);
+  height: var(--high);
   padding: 0;
 }
-.topbar-search > .topbar-piece {
-  padding: 0 12px 0 16px;
-  background: var(--pale);
-  color: var(--on-pale);
-  cursor: text;
+.frame-bar .frame-ai {
+  padding: 0;
+  border: 0;
+  background: none;
 }
-button.topbar-piece:hover {
+.frame-bar .frame-ai button {
+  border-radius: var(--round);
+  background: var(--room);
+  color: inherit;
+}
+button.topbar-piece:hover,
+.frame-bar .frame-ai button:hover {
   background: var(--raised);
+}
+.frame-bar .frame-ai button[aria-expanded='true'] {
+  background: var(--light);
+  color: var(--on-light);
+}
+/* The first page, beside the name of the platform. */
+.topbar > .frame-home {
+  height: var(--high);
+  border-radius: var(--round);
+}
+.topbar > .frame-home:hover {
+  background: var(--raised);
+}
+.topbar > .frame-home[aria-current] {
+  background: var(--light);
+  color: var(--on-light);
 }
 .topbar-face {
   flex: none;
@@ -130,6 +157,16 @@ button.topbar-piece:hover {
 }
 [data-open] > .topbar-piece > .topbar-down {
   rotate: 180deg;
+}
+.topbar-search form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 0 12px 0 14px;
+  border-radius: calc(14px * var(--ui-corner, 1));
+  background: var(--pale);
+  color: var(--on-pale);
 }
 .topbar input {
   flex: 1;
@@ -213,15 +250,16 @@ button.topbar-piece:hover {
   clip-path: inset(0 -60px -80px);
   list-style: none;
 }
-.topbar-team .topbar-panel {
-  right: auto;
-  width: 340px;
-}
-.topbar-notice .topbar-panel,
-.topbar-person .topbar-panel {
+:is(.topbar-search, .topbar-notice, .topbar-person) .topbar-panel {
   left: auto;
   width: 360px;
   min-width: calc(100% + 2 * var(--joint));
+}
+.topbar-search .topbar-panel {
+  width: 460px;
+}
+.topbar-person .topbar-panel {
+  width: 300px;
 }
 .topbar-line {
   display: flex;
@@ -232,7 +270,7 @@ button.topbar-piece:hover {
   padding: 6px 12px;
   border-radius: calc(14px * var(--ui-corner, 1));
 }
-.topbar-line > span:not(.topbar-face) {
+.topbar-line > span {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -242,19 +280,9 @@ button.topbar-piece:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.topbar-line .topbar-face {
-  width: 34px;
-  height: 34px;
-  margin-left: -4px;
-}
-.topbar-line:is(:hover, :focus-visible, [aria-selected='true'], [aria-checked='true']) {
+.topbar-line:is(:hover, :focus-visible, [aria-selected='true']) {
   background: var(--pale);
   color: var(--on-pale);
-}
-.topbar-line:is(:hover, :focus-visible, [aria-selected='true'], [aria-checked='true']) .topbar-face,
-.topbar-line[aria-checked='true'] .topbar-face {
-  background: var(--on-pale);
-  color: var(--pale);
 }
 .topbar .topbar-panel :focus-visible {
   outline-color: var(--on-light);
@@ -275,118 +303,25 @@ button.topbar-piece:hover {
   gap: 12px;
   padding: 13px 12px;
 }
-.topbar-panel .topbar-mail {
-  padding: 4px 12px 10px;
+.topbar-panel .topbar-who {
+  display: none;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
-.topbar-mail > b {
-  display: none;
-}
-.topbar-used {
-  display: block;
-  height: 8px;
-  margin: 6px 0 2px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: color-mix(in srgb, currentColor 22%, transparent);
-}
-.topbar-used > i {
-  display: block;
-  min-width: 8px;
-  height: 100%;
-  border-radius: 4px;
-  background: currentColor;
-}
-.topbar-light {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  margin-top: 8px;
-  padding: 4px;
-  border-radius: calc(14px * var(--ui-corner, 1));
-  background: var(--pale);
-  color: var(--on-pale);
-}
-.topbar-light > button {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  border-radius: calc(11px * var(--ui-corner, 1));
-}
-.topbar-light > button:hover {
-  background: color-mix(in srgb, currentColor 12%, transparent);
-}
-.topbar-light > button[aria-checked='true'] {
-  background: var(--on-pale);
-  color: var(--pale);
-}
-.topbar-panel .frame-sheet {
-  display: grid;
-  gap: 10px;
-  padding: 8px;
-}
-.topbar-panel .frame-sheet input {
-  width: 100%;
-  padding: 0 12px;
-  border: 1.5px solid var(--ui-line-strong);
-  border-radius: calc(12px * var(--ui-corner, 1));
-  background: var(--ui-card);
-  color: var(--ui-text);
-}
 .topbar-panel .frame-sheet button {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: calc(12px * var(--ui-corner, 1));
   background: var(--pale);
   color: var(--on-pale);
-  font-weight: 600;
 }
 .topbar-panel .frame-sheet button[type='submit']:not(:disabled) {
   background: var(--ui-c5);
   color: var(--ui-on-c5);
 }
 
-/* ---- The assistant, last in the bar ---- */
-.frame-bar .frame-ai {
-  padding: 0 16px 0 0;
-  border: 0;
-  background: none;
-}
-.frame-bar .frame-ai button {
-  width: var(--high);
-  height: var(--high);
-  border-radius: var(--round);
-  background: var(--ui-c5);
-  color: var(--ui-on-c5);
-}
-.frame-bar .frame-ai svg {
-  color: var(--ui-c2);
-}
-.frame-bar .frame-ai button:is(:hover, [aria-expanded='true']) {
-  background: var(--light);
-  color: var(--on-light);
-}
-.frame-bar .frame-ai button:is(:hover, [aria-expanded='true']) svg {
-  color: inherit;
-}
-
-/* The team begins where the page does, beside the menu. */
+/* Home begins where the page does, beside the menu. */
 @media (min-width: 64rem) {
   .topbar > .frame-brand {
     width: 224px;
     border: 0;
-  }
-}
-/* The name of the person is there in full, or not at all. */
-@media (max-width: 71.99rem) {
-  .topbar-person > .topbar-piece {
-    padding: 0 7px;
-  }
-  .topbar-person > .topbar-piece > :is(.topbar-words, .topbar-down) {
-    display: none;
-  }
-  .topbar-mail > b {
-    display: block;
   }
 }
 /* A phone has one line, and a list takes its whole width. */
@@ -399,18 +334,16 @@ button.topbar-piece:hover {
     gap: 6px;
     padding: var(--under) 6px var(--under) 8px;
   }
-  .frame-bar .frame-ai {
-    padding-right: 8px;
+  /* There is no room for the name: it stands over what opens. */
+  .topbar-person > .topbar-piece {
+    padding: 0 6px;
   }
-  .topbar-search {
+  .topbar-person > .topbar-piece > :is(.topbar-words, .topbar-down),
+  .topbar > .frame-home > span {
     display: none;
   }
-  .topbar-team {
-    flex: 1;
-  }
-  .topbar-team > .topbar-piece {
-    min-width: 0;
-    max-width: none;
+  .topbar-panel .topbar-who {
+    display: block;
   }
   .topbar-face {
     width: 34px;

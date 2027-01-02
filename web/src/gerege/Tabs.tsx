@@ -6,13 +6,12 @@ import type { Me } from '../lib/types';
 import { useT } from '../lib/i18n';
 import { isHere, usePlaces } from '../shell/Menu';
 
-/** tuckedAtom is whether the menu is folded away in this design: at first it is, and its places stand in the head. */
-export const tuckedAtom = atomWithStorage('nexus.menu.tucked', true);
+/** tuckedAtom is whether the person folded the menu of this design away. */
+export const tuckedAtom = atomWithStorage('nexus.menu.away', false);
 
 /**
- * Tabs are the places side by side, a line under the open one: in the middle of
- * the head while the menu is folded away, and under the head on a phone. The
- * settings are in the person's menu and are left out.
+ * Tabs are the places side by side under the head of a phone, a line under the
+ * open one. The settings are in the person's menu and are left out.
  */
 export function Tabs({ me }: { me: Me }) {
   const t = useT();

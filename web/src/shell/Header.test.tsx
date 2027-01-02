@@ -72,12 +72,12 @@ describe('Header', () => {
     expect(screen.queryByRole('link', { name: 'Nexus' })).toBeNull();
   });
 
-  it('opens the menu of the person, closes it with Escape, and signs out', async () => {
+  it('has the full name of the person, and under it the profile, the settings, the teams and the way out only', async () => {
     const out = vi.fn();
     show({}, out);
+    expect(person()).toHaveTextContent('Бат Болд');
     await userEvent.click(person());
-    expect(screen.getByText('bat@example.mn')).toBeInTheDocument();
-    expect(await screen.findByRole('menuitem', { name: /6%/ })).toHaveAttribute('href', '/settings/usage');
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Профайл', 'Тохиргоо', 'Баг үүсгэх', 'Гарах']);
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(person()).toHaveFocus();
@@ -86,13 +86,23 @@ describe('Header', () => {
     expect(out).toHaveBeenCalledOnce();
   });
 
-  it('opens the settings from the menu and on ⌘,', async () => {
+  it('opens the profile from the menu and the settings on ⌘,', async () => {
     show();
     await userEvent.click(person());
-    await userEvent.click(await screen.findByRole('menuitem', { name: /6%/ }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/settings/usage');
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Профайл' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/profile');
     await userEvent.keyboard('{Meta>},{/Meta}');
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings$/);
+  });
+
+  it('has the home page, which is marked while it is open', async () => {
+    show();
+    const home = screen.getByRole('link', { name: 'Нүүр' });
+    expect(home).toHaveAttribute('aria-current', 'page');
+    await userEvent.keyboard('{Meta>},{/Meta}');
+    expect(home).not.toHaveAttribute('aria-current');
+    await userEvent.click(home);
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
   });
 
   it('counts the connectors that need signing in again, and leads to them', async () => {
@@ -103,11 +113,16 @@ describe('Header', () => {
 
   it('finds a system and a conversation, in Latin letters too', async () => {
     show();
-    const field = screen.getByRole('combobox', { name: 'Систем, яриа хайх' });
-    await userEvent.type(field, 'tulbur');
+    const sign = () => screen.getByRole('button', { name: 'Систем, яриа хайх' });
+    const field = () => screen.getByRole('combobox', { name: 'Систем, яриа хайх' });
+    expect(screen.queryByRole('combobox')).toBeNull();
+    await userEvent.click(sign());
+    expect(field()).toHaveFocus();
+    await userEvent.type(field(), 'tulbur');
     await userEvent.click(await screen.findByRole('option', { name: /Төлбөр/ }));
     expect(open).toHaveBeenCalledWith('https://payments.example.mn/', '_blank', 'noopener');
-    await userEvent.type(field, 'төлөвлө');
+    await userEvent.click(sign());
+    await userEvent.type(field(), 'төлөвлө');
     await screen.findByRole('option', { name: /Төлөвлөгөө/ });
     await userEvent.keyboard('{Enter}');
     expect(screen.getByTestId('where')).toHaveTextContent('/c/c1');
@@ -116,34 +131,26 @@ describe('Header', () => {
 
   it('shows the places and the newest conversations before anything is typed', async () => {
     show();
-    await userEvent.click(screen.getByRole('combobox', { name: 'Систем, яриа хайх' }));
+    await userEvent.keyboard('{Meta>}k{/Meta}');
     expect(await screen.findByRole('option', { name: 'Төлөвлөгөө' })).toHaveAttribute('href', '/c/c1');
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('listbox')).toBeNull();
-    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    await userEvent.keyboard('{Meta>}k{/Meta}');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(screen.getByTestId('where')).toHaveTextContent('/blocks');
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 
   it('lists the teams, says when one cannot be entered, and starts a new one', async () => {
     show();
-    const team = screen.getByRole('button', { name: 'Баг солих: Жишээ газар' });
-    await userEvent.click(team);
+    await userEvent.click(person());
     expect(screen.getByRole('menuitemradio', { name: 'Жишээ газар' })).toBeChecked();
     await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Өөр баг' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Баг үүсгэх' }));
     expect(screen.getByRole('textbox', { name: 'Багийн нэр' })).toHaveFocus();
     await userEvent.keyboard('{Escape}');
-    expect(team).toHaveFocus();
-  });
-
-  it('changes between light and dark', async () => {
-    show();
-    await userEvent.click(person());
-    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Бараан' }));
-    expect(screen.getByRole('menuitemradio', { name: 'Бараан' })).toBeChecked();
-    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Төхөөрөмжийг дагах' }));
+    expect(person()).toHaveFocus();
   });
 });
 

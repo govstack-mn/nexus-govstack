@@ -63,9 +63,6 @@ export const calm = (look: Look) => look === 'bold' || look === 'soft';
 /** lookAtom is the person's own choice; empty is the platform's. */
 export const lookAtom = atomWithStorage<Look | ''>('nexus.look', '');
 
-/** mains are the three designs that a person changes between in their own menu. */
-export const mains = ['bold', 'gerege', 'crystal'] as const;
-
 const PLATFORMS = 'nexus.look.platform';
 export const keptLook = () => localStorage.getItem(PLATFORMS);
 

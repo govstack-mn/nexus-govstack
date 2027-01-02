@@ -1,47 +1,46 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSetAtom } from 'jotai';
-import type { MouseEvent } from 'react';
-import { useNavigate } from 'react-router';
+import type { MouseEvent, ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { Conversation, Me } from '../lib/types';
 import { useT } from '../lib/i18n';
 import { finds } from '../lib/find';
 import { request } from '../lib/api';
 import { usePlatform } from '../lib/platform';
-import { lookAtom, mains } from '../lib/theme';
 import { useWorn } from '../look/wear';
 import { opens, useStore } from '../apps/store';
 import { titled } from '../apps/known';
 import { conversationsKey } from '../chat/keys';
 import { useAttention } from '../connectors/Connectors';
-import { roleKey } from '../settings/Members';
 import { settingsPath } from '../settings/path';
-import { renews, share, usePlan } from '../settings/plan';
 import { HeaderTwoTone } from '../parts/header/two-tone';
 import type { HeaderItem, HeaderProps, HeaderResult } from '../parts/header/shared';
 import { Icon } from './icons';
 import { Mark } from './Mark';
-import { Tabs } from '../gerege/Tabs';
-import { usePlaces } from './Menu';
+import { isHere, useHome, usePlaces } from './Menu';
 import { AiGlyph } from './AiMark';
 import { Bar } from './Bar';
+import { WorkspaceSwitcher } from './Sidebar';
 
 /**
- * Header is the top edge of every page: the platform, which leads home, the team one is in and the way to another, a
- * search over the places, the systems and the conversations, what needs the
- * person, and the person. ⌘, (Ctrl+, elsewhere) opens the settings, ⌘K goes to the search. The
- * language is chosen on the front page (auth/SignIn). With onUnfold the menu of Social is folded away: its places stand here.
+ * Header is the top edge of every page: the platform, its first page, and at the end the signs of the search, of
+ * what needs the person and of the assistant, and the person by their full
+ * name, whose menu has their teams too. ⌘, (Ctrl+, elsewhere) opens the settings, ⌘K the search. The language
+ * is chosen on the front page (auth/SignIn). With onUnfold the menu of Social is folded away.
  */
 export function Header({
   me,
   onSignOut,
   menu,
   onUnfold,
+  beside,
 }: {
   me: Me;
   onSignOut: () => void;
   menu?: { open: boolean; toggle: () => void };
   onUnfold?: () => void;
+  /** The button of the assistant. */
+  beside?: ReactNode;
 }) {
   const t = useT();
   const navigate = useNavigate();
@@ -50,19 +49,18 @@ export function Header({
   const attention = useAttention();
   const [typed, setTyped] = useState('');
   const results = useResults(me, typed);
-  const used = useUsed(assistant);
-  const { look } = useWorn();
-  const gerege = look === 'gerege';
-  const setOwn = useSetAtom(lookAtom);
+  const gerege = useWorn().look === 'gerege';
+  const front = useHome(me);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || (e.key !== ',' && e.key !== 'k')) return;
-      const field = document.querySelector<HTMLElement>('.frame-head [role="search"] input');
-      if (e.key === 'k' && !field?.checkVisibility?.()) return;
       e.preventDefault();
-      if (e.key === 'k') field!.focus();
-      else navigate('/settings');
+      if (e.key === ',') return void navigate('/settings');
+      const field = document.querySelector<HTMLElement>('header [role="search"] input');
+      if (field) field.focus();
+      else document.querySelector<HTMLElement>('header [data-find]')?.click();
     };
     document.addEventListener('keydown', keys);
     return () => document.removeEventListener('keydown', keys);
@@ -79,7 +77,6 @@ export function Header({
     },
   });
   const { label: name, ...home } = to(platform.name, platform.home);
-  const role = t(roleKey[me.is_root ? 'owner' : me.is_admin ? 'admin' : 'member']);
 
   const before = (
     <>
@@ -99,12 +96,15 @@ export function Header({
           <span>{name}</span>
         </a>
       )}
-      {onUnfold && (
-        <>
-          <Tabs me={me} />
-          <i aria-hidden className="gerege-even" />
-        </>
-      )}
+      <a className="frame-home" {...to(front.label, front.href)} title={front.label} aria-current={isHere(front, pathname) ? 'page' : undefined}>
+        {front.icon}
+        <span>{front.label}</span>
+        {!!front.badge && (
+          <b title={front.badgeLabel}>
+            {front.badge} <span className="sr-only">{front.badgeLabel}</span>
+          </b>
+        )}
+      </a>
     </>
   );
   const shown = (found: Found[]): HeaderResult[] =>
@@ -114,7 +114,8 @@ export function Header({
   const parts: HeaderProps = {
     locale: 'mn',
     title: undefined,
-    search: { placeholder: t('shell.find'), value: typed, onChange: setTyped, results: typed.trim() ? shown(results) : undefined },
+    search: { placeholder: t('shell.find'), value: typed, onChange: setTyped, results: typed.trim() ? shown(results) : undefined, start: shown(results) },
+    beside,
     notice: assistant
       ? {
           count: attention,
@@ -125,32 +126,17 @@ export function Header({
       : undefined,
     user: {
       name: me.name || me.email,
-      note: me.email,
       items: [
-        ...(used ? [{ ...to(used.words, settingsPath('usage')), icon: <Icon name="gauge" /> }] : []),
+        { ...to(t('shell.profile'), '/profile'), icon: <Icon name="user" /> },
         { ...to(t('settings.title'), '/settings'), icon: <Icon name="settings" /> },
-        ...mains
-          .filter((one) => one !== look)
-          .map((one) => ({ label: t('shell.toLook', { name: t(`settings.design.${one}`) }), icon: <Icon name="palette" />, onClick: () => setOwn(one) })),
         { label: t('shell.signout'), icon: <Icon name="logout" />, onClick: onSignOut },
       ],
+      more: (close) => <WorkspaceSwitcher me={me} close={close} />,
     },
     labels: { search: t('shell.find'), found: t('shell.found'), more: t('shell.more'), noResult: t('shell.noResult'), noNotice: t('shell.nothing') },
   };
   if (gerege) return <HeaderTwoTone {...parts} before={before} />;
-  return <Bar me={me} {...parts} search={{ ...parts.search, start: shown(results) }} before={before} role={role} used={used?.part} />;
-}
-
-/** useUsed is this month's AI use in the workspace, in words and in percent. */
-function useUsed(enabled: boolean): { words: string; part: number | null } | undefined {
-  const t = useT();
-  const ai = usePlan(enabled).data?.limits?.find((l) => l.metric === 'ai_calls');
-  if (!ai) return undefined;
-  const part = share(ai);
-  return {
-    part,
-    words: part === null ? t('usage.aiCount', { n: String(ai.used) }) : `${t('usage.aiShare', { n: String(part) })}. ${t('usage.renews', { date: renews() })}`,
-  };
+  return <Bar {...parts} before={before} />;
 }
 
 type Found = HeaderResult & { href: string; external?: boolean };
@@ -159,7 +145,7 @@ type Found = HeaderResult & { href: string; external?: boolean };
 function useResults(me: Me, typed: string): Found[] {
   const t = useT();
   const platform = usePlatform();
-  const places = usePlaces(me).flat();
+  const places = [useHome(me), ...usePlaces(me).flat()];
   const store = useStore(me, platform.has('apps'));
   const asked = typed.trim();
   const talks = useQuery({

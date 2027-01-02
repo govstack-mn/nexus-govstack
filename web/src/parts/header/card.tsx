@@ -1,6 +1,6 @@
 
 
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { fill, initials, Press, useHeader } from './shared';
 import type { HeaderProps } from './shared';
@@ -11,9 +11,9 @@ const MOST = 5;
 
 /** The card that Soft, Sheet and Two-tone share. The stylesheet of a design gives it its shape. */
 export function HeaderCard({ look, ...props }: HeaderProps & { look: string }) {
-  const { title, before, note, back, search, notice, user, action, children } = props;
+  const { title, before, note, back, search, notice, beside, user, action, children } = props;
   const bar = useRef<HTMLElement>(null);
-  const header = useHeader(props, bar, { most: MOST });
+  const header = useHeader(props, bar, { most: MOST, small: true });
   const { labels, shown, lines } = header;
   const name = search?.placeholder ?? labels.search;
 
@@ -30,60 +30,70 @@ export function HeaderCard({ look, ...props }: HeaderProps & { look: string }) {
           {typeof title === 'string' ? <h1>{title}</h1> : title}
           {note && <p title={note}>{note}</p>}
         </div>
-        {search && (
+        {search && ( // nexus: a sign, and the field over its list
           <div className="header-card-place header-card-search" {...header.place('search')}>
-            <form
+            <button
+              type="button"
               className="header-card-piece"
-              role="search"
-              onSubmit={(event) => {
-                event.preventDefault();
-                header.submit();
-              }}
-              onClick={() => header.field.current?.focus()}
+              data-opener
+              data-find
+              aria-label={name}
+              title={name}
+              aria-expanded={shown === 'search'}
+              onClick={() => header.toggle('search')}
             >
               <Icon>
                 <Sign path="M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M15.8 15.8L20 20" />
               </Icon>
-              <span className="header-card-text">
-                <input
-                  ref={header.field}
-                  data-opener
-                  role="combobox"
-                  aria-label={name}
-                  aria-autocomplete="list"
-                  aria-expanded={shown === 'search'}
-                  aria-controls={shown === 'search' ? header.panel('search') : undefined}
-                  aria-activedescendant={shown === 'search' && lines?.length ? `${header.panel('search')}${header.active}` : undefined}
-                  placeholder={name}
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={header.value}
-                  onChange={({ target }) => header.write(target.value)}
-                  onFocus={() => header.value.trim() && header.setOpen('search')}
-                />
-              </span>
-            </form>
+            </button>
             {shown === 'search' && (
-              <div className="header-card-panel" data-panel id={header.panel('search')} role="listbox" aria-label={name} onPointerDown={(event) => event.preventDefault()}>
-                {lines?.map((result, index) => (
-                  <Press
-                    key={`${result.code}${result.label}${index}`}
-                    item={result}
-                    onPress={() => header.write('')}
-                    className="header-card-line"
-                    role="option"
-                    id={`${header.panel('search')}${index}`}
-                    tabIndex={-1}
-                    aria-selected={index === header.active}
-                    onPointerMove={() => index !== header.active && header.setActive(index)}
-                  >
-                    <Line title={result.label} end={result.value !== undefined && header.money(result.value)}>
-                      {result.code && <b>{result.code}</b>} {result.label}
-                    </Line>
-                  </Press>
-                ))}
-                {lines && !lines.length && <p>{labels.noResult}</p>}
-                {header.hidden > 0 && <p>{fill(labels.more, 'count', header.number(header.hidden))}</p>}
+              <div className="header-card-panel" data-panel>
+                <form
+                  role="search"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    header.submit();
+                  }}
+                >
+                  <input
+                    ref={header.field}
+                    role="combobox"
+                    aria-label={name}
+                    aria-autocomplete="list"
+                    aria-expanded={!!lines}
+                    aria-controls={lines ? header.panel('search') : undefined}
+                    aria-activedescendant={lines?.length ? `${header.panel('search')}${header.active}` : undefined}
+                    placeholder={name}
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={header.value}
+                    onChange={({ target }) => header.write(target.value)}
+                  />
+                </form>
+                <div id={header.panel('search')} role="listbox" aria-label={name} onPointerDown={(event) => event.preventDefault()}>
+                  {lines?.map((result, index) => (
+                    <Press
+                      key={`${result.code}${result.label}${index}`}
+                      item={result}
+                      onPress={() => {
+                        header.write('');
+                        header.setOpen(null);
+                      }}
+                      className="header-card-line"
+                      role="option"
+                      id={`${header.panel('search')}${index}`}
+                      tabIndex={-1}
+                      aria-selected={index === header.active}
+                      onPointerMove={() => index !== header.active && header.setActive(index)}
+                    >
+                      <Line title={result.label} end={result.value !== undefined && header.money(result.value)}>
+                        {result.code && <b>{result.code}</b>} {result.label}
+                      </Line>
+                    </Press>
+                  ))}
+                  {lines && !lines.length && <p>{labels.noResult}</p>}
+                  {header.hidden > 0 && <p>{fill(labels.more, 'count', header.number(header.hidden))}</p>}
+                </div>
               </div>
             )}
           </div>
@@ -122,6 +132,7 @@ export function HeaderCard({ look, ...props }: HeaderProps & { look: string }) {
             )}
           </div>
         )}
+        {beside}
         {user && (
           <div className="header-card-place" {...header.place('user')}>
             <button type="button" className="header-card-piece" data-opener aria-label={user.name} aria-haspopup="menu" aria-expanded={shown === 'user'} aria-controls={shown === 'user' ? header.panel('user') : undefined} onClick={() => header.toggle('user')}>
@@ -134,16 +145,14 @@ export function HeaderCard({ look, ...props }: HeaderProps & { look: string }) {
             </button>
             {shown === 'user' && (
               <div className="header-card-panel header-card-person" data-panel>
-                <p>
-                  <b>{user.name}</b>
-                  {user.note}
-                </p>
+                <p className="header-card-who">{user.name}</p>
                 <div id={header.panel('user')} role="menu" aria-label={user.name}>
-                  {user.items.map((item, index) => (
+                  {user.items.map((item, index) => [
+                    index === user.items.length - 1 && <Fragment key="more">{user.more?.(header.close)}</Fragment>,
                     <Press key={index} item={item} onPress={header.close} className="header-card-line" role="menuitem" tabIndex={-1}>
                       <Line title={item.label} />
-                    </Press>
-                  ))}
+                    </Press>,
+                  ])}
                 </div>
               </div>
             )}

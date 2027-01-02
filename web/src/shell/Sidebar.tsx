@@ -230,9 +230,6 @@ function Item(props: { conversation: Conversation; active: boolean; onOpen: () =
   );
 }
 
-/** NEW is the switcher's entry that starts a team. */
-const NEW = '__new';
-
 /** switchTo makes another workspace the session's and starts the shell afresh there. */
 async function switchTo(id: string, clear: () => void) {
   await request('POST', '/auth/workspace', { workspace_id: id });
@@ -264,27 +261,35 @@ export function useTeams(me: Me) {
   };
 }
 
-/** WorkspaceSwitcher is the team as a field to choose another in, for the design "Social". */
-export function WorkspaceSwitcher({ me }: { me: Me }) {
+/** WorkspaceSwitcher is the part of the person's menu with their teams: a press goes into another one, and the last line starts a new one. */
+export function WorkspaceSwitcher({ me, close }: { me: Me; close: () => void }) {
   const t = useT();
   const [creating, setCreating] = useState(false);
   const { teams, enter, change, error } = useTeams(me);
-  if (creating) return <NewTeam onClose={() => setCreating(false)} onCreated={enter} />;
   return (
-    <div className="frame-team">
-      <select aria-label={t('shell.workspace')} value={me.workspace_id} onChange={(e) => (e.target.value === NEW ? setCreating(true) : change(e.target.value))}>
-        {teams.map((w) => (
-          <option key={w.id} value={w.id}>
-            {w.name}
-          </option>
-        ))}
-        <option value={NEW}>+ {t('shell.newTeam')}</option>
-      </select>
-      {error !== null && (
-        <div className="frame-sheet">
-          <Failure error={error} />
-        </div>
+    <div className="frame-teams" role="group" aria-label={t('shell.workspace')}>
+      <p aria-hidden>{t('shell.teams')}</p>
+      <div>
+        {teams.map((one) => {
+          const here = one.id === me.workspace_id;
+          return (
+            <button key={one.id} type="button" role="menuitemradio" tabIndex={-1} aria-checked={here} onClick={() => (here ? close() : change(one.id))}>
+              <Icon name={one.type === 'personal' ? 'home' : 'building'} />
+              <span title={one.name}>{one.name}</span>
+              {here && <Icon name="check" />}
+            </button>
+          );
+        })}
+      </div>
+      {creating ? (
+        <NewTeam onClose={() => setCreating(false)} onCreated={enter} />
+      ) : (
+        <button type="button" role="menuitem" tabIndex={-1} onClick={() => setCreating(true)}>
+          <Icon name="plus" />
+          <span>{t('shell.newTeam')}</span>
+        </button>
       )}
+      {error !== null && <Failure error={error} />}
     </div>
   );
 }

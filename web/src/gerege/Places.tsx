@@ -5,13 +5,11 @@ import { useT } from '../lib/i18n';
 import { usePlatform } from '../lib/platform';
 import { Icon } from '../shell/icons';
 import { isHere, usePlaces } from '../shell/Menu';
-import { WorkspaceSwitcher } from '../shell/Sidebar';
-import { Person } from './Person';
 
 /**
- * Places is the menu of this design: who one is and in which team, the places,
- * each with its round sign, and the settings at its foot. It lies on the ground
- * of the window. Folded away, its places stand in the head (Tabs).
+ * Places is the menu of this design: the places, each with its round sign, and
+ * at its foot the settings. It lies on the ground
+ * of the window.
  */
 export function Places({ me, onFold }: { me: Me; onFold?: () => void }) {
   const t = useT();
@@ -27,13 +25,6 @@ export function Places({ me, onFold }: { me: Me; onFold?: () => void }) {
   };
   return (
     <nav className="gerege-places" aria-label={t('shell.places')}>
-      <div className="gerege-who">
-        <Person name={me.name || me.email} />
-        <div>
-          <b title={me.name || me.email}>{me.name || me.email}</b>
-          <WorkspaceSwitcher me={me} />
-        </div>
-      </div>
       {groups.map((places, i) => (
         <ul key={places[0]!.href} data-foot={(groups.length > 1 && i === groups.length - 1) || undefined}>
           {places.map((p) => (

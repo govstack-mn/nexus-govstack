@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import type { Me } from '../lib/types';
 import { json, renderWith } from '../test/render';
+import { Profile } from './Profile';
 import { Settings } from './Settings';
 
 afterEach(() => vi.restoreAllMocks());
@@ -22,6 +23,7 @@ const at = (path: string) =>
   renderWith(
     <Routes>
       <Route path="/settings/:part?" element={<Settings me={me} />} />
+      <Route path="/profile/:part?" element={<Profile me={me} />} />
     </Routes>,
     path,
   );
@@ -47,8 +49,7 @@ describe('Settings', () => {
   it('is one screen with tabs: the team’s for a team, the platform’s for its administrators', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ items: [], members: [] }));
     const one = at('/settings');
-    expect(tabs().map((a) => a.textContent)).toEqual(['Хувийн', 'AI туслах']);
-    expect(screen.getByRole('heading', { name: 'Хамгаалалт' })).toBeInTheDocument();
+    expect(tabs().map((a) => a.textContent)).toEqual(['Харагдах байдал', 'AI туслах']);
     one.unmount();
     renderWith(
       <Routes>
@@ -60,7 +61,6 @@ describe('Settings', () => {
       '/settings',
     );
     expect(tabs().map((a) => a.getAttribute('href'))).toEqual(['/settings', '/settings/team', '/settings/assistant', '/admin']);
-    expect(screen.getByText(/Баг \(Гишүүн\)/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Баг' }));
     expect(screen.getByRole('heading', { name: 'Гишүүд' })).toBeInTheDocument();
   });
@@ -76,7 +76,14 @@ describe('Settings', () => {
     expect(screen.getByRole('link', { name: 'AI туслах' })).toHaveAttribute('aria-current', 'page');
     connectors.unmount();
     at('/settings/nothing');
-    expect(screen.getByRole('link', { name: 'Хувийн' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Харагдах байдал' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('has how one signs in on the page of the person, where older addresses lead too', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ items: [] }));
+    at('/settings/security');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Профайл' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Хамгаалалт' })).toBeInTheDocument();
   });
 
   it('chooses light or dark; the language is the front page’s', async () => {
