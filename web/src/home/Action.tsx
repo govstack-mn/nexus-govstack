@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode }
 import { Link, useLocation } from 'react-router';
 import { createPortal } from 'react-dom';
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { atomWithStorage } from 'jotai/utils';
 import { useT } from '../lib/i18n';
 import { useWide } from '../shell/Header';
 import { Icon } from '../shell/icons';
@@ -25,8 +26,12 @@ export function InAction({ children }: { children: ReactNode }) {
   return slot && createPortal(children, slot);
 }
 
-/** calledAtom is the page on which the person brought Action out; seenAtom is what waited on each page when they put it away, and how much of it. */
+/** staysAtom is the person's choice in the settings that Action is always out where the page can make way for it. */
+export const staysAtom = atomWithStorage('nexus.action-stays', false);
+
+/** calledAtom is the page on which the person brought Action out; seenAtom is what waited on each page when they put it away, and how much of it; putAtom is the page on which they put away the one that stays. */
 const calledAtom = atom<string | null>(null);
+const putAtom = atom<string | null>(null);
 const seenAtom = atom<Record<string, Record<string, number>>>({});
 const nameOf = (one: Deed) => one.href ?? one.text.replace(/\d+/g, '');
 const amount = (one: Deed) => Number(/\d+/.exec(one.text)?.[0] ?? 0);
@@ -38,14 +43,18 @@ const amount = (one: Deed) => Number(/\d+/.exec(one.text)?.[0] ?? 0);
  * every time one comes to the home page (on a phone, where it would lie over
  * the field, only its ear is). On the platform it is one shape with the frame
  * round the page, and comes out by itself when something waits on the page that
- * was not there when it was put away.
+ * was not there when it was put away. Who has chosen so in the settings has it
+ * out on every page; put away, it is so until the next page.
  */
 export function Action() {
   const t = useT();
   const id = useId();
   const { key, pathname } = useLocation();
   const roomy = useWide('(min-width: 48rem)');
-  const out = pathname === '/' && roomy;
+  // With less room it would lie over the page: there only the count on the ear says that something waits.
+  const beside = useWide('(min-width: 80rem)');
+  const stays = useAtomValue(staysAtom) && beside;
+  const out = stays || (pathname === '/' && roomy);
   const [here, setHere] = useState(out);
   useEffect(() => setHere(out), [key, out]);
 
@@ -59,17 +68,20 @@ export function Action() {
   const [called, setCalled] = useAtom(calledAtom);
   const [all, setAll] = useAtom(seenAtom);
   const seen = all[pathname];
-  // With less room it would lie over the page: there only the count on the ear says that something waits.
-  const beside = useWide('(min-width: 80rem)');
+  const [put, setPut] = useAtom(putAtom);
   const fresh = todo.some((one) => amount(one) > (seen?.[nameOf(one)] ?? -1));
-  const open = talks ? here : called === pathname || (beside && fresh);
+  const open = talks ? here : called === pathname || (stays ? put !== pathname : beside && fresh);
   const setOpen = (to: boolean) => {
     if (talks) return setHere(to);
     setCalled(to ? pathname : null);
+    setPut(to ? null : pathname);
     if (!to) setAll({ ...all, [pathname]: Object.fromEntries(todo.map((one) => [nameOf(one), amount(one)])) });
   };
   // Another page has another Action: what was called out does not stay for it.
-  useEffect(() => setCalled(null), [pathname, beside, setCalled]);
+  useEffect(() => {
+    setCalled(null);
+    setPut(null);
+  }, [pathname, beside, stays, setCalled, setPut]);
 
   // The ear follows the finger; a press without a pull turns the panel.
   const box = useRef<HTMLElement>(null);

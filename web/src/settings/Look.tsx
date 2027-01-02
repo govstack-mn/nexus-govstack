@@ -4,6 +4,7 @@ import { useT, type Key } from '../lib/i18n';
 import { calm, lookAtom, looks, themeAtom, type Look, type Theme } from '../lib/theme';
 import { amountAtom, amounts, isOwn, names, tintAtom, tints, useWorn } from '../look/wear';
 import { Section, pill } from '../ui';
+import { staysAtom } from '../home/Action';
 import { usePageAction } from '../home/page';
 
 const choice =
@@ -17,13 +18,15 @@ export function LookSection() {
   const [own, setOwn] = useAtom(lookAtom);
   const [tint, setTint] = useAtom(tintAtom);
   const setAmount = useSetAtom(amountAtom);
-  const changed = own !== '' || worn.tint !== '' || worn.amount !== 'full' || theme !== 'system';
+  const [stays, setStays] = useAtom(staysAtom);
+  const changed = stays || own !== '' || worn.tint !== '' || worn.amount !== 'full' || theme !== 'system';
   const night = worn.look === 'modern-dark';
   const reset = () => {
     setOwn('');
     setTint('');
     setAmount('full');
     setTheme('system');
+    setStays(false);
   };
   usePageAction({
     deeds: [
@@ -59,6 +62,13 @@ export function LookSection() {
             {amounts.map((v) => (
               <Word key={v} name="amount" checked={worn.amount === v} onChoose={() => setAmount(v)}>
                 {t(`settings.amount.${v}`)}
+              </Word>
+            ))}
+          </Choices>
+          <Choices title={t('settings.action')} hint={t('settings.actionHint')}>
+            {[false, true].map((v) => (
+              <Word key={String(v)} name="action" checked={stays === v} onChoose={() => setStays(v)}>
+                {t(v ? 'settings.action.stays' : 'settings.action.waits')}
               </Word>
             ))}
           </Choices>
