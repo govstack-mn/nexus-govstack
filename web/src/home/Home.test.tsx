@@ -115,6 +115,24 @@ describe('Home', () => {
     vi.unstubAllGlobals();
   });
 
+  it('stays out on every page for who chose so in the settings', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    serve({ '/catalog/apps': [] });
+    renderWith(<App />, '/settings/look');
+    await userEvent.click(await screen.findByRole('radio', { name: 'Байнга гарах' }));
+    const ear = () => screen.getByRole('button', { name: /^Үйлдэл/ });
+    expect(ear()).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(ear());
+    expect(ear()).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(screen.getByRole('link', { name: 'Үйлчилгээ' }));
+    expect(ear()).toHaveAttribute('aria-expanded', 'true');
+    expect(localStorage.getItem('nexus.action-stays')).toBe('true');
+    await userEvent.click(screen.getByRole('link', { name: 'Тохиргоо' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Анхаарах зүйлтэй үед' }));
+    expect(ear()).toHaveAttribute('aria-expanded', 'false');
+    vi.unstubAllGlobals();
+  });
+
   it('says that nothing waits, and stays away until it is called', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
     serve({ '/catalog/apps': [], '/me': { ...me, is_admin: false } });
