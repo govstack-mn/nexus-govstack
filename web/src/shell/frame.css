@@ -461,6 +461,12 @@
   font-weight: 700;
 }
 
+/* Three cards stay in one row while Action is beside them. */
+@container stat-row (min-width: 660px) {
+  .home .stat-drums .stat-charts-row:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .home-figures {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
