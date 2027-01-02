@@ -1,9 +1,13 @@
 import { useEffect, useRef } from 'react';
 import type { MouseEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { atomWithStorage } from 'jotai/utils';
 import type { Me } from '../lib/types';
 import { useT } from '../lib/i18n';
 import { isHere, usePlaces } from '../shell/Menu';
+
+/** tuckedAtom is whether the menu is folded away in this design: at first it is, and its places stand in the head. */
+export const tuckedAtom = atomWithStorage('nexus.menu.tucked', true);
 
 /**
  * Tabs are the places side by side, a line under the open one: in the middle of
