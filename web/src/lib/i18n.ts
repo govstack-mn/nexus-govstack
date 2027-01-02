@@ -72,7 +72,7 @@ const mn = {
   'home.systems': 'Миний системүүд',
   'home.none': 'Одоогоор систем алга. Блок бол бэлэн систем: төлбөр, бүртгэл, цаг захиалга зэрэг. Нэмээд шууд ашиглана.',
   'home.noneAsk': 'Одоогоор систем алга. Багийн админ нэмнэ.',
-  'home.noneOwn': 'Төлбөр, бүртгэл, цаг захиалга зэрэг системийг багаар ашиглана. Багаа сонгох эсвэл шинээр үүсгэнэ үү: дээд талын «Хувийн» гэсэн сонголтоос.',
+  'home.noneOwn': 'Төлбөр, бүртгэл, цаг захиалга зэрэг системийг багаар ашиглана. Багаа сонгох эсвэл шинээр үүсгэнэ үү: баруун дээд буланд нэрээ дарна.',
   'home.seeBlocks': 'Үйлчилгээ нэмэх',
   'home.ownNote': 'Зөвхөн танд харагдана',
   'home.figures': 'Гол тоонууд',
@@ -697,7 +697,7 @@ const en: Record<Key, string> = {
   'home.none': 'No systems yet. A block is a ready system: payments, records, appointments. Add one and use it at once.',
   'home.noneAsk': 'No systems yet. An administrator of the team adds them.',
   'home.noneOwn':
-    'Payments, records, appointments and other systems belong to a team. Choose your team or start one: the choice that says «Personal» at the top.',
+    'Payments, records, appointments and other systems belong to a team. Choose your team or start one: press your name at the top right.',
   'home.seeBlocks': 'Add a service',
   'home.ownNote': 'Only you see it',
   'home.figures': 'Key figures',

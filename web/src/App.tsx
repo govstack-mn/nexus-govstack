@@ -270,7 +270,7 @@ function Back({ to }: { to: string }) {
  * Shell is the frame round every page: the header along the top edge, and under
  * it the places and the page. Without a page it is the home: the assistant, one
  * field to search and ask in, with its own menu (chat/Panel) in place of the
- * places and Action at its right. A phone has what is at the left in the menu.
+ * places. Action is at the right of both. A phone has what is at the left in the menu.
  */
 function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; children?: ReactNode }) {
   const t = useT();
@@ -289,9 +289,12 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
       </div>
       <div className="[container-type:size] min-h-0 flex-1">
         {children ? (
-          <main className="h-full overflow-hidden">
-            <Suspense fallback={loading}>{children}</Suspense>
-          </main>
+          <div className="work">
+            <main>
+              <Suspense fallback={loading}>{children}</Suspense>
+            </main>
+            <Action me={me} />
+          </div>
         ) : (
           <Assistant me={me} />
         )}

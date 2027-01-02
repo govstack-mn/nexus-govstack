@@ -95,6 +95,31 @@ describe('Home', () => {
     vi.unstubAllGlobals();
   });
 
+  it('has Action beside every page of the platform, out by itself while something waits that was not seen', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    serve();
+    renderWith(<App />, '/work');
+    const ear = await screen.findByRole('button', { name: 'Үйлдэл: 2' });
+    expect(ear).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(ear);
+    expect(ear).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(screen.getByRole('link', { name: 'Тохиргоо' }));
+    expect(screen.getByRole('button', { name: 'Үйлдэл: 2' })).toHaveAttribute('aria-expanded', 'false');
+    vi.unstubAllGlobals();
+  });
+
+  it('says that nothing waits, and stays away until it is called', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    serve({ '/catalog/apps': [], '/me': { ...me, is_admin: false } });
+    renderWith(<App />, '/work');
+    const ear = await screen.findByRole('button', { name: 'Үйлдэл' });
+    expect(ear).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(ear);
+    expect(ear).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Анхаарах зүйл алга')).toBeVisible();
+    vi.unstubAllGlobals();
+  });
+
   it('asks the assistant what was typed, once', async () => {
     serve();
     renderWith(<App />);
@@ -159,6 +184,6 @@ describe('Home', () => {
     serve({ '/me': { ...me, workspace_type: 'personal' }, '/me/workspaces': { current: 'w', workspaces: [] } });
     renderWith(<App />, '/work');
     expect(await screen.findByText(/системийг багаар ашиглана/)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Үйлчилгээ нэмэх' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: 'Үйлчилгээ нэмэх' })).not.toBeInTheDocument();
   });
 });

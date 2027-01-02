@@ -70,18 +70,18 @@
   font-weight: 800;
   letter-spacing: -0.01em;
 }
-.action h3 {
+.action section > h3 {
   padding: 0 4px 8px;
   color: var(--ui-muted);
   font-size: 15px;
   font-weight: 600;
 }
-.action ul {
+.action-deeds {
   display: grid;
   gap: 8px;
 }
 /* A deed is two joined blocks: its sign in a colour, and what it is. */
-.action li > a {
+.action-deeds > li > a {
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);
   gap: 3px;
@@ -89,30 +89,30 @@
   font-weight: 600;
   line-height: 1.35;
 }
-.action li > a > * {
+.action-deeds > li > a > * {
   box-sizing: border-box;
   height: 100%;
   background: var(--ui-card-2);
 }
-.action li > a > svg {
+.action-deeds > li > a > svg {
   width: 54px;
   padding: 0 16px;
   border-radius: calc(16px * var(--ui-corner, 1)) 5px 5px calc(16px * var(--ui-corner, 1));
   background: var(--pale);
   color: var(--on-pale);
 }
-.action [data-waits] li > a > svg {
+.action [data-waits] .action-deeds > li > a > svg {
   background: var(--ui-c4);
   color: var(--ui-on-c4);
 }
-.action li > a > span {
+.action-deeds > li > a > span {
   display: flex;
   align-items: center;
   padding: 9px 14px;
   border-radius: 5px calc(16px * var(--ui-corner, 1)) calc(16px * var(--ui-corner, 1)) 5px;
   overflow-wrap: anywhere;
 }
-.action li > a:hover > svg {
+.action-deeds > li > a:hover > svg {
   background: var(--deep);
   color: var(--on-deep);
 }
@@ -206,8 +206,88 @@
 @media (prefers-reduced-motion: reduce) {
   .action,
   .action *,
-  .start > main {
+  .start > main,
+  .work > main {
     transition: none;
+  }
+}
+
+/*
+ * On the platform Action stands beside the page, which ends where it begins. It is a card of its own in the designs without a frame and
+ * on a phone; with the frame round the page (shell/frame.css) it is a second window in it, and the ear grows out of the frame.
+ */
+.work {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+.work > main {
+  box-sizing: border-box;
+  height: 100%;
+  margin-right: 14px;
+  overflow: hidden;
+  transition: margin-right 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.action-none {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 14px;
+  border-radius: calc(16px * var(--ui-corner, 1));
+  background: var(--ui-card-2);
+  color: var(--ui-muted);
+  font-weight: 600;
+}
+@media (min-width: 48rem) {
+  .work > main {
+    margin-right: 34px;
+  }
+  .work > .action > .action-ear {
+    width: 36px;
+  }
+}
+@container (min-width: 58rem) {
+  .work:has(> .action[data-open]) > main {
+    margin-right: 376px;
+  }
+}
+html:not([data-look='crystal']) .side-menu-page .work {
+  > .action {
+    --side: 0px;
+    --rim: 9px;
+    inset: 0 0 0 auto;
+    width: 330px;
+    background: var(--light);
+  }
+  > .action > .action-box {
+    height: 100%;
+    margin-left: var(--rim);
+    border: 0;
+    border-radius: calc(10px * var(--ui-corner, 1));
+    box-shadow: none;
+  }
+  > .action > .action-ear {
+    background: var(--light);
+    color: var(--on-light);
+  }
+  > .action > .action-ear::before {
+    background: radial-gradient(circle at 0 0, transparent calc(var(--bend) - 0.5px), var(--light) var(--bend));
+  }
+  > .action > .action-ear::after {
+    background: radial-gradient(circle at 0 100%, transparent calc(var(--bend) - 0.5px), var(--light) var(--bend));
+  }
+}
+@container (min-width: 58rem) {
+  html:not([data-look='crystal']) .side-menu-page .work:has(> .action[data-open]) {
+    background: var(--light);
+
+    > main {
+      margin-right: 330px;
+      padding-right: 20px; /* the ear */
+      border-radius: calc(10px * var(--ui-corner, 1));
+      background: var(--ui-page);
+    }
   }
 }
 
