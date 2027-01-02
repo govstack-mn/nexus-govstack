@@ -14,6 +14,10 @@
   padding: 10px clamp(12px, 2.2vw, 32px);
   font-size: 15px;
 }
+/* The assistant is the last of the round signs, as far from the person as they are from the bell. */
+[data-look='gerege'] .frame .frame-head:has(.frame-ai) > .header-card.header-two-tone {
+  padding-right: 12px;
+}
 [data-look='gerege'] .header-card-bar {
   --gap: 12px;
 }
@@ -332,7 +336,7 @@
 .header-card-bar .gerege-bar {
   order: 1;
   flex: 0 1 auto;
-  margin: -6px auto -10px;
+  margin: -6px 0 -10px auto;
 }
 .header-card-bar .gerege-bar a {
   flex: none;
@@ -355,7 +359,14 @@
   }
 }
 [data-look='gerege'] .header-card-bar:has(.gerege-bar) .header-card-search {
-  flex: 0 1 300px;
+  flex: 0 1 250px;
+}
+/* As much room as the name and the search have more than the right side, so that the places stand in the middle of the window; it goes first when room is short. */
+.gerege-even {
+  order: 1;
+  flex: 0 1000 296px;
+  min-width: 0;
+  margin: 0 auto 0 calc(-1 * var(--gap));
 }
 [data-look='gerege'] .header-card-bar:has(.gerege-bar) .frame-brand {
   width: auto;

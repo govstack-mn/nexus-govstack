@@ -21,7 +21,7 @@ import { Header, useMenu, useWide } from './shell/Header';
 import { Menu, foldedAtom } from './shell/Menu';
 import { Beside, BesideButton, besideAtom, wholeAtom } from './shell/Beside';
 import { Places } from './gerege/Places';
-import { Tabs } from './gerege/Tabs';
+import { Tabs, tuckedAtom } from './gerege/Tabs';
 import { Loading } from './ui';
 import { usePlatform } from './lib/platform';
 import { SandboxKeys } from './apps/SandboxKeys';
@@ -278,6 +278,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   // An app in a frame, the panel on the right, and on a smaller screen a conversation, need the room more than the words of the places.
   const slim = /^\/apps\/./.test(pathname) || (!children && !roomy) || (beside && roomy && !ample);
   const [folded, setFolded] = useAtom(foldedAtom);
+  const [tucked, setTucked] = useAtom(tuckedAtom);
   const [here, setHere] = useState(true);
   useEffect(() => setHere(true), [slim]);
   const go = (next: string | null) => {
@@ -304,8 +305,8 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   );
   const worn = useWorn();
   const social = worn.look === 'gerege';
-  const shut = slim ? here : folded;
-  const fold = slim ? setHere : setFolded;
+  const shut = slim ? here : social ? tucked : folded;
+  const fold = slim ? setHere : social ? setTucked : setFolded;
   return (
     <div className="frame" data-theme={worn.dark ? 'dark' : 'light'} style={worn.style}>
       <div className={social ? 'frame-head' : 'frame-head frame-bar'}>

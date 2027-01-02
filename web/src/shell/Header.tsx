@@ -99,7 +99,12 @@ export function Header({
           <span>{name}</span>
         </a>
       )}
-      {onUnfold && <Tabs me={me} />}
+      {onUnfold && (
+        <>
+          <Tabs me={me} />
+          <i aria-hidden className="gerege-even" />
+        </>
+      )}
     </>
   );
   const shown = (found: Found[]): HeaderResult[] =>
