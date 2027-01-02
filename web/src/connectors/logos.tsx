@@ -62,9 +62,9 @@ const logos: Record<string, [string, ReactNode]> = {
 export function Logo({ id }: { id: string }) {
   const logo = logos[id.replace(/^catalog:/, '')];
   return (
-    <span aria-hidden className={`grid size-12 shrink-0 place-items-center rounded-2xl border border-line ${logo ? 'bg-white' : 'bg-accent text-link'}`}>
+    <span aria-hidden className={`grid size-[52px] shrink-0 place-items-center rounded-[14px] ${logo ? 'bg-white' : 'bg-accent text-link'}`}>
       {logo ? (
-        <svg viewBox={logo[0]} className="size-7">
+        <svg viewBox={logo[0]} className="size-[30px]">
           {logo[1]}
         </svg>
       ) : (

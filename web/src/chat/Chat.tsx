@@ -18,7 +18,7 @@ import { stamp } from '../lib/date';
 import { ModelPicker, RetryWith, label, useModels, usePicked } from './models';
 import { Icon } from '../shell/icons';
 import { AiMark } from '../shell/AiMark';
-import { Loading } from '../ui';
+import { Loading, Note } from '../ui';
 
 type Pending = {
   draft: string;
@@ -460,9 +460,9 @@ function Allow({ call, left, onAllow }: { call: Confirm; left: number; onAllow: 
   }, [left]);
   if (expired) return <p className="text-sm text-ink-muted">{t('error.confirm_expired')}</p>;
   return (
-    <div className="rounded-card border border-highlight bg-warn-soft p-5">
+    <Note>
       <p>{t('chat.confirm', { tool: `${call.connector}: ${call.tool.replace(/^c_.*?__/, '')}` })}</p>
-      <dl className="mt-3 max-h-72 space-y-2 overflow-y-auto text-sm">
+      <dl className="max-h-72 space-y-2 overflow-y-auto text-sm">
         {Object.entries(call.args ?? {}).map(([name, value]) => (
           <div key={name}>
             <dt className="text-ink-muted">{name}</dt>
@@ -470,10 +470,10 @@ function Allow({ call, left, onAllow }: { call: Confirm; left: number; onAllow: 
           </div>
         ))}
       </dl>
-      <button type="button" className="mt-3 rounded-xl bg-primary px-5 py-2 font-semibold text-white hover:bg-primary-strong" onClick={onAllow}>
+      <button type="button" className="rounded-xl bg-primary px-5 py-2 font-semibold text-white hover:bg-primary-strong" onClick={onAllow}>
         {t('chat.confirm_yes')}
       </button>
-    </div>
+    </Note>
   );
 }
 

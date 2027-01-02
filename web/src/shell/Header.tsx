@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { Conversation, Me } from '../lib/types';
 import { useT } from '../lib/i18n';
@@ -17,7 +17,7 @@ import { HeaderTwoTone } from '../parts/header/two-tone';
 import type { HeaderItem, HeaderProps, HeaderResult } from '../parts/header/shared';
 import { Icon } from './icons';
 import { Mark } from './Mark';
-import { isHere, useHome, usePlaces } from './Menu';
+import { usePlaces } from './Menu';
 import { AiGlyph } from './AiMark';
 import { Bar } from './Bar';
 import { WorkspaceSwitcher } from './Sidebar';
@@ -50,8 +50,6 @@ export function Header({
   const [typed, setTyped] = useState('');
   const results = useResults(me, typed);
   const gerege = useWorn().look === 'gerege';
-  const front = useHome(me);
-  const { pathname } = useLocation();
 
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
@@ -90,20 +88,9 @@ export function Header({
           <Icon name="menu" />
         </button>
       )}
-      {(!menu || gerege) && (
-        <a className="frame-brand" {...home}>
-          <Mark className="size-10" />
-          <span>{name}</span>
-        </a>
-      )}
-      <a className="frame-home" {...to(front.label, front.href)} title={front.label} aria-current={isHere(front, pathname) ? 'page' : undefined}>
-        {front.icon}
-        <span>{front.label}</span>
-        {!!front.badge && (
-          <b title={front.badgeLabel}>
-            {front.badge} <span className="sr-only">{front.badgeLabel}</span>
-          </b>
-        )}
+      <a className="frame-brand" aria-label={name} {...home}>
+        <Mark className="size-10" />
+        <span>{name}</span>
       </a>
     </>
   );
@@ -145,7 +132,7 @@ type Found = HeaderResult & { href: string; external?: boolean };
 function useResults(me: Me, typed: string): Found[] {
   const t = useT();
   const platform = usePlatform();
-  const places = [useHome(me), ...usePlaces(me).flat()];
+  const places = usePlaces(me).flat();
   const store = useStore(me, platform.has('apps'));
   const asked = typed.trim();
   const talks = useQuery({

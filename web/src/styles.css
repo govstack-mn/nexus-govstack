@@ -10,6 +10,7 @@
 @import './look/crystal.css';
 @import './gerege/gerege.css';
 @import './look/details.css';
+@import './look/blocks.css';
 
 /* One blue, one yellow for the one thing that waits, neutral words. The blocks
    have the same values in backend/pkg/blocksdk/look/look.css. */

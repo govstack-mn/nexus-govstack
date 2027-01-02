@@ -58,8 +58,7 @@ describe('the design Social', () => {
     const main = within(await screen.findByRole('main'));
     expect(await main.findByRole('link', { name: 'Төлбөр' })).toHaveAttribute('href', 'https://payments.example.mn/');
     expect(main.queryByRole('link', { name: 'Гадаад хандалт' })).not.toBeInTheDocument();
-    expect(main.getByRole('link', { name: /Блокууд.*1 \/ 2/ })).toHaveAttribute('href', '/blocks');
-    expect(main.getByRole('link', { name: /AI хэрэглээ.*25%/ })).toHaveAttribute('href', '/settings/usage');
+    expect(main.getByRole('link', { name: 'Блокууд: дахиад 1-г нэмж болно' })).toHaveAttribute('href', '/blocks');
     // Among the recent ones, and on the day it was begun.
     expect(main.getAllByRole('link', { name: 'Хурлын тэмдэглэл' })).toHaveLength(2);
     await userEvent.click(main.getByRole('button', { name: 'Дараагийн өдөр' }));
@@ -70,14 +69,14 @@ describe('the design Social', () => {
 });
 
 describe('the places of Social', () => {
-  it('stand beside the page, the services first, and can be folded away', async () => {
+  it('stand beside the page, the first page at their head, and can be folded away', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
     localStorage.setItem('nexus.look', '"gerege"');
     serve();
     renderWith(<App />);
     const places = within(await screen.findByRole('navigation', { name: 'Хэсгүүд' }));
-    expect(places.getAllByRole('link').map((a) => a.textContent)).toEqual(['Үйлчилгээ', 'Тохиргоо']);
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Нүүр' })).toHaveAttribute('aria-current', 'page');
+    expect(places.getAllByRole('link').map((a) => a.textContent)).toEqual(['Нүүр', 'Самбар', 'Үйлчилгээ', 'Тохиргоо']);
+    expect(places.getByRole('link', { name: 'Нүүр' })).toHaveAttribute('aria-current', 'page');
     await userEvent.click(screen.getByRole('button', { name: 'Цэс хураах' }));
     expect(screen.queryByRole('navigation', { name: 'Хэсгүүд' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс дэлгэх' }));

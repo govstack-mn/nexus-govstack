@@ -69,7 +69,7 @@ export function Consent() {
           <p className="mt-2 text-sm text-ink-muted">
             {t('consent.as', { who: p.user_email ? `${p.user_name || p.user_email} (${p.user_email})` : (p.user_name ?? '') })}
           </p>
-          <ul className="mt-4 space-y-3">
+          <ul className="ui-rows mt-4">
             {p.scopes.map((s) => (
               <li key={s.name} className="text-sm">
                 <p className="font-medium">

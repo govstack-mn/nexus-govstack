@@ -4,8 +4,9 @@ import { useAtomValue } from 'jotai';
 import { useState, type ReactNode } from 'react';
 import type { Grant, Me, StoreApp } from '../lib/types';
 import { langAtom, scopeTitle, useT } from '../lib/i18n';
-import { Board, Empty, Failure, Loading, Popup, Row, Section, Sure, pill, primary, rowsWide, useAct, type TabLink } from '../ui';
+import { Badge, Board, Empty, Failure, Loading, Popup, Row, Section, Sure, pill, primary, rowsWide, useAct, type TabLink } from '../ui';
 import { request } from '../lib/api';
+import { usePlatform } from '../lib/platform';
 import { Icon } from '../shell/icons';
 import { titled } from './known';
 import { has, useStore, type Entry } from './store';
@@ -22,8 +23,8 @@ function useSystemTabs(current: string): TabLink[] {
 
 /**
  * Apps is where a person finds what the platform can do beside chat, the
- * building blocks (blocks) or the apps: what they have, opened in a tab here or
- * on its own site, and then what they can add. A person adds an app for
+ * building blocks (blocks) or the apps: what they can add, and then what they
+ * have. A person adds an app for
  * themselves; a team's apps are its administrator's to add. A row opens what
  * more there is to one.
  */
@@ -33,8 +34,12 @@ export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
   const act = useAct(['apps']);
   const [open, setOpen] = useState<string | null>(null);
   const idOf = (a: Entry) => a.store + a.id;
+  // What one has is opened from the first page, which lists it; where there is none, from here.
+  const listed = usePlatform().has('assistant');
   const words = blocks ? 'blocks' : 'apps';
-  const entries = store.entries.filter((a) => !!a.manifest?.block === blocks && (has(a) || !a.installed)).sort((a, b) => Number(has(b)) - Number(has(a)));
+  const entries = store.entries
+    .filter((a) => !!a.manifest?.block === blocks && (has(a) || !a.installed))
+    .sort((a, b) => (Number(has(a)) - Number(has(b))) * (listed ? 1 : -1));
   const one = entries.find((a) => idOf(a) === open);
   const close = () => setOpen(null);
 
@@ -66,10 +71,17 @@ export function Apps({ me, blocks = false }: { me: Me; blocks?: boolean }) {
       <Section title={t(`${words}.title`)}>
         <Failure error={store.error ?? act.error} />
         {store.loading && <Loading />}
-        {!store.loading && !store.error && entries.length === 0 && <p className="py-3 text-ink-muted">{t(`${words}.haveEmpty`)}</p>}
+        {!store.loading && !store.error && entries.length === 0 && <Empty>{t(`${words}.haveEmpty`)}</Empty>}
         <ul className={rowsWide}>
           {entries.map((a) => (
-            <Row key={idOf(a)} lead={<AppSign app={a} />} title={titled(a, t).title} text={a.description} onOpen={() => setOpen(idOf(a))} deed={deed(a)} />
+            <Row
+              key={idOf(a)}
+              lead={<AppSign app={a} />}
+              title={titled(a, t).title}
+              text={a.description}
+              onOpen={() => setOpen(idOf(a))}
+              deed={listed && has(a) ? <Badge tone="good">{t('apps.added')}</Badge> : deed(a)}
+            />
           ))}
         </ul>
       </Section>

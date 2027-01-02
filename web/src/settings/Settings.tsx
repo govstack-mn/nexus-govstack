@@ -121,13 +121,15 @@ function Usage() {
     <Section id="usage" title={t('settings.usage')} action={<span className="text-sm text-ink-muted">{t('usage.renews', { date: renews() })}</span>}>
       {plan.isLoading && <Loading />}
       <Failure error={plan.error} />
-      <div className="grid gap-x-8 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+      <div className="ui-rows ui-rows-wide [--least:14rem]">
         {plan.data?.limits?.map((l) => {
           const part = share(l);
           return (
-            <div key={l.metric}>
-              <h3 className="text-sm text-ink-muted">{metric(t, l.metric)}</h3>
-              <p className="text-xl font-bold tabular-nums">{l.max === null ? `${l.used}` : `${l.used} / ${l.max}`}</p>
+            <div key={l.metric} data-tone={part !== null && part >= 90 ? 'bad' : undefined}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <h3 className="font-semibold">{metric(t, l.metric)}</h3>
+                <p className="text-xl font-extrabold tabular-nums">{l.max === null ? `${l.used}` : `${l.used} / ${l.max}`}</p>
+              </div>
               {part !== null && (
                 <div className="ui-meter mt-2" role="progressbar" aria-label={metric(t, l.metric)} aria-valuenow={part} aria-valuemin={0} aria-valuemax={100}>
                   <div className={`h-full rounded-full ${part >= 90 ? 'bg-danger' : 'bg-primary'}`} style={{ width: `${part}%` }} />

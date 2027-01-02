@@ -4,7 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { request } from '../lib/api';
 import { day } from '../lib/date';
 import { useT } from '../lib/i18n';
-import { Empty, Failure, Loading, Switcher, card, pill } from '../ui';
+import { Icon } from '../shell/icons';
+import { Empty, Failure, Loading, Switcher, card, pill, rows } from '../ui';
+import { TableTwoTone } from '../parts/table/two-tone';
 import { useSpan, type Task } from './Develop';
 
 type Sums = { begun: number; done: number; cancelled: number; open: number; failures: number; minutes: number | null };
@@ -87,20 +89,25 @@ export function Report() {
           <p className="hidden font-semibold print:block">
             {r.from} – {r.to}
           </p>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
             {(
               [
-                ['develop.done', r.total.done, 'bg-primary text-white'],
-                ['develop.begun', r.total.begun, 'bg-pale text-deep'],
-                ['develop.left', r.total.open, 'bg-pale text-deep'],
-                ['develop.cancelled', r.total.cancelled, 'bg-pale text-deep'],
-                ['develop.sentBack', r.total.failures, 'bg-pale text-deep'],
-                ['develop.median', time(r.total), 'bg-deep text-white'],
+                ['develop.done', r.total.done, 'check'],
+                ['develop.begun', r.total.begun, 'plus'],
+                ['develop.left', r.total.open, 'clock'],
+                ['develop.cancelled', r.total.cancelled, 'close'],
+                ['develop.sentBack', r.total.failures, 'alert'],
+                ['develop.median', time(r.total), 'gauge'],
               ] as const
-            ).map(([k, figure, look]) => (
-              <div key={k} className={`flex flex-col-reverse justify-between gap-1 rounded-card p-4 ${look}`}>
-                <dt className="text-sm font-semibold">{t(k)}</dt>
-                <dd className="font-head text-2xl font-extrabold tabular-nums">{figure}</dd>
+            ).map(([k, figure, sign], i) => (
+              <div key={k} className="ui-figure" data-main={i === 0 || undefined}>
+                <span className="ui-figure-sign">
+                  <Icon name={sign} className="size-5" />
+                </span>
+                <div className="flex min-w-0 flex-col-reverse">
+                  <dt className="text-sm text-ink-muted">{t(k)}</dt>
+                  <dd className="text-xl/tight font-extrabold whitespace-nowrap tabular-nums">{figure}</dd>
+                </div>
               </div>
             ))}
           </dl>
@@ -124,9 +131,9 @@ export function Report() {
           <section className={`${card} ${view === 'tasks' ? '' : 'hidden print:block'}`}>
             <h2 className="text-lg font-extrabold">{t('develop.tasks')}</h2>
             {r.tasks.length === 0 && <Empty>{t('develop.empty')}</Empty>}
-            <ul className="divide-y divide-line">
+            <ul className={rows}>
               {r.tasks.map((x) => (
-                <li key={x.id} className="py-2.5">
+                <li key={x.id}>
                   <Link to={`/develop/${x.number}`} className="font-semibold wrap-anywhere hover:underline">
                     #{x.number} {x.title}
                   </Link>
@@ -154,34 +161,22 @@ function Lines({ title, lines, time }: { title: string; lines: Line[]; time: (s:
   const t = useT();
   if (lines.length === 0) return null;
   return (
-    <section className={card}>
-      <h2 className="text-lg font-extrabold">{title}</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-160 text-left text-sm">
-          <thead className="text-ink-muted">
-            <tr>
-              <th className="py-2 pr-3 font-semibold" />
-              {(['develop.done', 'develop.begun', 'develop.left', 'develop.cancelled', 'develop.sentBack', 'develop.median'] as const).map((k) => (
-                <th key={k} className="px-2 py-2 text-right font-semibold">
-                  {t(k)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((l) => (
-              <tr key={l.name} className="border-t border-line">
-                <th className="min-w-32 py-2 pr-3 font-semibold">{l.name || '–'}</th>
-                {[l.done, l.begun, l.open, l.cancelled, l.failures, time(l)].map((v, i) => (
-                  <td key={i} className="px-2 py-2 text-right tabular-nums">
-                    {v}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <TableTwoTone<Line>
+      locale="mn"
+      title={title}
+      note={t('home.count', { n: String(lines.length) })}
+      rowKey="name"
+      selectable={false}
+      rows={lines.map((l) => ({ ...l, name: l.name || '–' }))}
+      columns={[
+        { key: 'name', title: t('develop.name') },
+        { key: 'done', title: t('develop.done'), type: 'number' },
+        { key: 'begun', title: t('develop.begun'), type: 'number', wide: true },
+        { key: 'open', title: t('develop.left'), type: 'number' },
+        { key: 'cancelled', title: t('develop.cancelled'), type: 'number', wide: true },
+        { key: 'failures', title: t('develop.sentBack'), type: 'number', wide: true },
+        { key: 'minutes', title: t('develop.median'), type: 'number', wide: true, render: (l) => time(l) },
+      ]}
+    />
   );
 }

@@ -101,10 +101,11 @@ describe('a platform for one thing', () => {
     await screen.findByRole('heading', { name: 'Аппууд' });
     const head = within(screen.getAllByRole('banner')[0]!);
     const places = within(screen.getByRole('navigation', { name: 'Хэсгүүд' }));
-    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Үйлчилгээ', 'Тохиргоо', 'Баримт']);
+    expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Нүүр', 'Самбар', 'Үйлчилгээ', 'Тохиргоо', 'Баримт']);
     expect(places.getByRole('link', { name: 'Үйлчилгээ' })).toHaveAttribute('aria-current', 'page');
     expect(places.getByRole('link', { name: 'Баримт' })).toHaveAttribute('target', '_blank');
-    expect(head.getByRole('link', { name: 'Нүүр' })).toHaveAttribute('href', '/');
+    expect(places.getByRole('link', { name: 'Нүүр' })).toHaveAttribute('href', '/');
+    expect(head.queryByRole('link', { name: 'Нүүр' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Цэс' })).not.toBeInTheDocument();
   });
 

@@ -21,21 +21,28 @@ type Spot = MenuItem & { within?: string[] };
 /** isHere is whether a place is the one that is open. */
 export const isHere = (p: Spot, path: string) => p.href === path || !!p.within?.some((w) => path === w || (w.endsWith('/') && path.startsWith(w)));
 
-/** useHome is the first page of the platform. It stands in the header (Header.tsx), not in the menu. */
+/** useHome is the first page of the platform, at the head of the menu. */
 export function useHome(_: Me): Spot {
   const t = useT();
   return { href: usePlatform().home, label: t('home.title'), icon: <Icon name="home" /> };
 }
 
-/** usePlaces are where one can go on this platform, the services first; what belongs together is one group. Home and the assistant are in the header. */
+/** usePlaces are where one can go on this platform, the first page at the head; what belongs together is one group. The assistant is in the header. */
 export function usePlaces(me: Me): Spot[][] {
   const t = useT();
   const platform = usePlatform();
+  const front = useHome(me);
   const workshop = useWorkshop(me);
   const framed = useFramed(me.workspace_type === 'team', platform.has('apps'));
   const to = (href: string, icon: IconName, label: string, within?: string[]): Spot => ({ href, label, within, icon: <Icon name={icon} /> });
   return [
-    [to('/blocks', 'blocks', t('shell.services'), ['/apps', '/access']), ...framed.map((a) => to(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name))],
+    [
+      // A platform that begins with another place has no page of its own for it.
+      ...(front.href === '/' ? [front] : []),
+      ...(front.href === '/' && platform.has('assistant') ? [to('/board', 'gauge', t('board.title'))] : []),
+      to('/blocks', 'blocks', t('shell.services'), ['/apps', '/access']),
+      ...framed.map((a) => to(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name)),
+    ],
     workshop.length > 0 ? [to(workshop[0]!.to, 'code', t('develop.title'), [...workshop.map((w) => w.to), '/develop/'])] : [],
     [to('/settings', 'settings', t('settings.title'), ['/settings/', '/account/', '/admin'])],
   ].filter((group) => group.length > 0);

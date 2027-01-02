@@ -57,17 +57,27 @@ function serve(over: Record<string, unknown> = {}) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Home', () => {
-  it('says where the person is, what they have, and opens it by a name that says what it does', async () => {
+  it('opens what the person has, and shows what waits and what they talked about', async () => {
     serve();
     renderWith(<App />);
     expect(await screen.findByRole('heading', { name: 'Жишээ газар' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Төлбөр' })).toHaveAttribute('href', 'https://payments.example.mn/');
+    expect(screen.queryByRole('link', { name: /Гадаад хандалт/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Блокууд: дахиад 1-г нэмж болно' })).toHaveAttribute('href', '/blocks');
+    expect(screen.getByRole('link', { name: /Хурлын тэмдэглэл/ })).toHaveAttribute('href', '/c/c9');
+    // The assistant is asked from its button in the header, and the figures are on the dashboard.
+    expect(within(screen.getByRole('main')).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByText('AI хэрэглээ')).toBeNull();
+  });
+
+  it('has the figures on a page of their own, each the way to what it counts', async () => {
+    serve();
+    renderWith(<App />, '/board');
+    expect(await screen.findByRole('heading', { name: 'Самбар' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Блокууд.*1.*Дахиад 1-г нэмж болно/ })).toHaveAttribute('href', '/blocks');
     expect(within(screen.getByRole('main')).queryByRole('link', { name: /Аппууд/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Төлбөр/ })).toHaveAttribute('href', 'https://payments.example.mn/');
-    expect(screen.queryByRole('link', { name: /Гадаад хандалт/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Төлбөр/ })).not.toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /AI хэрэглээ.*25%/ })).toHaveAttribute('href', '/settings/usage');
-    // The assistant is asked from its button in the header.
-    expect(within(screen.getByRole('main')).queryByRole('textbox')).not.toBeInTheDocument();
   });
 
   it('shows all kinds of chart with made-up data only where the platform says so, and says what they are', async () => {
@@ -81,12 +91,12 @@ describe('Home', () => {
     );
     Object.defineProperty(document, 'fonts', { configurable: true, value: Object.assign(new EventTarget(), { ready: Promise.resolve() }) });
     serve({ '/conversations': { conversations: [] } });
-    const { unmount } = renderWith(<App />);
+    const { unmount } = renderWith(<App />, '/board');
     await screen.findByRole('link', { name: /Блокууд/ });
     expect(screen.queryByText('Жишээ өгөгдөл')).toBeNull();
     unmount();
     serve({ '/auth/sso/config': { enabled: true, places: ['assistant', 'apps'], samples: true }, '/conversations': { conversations: [] } });
-    renderWith(<App />);
+    renderWith(<App />, '/board');
     const charts = within(await screen.findByRole('region', { name: 'Үзүүлэлт' }, { timeout: 5000 }));
     expect(charts.getByText('Жишээ өгөгдөл')).toBeInTheDocument();
     expect(screen.getAllByText('Өдөр бүрийн яриа (жишээ)').length).toBeGreaterThan(0);
@@ -115,6 +125,6 @@ describe('Home', () => {
     serve({ '/me': { ...me, workspace_type: 'personal' }, '/me/workspaces': { current: 'w', workspaces: [] } });
     renderWith(<App />);
     expect(await screen.findByText(/системийг багаар ашиглана/)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Блок сонгох' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Үйлчилгээ нэмэх' })).not.toBeInTheDocument();
   });
 });

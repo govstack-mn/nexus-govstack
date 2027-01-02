@@ -179,7 +179,7 @@ function Opened({ slug }: { slug: string }) {
       {state.kind === 'consent' && (
         <div className="mx-auto mt-8 w-full max-w-md rounded-card border border-line bg-card p-5">
           <h2 className="text-xl font-extrabold tracking-tight">{t('consent.ask', { name: state.name })}</h2>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-muted">
+          <ul className="ui-rows mt-3 text-sm">
             {state.scopes.map((s) => (
               <li key={s}>{scopeName(s)}</li>
             ))}

@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useT } from '../lib/i18n';
 import { ApiError, request } from '../lib/api';
-import { Tabs, primary } from '../ui';
+import { Note, Tabs, primary } from '../ui';
 import { Credentials, Settings } from './Settings';
 import { People } from './People';
 import { Store } from './Store';
@@ -37,16 +37,14 @@ export function Admin() {
     <>
       {!shut && <Tabs label={t('settings.platform')} tabs={tabs.map(([id, label]) => ({ to: `/admin?part=${id}`, label: t(label), current: id === part }))} />}
       {code === 'second_factor_required' ? (
-        <div role="alert" className="space-y-3 rounded-card border border-highlight bg-warn-soft p-5">
+        <Note role="alert">
           <p>{t('admin.secondFactor')}</p>
           <Link to="/settings/security" className={`${primary} inline-block`}>
             {t('admin.secondFactorAction')}
           </Link>
-        </div>
+        </Note>
       ) : code === 'fresh_sign_in_required' ? (
-        <p role="alert" className="rounded-card border border-highlight bg-warn-soft p-5">
-          {t('admin.signInAgain')}
-        </p>
+        <Note role="alert">{t('admin.signInAgain')}</Note>
       ) : part === 'people' ? (
         <People key={asked} first={asked} />
       ) : part === 'workspaces' ? (

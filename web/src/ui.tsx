@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { errorText, useT } from './lib/i18n';
 import { request } from './lib/api';
 import { needsSignIn, signInAgain } from './auth/again';
-import { Icon } from './shell/icons';
+import { Icon, type IconName } from './shell/icons';
 
 /** The shared looks: one card, one list row and three buttons for the whole app. */
 export const card = 'space-y-3 rounded-card border border-line bg-card p-5 md:p-6';
@@ -54,6 +54,15 @@ export function Loading({ className = 'text-sm' }: { className?: string }) {
 /** Empty stands where there is nothing yet, and says so. */
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="ui-empty">{children}</p>;
+}
+
+/** Note is a message that waits for the reader: a sign and its words, and what they can do about it. */
+export function Note({ tone = 'warn', role = 'status', children }: { tone?: 'warn' | 'bad'; role?: 'status' | 'alert'; children: ReactNode }) {
+  return (
+    <div role={role} data-tone={tone} className="ui-note">
+      <div className="space-y-3">{children}</div>
+    </div>
+  );
 }
 
 /** Badge is a card's state in a word or two; the colour only repeats it. */
@@ -154,13 +163,13 @@ export function Section({ id, title, hint, action, children }: { id?: string; ti
   return (
     <section id={id} aria-labelledby={own} className="min-w-0 scroll-mt-4 break-inside-avoid rounded-card border border-line bg-card p-4 md:p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 id={own} className="text-lg font-bold">
+        <h2 id={own} className="text-xl font-extrabold">
           {title}
         </h2>
         {action}
       </div>
       {hint && <p className="mt-0.5 text-sm text-ink-muted">{hint}</p>}
-      <div className="mt-2">{children}</div>
+      <div className="mt-4 space-y-3">{children}</div>
     </section>
   );
 }
@@ -179,9 +188,9 @@ export function Labelled({ text, hint, children }: { text: string; hint?: string
   );
 }
 
-/** rows is a list of Row; rowsWide is one in as many columns as there is room for. */
-export const rows = 'divide-y divide-line';
-export const rowsWide = 'grid gap-x-10 lg:grid-cols-2 min-[110rem]:grid-cols-3 [&>li]:border-b [&>li]:border-line';
+/** rows is a list of Row, each a soft block; rowsWide is one in as many columns as there is room for (look/blocks.css). */
+export const rows = 'ui-rows';
+export const rowsWide = 'ui-rows ui-rows-wide';
 
 /** Row is one thing of a list. What more there is to it, and to do with it, opens over the page (onOpen). */
 export function Row({
@@ -190,6 +199,7 @@ export function Row({
   text,
   end,
   deed,
+  tone,
   onOpen,
 }: {
   lead?: ReactNode;
@@ -198,33 +208,31 @@ export function Row({
   end?: ReactNode;
   /** The one thing done most, a press away: a switch, a way in. */
   deed?: ReactNode;
+  /** bad is what does not work until somebody does something; its words say it too. */
+  tone?: 'bad';
   onOpen?: () => void;
 }) {
   const inside = (
     <>
-      {lead}
+      {lead && <span className="ui-lead">{lead}</span>}
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{title}</span>
-        {text && <span className="block truncate text-sm text-ink-muted">{text}</span>}
+        <span className="line-clamp-2 font-semibold wrap-anywhere">{title}</span>
+        {text && <span className="line-clamp-2 text-sm text-ink-muted wrap-anywhere">{text}</span>}
       </span>
+      {end && <span className="ui-end">{end}</span>}
     </>
   );
-  const look = 'flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left';
   return (
-    <li className="flex min-w-0 items-center gap-3">
+    <li className="ui-item" data-tone={tone}>
       {onOpen ? (
-        <button type="button" aria-haspopup="dialog" className={`ui-row ${look} -mx-2 rounded-xl px-2 hover:bg-accent`} onClick={onOpen}>
+        <button type="button" aria-haspopup="dialog" className="ui-row" onClick={onOpen}>
           {inside}
-          {end}
           {!deed && <Icon name="next" className="ui-next size-4 shrink-0 text-ink-subtle" />}
         </button>
       ) : (
-        <>
-          <span className={look}>{inside}</span>
-          {end}
-        </>
+        <span className="ui-row">{inside}</span>
       )}
-      {deed}
+      {deed && <span className="ui-deed">{deed}</span>}
     </li>
   );
 }
@@ -237,7 +245,7 @@ export function Few<T>({ items, most = 5, children }: { items: T[]; most?: numbe
     <>
       <ul className={rows}>{(all ? items : items.slice(0, most)).map(children)}</ul>
       {items.length > most && (
-        <button type="button" className={`${pill} mt-2`} onClick={() => setAll(!all)}>
+        <button type="button" className={`${pill} mt-3`} onClick={() => setAll(!all)}>
           {all ? t('shell.fewer') : `${t('shell.all')} (${items.length})`}
         </button>
       )}
@@ -361,6 +369,15 @@ export function Face({ name }: { name: string }) {
   return (
     <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-accent font-semibold text-link">
       {letters(name)}
+    </span>
+  );
+}
+
+/** Sign is a thing's picture in the same disc, where it has no face. */
+export function Sign({ name }: { name: IconName }) {
+  return (
+    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-card text-link">
+      <Icon name={name} className="size-5" />
     </span>
   );
 }

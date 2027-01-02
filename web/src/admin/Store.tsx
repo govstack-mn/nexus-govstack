@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useT } from '../lib/i18n';
 import { request } from '../lib/api';
-import { Badge, Failure, Loading, Popup, Row, Section, Switch, rowsWide, useAct } from '../ui';
+import { Badge, Empty, Failure, Loading, Popup, Row, Section, Switch, rowsWide, useAct } from '../ui';
 
 type StoreApp = {
   id: string;
@@ -31,7 +31,7 @@ export function Store() {
     <Section title={t('admin.store')} hint={t('admin.storeHint')}>
       <Failure error={list.error ?? act.error} />
       {list.isLoading && <Loading />}
-      {list.isSuccess && apps.length === 0 && <p className="text-ink-muted">{t('admin.storeEmpty')}</p>}
+      {list.isSuccess && apps.length === 0 && <Empty>{t('admin.storeEmpty')}</Empty>}
       <ul className={rowsWide}>
         {apps.map((a) => (
           <Row

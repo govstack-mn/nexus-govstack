@@ -9,15 +9,6 @@
   --sign-stop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='m4.5 4.5 7 7m0-7-7 7'/%3E%3C/svg%3E");
   --swift: 0.2s cubic-bezier(0.3, 0.8, 0.3, 1);
 }
-/* ---- Where there is nothing yet ---- */
-.ui-empty {
-  padding: 28px 20px;
-  border-radius: calc(var(--radius-card) * 0.7);
-  background: var(--color-accent);
-  color: var(--color-ink);
-  text-align: center;
-}
-
 /* ---- On and off: a line round what is off, a tick on what is on ---- */
 .ui-switch {
   border: 2px solid var(--color-line-strong);

@@ -5,8 +5,7 @@ import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/bro
 import { ApiError, request } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { stamp } from '../lib/date';
-import { Icon } from '../shell/icons';
-import { Failure, Popup, Row, Section, Sure, pill, primary, risky, rows } from '../ui';
+import { Failure, Note, Popup, Row, Section, Sign, Sure, pill, primary, risky, rows } from '../ui';
 
 type Passkey = {
   id: string;
@@ -82,22 +81,16 @@ function Passkeys() {
         }
       />
       {off(add.error) ? (
-        <li className="py-2 text-sm text-ink-muted">{t('security.off')}</li>
+        <li className="text-sm text-ink-muted">{t('security.off')}</li>
       ) : (
         (add.error ?? list.error) && (
-          <li className="py-2">
+          <li data-tone="bad">
             <Failure error={add.error ?? list.error} />
           </li>
         )
       )}
       {passkeys.map((p) => (
-        <Row
-          key={p.id}
-          lead={<Icon name="key" className="size-5 shrink-0 text-ink-muted" />}
-          title={p.name}
-          text={day(p.created_at)}
-          onOpen={() => setOpened(p.id)}
-        />
+        <Row key={p.id} lead={<Sign name="key" />} title={p.name} text={day(p.created_at)} onOpen={() => setOpened(p.id)} />
       ))}
       {open && (
         <Popup
@@ -192,7 +185,7 @@ function Authenticator() {
         }
       />
       {status.error && (
-        <li className="py-2">
+        <li data-tone="bad">
           <Failure error={status.error} />
         </li>
       )}
@@ -201,14 +194,14 @@ function Authenticator() {
           {off(setup.error) ? <p>{t('security.off')}</p> : <Failure error={failed} />}
           {codes ? (
             <>
-              <div className="rounded-2xl border border-highlight bg-warn-soft p-4">
+              <Note>
                 <p>{t('security.recovery')}</p>
                 <ul className="mt-2 grid grid-cols-2 gap-1 font-mono text-sm select-all">
                   {codes.map((c) => (
                     <li key={c}>{c}</li>
                   ))}
                 </ul>
-              </div>
+              </Note>
               <button type="button" className={primary} onClick={close}>
                 {t('dev.saved')}
               </button>

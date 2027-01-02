@@ -36,8 +36,18 @@ function serve(routes: Record<string, unknown>) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Apps', () => {
-  it('opens a tab app inside, a linked one on its own site, and adds one for the person', async () => {
+  it('marks what one has, which the first page opens, and puts what can be added before it', async () => {
+    serve({ 'GET /api/v1/me/apps': [app('crm', true), app('notes', false)], 'GET /api/v1/oauth2/grants': { grants: [] } });
+    renderWith(<Apps me={me(false)} />);
+    expect((await screen.findAllByRole('listitem')).map((li) => li.textContent)).toEqual([expect.stringContaining('NOTES'), expect.stringContaining('Нэмсэн')]);
+    expect(screen.queryByRole('link', { name: /Нээх/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'CRM' }));
+    expect(screen.getByRole('link', { name: /Нээх/ })).toHaveAttribute('href', 'https://crm.other.mn/');
+  });
+
+  it('where no first page lists them, opens a tab app inside, a linked one on its own site, and adds one', async () => {
     const fetch = serve({
+      'GET /api/v1/auth/sso/config': { enabled: true, places: ['apps'] },
       'GET /api/v1/me/apps': [app('cal', true, 'iframe'), app('crm', true), app('notes', false)],
       'GET /api/v1/oauth2/grants': { grants: [] },
     });

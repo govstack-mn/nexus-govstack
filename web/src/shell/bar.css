@@ -108,18 +108,6 @@ button.topbar-piece:hover,
   background: var(--light);
   color: var(--on-light);
 }
-/* The first page, beside the name of the platform. */
-.topbar > .frame-home {
-  height: var(--high);
-  border-radius: var(--round);
-}
-.topbar > .frame-home:hover {
-  background: var(--raised);
-}
-.topbar > .frame-home[aria-current] {
-  background: var(--light);
-  color: var(--on-light);
-}
 .topbar-face {
   flex: none;
   display: grid;
@@ -317,7 +305,6 @@ button.topbar-piece:hover,
   color: var(--ui-on-c5);
 }
 
-/* Home begins where the page does, beside the menu. */
 @media (min-width: 64rem) {
   .topbar > .frame-brand {
     width: 224px;
@@ -338,8 +325,8 @@ button.topbar-piece:hover,
   .topbar-person > .topbar-piece {
     padding: 0 6px;
   }
-  .topbar-person > .topbar-piece > :is(.topbar-words, .topbar-down),
-  .topbar > .frame-home > span {
+  .topbar > .frame-brand > span,
+  .topbar-person > .topbar-piece > :is(.topbar-words, .topbar-down) {
     display: none;
   }
   .topbar-panel .topbar-who {

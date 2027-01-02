@@ -6,7 +6,8 @@ import type { Me } from '../lib/types';
 import { request } from '../lib/api';
 import { langAtom, useT } from '../lib/i18n';
 import { settingsPath } from '../settings/path';
-import { Badge, Failure, Loading, Popup, Row, Section, Sure, Switch, pill, rows } from '../ui';
+import { Icon } from '../shell/icons';
+import { Failure, Loading, Popup, Row, Section, Sure, Switch, primary, rows } from '../ui';
 import { Logo } from './logos';
 
 export type Connector = {
@@ -49,20 +50,33 @@ export function useAttention(): number {
 export function Connectors({ me }: { me: Me }) {
   const t = useT();
   const list = useList();
+  // One way to the keys for all of them; they are on one page.
+  const unset = me.administers && list.data?.items.some((c) => !c.ready && !c.installed);
   return (
-    <Section id="connectors" title={t('connectors.title')} hint={t('connectors.hint')}>
+    <Section
+      id="connectors"
+      title={t('connectors.title')}
+      hint={t('connectors.hint')}
+      action={
+        unset && (
+          <Link to="/admin?part=keys" className={primary}>
+            {t('connectors.setUp')}
+          </Link>
+        )
+      }
+    >
       {list.isLoading && <Loading />}
       <Failure error={list.error} />
       <ul className={rows}>
         {(list.data?.items ?? []).map((c) => (
-          <One key={c.id} c={c} administers={me.administers} />
+          <One key={c.id} c={c} />
         ))}
       </ul>
     </Section>
   );
 }
 
-function One({ c, administers }: { c: Connector; administers: boolean }) {
+function One({ c }: { c: Connector }) {
   const t = useT();
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -90,26 +104,26 @@ function One({ c, administers }: { c: Connector; administers: boolean }) {
       <Row
         lead={<Logo id={c.id} />}
         title={c.name}
-        text={again ? <span className="text-warn">{t('connectors.needsSignIn')}</span> : about}
+        text={again ? <span className="font-medium text-danger">{t('connectors.needsSignIn')}</span> : about}
+        tone={again ? 'bad' : undefined}
         onOpen={() => setOpen(true)}
         deed={
           c.installed && !again ? (
             <Switch label={`${t('connectors.on')}: ${c.name}`} checked={c.enabled} disabled={busy} onChange={(on) => toggle.mutate(on)} />
           ) : c.ready ? (
-            <button type="button" className={pill} disabled={busy} aria-label={`${word}: ${c.name}`} onClick={() => connect.mutate()}>
+            <button type="button" className={primary} disabled={busy} aria-label={`${word}: ${c.name}`} onClick={() => connect.mutate()}>
               {word}
             </button>
-          ) : administers ? (
-            <Link to="/admin?part=keys" className={pill}>
-              {t('connectors.setUp')}
-            </Link>
           ) : (
-            <Badge>{t('connectors.notReady')}</Badge>
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-ink-muted">
+              <Icon name="lock" className="size-4" />
+              {t('connectors.notReady')}
+            </span>
           )
         }
       />
       {failed && !open && (
-        <li className="py-2">
+        <li data-tone="bad">
           <Failure error={failed} />
         </li>
       )}

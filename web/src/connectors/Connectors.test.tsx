@@ -81,7 +81,7 @@ describe('Connectors', () => {
 
   it('asks to sign in again where a connector has lapsed', async () => {
     show([{ ...one, installed: true, enabled: true }]);
-    expect(await screen.findByText('Нэвтрэх шаардлагатай')).toBeInTheDocument();
+    expect(await screen.findByText('Дахин нэвтрэх шаардлагатай')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Дахин холбох: Google Drive' })).toBeInTheDocument();
   });
 

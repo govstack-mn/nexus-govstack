@@ -68,26 +68,6 @@
   margin-right: 14px;
   border-right: 1px solid var(--ui-line);
 }
-/* The first page, beside the name of the platform in every design. */
-.frame-home {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px 0 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.frame-home > b {
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: 11px;
-  background: var(--ui-c4);
-  color: var(--ui-on-c4);
-  font-size: 13px;
-  line-height: 22px;
-  text-align: center;
-}
 /* The name of the person is there in full. */
 .frame-head .header-card-name {
   max-width: 360px;
@@ -475,18 +455,6 @@
   display: grid;
   min-width: 0;
 }
-.home-narrow {
-  flex: 2 1 340px;
-}
-.home-wide {
-  flex: 3 1 560px;
-}
-.home-beside {
-  flex: 3 1 380px;
-}
-.home-whole {
-  flex: 1 0 100%;
-}
 .home-card {
   padding: 24px;
   border-radius: var(--ui-radius);
@@ -497,20 +465,6 @@
   font-size: 18px;
   line-height: 24px;
   font-weight: 700;
-}
-.home-launch {
-  text-decoration: none;
-}
-.home-launch::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.home-about {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 /* Four solid cards in turn: blue, sky, pale and navy, with their things in the other blues. */

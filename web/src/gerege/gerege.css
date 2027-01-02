@@ -33,18 +33,6 @@
   gap: 0;
   border-radius: 22px;
 }
-[data-look='gerege'] .header-card-bar .frame-home {
-  height: 44px;
-  padding: 0 18px 0 14px;
-  border-radius: 22px;
-}
-[data-look='gerege'] .header-card-bar .frame-home:hover {
-  background: var(--ui-card-2);
-}
-[data-look='gerege'] .header-card-bar .frame-home[aria-current] {
-  background: var(--ui-c3);
-  color: var(--ui-on-c3);
-}
 [data-look='gerege'] .header-card-bar .header-card-search {
   flex: none;
   margin-left: auto;
@@ -151,6 +139,10 @@
   overflow: hidden auto;
   scrollbar-width: none;
   font-size: 15px;
+}
+/* The mark of a trial environment (the edge writes it) lies in this corner. */
+body:has(> .gov-stage) .gerege-places {
+  padding-bottom: 36px;
 }
 .gerege-places :focus-visible {
   outline: 3px solid var(--ui-c4);
@@ -718,60 +710,6 @@
   color: var(--ui-on-c3);
 }
 
-.gerege-arcs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 28px;
-}
-.gerege-arcs svg {
-  flex: 1 1 200px;
-  max-width: 300px;
-  margin: 0 auto;
-}
-.gerege-arcs path {
-  fill: none;
-  stroke: var(--ui-card-2);
-  stroke-width: 19;
-  stroke-linecap: round;
-}
-.gerege-arcs [data-arc='0'] {
-  --arc: var(--ui-c1);
-}
-.gerege-arcs [data-arc='1'] {
-  --arc: var(--ui-c2);
-}
-.gerege-arcs [data-arc='2'] {
-  --arc: var(--ui-c4);
-}
-.gerege-arcs path + path {
-  stroke: var(--arc);
-}
-.gerege-arcs ul {
-  flex: 1 1 220px;
-}
-.gerege-arcs li a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 8px;
-  border-radius: 12px;
-}
-.gerege-arcs li a:hover {
-  background: var(--ui-card-2);
-}
-.gerege-arcs li i {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--arc);
-}
-.gerege-arcs li b {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-
 /* ---- Beside ---- */
 .gerege-days {
   display: flex;
@@ -890,14 +828,6 @@
   }
   [data-look='gerege'] .header-card-bar {
     --gap: 6px;
-  }
-  [data-look='gerege'] .header-card-bar .frame-home {
-    width: 44px;
-    padding: 0;
-    justify-content: center;
-  }
-  [data-look='gerege'] .header-card-bar .frame-home > span {
-    display: none;
   }
   [data-look='gerege'] .header-card-bar .header-card-panel {
     width: auto;

@@ -1,11 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, request } from '../lib/api';
 import { day, stamp } from '../lib/date';
 import { useT, type Key } from '../lib/i18n';
-import { Icon } from '../shell/icons';
-import { Badge, Empty, Failure, Labelled, Loading, Popup, Sure, Switcher, field, pill, primary } from '../ui';
+import { Badge, Empty, Failure, Labelled, Loading, Note, Popup, Sure, Switcher, field, pill, primary, rows } from '../ui';
 import { Report } from './Report';
 
 export type Status = 'open' | 'checking' | 'queued' | 'deploying' | 'landing' | 'done' | 'cancelled';
@@ -48,12 +47,12 @@ export function Develop() {
   );
 }
 
-/** The groups a person looks for, each with one colour everywhere it is seen. */
+/** The groups a person looks for. */
 const groups = [
-  { id: 'open', title: 'develop.open', of: ['open'], edge: 'border-l-primary' },
-  { id: 'moving', title: 'develop.moving', of: ['checking', 'queued', 'deploying', 'landing'], edge: 'border-l-highlight' },
-  { id: 'done', title: 'develop.done', of: ['done'], edge: 'border-l-success' },
-  { id: 'cancelled', title: 'develop.cancelled', of: ['cancelled'], edge: 'border-l-line-strong' },
+  { id: 'open', title: 'develop.open', of: ['open'] },
+  { id: 'moving', title: 'develop.moving', of: ['checking', 'queued', 'deploying', 'landing'] },
+  { id: 'done', title: 'develop.done', of: ['done'] },
+  { id: 'cancelled', title: 'develop.cancelled', of: ['cancelled'] },
 ] as const;
 const groupOf = (s: Status) => groups.find((g) => (g.of as readonly string[]).includes(s))!;
 const tone = (s: Status) => (s === 'done' ? 'good' : s === 'cancelled' ? 'quiet' : 'warn');
@@ -79,8 +78,8 @@ function List() {
   const shown = data?.tasks.filter((x) => group === 'all' || groupOf(x.status).id === group) ?? [];
   return (
     <>
-      {data && !data.github && <Warn>{t('develop.noGithub')}</Warn>}
-      {data && !data.deployer && <Warn>{t('develop.noDeployer')}</Warn>}
+      {data && !data.github && <Note>{t('develop.noGithub')}</Note>}
+      {data && !data.deployer && <Note>{t('develop.noDeployer')}</Note>}
       {all.isPending && <Loading />}
       <Failure error={all.error} />
       {data && (
@@ -105,13 +104,10 @@ function List() {
             </div>
           </div>
           {shown.length === 0 && <Empty>{t('develop.empty')}</Empty>}
-          <ul className="space-y-2">
+          <ul className={`${rows} [--block:var(--color-card)]`}>
             {shown.map((x) => (
-              <li key={x.id}>
-                <Link
-                  to={`/develop/${x.number}`}
-                  className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card border border-l-6 border-line bg-card px-4 py-3 hover:bg-accent ${groupOf(x.status).edge}`}
-                >
+              <li key={x.id} className="ui-item">
+                <Link to={`/develop/${x.number}`} className="ui-row flex-wrap gap-y-1!">
                   <span className="min-w-0 flex-1 basis-60">
                     <span className="block font-bold wrap-anywhere">
                       #{x.number} {x.title}
@@ -132,15 +128,6 @@ function List() {
         </>
       )}
     </>
-  );
-}
-
-function Warn({ children }: { children: ReactNode }) {
-  return (
-    <p role="status" className="flex items-start gap-3 rounded-card bg-warn-soft px-5 py-3 font-medium">
-      <Icon name="alert" className="mt-0.5 size-5 shrink-0 text-warn" />
-      {children}
-    </p>
   );
 }
 
@@ -300,7 +287,7 @@ function One({ number }: { number: string }) {
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <section className="space-y-3">
           <h2 className="text-lg font-extrabold">{t('develop.steps')}</h2>
-          <ol className="space-y-4 border-l-2 border-line pl-4">
+          <ol className={rows}>
             {[...events].reverse().map((e) => (
               <li key={e.id}>
                 <p className="font-semibold">{t(`develop.e.${e.kind}` as Key)}</p>
@@ -354,6 +341,6 @@ function Detail({ event }: { event: Event }) {
   // The summary is beside the steps, and the address behind its own button.
   if (!event.detail || event.kind === 'done' || event.kind === 'sent') return null;
   if (event.kind.endsWith('_failed'))
-    return <pre className="mt-1 max-h-72 overflow-auto rounded-xl bg-muted p-3 text-xs whitespace-pre-wrap wrap-anywhere">{event.detail}</pre>;
+    return <pre className="mt-1 max-h-72 overflow-auto rounded-xl bg-card p-3 text-xs whitespace-pre-wrap wrap-anywhere">{event.detail}</pre>;
   return <p className="mt-0.5 text-sm wrap-anywhere">{event.detail}</p>;
 }
