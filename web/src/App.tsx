@@ -274,8 +274,8 @@ function Back({ to }: { to: string }) {
 
 /**
  * Shell is the frame round every page: the header along the top edge, and under
- * it the places and the page. Without a page it is the home: the assistant, one
- * field to search and ask in, with Action beside it and no menu. A phone has the
+ * it the places and the page. Without a page that is the home: the assistant, one
+ * field to search and ask in, with Action beside it. A phone has the
  * places in the menu.
  */
 function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; children?: ReactNode }) {
@@ -293,7 +293,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
       <div className="mx-auto w-full max-w-xl px-4 pt-3 empty:hidden">
         <Offers />
       </div>
-      <div className="min-h-0 flex-1">
+      <div className="@container min-h-0 flex-1">
         {children ? (
           <main className="h-full overflow-hidden">
             <Suspense fallback={loading}>{children}</Suspense>
@@ -308,26 +308,20 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   const social = worn.look === 'gerege';
   const shut = slim ? here : social ? tucked : folded;
   const fold = slim ? setHere : social ? setTucked : setFolded;
-  const places = !!children;
   return (
     <div className="frame" data-theme={worn.dark ? 'dark' : 'light'} style={worn.style}>
       <div className={social ? 'frame-head' : 'frame-head frame-bar'}>
-        <Header
-          me={me}
-          onSignOut={onSignOut}
-          menu={menu.wide || !places ? undefined : menu}
-          onUnfold={places && social && menu.wide && shut ? () => fold(false) : undefined}
-        />
+        <Header me={me} onSignOut={onSignOut} menu={menu.wide ? undefined : menu} onUnfold={social && menu.wide && shut ? () => fold(false) : undefined} />
       </div>
-      {places && social && !menu.wide && <Tabs me={me} />}
+      {social && !menu.wide && <Tabs me={me} />}
       <div className="frame-body">
         <div className="frame-main">
-          {places && menu.wide && social ? (
+          {menu.wide && social ? (
             <div className="gerege-body">
               {!shut && <Places me={me} onFold={() => fold(true)} />}
               {page}
             </div>
-          ) : places && menu.wide ? (
+          ) : menu.wide ? (
             <Menu me={me} bare folded={shut} onFolded={fold}>
               {page}
             </Menu>
@@ -336,7 +330,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
           )}
         </div>
       </div>
-      {places && menu.open && (
+      {menu.open && (
         <>
           <button type="button" tabIndex={-1} aria-label={t('shell.closeMenu')} className="absolute inset-0 z-34 bg-black/45" onClick={menu.close} />
           <aside ref={menu.box} className="frame-drawer">
@@ -358,7 +352,11 @@ function Assistant({ me }: { me: Me }) {
   const open = (next: string | null) => navigate(next ? `/c/${next}` : '/');
   return (
     <div className="start" data-talk={id !== null || undefined}>
-      {!roomy && id !== null && <Talks current={id} onOpen={open} />}
+      {id !== null && (
+        <div className="start-talks">
+          <Talks current={id} onOpen={open} />
+        </div>
+      )}
       <main>
         <Suspense fallback={loading}>
           <Chat

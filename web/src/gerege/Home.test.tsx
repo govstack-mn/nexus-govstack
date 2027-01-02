@@ -72,7 +72,7 @@ describe('the places of Social', () => {
     serve();
     renderWith(<App />, '/work');
     const places = within(await screen.findByRole('navigation', { name: 'Хэсгүүд' }));
-    expect(places.getAllByRole('link').map((a) => a.textContent)).toEqual(['Үйлчилгээ', 'Самбар', 'Тохиргоо']);
+    expect(places.getAllByRole('link').map((a) => a.textContent)).toEqual(['Самбар', 'Үйлчилгээ', 'Тохиргоо']);
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Ажлын талбар' })).toHaveAttribute('aria-current', 'page');
     await userEvent.click(screen.getByRole('button', { name: 'Цэс хураах' }));
     expect(screen.queryByRole('navigation', { name: 'Хэсгүүд' })).not.toBeInTheDocument();

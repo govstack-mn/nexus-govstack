@@ -27,7 +27,7 @@ export function useWork(_: Me): Spot {
   return { href: usePlatform().work, label: t('work.title'), icon: <Icon name="grid" /> };
 }
 
-/** usePlaces are where one can go on this platform, the services first; what belongs together is one group. The work page is in the header, and the logo leads to the assistant. */
+/** usePlaces are where one can go on this platform, the dashboard first and then the services; what belongs together is one group. The work page is in the header, and the logo leads to the assistant. */
 export function usePlaces(me: Me): Spot[][] {
   const t = useT();
   const platform = usePlatform();
@@ -36,8 +36,8 @@ export function usePlaces(me: Me): Spot[][] {
   const to = (href: string, icon: IconName, label: string, within?: string[]): Spot => ({ href, label, within, icon: <Icon name={icon} /> });
   return [
     [
-      to('/blocks', 'blocks', t('shell.services'), ['/apps', '/access']),
       ...(platform.has('assistant') ? [to('/board', 'gauge', t('board.title'))] : []),
+      to('/blocks', 'blocks', t('shell.services'), ['/apps', '/access']),
       ...framed.map((a) => to(`/apps/${encodeURIComponent(a.slug)}`, 'external', a.name)),
     ],
     workshop.length > 0 ? [to(workshop[0]!.to, 'code', t('develop.title'), [...workshop.map((w) => w.to), '/develop/'])] : [],
