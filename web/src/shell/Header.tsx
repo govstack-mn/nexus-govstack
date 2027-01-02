@@ -80,7 +80,10 @@ export function Header({
       )}
       <a className="frame-brand" {...home} title={t('home.title')} aria-current={pathname === platform.home ? 'page' : undefined}>
         <Mark className="size-10" />
-        <span>{name}</span>
+        <span>
+          {name}
+          <small>{t('shell.assistant')}</small>
+        </span>
       </a>
       <a className="frame-home" {...to(work.label, work.href)} title={work.label} aria-current={isHere(work, pathname) ? 'page' : undefined}>
         {work.icon}

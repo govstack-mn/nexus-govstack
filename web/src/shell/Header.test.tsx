@@ -62,11 +62,11 @@ const person = () => screen.getByRole('button', { name: 'Бат Болд' });
 describe('Header', () => {
   it('has the platform, which leads home, on a phone beside the button of the menu', () => {
     const { unmount } = show();
-    expect(screen.getByRole('link', { name: 'Nexus' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /^Nexus/ })).toHaveAttribute('href', '/');
     unmount();
     renderWith(<Header me={me} onSignOut={() => undefined} menu={{ open: false, toggle: () => undefined }} />);
     expect(screen.getByRole('button', { name: 'Цэс' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Nexus' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /^Nexus/ })).toHaveAttribute('href', '/');
   });
 
   it('has the full name of the person, and under it the profile, the settings, the teams and the way out only', async () => {
@@ -94,7 +94,7 @@ describe('Header', () => {
 
   it('leads home by the logo and to the work by the nine dots, each marked while it is open', async () => {
     show();
-    const [home, work] = [screen.getByRole('link', { name: 'Nexus' }), screen.getByRole('link', { name: 'Ажлын талбар' })];
+    const [home, work] = [screen.getByRole('link', { name: /^Nexus/ }), screen.getByRole('link', { name: 'Ажлын талбар' })];
     expect(home).toHaveAttribute('aria-current', 'page');
     await userEvent.click(work);
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/work$/);
