@@ -289,6 +289,15 @@
 
 /* A phone has one line: the menu, the team, what waits and the person. The rest is in the menu. */
 @media (max-width: 47.99rem) {
+  /* The button is its sign alone: how much waits lies on its corner, as on the bell. */
+  .frame-home {
+    position: relative;
+  }
+  .frame-home > b {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+  }
   .frame .frame-head .header-card.header-two-tone {
     padding: 8px;
   }
