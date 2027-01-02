@@ -69,6 +69,17 @@
   font-weight: 700;
   white-space: nowrap;
 }
+/* What the logo leads to, under the name. */
+.frame-brand small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0;
+}
+.frame-brand > span:has(small) {
+  line-height: 1.15;
+}
 .header-card-bar .frame-brand {
   padding-right: 24px;
   margin-right: 14px;

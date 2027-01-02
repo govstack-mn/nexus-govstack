@@ -88,7 +88,7 @@ describe('Home', () => {
     expect(ear).toHaveAttribute('aria-expanded', 'true');
     await userEvent.click(ear);
     expect(ear).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(screen.getByRole('link', { name: 'Nexus' }));
+    await userEvent.click(screen.getByRole('link', { name: /^Nexus/ }));
     expect(ear).toHaveAttribute('aria-expanded', 'true');
     await userEvent.click(await screen.findByRole('link', { name: 'Хурлын тэмдэглэл' }));
     expect(screen.getByRole('button', { name: /^Үйлдэл/ })).toHaveAttribute('aria-expanded', 'false');

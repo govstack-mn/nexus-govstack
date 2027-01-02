@@ -29,6 +29,11 @@
   font-weight: 800;
   letter-spacing: -0.04em;
 }
+/* With a line under it the name is smaller, so that a long one has room too. */
+[data-look='gerege'] .header-card-bar .frame-brand:has(small) {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
 [data-look='gerege'] .header-two-tone .header-card-piece {
   height: 44px;
   gap: 0;
