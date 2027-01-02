@@ -177,8 +177,10 @@ export function App() {
           }
         />
       ))}
-      {!platform.has('assistant') &&
-        ['/', '/chat', '/c/:id', '*'].map((path) => <Route key={path} path={path} element={<Navigate to={platform.home} replace />} />)}
+      {['/chat', '/c/:id'].map((path) => (
+        <Route key={path} path={path} element={<Shell me={me.data} onSignOut={signOut} />} />
+      ))}
+      {!platform.has('assistant') && ['/', '*'].map((path) => <Route key={path} path={path} element={<Navigate to={platform.home} replace />} />)}
       {Object.entries(moved).map(([from, part]) => (
         <Route key={from} path={from} element={<Navigate to={settingsPath(part)} replace />} />
       ))}
@@ -228,9 +230,6 @@ export function App() {
               </Shell>
             }
           />
-          {['/chat', '/c/:id'].map((path) => (
-            <Route key={path} path={path} element={<Shell me={me.data} onSignOut={signOut} />} />
-          ))}
           <Route path="*" element={<Navigate to="/" replace />} />
         </>
       )}
@@ -278,8 +277,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   const menu = useMenu(pathname);
   const roomy = useWide('(min-width: 80rem)');
   // The conversations' own page has the assistant on the whole of it, so no panel for it.
-  const assistant = usePlatform().has('assistant');
-  const aside = assistant && !!children;
+  const aside = !!children;
   const [asked] = useAtom(besideAtom);
   const ample = useWide('(min-width: 96rem)');
   const tablet = useWide('(min-width: 48rem)');
@@ -325,7 +323,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
           onSignOut={onSignOut}
           menu={menu.wide ? undefined : menu}
           onUnfold={social && menu.wide && shut ? () => fold(false) : undefined}
-          beside={assistant && <BesideButton whole={!tablet || !children} />}
+          beside={<BesideButton whole={!tablet || !children} />}
         />
       </div>
       {social && !menu.wide && <Tabs me={me} />}

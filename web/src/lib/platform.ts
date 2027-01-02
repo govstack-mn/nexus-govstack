@@ -27,6 +27,7 @@ export type Methods = {
   samples?: boolean;
 };
 
+/** What a platform is for. The assistant is in the header of each; as a place it has the first page. */
 export type Place = 'assistant' | 'apps' | 'developer';
 const homes: Record<Place, string> = { assistant: '/', apps: '/apps', developer: '/keys' };
 

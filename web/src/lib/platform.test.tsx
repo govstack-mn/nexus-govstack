@@ -52,6 +52,30 @@ describe('a platform for one thing', () => {
     await waitFor(() => expect(document.title).toBe('Хөгжүүлэгч'));
   });
 
+  it('has the search, the bell with what is not read yet, and the assistant before the person, whatever it is for', async () => {
+    serve({ name: 'Хөгжүүлэгч', places: ['developer'] });
+    const others = vi.mocked(globalThis.fetch).getMockImplementation()!;
+    let unread = 1;
+    vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
+      const path = String(input);
+      if (path.endsWith('/unread-count')) return Promise.resolve(json({ unread }));
+      if (path.endsWith('/notifications/n1/read')) return ((unread = 0), Promise.resolve(new Response(null, { status: 204 })));
+      if (path.includes('/me/notifications?'))
+        return Promise.resolve(json({ items: [{ id: 'n1', title: 'Түлхүүр бэлэн', link: '/developer', read_at: null }] }));
+      return others(input, init);
+    });
+    renderWith(<App />, '/keys');
+    const bell = await screen.findByRole('button', { name: '1 анхаарах зүйл' });
+    const signs = within(bell.closest('header')!)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent);
+    expect(signs.slice(-4)).toEqual(['Систем, яриа хайх', '1 анхаарах зүйл', 'AI туслах', expect.stringContaining(me.name)]);
+    await userEvent.click(bell);
+    await userEvent.click(await screen.findByRole('link', { name: 'Түлхүүр бэлэн' }));
+    expect(await screen.findByRole('heading', { name: 'Миний бүртгэсэн апп' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Анхаарах зүйл алга' })).toBeInTheDocument();
+  });
+
   it('is where developers register their apps', async () => {
     serve({ name: 'Хөгжүүлэгч', places: ['developer'] });
     renderWith(<App />, '/developer');

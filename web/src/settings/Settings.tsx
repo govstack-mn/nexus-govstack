@@ -8,7 +8,6 @@ import { Connectors, useAttention } from '../connectors/Connectors';
 import { Archive } from '../archive/Archive';
 import { Received } from '../received/Received';
 import { renews, share, usePlan } from './plan';
-import { usePlatform } from '../lib/platform';
 import { settingsPath } from './path';
 import { Board, Failure, Loading, Section, columns } from '../ui';
 import { Members } from './Members';
@@ -39,7 +38,6 @@ export function Settings({ me, at, open }: { me: Me; at?: string; open?: string 
   const { part: named = '' } = useParams();
   const part = at ?? named;
   const attention = useAttention();
-  const assistant = usePlatform().has('assistant');
   const team = me.workspace_type === 'team';
   useEffect(() => {
     if (part && !(part in tabs)) document.getElementById(part)?.scrollIntoView?.();
@@ -63,8 +61,8 @@ export function Settings({ me, at, open }: { me: Me; at?: string; open?: string 
         ...(team ? [link('team', t('settings.workspace'))] : []),
         link(
           'assistant',
-          t(assistant ? 'settings.assistant' : 'received.title'),
-          assistant && attention > 0 && (
+          t('settings.assistant'),
+          attention > 0 && (
             <span className="grid min-w-5 place-items-center rounded-full bg-highlight px-1.5 text-xs text-deep" title={t('connectors.needsSignIn')}>
               {attention}
             </span>
@@ -76,7 +74,7 @@ export function Settings({ me, at, open }: { me: Me; at?: string; open?: string 
       {tab === 'look' && (
         <>
           <LookSection />
-          {!team && assistant && <Usage />}
+          {!team && <Usage />}
         </>
       )}
       {tab === 'platform' && (
@@ -90,22 +88,19 @@ export function Settings({ me, at, open }: { me: Me; at?: string; open?: string 
           <Members me={me} />
         </>
       )}
-      {tab === 'assistant' &&
-        (assistant ? (
-          <div className={columns}>
-            <div>
-              <Connectors me={me} />
-              <Archive />
-            </div>
-            <div>
-              <Preferences me={me} />
-              <Library />
-              <Received open={open} />
-            </div>
+      {tab === 'assistant' && (
+        <div className={columns}>
+          <div>
+            <Connectors me={me} />
+            <Archive />
           </div>
-        ) : (
-          <Received open={open} />
-        ))}
+          <div>
+            <Preferences me={me} />
+            <Library />
+            <Received open={open} />
+          </div>
+        </div>
+      )}
     </Board>
   );
 }
