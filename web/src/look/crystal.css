@@ -331,13 +331,10 @@
   --veil: color-mix(in srgb, var(--ui-page) 78%, transparent);
   background: radial-gradient(closest-side, var(--veil) 62%, transparent);
 }
-/* The assistant's own menu is the same pane of glass as the other menu. */
-[data-look='crystal'] .frame .talks {
-  --deep: transparent;
-  --on-deep: var(--ui-text);
-  --room: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.06));
-  --light: var(--glass-over);
-  --on-light: light-dark(var(--color-link), var(--ui-text));
+/* The assistant's own menu is the same pane of glass as the other menu, and so is the panel one asks in. */
+[data-look='crystal'] .frame .talks,
+[data-look='crystal'] .chat[data-start] > .chat-box {
+  border-color: transparent;
   background: var(--sheen), var(--glass);
   box-shadow: var(--rim-light), var(--afloat);
   backdrop-filter: var(--blur);
@@ -346,6 +343,24 @@
   background: var(--glass-thick);
   backdrop-filter: var(--blur-beside);
   pointer-events: auto;
+}
+[data-look='crystal'] .frame .talks {
+  --cut: var(--glass-over);
+}
+/* Glass is not cut: the open conversation is a drop on it. */
+[data-look='crystal'] .talks-line:has(> [aria-current]) {
+  margin-right: 0;
+  border-radius: 22px;
+}
+[data-look='crystal'] .talks-line:has(> [aria-current])::before,
+[data-look='crystal'] .talks-line:has(> [aria-current])::after {
+  display: none;
+}
+[data-look='crystal'] .chat-tries button,
+[data-look='crystal'] .chat[data-start] .chat-ask > form,
+[data-look='crystal'] .chat-off:not([aria-pressed='true']) {
+  border-color: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.2));
+  background: var(--glass-over);
 }
 /* On a phone the menu floats over the page by itself, with no sheet under it; the page is darkened there, so the glass is thicker. */
 [data-look='crystal'] .frame .frame-drawer {

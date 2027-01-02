@@ -26,11 +26,16 @@
   --away: calc(100% + var(--side));
   position: absolute;
   z-index: 12;
-  top: 16px;
-  right: var(--side);
+  inset: 16px var(--side) 16px auto;
+  display: flex;
+  align-items: center;
   width: min(340px, calc(100% - 64px));
   translate: var(--away);
   transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.action > * {
+  pointer-events: auto;
 }
 .action[data-open] {
   translate: 0;
@@ -41,8 +46,11 @@
 .action-box {
   box-sizing: border-box;
   display: grid;
+  align-content: start;
   gap: 18px;
-  max-height: calc(100cqh - 32px);
+  width: 100%;
+  min-height: 300px;
+  max-height: 100%;
   padding: 20px 16px 16px;
   overflow: hidden auto;
   border: var(--ui-border) solid var(--ui-line);
@@ -108,37 +116,65 @@
   background: var(--deep);
   color: var(--on-deep);
 }
-/* The ear stands out of the panel, and stays at the edge of the window when that is away. */
+/*
+ * The ear stands out of the middle of the panel's edge, with its name along it, and stays at the edge of the window when the panel is
+ * away. Above and below it runs out into the edge in a curve, drawn by the two corners beside it.
+ */
 .action-ear {
+  --bend: 20px;
   position: absolute;
-  top: 18px;
+  top: 50%;
   right: calc(100% - 1px);
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
-  width: 44px;
-  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 42px;
+  min-height: 164px;
+  translate: 0 -50%;
   border-radius: calc(18px * var(--ui-corner, 1)) 0 0 calc(18px * var(--ui-corner, 1));
-  background: var(--deep);
-  box-shadow: -8px 10px 24px rgb(8 20 80 / 0.2);
-  color: var(--on-deep);
+  background: var(--ui-c1);
+  color: var(--ui-on-c1);
   cursor: grab;
   touch-action: pan-y;
+}
+.action-ear::before,
+.action-ear::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: var(--bend);
+  height: var(--bend);
+}
+.action-ear::before {
+  bottom: calc(100% - 0.5px);
+  background: radial-gradient(circle at 0 0, transparent calc(var(--bend) - 0.5px), var(--ui-c1) var(--bend));
+}
+.action-ear::after {
+  top: calc(100% - 0.5px);
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--bend) - 0.5px), var(--ui-c1) var(--bend));
 }
 .action[data-pulled] > .action-ear {
   cursor: grabbing;
 }
+.action-ear > span {
+  font-weight: 650;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
 .action-ear > svg {
+  width: 18px;
+  height: 18px;
   transition: rotate 0.3s;
 }
 .action[data-open] > .action-ear > svg {
   rotate: 180deg;
 }
 .action-ear > b {
+  box-sizing: border-box;
   min-width: 24px;
   padding: 0 6px;
-  box-sizing: border-box;
   border-radius: 12px;
   background: var(--ui-c4);
   color: var(--ui-on-c4);
@@ -150,22 +186,16 @@
   outline: 3px solid var(--color-link);
   outline-offset: 2px;
 }
-/* A phone has no margin for the ear: it is slim there, lower than the field, and takes a press from beside it too. */
+/* On a phone it is slim, and takes a press from beside it too. */
 @media (max-width: 47.99rem) {
-  .action-box {
-    min-height: calc(46cqh + 96px);
-    align-content: start;
-  }
   .action-ear {
-    top: 46cqh;
-    width: 24px;
-    min-height: 76px;
-    border-radius: calc(14px * var(--ui-corner, 1)) 0 0 calc(14px * var(--ui-corner, 1));
+    --bend: 14px;
+    width: 26px;
+    min-height: 132px;
+    font-size: 15px;
   }
-  .action-ear::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 0 -20px;
+  .action-ear > span {
+    line-height: 1;
   }
   .action-ear > b {
     min-width: 20px;

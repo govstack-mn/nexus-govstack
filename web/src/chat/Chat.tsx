@@ -17,6 +17,7 @@ import { stamp } from '../lib/date';
 import { ModelPicker, RetryWith, label, useModels, usePicked } from './models';
 import { Icon } from '../shell/icons';
 import { AiGlyph } from '../shell/AiMark';
+import { initials } from '../parts/header/shared';
 import './start.css';
 import { Loading, Note } from '../ui';
 
@@ -46,12 +47,15 @@ type Adrift = { question: string; quiet: boolean };
  */
 export function Chat({
   id,
+  person = '',
   focus,
   project,
   found,
   onStarted,
 }: {
   id: string | null;
+  /** The name of the one who asks. */
+  person?: string;
   /** Whether the field is written in at once. */
   focus?: boolean;
   /** The project a new conversation is begun in. */
@@ -304,10 +308,21 @@ export function Chat({
   const start = steps.length === 0 && !pending;
   return (
     <div className="chat" data-start={start || undefined}>
-      <div className="chat-start">
+      {start && (
+        <header className="chat-hello">
+          <h1>{t('chat.hello')}</h1>
+          {project && !current && (
+            <p>
+              <Icon name="folder" />
+              {project.name}
+            </p>
+          )}
+        </header>
+      )}
+      <div className="chat-box">
         <div className="chat-top">
           <div className={start ? 'flex-none' : 'ui-talk flex-1 overflow-y-auto'}>
-            <div className={`${start ? '' : 'space-y-6 px-4 py-6'}`}>
+            <div className={start ? '' : 'chat-words'}>
               {current && steps.length > 0 && (
                 <Actions key={current} conversation={current} title={data?.title ?? ''} messages={steps.map((step) => step.message)} />
               )}
@@ -318,23 +333,27 @@ export function Chat({
                 </p>
               )}
               {start && (
-                <div className="chat-hello">
+                <div className="chat-who">
                   <span aria-hidden>
-                    <AiGlyph />
+                    <AiGlyph className="size-6" />
                   </span>
-                  <div>
-                    <h1>{t('chat.hello')}</h1>
-                    {project && !current && (
-                      <p>
-                        <Icon name="folder" />
-                        {project.name}
-                      </p>
-                    )}
-                  </div>
+                  <b>{t('shell.assistant')}</b>
+                  {!current && (
+                    <button type="button" className="chat-off" aria-pressed={temporary} onClick={() => setTemporary((v) => !v)}>
+                      <Icon name={temporary ? 'check' : 'clock'} />
+                      {t('chat.temporary')}
+                    </button>
+                  )}
                 </div>
               )}
+              {start && temporary && !current && <p className="chat-keep">{t('chat.temporaryShort')}</p>}
               {steps.map(({ message, index, count }) => (
-                <article key={message.id} className={message.role === 'user' ? 'flex flex-col items-end' : ''}>
+                <article key={message.id} className="chat-turn" data-mine={message.role === 'user' || undefined}>
+                  {message.role === 'user' && (
+                    <span className="chat-face" aria-hidden>
+                      {initials(person)}
+                    </span>
+                  )}
                   {editing === message.id ? (
                     <>
                       {message.files && current && <Attachments conversation={current} files={message.files} />}
@@ -391,7 +410,7 @@ export function Chat({
                 </article>
               ))}
               {pending && (
-                <article aria-live="polite">
+                <article aria-live="polite" className="chat-turn">
                   <Answer>
                     {pending.tools.length > 0 && <p className="mb-1 text-sm text-ink-subtle">{t('chat.tool', { tool: pending.tools.join(', ') })}</p>}
                     {pending.error ? (
@@ -422,47 +441,39 @@ export function Chat({
               <div ref={bottom} />
             </div>
           </div>
-          <div className="px-4 pt-2 pb-2">
-            <div>
-              <Composer
-                attach
-                focus={focus}
-                placeholder={start ? t('home.ask') : undefined}
-                onType={setTyped}
-                draft={draft}
-                prompts={prompts.data}
-                label={t('chat.send')}
-                busy={busy}
-                onStop={stop}
-                onSend={(text, files) =>
-                  send(text, last?.id, files.length ? { files: files.map(({ name, mime, data }) => ({ name, mime, data })) } : undefined)
-                }
-              />
-              <div className="flex items-center justify-between gap-3 pt-2">
-                <ModelPicker models={models} />
-                <p className="chat-note flex-1 text-center text-sm text-ink-subtle">{t('chat.disclaimer')}</p>
-              </div>
+          <div className="chat-ask">
+            <Composer
+              attach
+              focus={focus}
+              placeholder={start ? t('home.ask') : undefined}
+              onType={setTyped}
+              draft={draft}
+              prompts={prompts.data}
+              label={t('chat.send')}
+              busy={busy}
+              onStop={stop}
+              onSend={(text, files) => send(text, last?.id, files.length ? { files: files.map(({ name, mime, data }) => ({ name, mime, data })) } : undefined)}
+            />
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <ModelPicker models={models} />
+              <p className="flex-1 text-center text-sm text-ink-subtle">{t('chat.disclaimer')}</p>
             </div>
           </div>
         </div>
         {start && found?.(typed)}
         {start && !typed.trim() && (
-          <div className="chat-tries">
-            {tries.map(({ key, icon }) => (
-              <button key={key} type="button" onClick={() => setDraft({ text: t(`${key}Text`) })}>
-                <Icon name={icon} />
-                <b>{t(key)}</b>
-                <small>{t(`${key}Hint`)}</small>
-              </button>
-            ))}
-            {!current && (
-              <button type="button" aria-pressed={temporary} onClick={() => setTemporary((v) => !v)}>
-                <Icon name={temporary ? 'check' : 'clock'} />
-                <b>{t('chat.temporary')}</b>
-                <small>{t('chat.temporaryShort')}</small>
-              </button>
-            )}
-          </div>
+          <section className="chat-tries">
+            <h2>{t('chat.tries')}</h2>
+            <div>
+              {tries.map(({ key, icon }) => (
+                <button key={key} type="button" onClick={() => setDraft({ text: t(`${key}Text`) })}>
+                  <Icon name={icon} />
+                  <b>{t(key)}</b>
+                  <small>{t(`${key}Hint`)}</small>
+                </button>
+              ))}
+            </div>
+          </section>
         )}
       </div>
     </div>
@@ -497,14 +508,16 @@ function Allow({ call, left, onAllow }: { call: Confirm; left: number; onAllow: 
   );
 }
 
-/** Answer is what the assistant wrote, beside its mark. */
+/** Answer is what the assistant wrote, under its name. */
 function Answer({ children }: { children: ReactNode }) {
+  const t = useT();
   return (
     <div className="chat-answer">
-      <span aria-hidden>
-        <AiGlyph className="size-6" />
-      </span>
-      <div>{children}</div>
+      <p>
+        <AiGlyph />
+        {t('shell.assistant')}
+      </p>
+      {children}
     </div>
   );
 }
@@ -525,59 +538,59 @@ function Controls(props: {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const { message, index, count, busy } = props;
-  const button = 'rounded px-1.5 py-0.5 hover:bg-muted hover:text-ink disabled:opacity-40';
+  const mine = message.role === 'user';
+  const copy = copied ? t('chat.copied') : t('chat.copy');
   return (
-    <div className={`mt-1 flex flex-wrap items-center gap-1 text-sm text-ink-subtle ${message.role === 'user' ? '' : 'chat-under'}`}>
+    <div className="chat-deeds">
       {count > 1 && (
-        <>
-          <button type="button" className={button} aria-label={t('chat.prev')} disabled={index === 0} onClick={() => props.onPick(-1)}>
+        <div className="chat-pill">
+          <button type="button" aria-label={t('chat.prev')} disabled={index === 0} onClick={() => props.onPick(-1)}>
             ‹
           </button>
           <span>
             {index + 1}/{count}
           </span>
-          <button type="button" className={button} aria-label={t('chat.next')} disabled={index === count - 1} onClick={() => props.onPick(1)}>
+          <button type="button" aria-label={t('chat.next')} disabled={index === count - 1} onClick={() => props.onPick(1)}>
             ›
           </button>
-        </>
+        </div>
       )}
-      <button
-        type="button"
-        className={button}
-        onClick={() => {
-          void navigator.clipboard?.writeText(message.content);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        }}
-      >
-        {copied ? t('chat.copied') : t('chat.copy')}
-      </button>
-      {message.role !== 'user' && props.conversation && <Rate conversation={props.conversation} message={message} className={button} />}
-      {message.role === 'user' ? (
-        props.again && (
-          <button type="button" className={button} disabled={busy} onClick={props.onEdit}>
-            {t('chat.edit')}
+      <div className="chat-pill">
+        {!mine && props.conversation && <Rate conversation={props.conversation} message={message} />}
+        <button
+          type="button"
+          aria-label={copy}
+          title={copy}
+          onClick={() => {
+            void navigator.clipboard?.writeText(message.content);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          }}
+        >
+          <Icon name={copied ? 'check' : 'copy'} />
+        </button>
+        {mine && props.again && (
+          <button type="button" aria-label={t('chat.edit')} title={t('chat.edit')} disabled={busy} onClick={props.onEdit}>
+            <Icon name="compose" />
           </button>
-        )
-      ) : (
-        <>
-          {props.again && (
-            <>
-              <button type="button" className={button} disabled={busy} onClick={() => props.onRegenerate()}>
-                {t('chat.regenerate')}
-              </button>
-              <RetryWith models={props.models} disabled={busy} onPick={(id) => props.onRegenerate(id)} />
-            </>
-          )}
-          {message.model && props.models.length > 1 && <span className="px-1 text-ink-subtle">{label(props.models, message.model)}</span>}
-        </>
+        )}
+      </div>
+      {!mine && message.model && props.models.length > 1 && <span>{label(props.models, message.model)}</span>}
+      {!mine && props.again && (
+        <div className="chat-pill chat-again">
+          <button type="button" disabled={busy} onClick={() => props.onRegenerate()}>
+            <Icon name="again" />
+            {t('chat.regenerate')}
+          </button>
+          <RetryWith models={props.models} disabled={busy} onPick={(id) => props.onRegenerate(id)} />
+        </div>
       )}
     </div>
   );
 }
 
 /** Rate is the person's thumbs on an answer; pressing the chosen one again takes it back. */
-function Rate({ conversation, message, className }: { conversation: string; message: Message; className: string }) {
+function Rate({ conversation, message }: { conversation: string; message: Message }) {
   const t = useT();
   const client = useQueryClient();
   const [failed, setFailed] = useState(false);
@@ -595,10 +608,10 @@ function Rate({ conversation, message, className }: { conversation: string; mess
   };
   return (
     <>
-      <button type="button" className={className} aria-label={t('chat.good')} aria-pressed={message.rating === 1} onClick={() => void rate(1)}>
+      <button type="button" aria-label={t('chat.good')} aria-pressed={message.rating === 1} onClick={() => void rate(1)}>
         <Icon name="thumbUp" className={`size-4 ${message.rating === 1 ? 'text-link' : ''}`} />
       </button>
-      <button type="button" className={className} aria-label={t('chat.bad')} aria-pressed={message.rating === -1} onClick={() => void rate(-1)}>
+      <button type="button" aria-label={t('chat.bad')} aria-pressed={message.rating === -1} onClick={() => void rate(-1)}>
         <Icon name="thumbDown" className={`size-4 ${message.rating === -1 ? 'text-danger' : ''}`} />
       </button>
       {failed && <span className="text-danger">{t('common.error')}</span>}

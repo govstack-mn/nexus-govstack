@@ -87,8 +87,14 @@ export function Panel({ current, onGo }: { current: string | null; onGo?: () => 
     <nav className="talks" aria-label={t('chat.panel')}>
       <div className="talks-head">
         <h2>{t('shell.assistant')}</h2>
-        <Press icon="search" label={t('chat.find')} expanded={finding} onClick={find} />
         {!onGo && <Press icon="side" label={t('shell.fold')} onClick={() => setFolded(true)} />}
+      </div>
+      <div className="talks-begin">
+        <button type="button" className="talks-row talks-new" onClick={() => start()}>
+          <Icon name="plus" />
+          <span>{t('shell.new')}</span>
+        </button>
+        <Press icon="search" label={t('chat.find')} expanded={finding} onClick={find} />
       </div>
       {finding && (
         <input
@@ -101,10 +107,6 @@ export function Panel({ current, onGo }: { current: string | null; onGo?: () => 
           onKeyDown={(e) => e.key === 'Escape' && find()}
         />
       )}
-      <button type="button" className="talks-row talks-new" onClick={() => start()}>
-        <Icon name="compose" />
-        <span>{t('shell.new')}</span>
-      </button>
       {list.isError && <p className="text-danger">{errorText(t, list.error)}</p>}
       {q.trim() ? (
         <section>
@@ -261,6 +263,7 @@ function Talk(props: { conversation: Conversation; projects: Project[]; active: 
     <li>
       <div className="talks-line">
         <Link className="talks-row" to={`/c/${c.id}`} aria-current={props.active ? 'page' : undefined} onClick={props.onGo}>
+          <Icon name="chat" />
           <span title={title}>{title}</span>
         </Link>
         <More

@@ -369,6 +369,7 @@ function Assistant({ me }: { me: Me }) {
         <Suspense fallback={loading}>
           <Chat
             id={id}
+            person={me.name}
             focus={roomy || state?.focus === true}
             project={project}
             found={(typed) => <Found me={me} typed={typed} />}

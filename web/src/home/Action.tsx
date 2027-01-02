@@ -117,6 +117,7 @@ export function Action({ me }: { me: Me }) {
         onClick={() => !pulled.current && setOpen(!open)}
       >
         <Icon name="back" />
+        <span>{t('home.action')}</span>
         {todo.length > 0 && <b>{todo.length}</b>}
       </button>
       <div id={id} className="action-box" inert={!open}>
