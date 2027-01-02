@@ -385,6 +385,22 @@
   display: grid;
   min-width: 0;
 }
+/* These stand here for the pages of the platforms made from this one (ring, plan, docx, dashboard, hurdan). */
+.home-narrow {
+  flex: 2 1 340px;
+}
+.home-wide {
+  flex: 3 1 560px;
+}
+/* The link of a row takes a press anywhere in its cell. */
+.home-launch {
+  text-decoration: none;
+}
+.home-launch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
 .home-card {
   padding: 24px;
   border-radius: var(--ui-radius);
