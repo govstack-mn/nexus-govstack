@@ -6,12 +6,9 @@ import { useT } from '../lib/i18n';
 import { request } from '../lib/api';
 import { usePlatform } from '../lib/platform';
 import { useStore } from '../apps/store';
-import { settingsPath } from '../settings/path';
 import { useWide } from '../shell/Header';
-import { Icon, type IconName } from '../shell/icons';
-import { useTodo } from './todo';
-
-type Deed = { href: string; icon: IconName; text: string };
+import { Icon } from '../shell/icons';
+import { useDeeds, useTodo, type Deed } from './todo';
 
 /** PULL is how far the ear is pulled before the panel goes that way. */
 const PULL = 40;
@@ -36,11 +33,7 @@ export function Action({ me }: { me: Me }) {
   const store = useStore(me, platform.has('apps'));
   const members = useQuery({ queryKey: ['members'], queryFn: () => request<{ members: Member[] }>('GET', '/workspace/members'), enabled: team });
   const todo = useTodo(me, store.entries, members.data?.members ?? []);
-  const deeds: Deed[] = [
-    { href: '/blocks', icon: 'blocks', text: t('home.seeBlocks') },
-    { href: settingsPath('connectors'), icon: 'plug', text: t('home.connect') },
-    ...(team && me.is_admin ? [{ href: settingsPath('members'), icon: 'users' as const, text: t('home.inviteOne') }] : []),
-  ];
+  const deeds = useDeeds(me);
 
   // The ear follows the finger; a press without a pull turns the panel.
   const box = useRef<HTMLElement>(null);
