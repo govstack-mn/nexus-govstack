@@ -85,6 +85,33 @@ describe('the design Social', () => {
   });
 });
 
+describe('the places of Social', () => {
+  it('stand in the head while the menu is folded away', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    localStorage.setItem('nexus.look', '"gerege"');
+    serve();
+    renderWith(<App />);
+    const places = () => screen.getByRole('navigation', { name: 'Хэсгүүд' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Цэс хураах' }));
+    expect(screen.getAllByRole('navigation', { name: 'Хэсгүүд' })).toHaveLength(1);
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Нүүр' })).toHaveAttribute('aria-current', 'page');
+    expect(within(places()).queryByRole('link', { name: 'Тохиргоо' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Цэс дэлгэх' }));
+    expect(within(places()).getByRole('link', { name: 'Тохиргоо' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it('a question can be sent once it is written', async () => {
+    localStorage.setItem('nexus.look', '"gerege"');
+    serve();
+    renderWith(<App />);
+    const ask = await screen.findByRole('button', { name: 'Асуух' });
+    expect(ask).toBeDisabled();
+    await userEvent.type(screen.getByRole('textbox', { name: 'AI туслахаас юу асуух вэ?' }), 'Сайн уу');
+    expect(ask).toBeEnabled();
+  });
+});
+
 describe('days', () => {
   it('are those of Ulaanbaatar', () => {
     const evening = new Date('2026-12-31T17:00:00Z');

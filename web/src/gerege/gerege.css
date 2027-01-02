@@ -1,8 +1,9 @@
-/* The design "Social" (gerege in the code): a white head over the window, the places as the tabs of a blue folder, one's own things in the
-   middle and the day beside them. Its colours are in ../look/palettes.ts, and a chosen pair of colours takes their place. */
+/* The design "Social" (gerege in the code): a white head over the window, and three columns on one ground: the places, each with a round sign,
+   one's own things as cards in the middle, and the day and the people beside them. The order of a wall, as people know it from social networks. Its colours are in ../look/palettes.ts, and a chosen pair of colours takes their place. */
 [data-look='gerege'] .frame {
   --left: clamp(212px, 18vw, 250px);
-  --case: oklch(from var(--ui-c1) calc(l - 0.07) c h);
+  /* A line on the ground of the window, where --ui-line is not seen. */
+  --rule: color-mix(in srgb, var(--ui-text) 13%, transparent);
 }
 [data-look='gerege'] .frame[data-theme='light'] {
   --color-page: var(--ui-page);
@@ -10,7 +11,7 @@
 
 /* ---- The head ---- */
 [data-look='gerege'] .frame .frame-head .header-card.header-two-tone {
-  padding: 14px clamp(12px, 2.2vw, 32px);
+  padding: 10px clamp(12px, 2.2vw, 32px);
   font-size: 15px;
 }
 [data-look='gerege'] .header-card-bar {
@@ -33,7 +34,7 @@
   border-radius: 22px;
 }
 [data-look='gerege'] .header-two-tone .header-card-search .header-card-piece {
-  border-radius: 15px;
+  border-radius: 22px;
   background: var(--ui-card-2);
 }
 [data-look='gerege'] .header-two-tone .header-card-search .header-card-piece:focus-within {
@@ -82,6 +83,10 @@
   box-shadow: none;
   padding: 0 4px 0 10px;
 }
+/* The name is at the head of the menu; here stands the round sign alone. */
+[data-look='gerege'] .frame .header-two-tone .header-card-place > .header-card-piece > b.header-card-name {
+  display: none;
+}
 /* The number of what waits stands on the bell. */
 [data-look='gerege'] .header-two-tone .header-card-place:not(.header-card-search) > .header-card-piece > b.header-card-text:not(.header-card-name) {
   position: absolute;
@@ -118,21 +123,18 @@
 /* ---- The places ---- */
 .gerege-body {
   display: grid;
-  grid-template: minmax(0, 1fr) / var(--left) minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   height: 100%;
 }
-.gerege-body:has(> .gerege-places[data-folded]) {
-  grid-template-columns: 68px minmax(0, 1fr);
+.gerege-body:has(> .gerege-places) {
+  grid-template-columns: var(--left) minmax(0, 1fr);
 }
 [data-look='gerege'] .frame-body {
   padding: 0;
 }
 @media (min-width: 64rem) {
-  [data-look='gerege'] .frame-body {
-    padding: 0 0 0 clamp(12px, 2.2vw, 32px);
-  }
-  .gerege-body > .gerege-places {
-    margin-block: 16px;
+  .gerege-body:has(> .gerege-places) {
+    padding-left: clamp(8px, 1.4vw, 20px);
   }
   .gerege-body .gerege-home {
     padding-top: 16px;
@@ -145,12 +147,9 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 14px 0 12px 11px;
+  padding: 12px 0;
   overflow: hidden auto;
   scrollbar-width: none;
-  border-radius: 22px;
-  background: linear-gradient(159deg, var(--ui-c1) 30%, var(--case));
-  color: var(--ui-on-c1);
   font-size: 15px;
 }
 .gerege-places :focus-visible {
@@ -161,10 +160,8 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
-  margin: 0 14px 14px 0;
-  padding: 6px 4px 18px;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  gap: 12px;
+  padding: 6px 8px 12px;
 }
 .gerege-who > div {
   flex: 1;
@@ -184,6 +181,7 @@
 .gerege-who .frame-team select {
   max-width: 100%;
   height: 24px;
+  color: var(--ui-muted);
   font: 500 13px/24px var(--ui-font);
   letter-spacing: 0;
 }
@@ -197,9 +195,9 @@
   color: var(--ui-text);
 }
 .gerege-places ul + ul {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
 }
 .gerege-places ul:has(+ ul[data-foot]) {
   margin-bottom: 12px;
@@ -210,54 +208,162 @@
 :is(.gerege-places li a, .gerege-places > a, .gerege-places > button) {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   width: 100%;
-  min-height: 46px;
-  padding: 8px 12px 8px 14px;
-  border-radius: 13px 0 0 13px;
-  font-weight: 540;
+  min-height: 52px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 14px;
+  font-weight: 560;
   text-align: left;
 }
-.gerege-places li:nth-child(even) a {
-  background: color-mix(in srgb, currentColor 7%, transparent);
+:is(.gerege-places > a, .gerege-places > button) {
+  flex: none;
+  cursor: pointer;
 }
 :is(.gerege-places li a, .gerege-places > a, .gerege-places > button):hover {
-  background: color-mix(in srgb, currentColor 16%, transparent);
+  background: color-mix(in srgb, var(--ui-text) 7%, transparent);
 }
-/* The open place, also where an even one has its own ground. */
-.gerege-places li:nth-child(n) a[aria-current] {
+/* The sign stands on a round ground, each place on its own. */
+:is(.gerege-places li a, .gerege-places > a, .gerege-places > button) > svg:first-child {
+  flex: none;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ui-text) 9%, transparent);
+  transition: transform 0.2s;
+}
+.gerege-places ul:not([data-foot]) a > svg:first-child {
+  background: var(--sign, #c7d8ff);
+  color: #0e1538;
+}
+.gerege-places ul:nth-of-type(3n + 2) {
+  --sign: #ffce91;
+}
+.gerege-places ul:nth-of-type(3n) {
+  --sign: #d4bcff;
+}
+.gerege-places ul li:nth-child(4n + 2) {
+  --sign: #b5e1c9;
+}
+.gerege-places ul li:nth-child(4n + 3) {
+  --sign: #ffbcbf;
+}
+.gerege-places ul li:nth-child(4n) {
+  --sign: #ffce91;
+}
+.gerege-places a[aria-current],
+.gerege-places a[aria-current]:hover {
   background: var(--ui-c3);
   color: var(--ui-on-c3);
-  font-weight: 660;
+  font-weight: 680;
+}
+.gerege-places ul a[aria-current] > svg:first-child,
+.gerege-places ul:not([data-foot]) a[aria-current] > svg:first-child {
+  background: var(--ui-c1);
+  color: var(--ui-on-c1);
 }
 .gerege-places a span {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-:is(.gerege-places > a, .gerege-places > button) {
-  flex: none;
-  margin-top: 4px;
-  cursor: pointer;
-}
-.gerege-places[data-folded] {
-  padding: 12px 0 10px 8px;
-}
-.gerege-places[data-folded] .gerege-who {
-  margin: 0 8px 10px 0;
-  padding: 2px 4px 12px;
-}
-:is(.gerege-places[data-folded] .gerege-who > div, .gerege-places[data-folded] a span, .gerege-places[data-folded] > button span) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-:is(.gerege-places[data-folded] li a, .gerege-places[data-folded] > a, .gerege-places[data-folded] > button) {
-  position: relative;
-}
 .frame-drawer .gerege-places {
   flex: none;
+}
+
+/* The places side by side: in the head while the menu is folded away, under it on a phone. */
+.gerege-bar {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.gerege-bar a {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 64px;
+  height: 52px;
+  padding: 0 9px;
+  border-radius: 12px;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.gerege-bar a > svg {
+  width: 22px;
+  height: 22px;
+}
+.gerege-bar a > span {
+  white-space: nowrap;
+}
+.gerege-bar a:hover {
+  background: var(--ui-card-2);
+}
+.gerege-bar a[aria-current] {
+  border-radius: 12px 12px 0 0;
+  color: var(--color-link);
+}
+.gerege-bar a[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto 6px 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: currentColor;
+}
+.gerege-bar :focus-visible {
+  outline: 3px solid var(--ui-c4);
+  outline-offset: -3px;
+}
+.frame > .gerege-bar {
+  flex: none;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-card);
+}
+.header-card-bar .gerege-bar {
+  order: 1;
+  flex: 0 1 auto;
+  margin: -6px auto -10px;
+}
+.header-card-bar .gerege-bar a {
+  flex: none;
+  min-width: 84px;
+  height: 58px;
+  padding: 0 14px;
+}
+/* With less room the signs stand alone, and say their names when pointed at. */
+@media (max-width: 79.99rem) {
+  .header-card-bar .gerege-bar a {
+    min-width: 50px;
+    padding: 0 8px;
+  }
+  .header-card-bar .gerege-bar a > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+[data-look='gerege'] .header-card-bar:has(.gerege-bar) .header-card-search {
+  flex: 0 1 300px;
+}
+[data-look='gerege'] .header-card-bar:has(.gerege-bar) .frame-brand {
+  width: auto;
+}
+[data-look='gerege'] .header-card-bar .frame-open {
+  height: 44px;
+  background: none;
+  color: inherit;
 }
 
 /* ---- People ---- */
@@ -327,8 +433,29 @@
   box-shadow: var(--ui-shadow);
   overflow-wrap: anywhere;
 }
-.gerege-beside section {
-  padding: 18px;
+/* What stands beside lies on the ground of the window, a line between. On a phone it is cards again. */
+@media (min-width: 48rem) {
+  .gerege-home .gerege-beside {
+    gap: 0;
+  }
+  .gerege-home .gerege-beside section {
+    padding: 16px 4px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .gerege-home .gerege-beside section:first-child {
+    padding-top: 2px;
+  }
+  .gerege-home .gerege-beside section + section {
+    border-top: 1px solid var(--rule);
+  }
+  .gerege-home .gerege-beside .gerege-days button:not(.gerege-step, :hover, [aria-pressed='true']) {
+    background: var(--ui-card);
+  }
+  .gerege-home .gerege-beside :is(.gerege-todo a, .gerege-head > :is(a, button)):hover {
+    background: color-mix(in srgb, var(--ui-text) 7%, transparent);
+  }
 }
 .gerege-home :focus-visible {
   outline: 3px solid var(--ui-c4);
@@ -339,11 +466,14 @@
   align-items: center;
   gap: 14px;
 }
+.gerege-ask > div:first-child {
+  position: relative;
+}
 .gerege-ask input {
   flex: 1;
   min-width: 0;
   height: 46px;
-  padding: 0 19px;
+  padding: 0 52px 0 19px;
   border-radius: 23px;
   background: var(--ui-card-2);
 }
@@ -355,9 +485,10 @@
   justify-content: space-around;
   gap: 6px;
   margin-top: 14px;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid var(--ui-line);
-  font-size: 14px;
+  color: var(--ui-muted);
+  font-size: 15px;
   font-weight: 600;
 }
 .gerege-ask > div + div > * {
@@ -382,15 +513,23 @@
 .gerege-ask a:nth-child(2) svg {
   color: var(--ui-c4);
 }
+.gerege-ask a:nth-child(3) svg {
+  color: var(--color-link);
+}
 .gerege-ask button {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
   background: var(--ui-c1);
   color: var(--ui-on-c1);
   cursor: pointer;
 }
 .gerege-ask button:disabled {
-  background: var(--ui-card-2);
-  color: var(--ui-muted);
-  cursor: default;
+  visibility: hidden;
 }
 .gerege-tabs {
   display: flex;
@@ -408,17 +547,160 @@
   cursor: pointer;
 }
 .gerege-tabs button:hover {
+  background: color-mix(in srgb, var(--ui-text) 7%, transparent);
+}
+.gerege-tabs button[aria-pressed='true'] {
   background: var(--ui-c3);
   color: var(--ui-on-c3);
 }
-.gerege-tabs button[aria-pressed='true'] {
+
+/* ---- The systems as a row of tall cards ---- */
+.gerege-stories {
+  position: relative;
+  min-width: 0;
+}
+.gerege-stories > ul {
+  display: flex;
+  gap: 10px;
+  margin: -4px 0 -4px -4px;
+  padding: 4px 0 4px 4px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: 4px;
+  scrollbar-width: none;
+}
+.gerege-stories li {
+  --turn: 0;
+  position: relative;
+  flex: 0 0 140px;
+  display: flex;
+  flex-direction: column;
+  height: 208px;
+  padding: 14px;
+  overflow: hidden;
+  scroll-snap-align: start;
+  border-radius: 18px;
+  background: linear-gradient(
+    165deg,
+    oklch(from var(--ui-c1) 0.66 0.14 calc(h + var(--turn))),
+    oklch(from var(--ui-c1) 0.47 0.15 calc(h + var(--turn))) 55%,
+    oklch(from var(--ui-c1) 0.3 0.1 calc(h + var(--turn)))
+  );
+  box-shadow: var(--ui-shadow);
+  color: #fff;
+}
+.gerege-stories li:nth-child(5n + 3) {
+  --turn: -75;
+}
+.gerege-stories li:nth-child(5n + 4) {
+  --turn: 125;
+}
+.gerege-stories li:nth-child(5n) {
+  --turn: 45;
+}
+.gerege-stories li:nth-child(5n + 6) {
+  --turn: -120;
+}
+.gerege-stories .gerege-sign {
+  width: 44px;
+  height: 44px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: oklch(from var(--ui-c1) 0.47 0.15 calc(h + var(--turn)));
+  color: #fff;
+}
+/* Its picture: the same sign, large, in the light of the card. */
+.gerege-stories .gerege-shade {
+  position: absolute;
+  top: 42px;
+  right: -26px;
+  width: 128px;
+  height: 128px;
+  opacity: 0.2;
+  stroke-width: 1.2;
+  transition: transform 0.3s;
+}
+.gerege-stories .gerege-open {
+  margin-top: auto;
+  font-size: 15px;
+  line-height: 19px;
+}
+.gerege-stories li:focus-within:has(:focus-visible) {
+  outline: 3px solid var(--ui-c4);
+  outline-offset: 1px;
+}
+.gerege-stories li :focus-visible {
+  outline: none;
+}
+.gerege-stories li[data-add] {
+  align-items: center;
+  background: linear-gradient(var(--ui-c3) 62%, var(--ui-card) 62%);
+  color: var(--ui-text);
+  text-align: center;
+}
+.gerege-stories li[data-add] .gerege-person {
+  width: 68px;
+  height: 68px;
+  margin-top: 12px;
+  border: 3px solid var(--ui-card);
+  font-size: 22px;
+}
+.gerege-stories li[data-add] i {
+  position: absolute;
+  top: calc(62% - 18px);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--ui-card);
+  border-radius: 50%;
   background: var(--ui-c1);
   color: var(--ui-on-c1);
 }
+.gerege-stories > button {
+  position: absolute;
+  top: calc(50% - 22px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ui-card);
+  box-shadow: var(--ui-up);
+  color: var(--ui-text);
+  cursor: pointer;
+}
+.gerege-stories > button:hover {
+  background: var(--ui-card-2);
+}
+.gerege-stories > [data-to='before'] {
+  left: 8px;
+}
+.gerege-stories > [data-to='after'] {
+  right: 8px;
+}
+
+/* A post: whose it is, what it says, and its picture from edge to edge. */
+.gerege-post {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gerege-post h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 23px;
+}
+.gerege-post p {
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
 .gerege-view {
-  margin-top: 14px;
+  margin: 14px -20px -18px;
   overflow: hidden;
-  border-radius: 15px;
+  border-radius: 0 0 var(--ui-radius) var(--ui-radius);
 }
 .gerege-view svg {
   display: block;
@@ -672,11 +954,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  [data-look='gerege'] .header-card-bar .frame-open {
-    height: 44px;
-    background: none;
-    color: inherit;
-  }
   .gerege-home {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -692,8 +969,19 @@
   .gerege-home :is(section, .gerege-ask) {
     padding: 14px;
   }
+  .gerege-view {
+    margin: 12px -14px -14px;
+  }
+  .gerege-stories li {
+    flex-basis: 118px;
+    height: 184px;
+    padding: 12px;
+  }
+  .gerege-stories > button {
+    display: none;
+  }
   .gerege-ask > div + div > * {
-    padding: 0 8px;
+    padding: 0 4px;
     font-size: 13px;
     gap: 6px;
   }
@@ -705,7 +993,16 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .gerege-home :is(section, .gerege-ask) {
+  .gerege-stories > ul {
+    scroll-behavior: smooth;
+  }
+  .gerege-stories li:hover .gerege-shade {
+    transform: scale(1.12) rotate(-4deg);
+  }
+  :is(.gerege-places li a, .gerege-places > a, .gerege-places > button):hover > svg:first-child {
+    transform: scale(1.06);
+  }
+  .gerege-home :is(section, .gerege-ask, .gerege-stories) {
     animation: home-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
   }
 }
