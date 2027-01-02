@@ -1,0 +1,250 @@
+/*
+ * The assistant's page, after Dashmason's free designs Two-tone and Drums (../parts/LICENSE): a large block of the deep colour
+ * with the question and the field, blocks of colour for what one can ask, and a talk whose answers are joined to their sign.
+ */
+.chat {
+  container-type: inline-size;
+  --joint: 5px;
+  --corner: calc(18px * var(--ui-corner, 1));
+  height: 100%;
+}
+.chat-top {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.chat[data-start] {
+  overflow-y: auto;
+}
+.chat-start {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  box-sizing: border-box;
+  max-width: 940px;
+  margin: 0 auto;
+  padding: clamp(16px, 5vh, 56px) 16px 32px;
+}
+.chat:not([data-start]) > .chat-start {
+  display: contents;
+}
+.chat[data-start] .chat-top {
+  height: auto;
+  padding: clamp(18px, 3vw, 32px);
+  border-radius: calc(var(--ui-radius) * 1.3);
+  background: var(--deep);
+  box-shadow: var(--ui-lit-box), var(--ui-shadow);
+  color: var(--on-deep);
+}
+.chat[data-start] .chat-top > * {
+  padding-inline: 0;
+}
+.chat-hello {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px;
+  margin-bottom: 18px;
+}
+.chat-hello > * {
+  display: flex;
+  align-items: center;
+  min-height: 84px;
+}
+.chat-hello > span {
+  justify-content: center;
+  width: 84px;
+  border-radius: var(--corner) var(--joint) var(--joint) var(--corner);
+  background: var(--light);
+  color: var(--on-light);
+}
+.chat-hello > span > svg {
+  width: 44px;
+  height: 44px;
+}
+.chat-hello > div {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10px 22px;
+  border-radius: var(--joint) var(--corner) var(--corner) var(--joint);
+  background: var(--raised);
+}
+.chat-hello h1 {
+  font-size: clamp(26px, 3.6vw, 40px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.chat-hello p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.chat[data-start] .chat-top form {
+  color: var(--ui-text);
+}
+.chat[data-start] .chat-note {
+  color: color-mix(in oklab, var(--on-deep) 86%, var(--deep));
+}
+
+/* ---- What one can ask ---- */
+.chat-tries {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.chat-tries > button {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 176px;
+  padding: 18px;
+  border-radius: var(--ui-radius);
+  background: var(--tone, var(--ui-card));
+  box-shadow: var(--ui-lit-box), var(--ui-shadow);
+  color: var(--on-tone, var(--ui-text));
+  text-align: left;
+  cursor: pointer;
+  transition: translate 0.18s;
+}
+.chat-tries > button:nth-child(1) {
+  --tone: var(--ui-c2);
+  --on-tone: var(--ui-on-c2);
+}
+.chat-tries > button:nth-child(2) {
+  --tone: var(--ui-c3);
+  --on-tone: var(--ui-on-c3);
+}
+.chat-tries > button:nth-child(3) {
+  --tone: var(--ui-c5);
+  --on-tone: var(--ui-on-c5);
+}
+.chat-tries > button[aria-pressed='true'] {
+  --tone: var(--ui-c1);
+  --on-tone: var(--ui-on-c1);
+}
+.chat-tries > button > svg {
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  padding: 11px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.chat-tries b {
+  margin-top: 22px;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.chat-tries small {
+  font-size: 15px;
+  line-height: 1.35;
+}
+.chat-tries > button:hover {
+  translate: 0 -3px;
+}
+.chat :is(.chat-tries, .chat-hello) :focus-visible {
+  outline: 3px solid var(--color-link);
+  outline-offset: 3px;
+}
+
+@container (max-width: 41rem) {
+  .chat-tries {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---- The talk ---- */
+.chat-mine {
+  max-width: 85%;
+  padding: 13px 20px;
+  border-radius: var(--corner) var(--corner) var(--joint) var(--corner);
+  background: var(--deep);
+  color: var(--on-deep);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.chat-answer {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 3px;
+}
+.chat-answer > * {
+  background: var(--ui-card);
+}
+.chat-answer > span {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding-top: 14px;
+  border-radius: var(--corner) var(--joint) var(--joint) var(--corner);
+  background: var(--pale);
+  color: var(--on-pale);
+}
+.chat-answer > div {
+  min-width: 0;
+  padding: 14px 20px;
+  border-radius: var(--joint) var(--corner) var(--corner) var(--joint);
+  box-shadow: var(--ui-shadow);
+}
+.chat-under {
+  padding-left: 62px;
+}
+@media (max-width: 47.99rem) {
+  .chat-start {
+    gap: 12px;
+    padding: 12px 12px 28px;
+  }
+  .chat[data-start] .chat-top {
+    padding: 14px;
+  }
+  .chat-hello {
+    margin-bottom: 10px;
+  }
+  .chat-hello > * {
+    min-height: 64px;
+  }
+  .chat-hello > span {
+    width: 58px;
+  }
+  .chat-hello > span > svg {
+    width: 32px;
+    height: 32px;
+  }
+  .chat-hello > div {
+    padding: 8px 14px;
+  }
+  .chat-hello h1 {
+    font-size: 23px;
+  }
+  .chat-tries {
+    gap: 10px;
+  }
+  .chat-tries b {
+    margin-top: 12px;
+  }
+  .chat-tries > button {
+    min-height: 148px;
+    padding: 14px;
+  }
+  .chat-tries b {
+    font-size: 17px;
+  }
+  .chat-answer {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .chat-answer > div {
+    padding: 12px 14px;
+  }
+  .chat-under {
+    padding-left: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-tries > button {
+    transition: none;
+  }
+}

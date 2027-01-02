@@ -316,11 +316,6 @@
 [data-look='crystal'] .ui-button.bg-card.text-danger {
   color: light-dark(var(--color-danger), color-mix(in oklab, var(--color-danger) 45%, white));
 }
-/* What I wrote is a drop too: its pale ground is lost on the page by day. */
-[data-look='crystal'] .rounded-mine.bg-accent {
-  background: var(--drop);
-  box-shadow: var(--drop-rim);
-}
 /* A row of tabs on the page is a pane with its drop; on a card it stays as it is. */
 [data-look='crystal'] .ui-tabs:not(.rounded-card *) {
   border-color: transparent;
@@ -336,8 +331,21 @@
   --veil: color-mix(in srgb, var(--ui-page) 78%, transparent);
   background: radial-gradient(closest-side, var(--veil) 62%, transparent);
 }
-[data-look='crystal'] .frame .frame-beside .ui-talk {
-  background: none;
+/* The assistant's own menu is the same pane of glass as the other menu. */
+[data-look='crystal'] .frame .talks {
+  --deep: transparent;
+  --on-deep: var(--ui-text);
+  --room: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.06));
+  --light: var(--glass-over);
+  --on-light: light-dark(var(--color-link), var(--ui-text));
+  background: var(--sheen), var(--glass);
+  box-shadow: var(--rim-light), var(--afloat);
+  backdrop-filter: var(--blur);
+}
+[data-look='crystal'] .frame .frame-drawer .talks {
+  background: var(--glass-thick);
+  backdrop-filter: var(--blur-beside);
+  pointer-events: auto;
 }
 /* On a phone the menu floats over the page by itself, with no sheet under it; the page is darkened there, so the glass is thicker. */
 [data-look='crystal'] .frame .frame-drawer {

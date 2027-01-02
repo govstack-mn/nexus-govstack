@@ -7,7 +7,7 @@ What changes for people who run the platform or call its API. Versions follow
 
 ## [Unreleased]
 
-- **Changed:** Home is the AI assistant. One field searches and asks, and what one can do stands at its right. The earlier home is “Workspace” (`/work`), behind
+- **Changed:** Home is the AI assistant. One field searches and asks, and what one can do floats in from the right, by an ear one presses or pulls. The earlier home is “Workspace” (`/work`), behind
   the nine dots of the header. The search and AI buttons left the header. The menu begins with the dashboard.
 - **Added:** The assistant's own menu at its left: a new conversation, a search, projects and the newest conversations. Conversations are kept together in
   projects (`/me/projects`, `conversations.project_id`, migration 00009).

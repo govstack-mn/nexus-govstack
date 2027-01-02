@@ -101,7 +101,7 @@ export function Panel({ current, onGo }: { current: string | null; onGo?: () => 
           onKeyDown={(e) => e.key === 'Escape' && find()}
         />
       )}
-      <button type="button" className="talks-row" onClick={() => start()}>
+      <button type="button" className="talks-row talks-new" onClick={() => start()}>
         <Icon name="compose" />
         <span>{t('shell.new')}</span>
       </button>
@@ -213,6 +213,11 @@ function Folder(props: { project: Project; open: boolean; onOpen: (open: boolean
         <button type="button" className="talks-row" aria-expanded={open} onClick={() => props.onOpen(!open)}>
           <Icon name={open ? 'folderOpen' : 'folder'} />
           <span title={p.name}>{p.name}</span>
+          {props.children.length > 0 && (
+            <b className="talks-count" aria-hidden>
+              {props.children.length}
+            </b>
+          )}
         </button>
         <More
           of={p.name}

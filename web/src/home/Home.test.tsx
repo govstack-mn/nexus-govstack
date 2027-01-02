@@ -80,6 +80,21 @@ describe('Home', () => {
     expect(screen.queryByRole('list', { name: 'Олдсон зүйл' })).toBeNull();
   });
 
+  it('has Action out on a wide window each time one comes home, and its ear turns it', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    serve();
+    renderWith(<App />);
+    const ear = await screen.findByRole('button', { name: /^Үйлдэл/ });
+    expect(ear).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(ear);
+    expect(ear).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(screen.getByRole('link', { name: 'Nexus' }));
+    expect(ear).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(await screen.findByRole('link', { name: 'Хурлын тэмдэглэл' }));
+    expect(screen.getByRole('button', { name: /^Үйлдэл/ })).toHaveAttribute('aria-expanded', 'false');
+    vi.unstubAllGlobals();
+  });
+
   it('asks the assistant what was typed, once', async () => {
     serve();
     renderWith(<App />);

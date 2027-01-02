@@ -294,7 +294,7 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
       <div className="mx-auto w-full max-w-xl px-4 pt-3 empty:hidden">
         <Offers />
       </div>
-      <div className="@container min-h-0 flex-1">
+      <div className="[container-type:size] min-h-0 flex-1">
         {children ? (
           <main className="h-full overflow-hidden">
             <Suspense fallback={loading}>{children}</Suspense>
@@ -364,7 +364,7 @@ function Assistant({ me }: { me: Me }) {
   const roomy = useWide('(min-width: 64rem)');
   const project = useProjects().find((p) => p.id === state?.project);
   return (
-    <div className="start" data-talk={id !== null || undefined}>
+    <div className="start">
       <main>
         <Suspense fallback={loading}>
           <Chat

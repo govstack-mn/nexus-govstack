@@ -1,78 +1,182 @@
-/* The home page: the assistant on the whole window, and Action at its right. */
+/* The home page: the assistant on the whole window, and Action floating over it at the right. */
 .start {
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 372px;
+  position: relative;
   height: 100%;
+  overflow: hidden;
 }
 .start > main {
-  min-width: 0;
-  min-height: 0;
+  box-sizing: border-box;
+  height: 100%;
+  transition: padding-right 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Where there is room the page makes way, so that the panel never lies over the field. */
+@container (min-width: 60rem) {
+  .start:has(> .action[data-open]) > main {
+    padding-right: 400px;
+  }
 }
 .action {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 0;
-  /* Room at the left too, or the shadows would be cut. */
-  padding: 16px 20px 32px;
+  --side: 16px;
+  --away: calc(100% + var(--side));
+  position: absolute;
+  z-index: 12;
+  top: 16px;
+  right: var(--side);
+  width: min(340px, calc(100% - 64px));
+  translate: var(--away);
+  transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.action[data-open] {
+  translate: 0;
+}
+.action[data-pulled] {
+  transition: none;
+}
+.action-box {
+  box-sizing: border-box;
+  display: grid;
+  gap: 18px;
+  max-height: calc(100cqh - 32px);
+  padding: 20px 16px 16px;
   overflow: hidden auto;
-  scrollbar-width: none;
-}
-.action > * {
-  flex: none;
-}
-.action > section {
-  padding: 16px 12px 12px;
   border: var(--ui-border) solid var(--ui-line);
-  border-radius: var(--ui-radius);
+  border-radius: calc(26px * var(--ui-corner, 1));
   background: var(--ui-card);
-  box-shadow: var(--ui-shadow);
+  box-shadow:
+    0 0 0 1px var(--ui-line),
+    0 22px 56px rgb(8 20 80 / 0.26);
+}
+.action:not([data-open], [data-pulled]) > .action-box {
+  visibility: hidden;
+  transition: visibility 0s 0.3s;
 }
 .action h2 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 28px;
-  padding: 0 8px 4px;
-  font-size: 17px;
-  font-weight: 700;
+  padding-left: 4px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
+.action h3 {
+  padding: 0 4px 8px;
+  color: var(--ui-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.action ul {
+  display: grid;
+  gap: 8px;
+}
+/* A deed is two joined blocks: its sign in a colour, and what it is. */
 .action li > a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 6px 8px;
-  border-radius: calc(14px * var(--ui-corner, 1));
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 3px;
+  min-height: 56px;
+  font-weight: 600;
   line-height: 1.35;
 }
-.action li > a:hover {
+.action li > a > * {
+  box-sizing: border-box;
+  height: 100%;
   background: var(--ui-card-2);
 }
+.action li > a > svg {
+  width: 54px;
+  padding: 0 16px;
+  border-radius: calc(16px * var(--ui-corner, 1)) 5px 5px calc(16px * var(--ui-corner, 1));
+  background: var(--pale);
+  color: var(--on-pale);
+}
+.action [data-waits] li > a > svg {
+  background: var(--ui-c4);
+  color: var(--ui-on-c4);
+}
 .action li > a > span {
-  flex: 1;
-  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 9px 14px;
+  border-radius: 5px calc(16px * var(--ui-corner, 1)) calc(16px * var(--ui-corner, 1)) 5px;
   overflow-wrap: anywhere;
 }
-.action li > a > svg,
-.found a > svg {
-  flex: none;
+.action li > a:hover > svg {
+  background: var(--deep);
+  color: var(--on-deep);
+}
+/* The ear stands out of the panel, and stays at the edge of the window when that is away. */
+.action-ear {
+  position: absolute;
+  top: 18px;
+  right: calc(100% - 1px);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  width: 44px;
+  min-height: 92px;
+  border-radius: calc(18px * var(--ui-corner, 1)) 0 0 calc(18px * var(--ui-corner, 1));
+  background: var(--deep);
+  box-shadow: -8px 10px 24px rgb(8 20 80 / 0.2);
+  color: var(--on-deep);
+  cursor: grab;
+  touch-action: pan-y;
+}
+.action[data-pulled] > .action-ear {
+  cursor: grabbing;
+}
+.action-ear > svg {
+  transition: rotate 0.3s;
+}
+.action[data-open] > .action-ear > svg {
+  rotate: 180deg;
+}
+.action-ear > b {
+  min-width: 24px;
+  padding: 0 6px;
   box-sizing: border-box;
-  width: 36px;
-  height: 36px;
-  padding: 8px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ui-c1) 14%, transparent);
+  border-radius: 12px;
+  background: var(--ui-c4);
+  color: var(--ui-on-c4);
+  font-size: 14px;
+  line-height: 24px;
 }
 .action :focus-visible,
 .found :focus-visible {
   outline: 3px solid var(--color-link);
-  outline-offset: -3px;
+  outline-offset: 2px;
+}
+/* A phone has no margin for the ear: it is slim there, lower than the field, and takes a press from beside it too. */
+@media (max-width: 47.99rem) {
+  .action-box {
+    min-height: calc(46cqh + 96px);
+    align-content: start;
+  }
+  .action-ear {
+    top: 46cqh;
+    width: 24px;
+    min-height: 76px;
+    border-radius: calc(14px * var(--ui-corner, 1)) 0 0 calc(14px * var(--ui-corner, 1));
+  }
+  .action-ear::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 -20px;
+  }
+  .action-ear > b {
+    min-width: 20px;
+    padding: 0 3px;
+    line-height: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action,
+  .action *,
+  .start > main {
+    transition: none;
+  }
 }
 
 /* What is found while one types, under the field. */
 .found {
-  margin-top: 8px;
   padding: 8px;
   border: var(--ui-border) solid var(--ui-line);
   border-radius: var(--ui-radius);
@@ -107,26 +211,12 @@
   color: var(--ui-muted);
   font-size: 14px;
 }
-
-/* Without room beside it, Action is under the assistant, and only on the first page: a conversation has the whole screen. */
-@container (max-width: 55.99rem) {
-  .start {
-    display: block;
-    overflow-y: auto;
-  }
-  .start[data-talk] {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .start[data-talk] > main {
-    flex: 1;
-  }
-  .start[data-talk] > .action {
-    display: none;
-  }
-  .action {
-    padding: 8px 16px 24px;
-    overflow: visible;
-  }
+.found a > svg {
+  flex: none;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ui-c1) 14%, transparent);
 }
