@@ -2,6 +2,8 @@
 .frame {
   --radius-card: 1.25rem;
   --radius-pin: 0.875rem;
+  /* The column at the left is as wide everywhere: the places of the platform, the talks of the assistant, and the name over them in the header. */
+  --menu: clamp(232px, 19.5vw, 280px);
   position: relative;
   box-sizing: border-box;
   height: 100%;
@@ -29,6 +31,10 @@
 }
 .frame .side-menu-page {
   overflow: hidden;
+}
+.frame-main .side-menu-nest:not([data-folded]) > .side-menu-nav {
+  width: var(--menu);
+  max-width: none;
 }
 .frame-page {
   display: flex;

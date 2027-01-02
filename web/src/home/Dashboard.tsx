@@ -135,22 +135,37 @@ export function Dashboard({ me }: { me: Me }) {
     navigate(href);
   };
 
+  // One or two cards would be stretched over a whole row: the days stand beside them. More fill a row of their own.
+  const beside = figures.length === 1 || figures.length === 2;
+  const cards = figures.length > 0 && <StatDrums locale="mn" label={t('home.figures')} items={figures} />;
+  const days = talks.error ? (
+    <Failure error={talks.error} className="home-card text-sm" />
+  ) : (
+    <BarDrums
+      locale="mn"
+      title={sample(t('home.week'), noWeek)}
+      series={{ name: t('home.talk'), points: week }}
+      short={(x) => x.slice(3)}
+      height={beside ? 148 : 200}
+      now={week.at(-1)!.x}
+      labels={{ total: `${week[0]!.x} – ${week.at(-1)!.x}`, empty: t('shell.empty') }}
+    />
+  );
+
   return (
     <div className="h-full overflow-y-auto" onClick={stay}>
       <div className="home">
         <h1 className="text-2xl font-extrabold tracking-tight">{t('board.title')}</h1>
-        {figures.length > 0 && <StatDrums locale="mn" label={t('home.figures')} items={figures} />}
-        <Failure error={talks.error} className="home-card text-sm" />
-        {!talks.error && (
-          <BarDrums
-            locale="mn"
-            title={sample(t('home.week'), noWeek)}
-            series={{ name: t('home.talk'), points: week }}
-            short={(x) => x.slice(3)}
-            height={200}
-            now={week.at(-1)!.x}
-            labels={{ total: `${week[0]!.x} – ${week.at(-1)!.x}`, empty: t('shell.empty') }}
-          />
+        {beside ? (
+          <div className="home-row">
+            <div className={figures.length === 1 ? 'flex-[2_1_260px]' : 'flex-[1_1_520px]'}>{cards}</div>
+            <div className={figures.length === 1 ? 'flex-[3_1_400px]' : 'flex-[1_1_520px]'}>{days}</div>
+          </div>
+        ) : (
+          <>
+            {cards}
+            {days}
+          </>
         )}
         {platform.samples && (
           <Suspense fallback={<Loading />}>

@@ -1,7 +1,8 @@
 /* The design "Social" (gerege in the code): a white head over the window, and three columns on one ground: the places, each with a round sign,
    one's own things as cards in the middle, and the day and the people beside them. The order of a wall, as people know it from social networks. Its colours are in ../look/palettes.ts, and a chosen pair of colours takes their place. */
 [data-look='gerege'] .frame {
-  --left: clamp(212px, 18vw, 250px);
+  --left: var(--menu);
+  --edge: clamp(12px, 2.2vw, 32px); /* both ends of the head */
   /* A line on the ground of the window, where --ui-line is not seen. */
   --rule: color-mix(in srgb, var(--ui-text) 13%, transparent);
 }
@@ -11,7 +12,7 @@
 
 /* ---- The head ---- */
 [data-look='gerege'] .frame .frame-head .header-card.header-two-tone {
-  padding: 10px clamp(12px, 2.2vw, 32px);
+  padding: 10px var(--edge);
   font-size: 15px;
 }
 [data-look='gerege'] .header-card-bar {
@@ -109,7 +110,14 @@
 }
 @media (min-width: 64rem) {
   .gerege-body:has(> .gerege-places) {
-    padding-left: clamp(8px, 1.4vw, 20px);
+    padding-left: 16px;
+  }
+  /* The nine dots begin where the page does. */
+  [data-look='gerege'] .header-card-bar .frame-brand {
+    width: calc(var(--menu) + 32px - var(--edge) - var(--gap));
+  }
+  [data-look='gerege'] .header-card-bar .frame-open + .frame-brand {
+    width: calc(var(--menu) + 32px - var(--edge) - 2 * var(--gap) - 44px);
   }
   .gerege-body .gerege-home {
     padding-top: 16px;

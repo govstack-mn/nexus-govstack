@@ -273,7 +273,7 @@ button.topbar-piece:hover {
 /* Home begins where the page does, beside the menu. */
 @media (min-width: 64rem) {
   .topbar > .frame-brand {
-    width: 224px;
+    width: var(--menu);
     border: 0;
   }
 }

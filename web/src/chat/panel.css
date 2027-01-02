@@ -218,7 +218,7 @@ body:has(> .gov-stage) .talks {
 }
 .talks-beside {
   display: grid;
-  grid-template: minmax(0, 1fr) / 296px minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / calc(var(--menu) + 16px) minmax(0, 1fr);
   height: 100%;
 }
 .talks-beside:has(> .talks[data-folded]) {
