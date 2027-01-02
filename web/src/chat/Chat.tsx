@@ -307,7 +307,7 @@ export function Chat({
       <div className="chat-start">
         <div className="chat-top">
           <div className={start ? 'flex-none' : 'ui-talk flex-1 overflow-y-auto'}>
-            <div className={`${start ? '' : 'mx-auto max-w-3xl space-y-6 px-4 py-6'}`}>
+            <div className={`${start ? '' : 'space-y-6 px-4 py-6'}`}>
               {current && steps.length > 0 && (
                 <Actions key={current} conversation={current} title={data?.title ?? ''} messages={steps.map((step) => step.message)} />
               )}
@@ -423,7 +423,7 @@ export function Chat({
             </div>
           </div>
           <div className="px-4 pt-2 pb-2">
-            <div className={start ? '' : 'mx-auto max-w-3xl'}>
+            <div>
               <Composer
                 attach
                 focus={focus}

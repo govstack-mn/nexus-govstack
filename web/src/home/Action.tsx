@@ -67,7 +67,7 @@ export function Action({ me }: { me: Me }) {
   useEffect(() => {
     if (!open) return;
     const page = box.current!.parentElement!.querySelector('main');
-    const away = () => parseFloat(getComputedStyle(page!).paddingRight) > 0 || setOpen(false);
+    const away = () => parseFloat(getComputedStyle(page!).paddingRight) > box.current!.offsetWidth || setOpen(false);
     page?.addEventListener('pointerdown', away);
     return () => page?.removeEventListener('pointerdown', away);
   }, [open]);

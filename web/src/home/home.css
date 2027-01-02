@@ -9,6 +9,12 @@
   height: 100%;
   transition: padding-right 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* The page fills the window up to the ear. */
+@media (min-width: 48rem) {
+  .start > main {
+    padding-right: 44px;
+  }
+}
 /* Where there is room the page makes way, so that the panel never lies over the field. */
 @container (min-width: 60rem) {
   .start:has(> .action[data-open]) > main {

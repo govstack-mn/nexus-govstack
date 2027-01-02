@@ -21,9 +21,7 @@
   align-content: start;
   gap: 14px;
   box-sizing: border-box;
-  max-width: 940px;
-  margin: 0 auto;
-  padding: clamp(16px, 5vh, 56px) 16px 32px;
+  padding: 16px 16px 32px;
 }
 .chat:not([data-start]) > .chat-start {
   display: contents;
