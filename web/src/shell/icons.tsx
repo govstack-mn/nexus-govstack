@@ -44,6 +44,7 @@ const paths = {
   note: 'M6 3h9l4 4v14H6Z M14 3v5h5 M9 13h7 M9 17h5',
   copy: 'M9 9h11v11H9Z M5 15H4V4h11v1',
   plus: 'M12 5v14 M5 12h14',
+  grid: 'M4 4h2v2h-2Z M11 4h2v2h-2Z M18 4h2v2h-2Z M4 11h2v2h-2Z M11 11h2v2h-2Z M18 11h2v2h-2Z M4 18h2v2h-2Z M11 18h2v2h-2Z M18 18h2v2h-2Z',
   home: 'M4 11l8-7 8 7 M6 9.5V20h12V9.5 M10 20v-6h4v6',
   next: 'M9 6l6 6-6 6',
   flow: 'M4 4h6v5H4Z M14 15h6v5h-6Z M7 9v5a3.5 3.5 0 0 0 3.5 3.5H14',

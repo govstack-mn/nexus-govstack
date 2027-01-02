@@ -80,7 +80,7 @@ export function Conversations(props: { current: string | null; onOpen: (id: stri
       <button
         type="button"
         onClick={() => props.onOpen(null)}
-        aria-current={props.current === null && pathname === '/chat' ? 'page' : undefined}
+        aria-current={props.current === null && pathname === '/' ? 'page' : undefined}
         className="mb-1 flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-primary px-4 font-semibold text-white hover:bg-primary-strong"
       >
         <Icon name="plus" className="size-5" />

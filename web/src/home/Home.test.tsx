@@ -57,17 +57,44 @@ function serve(over: Record<string, unknown> = {}) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Home', () => {
-  it('opens what the person has, and shows what waits and what they talked about', async () => {
+  it('is the assistant, with one field that searches and asks, and what waits beside it', async () => {
     serve();
     renderWith(<App />);
+    const field = await screen.findByRole('textbox', { name: 'Хайх эсвэл AI-аас асуух' });
+    const action = within(screen.getByRole('complementary', { name: 'Үйлдэл' }));
+    expect(await action.findByRole('link', { name: 'Блокууд: дахиад 1-г нэмж болно' })).toHaveAttribute('href', '/blocks');
+    expect(action.queryByRole('link', { name: 'Үйлчилгээ нэмэх' })).toBeNull(); // it waits above
+    expect(action.getByRole('link', { name: /Хурлын тэмдэглэл/ })).toHaveAttribute('href', '/c/c9');
+    expect(screen.queryByRole('navigation', { name: 'Хэсгүүд' })).toBeNull();
+    await userEvent.type(field, 'tulbur');
+    const found = within(await screen.findByRole('list', { name: 'Олдсон зүйл' }));
+    expect(found.getByRole('link', { name: /Төлбөр/ })).toHaveAttribute('href', 'https://payments.example.mn/');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(found.getByRole('link', { name: /Төлбөр/ })).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(field).toHaveFocus();
+    await userEvent.clear(field);
+    await userEvent.type(field, 'hurl');
+    await userEvent.click(await screen.findByRole('link', { name: /Хурлын тэмдэглэл.*Сүүлийн яриа/ }));
+    expect(screen.queryByRole('list', { name: 'Олдсон зүйл' })).toBeNull();
+  });
+
+  it('asks the assistant what was typed, once', async () => {
+    serve();
+    renderWith(<App />);
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Хайх эсвэл AI-аас асуух' }), 'Сайн уу{Enter}');
+    expect(await screen.findByText('Хариу')).toBeInTheDocument();
+    expect(asked).toEqual(['Сайн уу']);
+    expect(screen.getByRole('button', { name: 'Шинэ яриа' })).toBeInTheDocument();
+  });
+
+  it('has the systems of the person among their work', async () => {
+    serve();
+    renderWith(<App />, '/work');
     expect(await screen.findByRole('heading', { name: 'Жишээ газар' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Төлбөр' })).toHaveAttribute('href', 'https://payments.example.mn/');
     expect(screen.queryByRole('link', { name: /Гадаад хандалт/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Блокууд: дахиад 1-г нэмж болно' })).toHaveAttribute('href', '/blocks');
-    expect(screen.getByRole('link', { name: /Хурлын тэмдэглэл/ })).toHaveAttribute('href', '/c/c9');
-    // The assistant is asked from its button in the header, and the figures are on the dashboard.
     expect(within(screen.getByRole('main')).queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByText('AI хэрэглээ')).toBeNull();
   });
 
   it('has the figures on a page of their own, each the way to what it counts', async () => {
@@ -113,17 +140,9 @@ describe('Home', () => {
     Reflect.deleteProperty(document, 'fonts');
   });
 
-  it('of the design Social sends a question to the assistant once', async () => {
-    serve({ '/auth/sso/config': { enabled: true, places: ['assistant', 'apps'], look: 'gerege' } });
-    renderWith(<App />);
-    await userEvent.type(await screen.findByRole('textbox', { name: 'AI туслахаас юу асуух вэ?' }), 'Сайн уу{Enter}');
-    expect(await screen.findByText('Хариу')).toBeInTheDocument();
-    expect(asked).toEqual(['Сайн уу']);
-  });
-
   it('tells a person outside a team where the systems are', async () => {
     serve({ '/me': { ...me, workspace_type: 'personal' }, '/me/workspaces': { current: 'w', workspaces: [] } });
-    renderWith(<App />);
+    renderWith(<App />, '/work');
     expect(await screen.findByText(/системийг багаар ашиглана/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Үйлчилгээ нэмэх' })).not.toBeInTheDocument();
   });

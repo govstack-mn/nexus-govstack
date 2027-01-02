@@ -40,10 +40,12 @@ function serve(platform: object, signedIn = true) {
 }
 
 describe('a platform for one thing', () => {
-  it('has its own name and opens at its only place', async () => {
+  it('has its own name, and its only place is its work', async () => {
     window.history.replaceState(null, '', '/');
     serve({ name: 'Хөгжүүлэгч', places: ['developer'], docs_url: '/docs/' });
     renderWith(<App />);
+    expect(await screen.findByRole('heading', { name: 'Юугаар туслах вэ?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Ажлын талбар' }));
     expect(await screen.findByRole('heading', { name: 'Туршилтын түлхүүр' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс' }));
     expect(screen.getByRole('link', { name: 'Баримт' })).toHaveAttribute('href', '/docs/');
@@ -52,7 +54,7 @@ describe('a platform for one thing', () => {
     await waitFor(() => expect(document.title).toBe('Хөгжүүлэгч'));
   });
 
-  it('has the search, the bell with what is not read yet, and the assistant before the person, whatever it is for', async () => {
+  it('has the bell with what is not read yet before the person, whatever it is for', async () => {
     serve({ name: 'Хөгжүүлэгч', places: ['developer'] });
     const others = vi.mocked(globalThis.fetch).getMockImplementation()!;
     let unread = 1;
@@ -66,10 +68,6 @@ describe('a platform for one thing', () => {
     });
     renderWith(<App />, '/keys');
     const bell = await screen.findByRole('button', { name: '1 анхаарах зүйл' });
-    const signs = within(bell.closest('header')!)
-      .getAllByRole('button')
-      .map((b) => b.getAttribute('aria-label') ?? b.textContent);
-    expect(signs.slice(-4)).toEqual(['Систем, яриа хайх', '1 анхаарах зүйл', 'AI туслах', expect.stringContaining(me.name)]);
     await userEvent.click(bell);
     await userEvent.click(await screen.findByRole('link', { name: 'Түлхүүр бэлэн' }));
     expect(await screen.findByRole('heading', { name: 'Миний бүртгэсэн апп' })).toBeInTheDocument();
@@ -86,6 +84,8 @@ describe('a platform for one thing', () => {
   it('leaves developers out of the other platforms', async () => {
     serve({ places: ['apps'] });
     renderWith(<App />, '/developer');
+    expect(await screen.findByRole('heading', { name: 'Юугаар туслах вэ?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Ажлын талбар' }));
     expect(await screen.findByRole('heading', { name: 'Аппууд' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс' }));
     expect(screen.getByRole('link', { name: 'Үйлчилгээ' })).toBeInTheDocument();
@@ -128,40 +128,9 @@ describe('a platform for one thing', () => {
     expect(places.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Үйлчилгээ', 'Самбар', 'Тохиргоо', 'Баримт']);
     expect(places.getByRole('link', { name: 'Үйлчилгээ' })).toHaveAttribute('aria-current', 'page');
     expect(places.getByRole('link', { name: 'Баримт' })).toHaveAttribute('target', '_blank');
-    expect(head.getByRole('link', { name: 'Нүүр' })).toHaveAttribute('href', '/');
+    expect(head.getByRole('link', { name: 'Nexus' })).toHaveAttribute('href', '/');
+    expect(head.getByRole('link', { name: 'Ажлын талбар' })).toHaveAttribute('href', '/work');
     expect(screen.queryByRole('button', { name: 'Цэс' })).not.toBeInTheDocument();
-  });
-
-  it('has the assistant beside a page when asked for, and not beside its own', async () => {
-    screenIs('wide');
-    serve({ places: ['assistant', 'apps'] });
-    const { unmount } = renderWith(<App />, '/apps');
-    const button = await screen.findByRole('button', { name: 'AI туслах' });
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(button);
-    const panel = within(screen.getByRole('complementary', { name: 'AI туслах' }));
-    expect(await panel.findByText('Юугаар туслах вэ?')).toBeInTheDocument();
-    await userEvent.click(panel.getByRole('button', { name: 'Томруулах' }));
-    expect(panel.getByRole('button', { name: 'Шинэ яриа' })).toBeInTheDocument();
-    await userEvent.click(panel.getByRole('button', { name: 'Агшаах' }));
-    expect(panel.queryByRole('button', { name: 'Шинэ яриа' })).toBeNull();
-    await userEvent.click(panel.getByRole('button', { name: 'Хажуугийн самбарыг хаах' }));
-    expect(screen.queryByRole('complementary', { name: 'AI туслах' })).toBeNull();
-    expect(button).toHaveFocus();
-    await userEvent.click(button);
-    unmount();
-    renderWith(<App />, '/chat');
-    expect(await screen.findByText('Юугаар туслах вэ?')).toBeInTheDocument();
-    expect(screen.queryByRole('complementary', { name: 'AI туслах' })).toBeNull();
-    localStorage.clear();
-  });
-
-  it('has the assistant on the whole screen of a phone, from the header', async () => {
-    serve({ places: ['assistant', 'apps'] });
-    renderWith(<App />, '/apps');
-    await userEvent.click(await screen.findByRole('button', { name: 'AI туслах' }));
-    expect(await screen.findByText('Юугаар туслах вэ?')).toBeInTheDocument();
-    expect(screen.queryByRole('complementary', { name: 'AI туслах' })).toBeNull();
   });
 
   it('switches the language on the front page, and only there', async () => {

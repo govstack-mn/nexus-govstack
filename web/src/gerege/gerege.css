@@ -37,30 +37,18 @@
   height: 44px;
   padding: 0 18px 0 14px;
   border-radius: 22px;
+  background: var(--ui-card-2);
 }
 [data-look='gerege'] .header-card-bar .frame-home:hover {
-  background: var(--ui-card-2);
+  background: color-mix(in srgb, var(--ui-text) 12%, var(--ui-card));
 }
 [data-look='gerege'] .header-card-bar .frame-home[aria-current] {
   background: var(--ui-c3);
   color: var(--ui-on-c3);
 }
-[data-look='gerege'] .header-card-bar .header-card-search {
-  flex: none;
+/* The signs are at the right end. */
+[data-look='gerege'] .header-card-bar .header-card-title + .header-card-place {
   margin-left: auto;
-}
-@media (min-width: 48rem) {
-  [data-look='gerege'] .header-card-bar .header-card-search .header-card-panel {
-    left: auto;
-    right: 0;
-    width: 420px;
-  }
-}
-.header-card-search form {
-  padding: 0 14px;
-  margin-bottom: 8px;
-  border-radius: 22px;
-  background: var(--ui-card-2);
 }
 [data-look='gerege'] .frame-head .header-card-person {
   width: 290px;
@@ -105,19 +93,6 @@
 
 [data-look='gerege'] .header-two-tone .header-card-place > .header-card-piece > b.header-card-text[data-none]:not(.header-card-name) {
   display: none;
-}
-[data-look='gerege'] .frame-ai button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--ui-card-2);
-  color: var(--ui-text);
-}
-[data-look='gerege'] .frame-ai button:is(:hover, [aria-expanded='true']) {
-  background: var(--ui-c2);
-  color: var(--ui-on-c2);
 }
 
 /* ---- The places ---- */
@@ -360,7 +335,7 @@ body:has(> .gov-stage) .gerege-places {
   position: sticky;
   top: 0;
 }
-.gerege-home :is(section, .gerege-ask) {
+.gerege-home section {
   min-width: 0;
   padding: 18px 20px;
   border-radius: var(--ui-radius);
@@ -395,76 +370,6 @@ body:has(> .gov-stage) .gerege-places {
 .gerege-home :focus-visible {
   outline: 3px solid var(--ui-c4);
   outline-offset: 2px;
-}
-.gerege-ask > div {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.gerege-ask > div:first-child {
-  position: relative;
-}
-.gerege-ask input {
-  flex: 1;
-  min-width: 0;
-  height: 46px;
-  padding: 0 52px 0 19px;
-  border-radius: 23px;
-  background: var(--ui-card-2);
-}
-.gerege-ask input::placeholder {
-  color: var(--ui-muted);
-  opacity: 1;
-}
-.gerege-ask > div + div {
-  justify-content: space-around;
-  gap: 6px;
-  margin-top: 14px;
-  padding-top: 8px;
-  border-top: 1px solid var(--ui-line);
-  color: var(--ui-muted);
-  font-size: 15px;
-  font-weight: 600;
-}
-.gerege-ask > div + div > * {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 13px;
-  white-space: nowrap;
-}
-.gerege-ask a {
-  flex: 1;
-}
-.gerege-ask a:hover {
-  background: var(--ui-card-2);
-}
-.gerege-ask a:first-child svg {
-  color: var(--color-success);
-}
-.gerege-ask a:nth-child(2) svg {
-  color: var(--ui-c4);
-}
-.gerege-ask a:nth-child(3) svg {
-  color: var(--color-link);
-}
-.gerege-ask button {
-  position: absolute;
-  right: 4px;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--ui-c1);
-  color: var(--ui-on-c1);
-  cursor: pointer;
-}
-.gerege-ask button:disabled {
-  visibility: hidden;
 }
 .gerege-tabs {
   display: flex;
@@ -868,7 +773,7 @@ body:has(> .gov-stage) .gerege-places {
   .gerege-beside {
     position: static;
   }
-  .gerege-home :is(section, .gerege-ask) {
+  .gerege-home section {
     padding: 14px;
   }
   .gerege-view {
@@ -881,11 +786,6 @@ body:has(> .gov-stage) .gerege-places {
   }
   .gerege-stories > button {
     display: none;
-  }
-  .gerege-ask > div + div > * {
-    padding: 0 4px;
-    font-size: 13px;
-    gap: 6px;
   }
 }
 @media (min-width: 48rem) and (max-width: 63.99rem) {
@@ -904,7 +804,7 @@ body:has(> .gov-stage) .gerege-places {
   :is(.gerege-places li a, .gerege-places > a, .gerege-places > button):hover > svg:first-child {
     transform: scale(1.06);
   }
-  .gerege-home :is(section, .gerege-ask, .gerege-stories) {
+  .gerege-home :is(section, .gerege-stories) {
     animation: home-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
   }
 }

@@ -21,13 +21,13 @@ type Spot = MenuItem & { within?: string[] };
 /** isHere is whether a place is the one that is open. */
 export const isHere = (p: Spot, path: string) => p.href === path || !!p.within?.some((w) => path === w || (w.endsWith('/') && path.startsWith(w)));
 
-/** useHome is the first page of the platform. It stands in the header (Header.tsx), not in the menu. */
-export function useHome(_: Me): Spot {
+/** useWork is where the person's own work is. It stands in the header (Header.tsx) as nine dots, not in the menu. */
+export function useWork(_: Me): Spot {
   const t = useT();
-  return { href: usePlatform().home, label: t('home.title'), icon: <Icon name="home" /> };
+  return { href: usePlatform().work, label: t('work.title'), icon: <Icon name="grid" /> };
 }
 
-/** usePlaces are where one can go on this platform, the services first; what belongs together is one group. Home and the assistant are in the header. */
+/** usePlaces are where one can go on this platform, the services first; what belongs together is one group. The work page is in the header, and the logo leads to the assistant. */
 export function usePlaces(me: Me): Spot[][] {
   const t = useT();
   const platform = usePlatform();

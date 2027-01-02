@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Attachment, Conversation, Message } from '../lib/types';
 import type { Model } from './models';
@@ -39,10 +38,21 @@ type Adrift = { question: string; quiet: boolean };
  * and the controls LibreChat taught people to expect — edit a question, answer
  * again, move between versions.
  */
-export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; onStarted: (id: string) => void }) {
+export function Chat({
+  id,
+  focus,
+  found,
+  onStarted,
+}: {
+  id: string | null;
+  /** Whether the field is written in at once. */
+  focus?: boolean;
+  /** What the typed words also find, under the field of a new conversation. */
+  found?: (typed: string) => ReactNode;
+  onStarted: (id: string) => void;
+}) {
   const t = useT();
   const client = useQueryClient();
-  const navigate = useNavigate();
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<Pending | null>(null);
   const [confirm, setConfirm] = useState<{ call: Confirm; left: number } | null>(null);
@@ -246,18 +256,8 @@ export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; 
 
   const failed = (error: unknown) => setPending({ draft: '', tools: [], error });
 
-  // What was asked on the home page is sent when this opens; the address forgets it, so that a reload does not ask again.
-  const asked = useRef(false);
   const [draft, setDraft] = useState<{ text: string }>();
-  useEffect(() => {
-    if (!ask || asked.current) return;
-    asked.current = true;
-    navigate('.', { replace: true, state: null });
-    send(ask).catch((err: unknown) => {
-      setDraft({ text: ask });
-      failed(err);
-    });
-  });
+  const [typed, setTyped] = useState('');
 
   const regenerate = (question: string, other?: string) => {
     const pick = other ?? model;
@@ -291,10 +291,12 @@ export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; 
     );
   }
 
+  // Nothing is said yet: the field stands in the middle, and searches as well.
+  const start = steps.length === 0 && !pending;
   return (
-    <div className="flex h-full flex-col">
-      <div className="ui-talk flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
+    <div className={`flex h-full flex-col ${start ? 'overflow-y-auto pt-[max(1rem,10vh)] pb-6' : ''}`}>
+      <div className={start ? 'flex-none' : 'ui-talk flex-1 overflow-y-auto'}>
+        <div className={`mx-auto max-w-3xl px-4 ${start ? 'pb-4' : 'space-y-6 py-6'}`}>
           {current && steps.length > 0 && (
             <Actions key={current} conversation={current} title={data?.title ?? ''} messages={steps.map((step) => step.message)} />
           )}
@@ -304,37 +306,10 @@ export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; 
               {t('chat.temporaryUntil', { date: stamp(data.expires_at) })}
             </p>
           )}
-          {steps.length === 0 && !pending && (
-            <div className="space-y-4 pt-[16vh] text-center">
-              <p className="font-head text-4xl font-extrabold tracking-tight">{t('chat.hello')}</p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {tries.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className="min-h-11 rounded-pin bg-pale px-4 font-semibold text-deep hover:bg-sky"
-                    onClick={() => setDraft({ text: t(`${k}Text`) })}
-                  >
-                    {t(k)}
-                  </button>
-                ))}
-              </div>
-              {!current && (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    aria-pressed={temporary}
-                    onClick={() => setTemporary((v) => !v)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm ${
-                      temporary ? 'border-primary bg-primary text-white' : 'border-line-strong bg-card hover:bg-muted'
-                    }`}
-                  >
-                    <Icon name="clock" className="size-4" />
-                    {t('chat.temporary')}
-                  </button>
-                  {temporary && <p className="text-sm text-ink-muted">{t('chat.temporaryHint')}</p>}
-                </div>
-              )}
+          {start && (
+            <div className="flex flex-col items-center gap-4 text-center">
+              <AiMark className="size-16" />
+              <h1 className="font-head text-4xl font-extrabold tracking-tight">{t('chat.hello')}</h1>
             </div>
           )}
           {steps.map(({ message, index, count }) => (
@@ -432,6 +407,9 @@ export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; 
         <div className="mx-auto max-w-3xl">
           <Composer
             attach
+            focus={focus}
+            placeholder={start ? t('home.ask') : undefined}
+            onType={setTyped}
             draft={draft}
             prompts={prompts.data}
             label={t('chat.send')}
@@ -443,6 +421,39 @@ export function Chat({ id, ask, onStarted }: { id: string | null; ask?: string; 
             <ModelPicker models={models} />
             <p className="flex-1 text-center text-sm text-ink-subtle">{t('chat.disclaimer')}</p>
           </div>
+          {start && found?.(typed)}
+          {start && !typed.trim() && (
+            <div className="space-y-4 pt-4 text-center">
+              <div className="flex flex-wrap justify-center gap-2">
+                {tries.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className="min-h-11 rounded-pin bg-pale px-4 font-semibold text-deep hover:bg-sky"
+                    onClick={() => setDraft({ text: t(`${k}Text`) })}
+                  >
+                    {t(k)}
+                  </button>
+                ))}
+              </div>
+              {!current && (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    aria-pressed={temporary}
+                    onClick={() => setTemporary((v) => !v)}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm ${
+                      temporary ? 'border-primary bg-primary text-white' : 'border-line-strong bg-card hover:bg-muted'
+                    }`}
+                  >
+                    <Icon name="clock" className="size-4" />
+                    {t('chat.temporary')}
+                  </button>
+                  {temporary && <p className="text-sm text-ink-muted">{t('chat.temporaryHint')}</p>}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

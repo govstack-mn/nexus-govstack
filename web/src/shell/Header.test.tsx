@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
 import type { Me } from '../lib/types';
@@ -27,9 +27,7 @@ const payments = {
   manifest: { block: true, external: { launch_url: 'https://payments.example.mn/', embed: 'new_tab' } },
 };
 
-const open = vi.fn();
 beforeEach(() => {
-  vi.stubGlobal('open', open);
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const path = String(input).replace('/api/v1', '');
     if (path === '/workspace/plan') return json({ hard: false, limits: [{ metric: 'ai_calls', max: 200, used: 13 }], actions_this_month: 0 });
@@ -50,8 +48,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  open.mockClear();
 });
 
 const show = (over: Partial<Me> = {}, out = () => undefined as void) =>
@@ -64,12 +60,13 @@ const show = (over: Partial<Me> = {}, out = () => undefined as void) =>
 const person = () => screen.getByRole('button', { name: 'Бат Болд' });
 
 describe('Header', () => {
-  it('has the platform, which leads home, and on a phone the button of the menu in its place', () => {
+  it('has the platform, which leads home, on a phone beside the button of the menu', () => {
     const { unmount } = show();
     expect(screen.getByRole('link', { name: 'Nexus' })).toHaveAttribute('href', '/');
     unmount();
     renderWith(<Header me={me} onSignOut={() => undefined} menu={{ open: false, toggle: () => undefined }} />);
-    expect(screen.queryByRole('link', { name: 'Nexus' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Цэс' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Nexus' })).toHaveAttribute('href', '/');
   });
 
   it('has the full name of the person, and under it the profile, the settings, the teams and the way out only', async () => {
@@ -95,50 +92,32 @@ describe('Header', () => {
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings$/);
   });
 
-  it('has the home page, which is marked while it is open', async () => {
+  it('leads home by the logo and to the work by the nine dots, each marked while it is open', async () => {
     show();
-    const home = screen.getByRole('link', { name: 'Нүүр' });
+    const [home, work] = [screen.getByRole('link', { name: 'Nexus' }), screen.getByRole('link', { name: 'Ажлын талбар' })];
     expect(home).toHaveAttribute('aria-current', 'page');
-    await userEvent.keyboard('{Meta>},{/Meta}');
+    await userEvent.click(work);
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/work$/);
+    expect(work).toHaveAttribute('aria-current', 'page');
     expect(home).not.toHaveAttribute('aria-current');
-    await userEvent.click(home);
+    await userEvent.keyboard('{Meta>}k{/Meta}');
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
+  });
+
+  it('has the bell before the person, and no search and no assistant: these are the home page', async () => {
+    show();
+    await screen.findByRole('button', { name: '1 анхаарах зүйл' });
+    expect(
+      within(screen.getByRole('banner'))
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label')),
+    ).toEqual(['1 анхаарах зүйл', 'Бат Болд']);
   });
 
   it('counts the connectors that need signing in again, and leads to them', async () => {
     show();
     await userEvent.click(await screen.findByRole('button', { name: '1 анхаарах зүйл' }));
     expect(screen.getByRole('link', { name: /дахин нэвтрэхийг хүлээж байна/ })).toHaveAttribute('href', '/settings/connectors');
-  });
-
-  it('finds a system and a conversation, in Latin letters too', async () => {
-    show();
-    const sign = () => screen.getByRole('button', { name: 'Систем, яриа хайх' });
-    const field = () => screen.getByRole('combobox', { name: 'Систем, яриа хайх' });
-    expect(screen.queryByRole('combobox')).toBeNull();
-    await userEvent.click(sign());
-    expect(field()).toHaveFocus();
-    await userEvent.type(field(), 'tulbur');
-    await userEvent.click(await screen.findByRole('option', { name: /Төлбөр/ }));
-    expect(open).toHaveBeenCalledWith('https://payments.example.mn/', '_blank', 'noopener');
-    await userEvent.click(sign());
-    await userEvent.type(field(), 'төлөвлө');
-    await screen.findByRole('option', { name: /Төлөвлөгөө/ });
-    await userEvent.keyboard('{Enter}');
-    expect(screen.getByTestId('where')).toHaveTextContent('/c/c1');
-    expect(screen.queryByRole('listbox')).toBeNull();
-  });
-
-  it('shows the places and the newest conversations before anything is typed', async () => {
-    show();
-    await userEvent.keyboard('{Meta>}k{/Meta}');
-    expect(await screen.findByRole('option', { name: 'Төлөвлөгөө' })).toHaveAttribute('href', '/c/c1');
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('listbox')).toBeNull();
-    await userEvent.keyboard('{Meta>}k{/Meta}');
-    await userEvent.keyboard('{ArrowDown}{Enter}');
-    expect(screen.getByTestId('where')).toHaveTextContent('/blocks');
-    expect(screen.queryByRole('listbox')).toBeNull();
   });
 
   it('lists the teams, says when one cannot be entered, and starts a new one', async () => {

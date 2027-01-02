@@ -45,8 +45,7 @@
   border-radius: var(--round);
   background: var(--room);
 }
-.topbar :focus-visible,
-.frame-bar .frame-ai button:focus-visible {
+.topbar :focus-visible {
   outline: 3px solid var(--on-deep);
   outline-offset: 2px;
 }
@@ -61,7 +60,7 @@
   min-width: 0;
 }
 /* The signs begin at the right, after as much room as there is. */
-.topbar-search {
+.topbar-notice {
   margin-left: auto;
 }
 /* A very long name gives way, not the signs. */
@@ -81,8 +80,7 @@
   background: var(--room);
   white-space: nowrap;
 }
-:is(.topbar-search, .topbar-notice) > .topbar-piece,
-.frame-bar .frame-ai button {
+.topbar-notice > .topbar-piece {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -90,26 +88,12 @@
   height: var(--high);
   padding: 0;
 }
-.frame-bar .frame-ai {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.frame-bar .frame-ai button {
-  border-radius: var(--round);
-  background: var(--room);
-  color: inherit;
-}
-button.topbar-piece:hover,
-.frame-bar .frame-ai button:hover {
+button.topbar-piece:hover {
   background: var(--raised);
-}
-.frame-bar .frame-ai button[aria-expanded='true'] {
-  background: var(--light);
-  color: var(--on-light);
 }
 /* The first page, beside the name of the platform. */
 .topbar > .frame-home {
+  background: var(--room);
   height: var(--high);
   border-radius: var(--round);
 }
@@ -158,16 +142,6 @@ button.topbar-piece:hover,
 [data-open] > .topbar-piece > .topbar-down {
   rotate: 180deg;
 }
-.topbar-search form {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-  padding: 0 12px 0 14px;
-  border-radius: calc(14px * var(--ui-corner, 1));
-  background: var(--pale);
-  color: var(--on-pale);
-}
 .topbar input {
   flex: 1;
   width: 0;
@@ -182,13 +156,6 @@ button.topbar-piece:hover,
   color: inherit;
   font-weight: 500;
   opacity: 0.85;
-}
-.topbar kbd {
-  flex: none;
-  padding: 0 8px;
-  border-radius: calc(7px * var(--ui-corner, 1));
-  background: light-dark(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.14));
-  font: 600 13px/24px var(--ui-font);
 }
 .topbar-count {
   position: absolute;
@@ -250,13 +217,10 @@ button.topbar-piece:hover,
   clip-path: inset(0 -60px -80px);
   list-style: none;
 }
-:is(.topbar-search, .topbar-notice, .topbar-person) .topbar-panel {
+:is(.topbar-notice, .topbar-person) .topbar-panel {
   left: auto;
   width: 360px;
   min-width: calc(100% + 2 * var(--joint));
-}
-.topbar-search .topbar-panel {
-  width: 460px;
 }
 .topbar-person .topbar-panel {
   width: 300px;
@@ -275,11 +239,6 @@ button.topbar-piece:hover,
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.topbar-search .topbar-line > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .topbar-line:is(:hover, :focus-visible, [aria-selected='true']) {
   background: var(--pale);
   color: var(--on-pale);
@@ -290,12 +249,6 @@ button.topbar-piece:hover,
 }
 .topbar-panel p {
   padding: 10px 12px;
-}
-.topbar-panel .topbar-group {
-  padding: 8px 12px 4px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
 }
 .topbar-none {
   display: flex;
@@ -333,6 +286,14 @@ button.topbar-piece:hover,
   .topbar {
     gap: 6px;
     padding: var(--under) 6px var(--under) 8px;
+  }
+  /* The sign of the platform alone; its name stays for those who hear the page. */
+  .topbar > .frame-brand {
+    margin-right: 0;
+  }
+  .topbar > .frame-brand > span:last-child {
+    position: absolute;
+    clip-path: inset(50%);
   }
   /* There is no room for the name: it stands over what opens. */
   .topbar-person > .topbar-piece {

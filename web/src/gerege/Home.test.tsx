@@ -44,9 +44,9 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 describe('the design Social', () => {
-  it('is the home page where it is the platform’s own design', async () => {
+  it('is the work page where it is the platform’s own design', async () => {
     serve({ '/auth/sso/config': { enabled: true, places: ['assistant', 'apps'], look: 'gerege' } });
-    renderWith(<App />);
+    renderWith(<App />, '/work');
     expect(await screen.findByRole('heading', { name: 'Сайн байна уу, Дорж' })).toBeInTheDocument();
     expect(document.documentElement.dataset.look).toBe('gerege');
   });
@@ -54,17 +54,14 @@ describe('the design Social', () => {
   it('shows what the person has, and nothing that is not there', async () => {
     localStorage.setItem('nexus.look', '"gerege"');
     serve();
-    renderWith(<App />);
+    renderWith(<App />, '/work');
     const main = within(await screen.findByRole('main'));
     expect(await main.findByRole('link', { name: 'Төлбөр' })).toHaveAttribute('href', 'https://payments.example.mn/');
     expect(main.queryByRole('link', { name: 'Гадаад хандалт' })).not.toBeInTheDocument();
-    expect(main.getByRole('link', { name: 'Блокууд: дахиад 1-г нэмж болно' })).toHaveAttribute('href', '/blocks');
-    // Among the recent ones, and on the day it was begun.
-    expect(main.getAllByRole('link', { name: 'Хурлын тэмдэглэл' })).toHaveLength(2);
+    // On the day it was begun.
+    expect(main.getAllByRole('link', { name: 'Хурлын тэмдэглэл' })).toHaveLength(1);
     await userEvent.click(main.getByRole('button', { name: 'Дараагийн өдөр' }));
     expect(main.getByText('Энэ өдөр яриа алга.')).toBeInTheDocument();
-    await userEvent.click(main.getByRole('button', { name: 'Системүүд' }));
-    expect(main.queryByRole('link', { name: 'Хурлын тэмдэглэл' })).not.toBeInTheDocument();
   });
 });
 
@@ -73,25 +70,15 @@ describe('the places of Social', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
     localStorage.setItem('nexus.look', '"gerege"');
     serve();
-    renderWith(<App />);
+    renderWith(<App />, '/work');
     const places = within(await screen.findByRole('navigation', { name: 'Хэсгүүд' }));
     expect(places.getAllByRole('link').map((a) => a.textContent)).toEqual(['Үйлчилгээ', 'Самбар', 'Тохиргоо']);
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Нүүр' })).toHaveAttribute('aria-current', 'page');
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Ажлын талбар' })).toHaveAttribute('aria-current', 'page');
     await userEvent.click(screen.getByRole('button', { name: 'Цэс хураах' }));
     expect(screen.queryByRole('navigation', { name: 'Хэсгүүд' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Цэс дэлгэх' }));
     expect(screen.getByRole('navigation', { name: 'Хэсгүүд' })).toBeInTheDocument();
     vi.unstubAllGlobals();
-  });
-
-  it('a question can be sent once it is written', async () => {
-    localStorage.setItem('nexus.look', '"gerege"');
-    serve();
-    renderWith(<App />);
-    const ask = await screen.findByRole('button', { name: 'Асуух' });
-    expect(ask).toBeDisabled();
-    await userEvent.type(screen.getByRole('textbox', { name: 'AI туслахаас юу асуух вэ?' }), 'Сайн уу');
-    expect(ask).toBeEnabled();
   });
 });
 

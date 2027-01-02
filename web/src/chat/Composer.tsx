@@ -12,6 +12,11 @@ export function Composer(props: {
   /** draft is put into the box when it changes, for the person to go on with. */
   draft?: { text: string };
   label: string;
+  placeholder?: string;
+  /** Whether it is written in at once. */
+  focus?: boolean;
+  /** Hears what is in the box. */
+  onType?: (text: string) => void;
   busy?: boolean;
   /** What is refused comes back into the box, with the reason. */
   onSend: (text: string, files: Upload[]) => void | Promise<void>;
@@ -30,6 +35,11 @@ export function Composer(props: {
     setText(props.draft.text);
     area.current?.focus();
   }, [props.draft]);
+  const { onType } = props;
+  useEffect(() => onType?.(text), [onType, text]);
+  useEffect(() => {
+    if (props.focus) area.current?.focus();
+  }, [props.focus]);
   const [files, setFiles] = useState<Upload[]>([]);
   const [refusal, setRefusal] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -148,10 +158,11 @@ export function Composer(props: {
       )}
       <textarea
         ref={area}
-        aria-label={t('chat.placeholder')}
+        data-ask={props.initial === undefined || undefined}
+        aria-label={props.placeholder ?? t('chat.placeholder')}
         className="max-h-60 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 outline-none"
         rows={1}
-        placeholder={t('chat.placeholder')}
+        placeholder={props.placeholder ?? t('chat.placeholder')}
         value={text}
         autoFocus={!!props.initial}
         onChange={(e) => {
@@ -180,6 +191,12 @@ export function Composer(props: {
               setClosed(true);
               return;
             }
+          }
+          const hit = e.key === 'ArrowDown' && !text.includes('\n') ? document.querySelector<HTMLElement>('[data-found] a') : null;
+          if (hit) {
+            e.preventDefault();
+            hit.focus();
+            return;
           }
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
