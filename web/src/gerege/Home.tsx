@@ -17,7 +17,9 @@ import { settingsPath } from '../settings/path';
 import { share, usePlan } from '../settings/plan';
 import { Icon, type IconName } from '../shell/icons';
 import { Failure, Loading } from '../ui';
+import { Mark } from '../shell/Mark';
 import { Person } from './Person';
+import { Stories } from './Stories';
 import { Valley } from './Valley';
 import { dayAt, on } from './days';
 
@@ -72,7 +74,7 @@ export function Home({ me }: { me: Me }) {
       <div className="gerege-home">
         <h1 className="sr-only">{own}</h1>
         <div className="gerege-stream">
-          <Ask me={me} blocks={apps} />
+          <Ask me={me} invites={team && me.is_admin} />
           <div className="gerege-tabs">
             {tabs
               .filter((v) => v !== 'systems' || apps)
@@ -82,19 +84,25 @@ export function Home({ me }: { me: Me }) {
                 </button>
               ))}
           </div>
+          {apps && tab === 'all' && mine.length > 0 && <Stories name={name} apps={mine} add={!team || me.is_admin} />}
           {tab === 'all' && (
             <section>
-              <h2 className="text-xl font-bold">{t('gerege.hello', { name })}</h2>
-              <p className="mt-1 text-ink-muted">
-                {own}
-                {apps && !store.loading && mine.length > 0 && <>. {t('gerege.ready', { n: String(mine.length) })}</>}
-              </p>
+              <div className="gerege-post">
+                <Mark className="size-11" />
+                <div>
+                  <h2>{t('gerege.hello', { name })}</h2>
+                  <p>
+                    {own}
+                    {apps && !store.loading && mine.length > 0 && <>. {t('gerege.ready', { n: String(mine.length) })}</>}
+                  </p>
+                </div>
+              </div>
               <div className="gerege-view">
                 <Valley label={t('gerege.view')} />
               </div>
             </section>
           )}
-          {apps && tab !== 'talks' && (
+          {apps && (tab === 'systems' || (tab === 'all' && mine.length === 0)) && (
             <section>
               <Head title={t('home.systems')} more={store.entries.length > 0 ? { to: '/blocks', text: t('shell.all') } : undefined} />
               <Failure error={store.error} />
@@ -103,7 +111,7 @@ export function Home({ me }: { me: Me }) {
                 <p>{t(!store.entries.length && !team ? 'home.noneOwn' : !team || me.is_admin ? 'home.none' : 'home.noneAsk')}</p>
               )}
               <ul className="gerege-rows">
-                {(tab === 'all' ? mine.slice(0, SHOWN) : mine).map((a) => {
+                {mine.map((a) => {
                   const { title, icon } = titled(a, t);
                   return (
                     <li key={a.store + a.id}>
@@ -198,7 +206,7 @@ export function Home({ me }: { me: Me }) {
 }
 
 /** Ask is a question to the assistant, which its own page sends. */
-function Ask({ me, blocks }: { me: Me; blocks: boolean }) {
+function Ask({ me, invites }: { me: Me; invites: boolean }) {
   const t = useT();
   const navigate = useNavigate();
   const [text, setText] = useState('');
@@ -214,22 +222,25 @@ function Ask({ me, blocks }: { me: Me; blocks: boolean }) {
       <div>
         <Person name={me.name || me.email} />
         <input aria-label={t('gerege.askAbout')} placeholder={t('gerege.askAbout')} value={text} onChange={(e) => setText(e.target.value)} />
+        <button type="submit" disabled={!text.trim()} aria-label={t('gerege.send')} title={t('gerege.send')}>
+          <Icon name="send" />
+        </button>
       </div>
       <div>
         <Link to="/chat">
           <Icon name="chat" />
           {t('shell.new')}
         </Link>
-        {blocks && (
-          <Link to="/blocks">
-            <Icon name="blocks" />
-            {t('gerege.add')}
+        <Link to={settingsPath('connectors')}>
+          <Icon name="plug" />
+          {t('gerege.connect')}
+        </Link>
+        {invites && (
+          <Link to={settingsPath('members')}>
+            <Icon name="users" />
+            {t('gerege.invite')}
           </Link>
         )}
-        <button type="submit" disabled={!text.trim()}>
-          <Icon name="send" />
-          {t('gerege.send')}
-        </button>
       </div>
     </form>
   );

@@ -21,6 +21,7 @@ import { HeaderTwoTone } from '../parts/header/two-tone';
 import type { HeaderItem, HeaderProps, HeaderResult } from '../parts/header/shared';
 import { Icon } from './icons';
 import { Mark } from './Mark';
+import { Tabs } from '../gerege/Tabs';
 import { usePlaces } from './Menu';
 import { AiGlyph } from './AiMark';
 import { Bar } from './Bar';
@@ -29,9 +30,19 @@ import { Bar } from './Bar';
  * Header is the top edge of every page: the platform, which leads home, the team one is in and the way to another, a
  * search over the places, the systems and the conversations, what needs the
  * person, and the person. ⌘, (Ctrl+, elsewhere) opens the settings, ⌘K goes to the search. The
- * language is chosen on the front page (auth/SignIn).
+ * language is chosen on the front page (auth/SignIn). With onUnfold the menu of Social is folded away: its places stand here.
  */
-export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void; menu?: { open: boolean; toggle: () => void } }) {
+export function Header({
+  me,
+  onSignOut,
+  menu,
+  onUnfold,
+}: {
+  me: Me;
+  onSignOut: () => void;
+  menu?: { open: boolean; toggle: () => void };
+  onUnfold?: () => void;
+}) {
   const t = useT();
   const navigate = useNavigate();
   const platform = usePlatform();
@@ -77,12 +88,18 @@ export function Header({ me, onSignOut, menu }: { me: Me; onSignOut: () => void;
           <Icon name={menu.open ? 'close' : 'menu'} />
         </button>
       )}
+      {onUnfold && (
+        <button type="button" aria-label={t('shell.unfold')} title={t('shell.unfold')} aria-expanded={false} className="frame-open" onClick={onUnfold}>
+          <Icon name="menu" />
+        </button>
+      )}
       {(!menu || gerege) && (
         <a className="frame-brand" {...home}>
           <Mark className="size-10" />
           <span>{name}</span>
         </a>
       )}
+      {onUnfold && <Tabs me={me} />}
     </>
   );
   const shown = (found: Found[]): HeaderResult[] =>

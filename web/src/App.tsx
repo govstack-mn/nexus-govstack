@@ -21,6 +21,7 @@ import { Header, useMenu, useWide } from './shell/Header';
 import { Menu, foldedAtom } from './shell/Menu';
 import { Beside, BesideButton, besideAtom, wholeAtom } from './shell/Beside';
 import { Places } from './gerege/Places';
+import { Tabs } from './gerege/Tabs';
 import { Loading } from './ui';
 import { usePlatform } from './lib/platform';
 import { SandboxKeys } from './apps/SandboxKeys';
@@ -302,21 +303,25 @@ function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
     </div>
   );
   const worn = useWorn();
+  const social = worn.look === 'gerege';
+  const shut = slim ? here : folded;
+  const fold = slim ? setHere : setFolded;
   return (
     <div className="frame" data-theme={worn.dark ? 'dark' : 'light'} style={worn.style}>
-      <div className={worn.look === 'gerege' ? 'frame-head' : 'frame-head frame-bar'}>
-        <Header me={me} onSignOut={onSignOut} menu={menu.wide ? undefined : menu} />
+      <div className={social ? 'frame-head' : 'frame-head frame-bar'}>
+        <Header me={me} onSignOut={onSignOut} menu={menu.wide ? undefined : menu} onUnfold={social && menu.wide && shut ? () => fold(false) : undefined} />
         {aside && <BesideButton whole={!tablet} />}
       </div>
+      {social && !menu.wide && <Tabs me={me} />}
       <div className="frame-body">
         <div className="frame-main">
-          {menu.wide && worn.look === 'gerege' ? (
+          {menu.wide && social ? (
             <div className="gerege-body">
-              <Places me={me} folded={slim ? here : folded} onFolded={slim ? setHere : setFolded} />
+              {!shut && <Places me={me} onFold={() => fold(true)} />}
               {page}
             </div>
           ) : menu.wide ? (
-            <Menu me={me} bare folded={slim ? here : folded} onFolded={slim ? setHere : setFolded}>
+            <Menu me={me} bare folded={shut} onFolded={fold}>
               {page}
             </Menu>
           ) : (

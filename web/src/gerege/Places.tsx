@@ -9,11 +9,11 @@ import { WorkspaceSwitcher } from '../shell/Sidebar';
 import { Person } from './Person';
 
 /**
- * Places is the menu of this design: who one is and in which team, the places
- * as the tabs of a blue folder, and the settings at its foot. Folded in, only
- * the pictures stand there.
+ * Places is the menu of this design: who one is and in which team, the places,
+ * each with its round sign, and the settings at its foot. It lies on the ground
+ * of the window. Folded away, its places stand in the head (Tabs).
  */
-export function Places({ me, folded = false, onFolded }: { me: Me; folded?: boolean; onFolded?: (folded: boolean) => void }) {
+export function Places({ me, onFold }: { me: Me; onFold?: () => void }) {
   const t = useT();
   const platform = usePlatform();
   const navigate = useNavigate();
@@ -26,7 +26,7 @@ export function Places({ me, folded = false, onFolded }: { me: Me; folded?: bool
     navigate(href);
   };
   return (
-    <nav className="gerege-places" aria-label={t('shell.places')} data-folded={folded || undefined}>
+    <nav className="gerege-places" aria-label={t('shell.places')}>
       <div className="gerege-who">
         <Person name={me.name || me.email} />
         <div>
@@ -38,7 +38,7 @@ export function Places({ me, folded = false, onFolded }: { me: Me; folded?: bool
         <ul key={places[0]!.href} data-foot={(groups.length > 1 && i === groups.length - 1) || undefined}>
           {places.map((p) => (
             <li key={p.href}>
-              <a href={p.href} title={folded ? p.label : undefined} aria-current={p === here ? 'page' : undefined} onClick={open(p.href)}>
+              <a href={p.href} aria-current={p === here ? 'page' : undefined} onClick={open(p.href)}>
                 {p.icon}
                 <span>{p.label}</span>
               </a>
@@ -47,7 +47,7 @@ export function Places({ me, folded = false, onFolded }: { me: Me; folded?: bool
         </ul>
       ))}
       {platform.docs && (
-        <a href={platform.docs} target="_blank" rel="noreferrer" title={folded ? t('shell.docs') : undefined}>
+        <a href={platform.docs} target="_blank" rel="noreferrer">
           <Icon name="note" />
           <span>{t('shell.docs')}</span>
           <svg
@@ -64,10 +64,10 @@ export function Places({ me, folded = false, onFolded }: { me: Me; folded?: bool
           </svg>
         </a>
       )}
-      {onFolded && (
-        <button type="button" aria-expanded={!folded} title={t(folded ? 'shell.unfold' : 'shell.fold')} onClick={() => onFolded(!folded)}>
-          <Icon name={folded ? 'next' : 'back'} />
-          <span>{t(folded ? 'shell.unfold' : 'shell.fold')}</span>
+      {onFold && (
+        <button type="button" aria-expanded onClick={onFold}>
+          <Icon name="back" />
+          <span>{t('shell.fold')}</span>
         </button>
       )}
     </nav>

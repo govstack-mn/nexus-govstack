@@ -154,21 +154,36 @@ function Sample({ look, tint, dark }: { look: Look; tint: string; dark: boolean 
   return (
     <svg viewBox="0 0 160 100" aria-hidden className="block w-full rounded-lg">
       <rect width="160" height="100" fill={n.page} />
-      <rect x="6" y="20" width="34" height="74" {...shape} rx={round * 1.3} fill={n.c1} />
-      {[30, 41, 52].map((y, i) => (
-        <rect key={y} x="12" y={y} width={[22, 17, 20][i]} height="4" rx="2" fill={n['on-c1'] ?? '#fff'} opacity={i ? 0.6 : 1} />
-      ))}
+      {look === 'gerege' ? (
+        [25, 38, 51, 64].map((y, i) => (
+          <g key={y}>
+            {i === 1 && <rect x="5" y={y - 6} width="36" height="12" rx="4" fill={n.c3} />}
+            <circle cx="12" cy={y} r="4" fill={i === 1 ? n.c1 : n.c2} />
+            <rect x="19" y={y - 2} width={[18, 14, 17, 12][i]} height="4" rx="2" fill={i === 1 ? n['on-c3'] : n.text} />
+          </g>
+        ))
+      ) : (
+        <>
+          <rect x="6" y="20" width="34" height="74" {...shape} rx={round * 1.3} fill={n.c1} />
+          {[30, 41, 52].map((y, i) => (
+            <rect key={y} x="12" y={y} width={[22, 17, 20][i]} height="4" rx="2" fill={n['on-c1'] ?? '#fff'} opacity={i ? 0.6 : 1} />
+          ))}
+        </>
+      )}
       <rect width="160" height="14" fill={n.card} />
       <rect y="14" width="160" height={Math.max(edge, 0.6)} fill={n.line} />
       <rect x="8" y="5" width="36" height="4" rx="2" fill={n.text} />
       {look === 'gerege' ? (
         <>
           <rect x="46" y="20" width="72" height="14" {...shape} fill={n.card} />
-          <rect x="46" y="40" width="72" height="54" {...shape} fill={n.card} />
-          <rect x="51" y="54" width="62" height="35" rx="4" fill={n.c3} />
-          <rect x="124" y="20" width="30" height="34" {...shape} fill={n.card} />
-          <rect x="134" y="32" width="10" height="12" rx="3" fill={n.c1} />
-          <rect x="124" y="60" width="30" height="34" {...shape} fill={n.card} />
+          {[n.c3, n.c1, n.c2, n.c4].map((fill, i) => (
+            <rect key={i} x={46 + i * 18.5} y="39" width="16.5" height="25" rx="4" fill={fill} />
+          ))}
+          <rect x="46" y="69" width="72" height="40" {...shape} fill={n.card} />
+          <rect x="51" y="75" width="40" height="4" rx="2" fill={n.text} />
+          {[24, 40, 52, 64].map((y, i) => (
+            <rect key={y} x="125" y={y} width={[28, 20, 24, 18][i]} height="4" rx="2" fill={i ? n.muted : n.text} />
+          ))}
         </>
       ) : (
         <>
